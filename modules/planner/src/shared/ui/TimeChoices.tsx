@@ -8,7 +8,7 @@ const LEAST = 15
 const MOST = 12 * 60
 // A 44 px target where the pointer is coarse, as on a phone or a tablet.
 const CHIP =
-  'rounded-full border border-line bg-surface px-2.5 py-1 text-[12.5px] tabular-nums hover:bg-surface-2 disabled:opacity-40 aria-pressed:border-focus aria-pressed:bg-surface-2 pointer-coarse:min-h-11 pointer-coarse:px-3.5'
+  'rounded-full border border-line bg-surface px-2.5 py-1 text-[0.78125rem] tabular-nums hover:bg-surface-2 disabled:opacity-40 aria-pressed:border-focus aria-pressed:bg-surface-2 pointer-coarse:min-h-11 pointer-coarse:px-3.5'
 
 interface Props {
   /** The session's planned minutes: the choices sit around them */

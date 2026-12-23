@@ -220,14 +220,14 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
                   x={x + dayW / 2}
                   y={base + band + 12}
                   textAnchor="middle"
-                  fontSize={10.5}
+                  fontSize="0.75rem"
                   fontWeight={isToday ? 600 : 400}
                   fill={isToday ? 'var(--today)' : 'var(--muted)'}
                 >
                   {date.getUTCDate()}
                 </text>
                 {(d === 0 || date.getUTCDate() === 1) && (
-                  <text x={x + 4} y={base + band + 25} fontSize={10.5} fill="var(--muted)">
+                  <text x={x + 4} y={base + band + 25} fontSize="0.75rem" fill="var(--muted)">
                     {m.date_month_short({ month: date.getUTCMonth() + 1 })}
                   </text>
                 )}
@@ -295,7 +295,7 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
               <g key={day} data-point={end} data-crowded={day} className="cursor-pointer">
                 <title>{`${count} · ${said(end, false)}`}</title>
                 <rect x={x - dayW / 2} y={top - 26} width={dayW} height={base - top + 26} fill="transparent" />
-                <text x={x} y={top - 15} textAnchor="middle" fontSize={10.5} fontWeight={600} fill="var(--muted)">
+                <text x={x} y={top - 15} textAnchor="middle" fontSize="0.75rem" fontWeight={600} fill="var(--muted)">
                   {changes}
                 </text>
               </g>
@@ -321,7 +321,7 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
                   strokeWidth={1.5}
                 />
                 {keptName(step) !== undefined && (
-                  <text x={x - 20} y={y + 4} fontSize={11} fill="var(--focus)" aria-hidden>
+                  <text x={x - 20} y={y + 4} fontSize="0.75rem" fill="var(--focus)" aria-hidden>
                     ⚑
                   </text>
                 )}
@@ -343,7 +343,7 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
             <text
               x={here.x + 11}
               y={here.y + 4}
-              fontSize={11}
+              fontSize="0.75rem"
               fontWeight={600}
               fill="var(--focus)"
               stroke="var(--surface)"
@@ -373,7 +373,7 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
         }}
       />
       <ul
-        className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-1 text-[11.5px] text-muted"
+        className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-1 text-[0.75rem] text-muted"
         aria-label={m.history_legend()}
       >
         <Legend mark={<circle cx={6} cy={6} r={4} fill="var(--muted)" />}>{m.history_legend_change()}</Legend>
@@ -383,7 +383,7 @@ export function HistoryLine({ history, now, picked, openRoad, onPick, onAsk, onR
         <Legend mark={<circle cx={6} cy={6} r={5.5} fill="var(--muted)" />}>{m.history_legend_fold()}</Legend>
         <Legend
           mark={
-            <text x={6} y={10} textAnchor="middle" fontSize={11} fill="var(--focus)">
+            <text x={6} y={10} textAnchor="middle" fontSize="0.75rem" fill="var(--focus)">
               ⚑
             </text>
           }

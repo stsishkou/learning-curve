@@ -172,7 +172,7 @@ export function SettingsForm({ id, plan, onApply, reminder, now, onBusy, onSaved
               }}
             />
             {!kept && (
-              <label className="flex items-center gap-2 text-[13.5px] text-ink">
+              <label className="flex items-center gap-2 text-[0.84375rem] text-ink">
                 <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
                 {m.reschedule_save_study_time()}
               </label>
@@ -184,9 +184,9 @@ export function SettingsForm({ id, plan, onApply, reminder, now, onBusy, onSaved
           </fieldset>
           <fieldset className={FIELD} aria-describedby={`${ids}-away-hint`} data-away-kinds>
             <legend>{m.settings_away()}</legend>
-            <table className="w-full text-[13.5px] text-ink">
+            <table className="w-full text-[0.84375rem] text-ink">
               <thead>
-                <tr className="text-left text-[12px] text-muted">
+                <tr className="text-left text-[0.75rem] text-muted">
                   <th className="py-1 font-normal">{m.settings_away_kind()}</th>
                   <th className="py-1 font-normal">{m.away_day_off()}</th>
                   <th className="py-1 font-normal">{m.away_study()}</th>
@@ -226,11 +226,11 @@ export function SettingsForm({ id, plan, onApply, reminder, now, onBusy, onSaved
           </fieldset>
           <fieldset className={FIELD} aria-describedby={`${ids}-progress-hint`} data-progress>
             <legend>{m.settings_progress()}</legend>
-            <label className="flex items-center gap-2 text-[13.5px] text-ink max-md:min-h-11">
+            <label className="flex items-center gap-2 text-[0.84375rem] text-ink max-md:min-h-11">
               <input type="checkbox" checked={quiet} onChange={(e) => setQuiet(e.target.checked)} />
               {m.settings_quiet()}
             </label>
-            <label className="flex items-center gap-2 text-[13.5px] text-ink max-md:min-h-11">
+            <label className="flex items-center gap-2 text-[0.84375rem] text-ink max-md:min-h-11">
               <input type="checkbox" checked={streakShown} onChange={(e) => setStreakShown(e.target.checked)} />
               {m.settings_streak_shown()}
             </label>
@@ -243,7 +243,7 @@ export function SettingsForm({ id, plan, onApply, reminder, now, onBusy, onSaved
       {reminder && (
         <fieldset className={FIELD} aria-describedby={`${ids}-lead-hint`}>
           <legend>{m.settings_reminder()}</legend>
-          <label className="flex items-center gap-2 text-[13.5px] text-ink max-md:min-h-11">
+          <label className="flex items-center gap-2 text-[0.84375rem] text-ink max-md:min-h-11">
             <input type="checkbox" checked={reminding} onChange={(e) => setReminding(e.target.checked)} />
             {m.settings_reminders_on()}
           </label>
@@ -251,7 +251,7 @@ export function SettingsForm({ id, plan, onApply, reminder, now, onBusy, onSaved
             {REMINDER_LEADS.map((minutes) => (
               <label
                 key={minutes}
-                className="inline-flex min-h-8 cursor-pointer items-center rounded-full border border-line-soft px-3 text-[13px] text-muted tabular-nums hover:text-ink has-checked:border-focus has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+                className="inline-flex min-h-8 cursor-pointer items-center rounded-full border border-line-soft px-3 text-[0.8125rem] text-muted tabular-nums hover:text-ink has-checked:border-focus has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
               >
                 <input
                   type="radio"
@@ -269,7 +269,7 @@ export function SettingsForm({ id, plan, onApply, reminder, now, onBusy, onSaved
         </fieldset>
       )}
       {error && (
-        <p className="text-[13px] text-today-ink" role="alert">
+        <p className="text-[0.8125rem] text-today-ink" role="alert">
           {error}
         </p>
       )}

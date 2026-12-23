@@ -124,16 +124,16 @@ export function StudyStreak({ plan, now, onPauseWeek }: Props) {
         <div className="flex items-center gap-3" data-streak="run">
           <Flame size={30} aria-hidden className={streak?.current ? 'text-done-ink' : 'text-muted'} />
           <div>
-            <b className="block font-display text-[26px]/[1.1] font-semibold tabular-nums">
+            <b className="block font-display text-[1.625rem]/[1.1] font-semibold tabular-nums">
               {streak ? m.dash_weeks({ count: streak.current }) : '—'}
             </b>
-            <span className="text-[12.5px] text-muted">
+            <span className="text-[0.78125rem] text-muted">
               {streak ? m.streak_best({ weeks: m.dash_weeks({ count: streak.best }) }) : ''}
             </span>
           </div>
         </div>
         {streak && (
-          <p className="grid min-w-0 flex-1 basis-60 gap-0.5 text-[13px] text-muted" data-streak="lines">
+          <p className="grid min-w-0 flex-1 basis-60 gap-0.5 text-[0.8125rem] text-muted" data-streak="lines">
             <ThisWeek streak={streak} />
             <Spare spare={streak.spare} />
           </p>
@@ -141,7 +141,7 @@ export function StudyStreak({ plan, now, onPauseWeek }: Props) {
         {streak && onPauseWeek && now !== null && (
           <button
             type="button"
-            className="rounded-lg border border-line px-3 py-1.5 text-[13px] font-semibold hover:border-focus max-md:min-h-11"
+            className="rounded-lg border border-line px-3 py-1.5 text-[0.8125rem] font-semibold hover:border-focus max-md:min-h-11"
             onClick={() => void pause(streak.thisWeek?.state !== 'paused')}
           >
             {streak.thisWeek?.state === 'paused' ? m.streak_resume() : m.streak_pause()}
@@ -149,13 +149,13 @@ export function StudyStreak({ plan, now, onPauseWeek }: Props) {
         )}
       </div>
       {error && (
-        <p className="mt-2 text-[13px] text-muted" role="alert">
+        <p className="mt-2 text-[0.8125rem] text-muted" role="alert">
           {error}
         </p>
       )}
       <div className="mt-4 min-w-0 overflow-x-auto pb-1">
         <div className="flex gap-[3px]">
-          <div className="mt-[18px] mr-1 grid flex-none grid-rows-7 gap-[3px] text-[10.5px] text-muted" aria-hidden>
+          <div className="mt-[18px] mr-1 grid flex-none grid-rows-7 gap-[3px] text-[0.75rem] text-muted" aria-hidden>
             {weeks[0]?.days.map((d, i) => (
               <span key={d.day} className="flex items-center">
                 {i % 2 === 0 ? dowShort(d.day) : ''}
@@ -167,7 +167,7 @@ export function StudyStreak({ plan, now, onPauseWeek }: Props) {
             return (
               <div key={week.monday} className="grid max-w-[26px] min-w-5 flex-1 gap-[3px]">
                 {/* The month is named over the week it starts in. */}
-                <span className="h-[15px] text-[10.5px]/[15px] whitespace-nowrap text-muted" aria-hidden>
+                <span className="h-[15px] text-[0.75rem]/[15px] whitespace-nowrap text-muted" aria-hidden>
                   {i === 0 || new Date(week.monday).getUTCMonth() !== new Date(week.monday - 7 * DAY).getUTCMonth()
                     ? fmtMonthName(week.monday).slice(0, 3)
                     : ''}

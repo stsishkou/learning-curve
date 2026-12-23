@@ -116,7 +116,7 @@ export function HistoryStepRow({
       }
     >
       <div
-        className={`group relative grid grid-cols-[22px_minmax(0,1fr)_auto] items-baseline gap-x-2.5 rounded-xl border px-3 py-1.5 text-[13.5px] ${
+        className={`group relative grid grid-cols-[22px_minmax(0,1fr)_auto] items-baseline gap-x-2.5 rounded-xl border px-3 py-1.5 text-[0.84375rem] ${
           state === 'now'
             ? 'border-focus bg-[color-mix(in_srgb,var(--focus)_10%,var(--surface))]'
             : picked
@@ -150,7 +150,7 @@ export function HistoryStepRow({
             <input
               // oxlint-disable-next-line jsx-a11y/no-autofocus -- the person just asked to name the point
               autoFocus
-              className="relative w-48 max-w-full rounded-md border border-focus bg-surface px-1.5 text-[12.5px] max-md:min-h-11"
+              className="relative w-48 max-w-full rounded-md border border-focus bg-surface px-1.5 text-[0.78125rem] max-md:min-h-11"
               aria-label={m.history_name_field()}
               placeholder={m.history_name_placeholder()}
               maxLength={NAME_MAX}
@@ -209,7 +209,7 @@ export function HistoryStepRow({
           )}
           {going && <span className={`${TAG} border-today/50 text-today-ink`}>{GOING[going]()}</span>}
         </span>
-        <span className="flex items-center gap-1.5 text-[12.5px] text-muted tabular-nums">
+        <span className="flex items-center gap-1.5 text-[0.78125rem] text-muted tabular-nums">
           {onName && kept === undefined && naming === null && (
             <button
               type="button"
@@ -251,7 +251,7 @@ function FoldLines({ step }: { step: HistoryStep }) {
   const unlisted = (step.folded ?? 0) - inside.length
   const keyed = keyedLines(inside)
   return (
-    <ol className="mb-1 ml-[46px] grid gap-0.5 border-l border-line py-1 pl-3 text-[12.5px] text-muted">
+    <ol className="mb-1 ml-[46px] grid gap-0.5 border-l border-line py-1 pl-3 text-[0.78125rem] text-muted">
       {unlisted > 0 && <li>{m.history_fold_unlisted({ count: unlisted })}</li>}
       {keyed.map(({ line, key }) => (
         <li key={key} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2">
@@ -275,7 +275,7 @@ interface StartRowProps {
 /** The point before the first change, as a row of its own */
 export function StartRow({ cursor, picked, onPick, disabled }: StartRowProps) {
   const here = cursor === 0
-  const look = `grid w-full grid-cols-[22px_minmax(0,1fr)_auto] items-baseline gap-x-2.5 rounded-xl border px-3 py-1.5 text-left text-[13.5px] ${
+  const look = `grid w-full grid-cols-[22px_minmax(0,1fr)_auto] items-baseline gap-x-2.5 rounded-xl border px-3 py-1.5 text-left text-[0.84375rem] ${
     here
       ? 'border-focus bg-[color-mix(in_srgb,var(--focus)_10%,var(--surface))]'
       : picked
@@ -288,7 +288,7 @@ export function StartRow({ cursor, picked, onPick, disabled }: StartRowProps) {
         {here ? '●' : '○'}
       </span>
       <span>{m.history_start()}</span>
-      <span className="text-[12.5px] text-muted">{here ? m.history_here() : ''}</span>
+      <span className="text-[0.78125rem] text-muted">{here ? m.history_here() : ''}</span>
     </>
   )
   return onPick ? (

@@ -16,7 +16,7 @@ import type { ReactNode } from 'react'
 
 const STEP = HOUR / 2
 const KEY =
-  'grid h-8 min-w-8 place-items-center rounded-lg border border-line bg-surface px-2 text-[13px] hover:bg-surface-2 disabled:opacity-40'
+  'grid h-8 min-w-8 place-items-center rounded-lg border border-line bg-surface px-2 text-[0.8125rem] hover:bg-surface-2 disabled:opacity-40'
 
 interface Props {
   event: PlanEvent
@@ -58,7 +58,7 @@ export function EventNudge({ event, day, disabled, onMove }: Props) {
   )
 
   return (
-    <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-muted">
+    <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.78125rem] text-muted">
       <span className="flex items-center gap-1.5">
         {m.nudge_day()}
         {key(m.nudge_day_back(), <ChevronLeft size={15} aria-hidden />, () => dayStep(-1), !canChangeDay)}

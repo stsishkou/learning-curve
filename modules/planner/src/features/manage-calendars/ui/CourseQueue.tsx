@@ -12,7 +12,7 @@ interface Props {
 }
 
 const ARROW =
-  'grid size-11 place-items-center rounded-lg md:size-8 border border-line bg-surface text-[13px] hover:bg-surface-2 aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-surface'
+  'grid size-11 place-items-center rounded-lg md:size-8 border border-line bg-surface text-[0.8125rem] hover:bg-surface-2 aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-surface'
 
 /** A screen reader speaks over a focus that comes back after a move; the position waits for it. */
 const SAY_AFTER_MS = 500
@@ -76,13 +76,13 @@ export function CourseQueue({ plan, onChange, focusTitle = false }: Props) {
     <section className="mt-5 grid gap-1.5" aria-labelledby={`${label}-title`} data-queue>
       <h3
         id={`${label}-title`}
-        className="text-[13px] font-semibold text-muted"
+        className="text-[0.8125rem] font-semibold text-muted"
         tabIndex={focusTitle ? -1 : undefined}
         data-autofocus={focusTitle ? '' : undefined}
       >
         {m.queue_title()}
       </h3>
-      <p id={`${label}-hint`} className="text-[12.5px] text-muted">
+      <p id={`${label}-hint`} className="text-[0.78125rem] text-muted">
         {m.queue_hint()}
       </p>
       <ol ref={list} className="grid gap-1.5" aria-describedby={`${label}-hint`}>
@@ -97,15 +97,15 @@ export function CourseQueue({ plan, onChange, focusTitle = false }: Props) {
               style={calendarColor(course.color)}
             >
               {/* The number and the dot stand on the name's first line, however many lines it takes. */}
-              <span className="flex min-w-0 items-baseline gap-2 text-[13.5px]">
-                <span className="flex-none text-[13px] text-muted tabular-nums">{i + 1}.</span>
+              <span className="flex min-w-0 items-baseline gap-2 text-[0.84375rem]">
+                <span className="flex-none text-[0.8125rem] text-muted tabular-nums">{i + 1}.</span>
                 <Dot className="size-2.5 flex-none -translate-y-px" />
                 <span className="min-w-0 break-words">
                   {course.name}
                   {course.hidden && (
                     <>
                       {' '}
-                      <em className="ml-1 text-[12.5px] whitespace-nowrap not-italic">{m.calendar_hidden()}</em>
+                      <em className="ml-1 text-[0.78125rem] whitespace-nowrap not-italic">{m.calendar_hidden()}</em>
                     </>
                   )}
                 </span>

@@ -24,8 +24,8 @@ export function Roads({ roads, open, onOpen, onWalk, onForget }: Props) {
   return (
     <section className="mt-3 grid gap-2" data-roads>
       <div className="px-1">
-        <h3 className="text-[14px] font-semibold">{m.history_roads()}</h3>
-        <p className="text-[12.5px] text-muted">{m.history_roads_hint({ days: HISTORY_KEEP_DAYS })}</p>
+        <h3 className="text-[0.875rem] font-semibold">{m.history_roads()}</h3>
+        <p className="text-[0.78125rem] text-muted">{m.history_roads_hint({ days: HISTORY_KEEP_DAYS })}</p>
       </div>
       <ul className="grid gap-2">
         {roads.map((road) => (
@@ -81,11 +81,11 @@ function Road({ road, open, onToggle, onWalk, onForget }: RoadProps) {
           <span aria-hidden className="grid place-items-center self-center text-muted">
             {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
           </span>
-          <span className="min-w-0 text-[13.5px] font-medium">{lineTime(road)}</span>
-          <span className="text-[12.5px] text-muted tabular-nums">{m.history_changes({ count })}</span>
+          <span className="min-w-0 text-[0.84375rem] font-medium">{lineTime(road)}</span>
+          <span className="text-[0.78125rem] text-muted tabular-nums">{m.history_changes({ count })}</span>
         </button>
       </h4>
-      <p className="pr-3 pb-2 pl-[46px] text-[13px] text-muted">{digest}</p>
+      <p className="pr-3 pb-2 pl-[46px] text-[0.8125rem] text-muted">{digest}</p>
       {open && (
         <div className="px-1 pb-2">
           <ol className="grid grid-cols-[minmax(0,1fr)]">

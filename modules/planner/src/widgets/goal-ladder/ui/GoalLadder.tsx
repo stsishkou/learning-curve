@@ -21,7 +21,7 @@ interface Props {
   onReview: () => void
 }
 
-const HEADING = 'text-[12px] font-semibold tracking-wide text-muted uppercase'
+const HEADING = 'text-[0.75rem] font-semibold tracking-wide text-muted uppercase'
 
 /** One module as a line of a checklist: ticked and faded once every one of its sessions is done (LOOK-goal-quiet). */
 function GoalRow({ plan, goal }: { plan: Plan; goal: ModuleGoal }) {
@@ -53,7 +53,7 @@ export function GoalLadder({ plan, weekStart, onReview }: Props) {
   const course = deadline && courseProgress(plan).find((c) => c.calendar.id === deadline.calendar)
 
   return (
-    <div className="grid gap-3.5 text-[13px]/[1.4]">
+    <div className="grid gap-3.5 text-[0.8125rem]/[1.4]">
       <section>
         <h3 className={HEADING}>{m.goals_week()}</h3>
         {week.length ? (

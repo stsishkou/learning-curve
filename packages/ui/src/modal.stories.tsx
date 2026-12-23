@@ -52,7 +52,7 @@ export const Top: Story = {
     title: 'Search',
     meta: undefined,
     footer: undefined,
-    children: <input className="w-full bg-transparent text-[17px] outline-none" placeholder="Type to search…" />,
+    children: <input className="w-full bg-transparent text-[1.0625rem] outline-none" placeholder="Type to search…" />,
   },
 }
 
@@ -279,7 +279,7 @@ export const PhoneFooterTargets: Story = {
   args: {
     footer: (
       <>
-        <span className="mr-auto text-[13px] text-muted">2 without a time</span>
+        <span className="mr-auto text-[0.8125rem] text-muted">2 without a time</span>
         <span className="mr-auto flex flex-wrap items-center gap-2">
           <Button>Restore all</Button>
           <Button>Empty</Button>

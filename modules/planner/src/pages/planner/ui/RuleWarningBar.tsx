@@ -16,7 +16,7 @@ export function RuleWarningBar({ warnings, onDismiss }: Props) {
   if (!first) return null
   return (
     <div
-      className="mb-3 flex items-start gap-2 rounded-xl border border-line bg-surface px-3.5 py-2 text-[13.5px]/[1.4] text-today-ink"
+      className="mb-3 flex items-start gap-2 rounded-xl border border-line bg-surface px-3.5 py-2 text-[0.84375rem]/[1.4] text-today-ink"
       role="status"
       data-rule-warning
       data-red="late"

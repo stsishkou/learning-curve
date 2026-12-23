@@ -43,7 +43,7 @@ export function TutorPrompt({ plan, event, note }: Props) {
   return (
     <div className="grid gap-2">
       <Button
-        className="flex items-center gap-1.5 justify-self-start px-2.5 py-1 text-[13px]"
+        className="flex items-center gap-1.5 justify-self-start px-2.5 py-1 text-[0.8125rem]"
         aria-expanded={open}
         aria-controls={panelId}
         icon={<GraduationCap size={14} aria-hidden />}
@@ -51,7 +51,7 @@ export function TutorPrompt({ plan, event, note }: Props) {
         onClick={() => setOpen((now) => !now)}
       />
       {open && (
-        <div id={panelId} className="grid gap-2 rounded-[10px] border border-line px-3.5 py-3 text-[13px]">
+        <div id={panelId} className="grid gap-2 rounded-[10px] border border-line px-3.5 py-3 text-[0.8125rem]">
           <p className="text-muted">{m.notes_tutor_hint()}</p>
           <div className="flex flex-wrap items-center gap-2">
             <Button primary onClick={() => void copy()}>

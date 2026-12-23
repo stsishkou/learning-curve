@@ -23,11 +23,11 @@ export function StartAgainCard({ offer, onStart, onMark, onOther, onDismiss }: P
     <section
       aria-labelledby="start-again-title"
       data-start-again
-      className="mb-3 rounded-xl border border-line bg-surface px-3.5 py-3 text-[13.5px]"
+      className="mb-3 rounded-xl border border-line bg-surface px-3.5 py-3 text-[0.84375rem]"
     >
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h2 id="start-again-title" className="text-[14.5px] font-semibold">
+          <h2 id="start-again-title" className="text-[0.90625rem] font-semibold">
             {m.start_again_title()}
           </h2>
           <p className="mt-1 text-muted">

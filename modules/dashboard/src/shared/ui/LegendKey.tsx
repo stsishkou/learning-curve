@@ -21,7 +21,7 @@ const SWATCH = {
 export function LegendKey({ color, label, shape = 'block', course = false }: Props) {
   return (
     <span
-      className="inline-flex max-w-full items-center gap-1.5 text-[12.5px] whitespace-nowrap text-muted"
+      className="inline-flex max-w-full items-center gap-1.5 text-[0.78125rem] whitespace-nowrap text-muted"
       data-tip={label}
     >
       <span

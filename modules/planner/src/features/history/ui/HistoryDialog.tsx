@@ -287,7 +287,7 @@ export function HistoryDialog({
       actions={
         <>
           {steps.length > 0 && (
-            <span className="-my-1 flex flex-none items-center gap-1.5 text-[13px]">
+            <span className="-my-1 flex flex-none items-center gap-1.5 text-[0.8125rem]">
               <Segmented
                 label={m.history_view()}
                 value={view}
@@ -306,7 +306,7 @@ export function HistoryDialog({
           )}
           {preview && tidies && (
             <Button
-              className={`-my-1 flex flex-none items-center gap-1.5 px-2.5! py-1! text-[13px] ${tidying ? 'border-focus bg-surface-2' : ''}`}
+              className={`-my-1 flex flex-none items-center gap-1.5 px-2.5! py-1! text-[0.8125rem] ${tidying ? 'border-focus bg-surface-2' : ''}`}
               icon={<Eraser size={14} aria-hidden />}
               label={m.history_tidy()}
               aria-pressed={tidying}
@@ -353,7 +353,7 @@ export function HistoryDialog({
               />
             )}
             {error && (
-              <p className="mt-2 text-[13px] text-today-ink" role="alert">
+              <p className="mt-2 text-[0.8125rem] text-today-ink" role="alert">
                 {error}
               </p>
             )}
@@ -364,11 +364,11 @@ export function HistoryDialog({
         tidy ? (
           <>
             {cleared && (
-              <p className="basis-full text-[12.5px] text-muted" data-tidy-replaces>
+              <p className="basis-full text-[0.78125rem] text-muted" data-tidy-replaces>
                 {m.history_tidy_replaces({ count: cleared.count })}
               </p>
             )}
-            <span className="mr-auto self-center text-[15px] font-semibold tabular-nums" data-tidy-total>
+            <span className="mr-auto self-center text-[0.9375rem] font-semibold tabular-nums" data-tidy-total>
               {m.history_tidy_total({ from: steps.length, to: tidy.left })}
             </span>
             <Button onClick={toggleTidy}>{m.cancel()}</Button>
@@ -414,7 +414,7 @@ export function HistoryDialog({
         <div className="min-w-0">
           {cleared && <ClearedNote count={cleared.count} days={daysLeft} onPutBack={bringBack} />}
           {findings === null && steps.length > 0 && (
-            <p className="mb-2 px-1 text-[12.5px] text-muted" data-findings-few>
+            <p className="mb-2 px-1 text-[0.78125rem] text-muted" data-findings-few>
               {m.history_findings_few()}
             </p>
           )}

@@ -179,7 +179,7 @@ function Reader({ open, shown, project, onOpen, library, origin, now = null, onA
         className={`flex min-h-0 flex-1 flex-col rounded-xl ${dropping ? 'outline-2 outline-offset-8 outline-focus outline-dashed' : ''}`}
       >
         {doc.problem && (
-          <p className="mt-3 rounded-xl border border-today px-3 py-2 text-[13.5px] text-today-ink" role="alert">
+          <p className="mt-3 rounded-xl border border-today px-3 py-2 text-[0.84375rem] text-today-ink" role="alert">
             {m.file_invalid({ reason: doc.problem })}
           </p>
         )}
@@ -201,7 +201,7 @@ function Reader({ open, shown, project, onOpen, library, origin, now = null, onA
             ]}
             onChange={setTab}
           />
-          <span className="hidden text-[12.5px] text-muted md:inline">{m.reader_drop_hint()}</span>
+          <span className="hidden text-[0.78125rem] text-muted md:inline">{m.reader_drop_hint()}</span>
         </div>
 
         <div className="mt-3.5 min-h-0 flex-1 overflow-y-auto">

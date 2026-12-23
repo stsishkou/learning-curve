@@ -41,7 +41,7 @@ export function AttentionRow({ asks, warnings, results }: Props) {
           type="button"
           data-attention
           aria-expanded={open}
-          className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-left text-[13.5px] hover:bg-surface-2 md:min-h-0"
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-left text-[0.84375rem] hover:bg-surface-2 md:min-h-0"
           onClick={() => setOpen(!open)}
         >
           {waiting.length > 0 ? (

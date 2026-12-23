@@ -131,14 +131,14 @@ function ImportAway({ plan, open, onApply, rebalance, onClose }: Props) {
             onChange={(e) => void read(e.target.files?.[0])}
           />
         </div>
-        {rows?.length === 0 && <p className="text-[13.5px] text-muted">{m.away_import_none()}</p>}
+        {rows?.length === 0 && <p className="text-[0.84375rem] text-muted">{m.away_import_none()}</p>}
         {rows && rows.length > 0 && (
           <ul className="grid gap-2" data-away-import>
             {rows.map((row) => {
               const switches = switchesOf(row, plan.meta.away)
               const days = row.from === row.to ? dayText(row.from) : `${dayText(row.from)} – ${dayText(row.to)}`
               return (
-                <li key={row.key} className="grid gap-1.5 rounded-lg border border-line px-3 py-2 text-[13.5px]">
+                <li key={row.key} className="grid gap-1.5 rounded-lg border border-line px-3 py-2 text-[0.84375rem]">
                   <label className="flex items-center gap-2 font-medium text-ink">
                     <input
                       type="checkbox"
@@ -196,7 +196,7 @@ function ImportAway({ plan, open, onApply, rebalance, onClose }: Props) {
         )}
         {asked && <DayOffAsk ask={ask} plan={plan} after={asked.after} />}
         {error && (
-          <p className="text-[13px] text-today-ink" role="alert">
+          <p className="text-[0.8125rem] text-today-ink" role="alert">
             {error}
           </p>
         )}

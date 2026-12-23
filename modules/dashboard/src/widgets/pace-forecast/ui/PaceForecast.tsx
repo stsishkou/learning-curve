@@ -75,7 +75,7 @@ function Basis({ basis }: { basis: PaceBasis | null }) {
   const note = forecastNote(basis)
   if (!note) return null
   return (
-    <span className="block text-[12px] text-muted" data-basis={basis}>
+    <span className="block text-[0.75rem] text-muted" data-basis={basis}>
       {note}
     </span>
   )
@@ -94,7 +94,7 @@ function weekLine(week: WeekShare, byPlan: boolean): string {
  */
 function Pace({ accuracy, inline = false }: { accuracy: Accuracy; inline?: boolean }) {
   if (!accuracy.done) return '—'
-  const note = inline ? 'text-muted before:content-["_·_"]' : 'block text-[12px] text-muted'
+  const note = inline ? 'text-muted before:content-["_·_"]' : 'block text-[0.75rem] text-muted'
   return (
     <>
       {accuracy.pace === null ? '—' : fmtRatio(accuracy.pace)}
@@ -246,9 +246,9 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
         </Hint>
       }
     >
-      {!logged && <p className="mb-3 text-[13px] text-muted">{m.dash_forecast_none()}</p>}
+      {!logged && <p className="mb-3 text-[0.8125rem] text-muted">{m.dash_forecast_none()}</p>}
       {unlogged > 0 && (
-        <p className="mb-3 flex flex-wrap items-baseline gap-x-3 text-[13px] text-muted">
+        <p className="mb-3 flex flex-wrap items-baseline gap-x-3 text-[0.8125rem] text-muted">
           <span>{m.unlogged_bar({ count: unlogged })}</span>
           {onFillTimes && (
             <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onFillTimes}>
@@ -258,13 +258,13 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
         </p>
       )}
       {rows.some((row) => undated(row.forecast)) && (
-        <p className="mb-3 text-[13px] text-muted" data-no-date>
+        <p className="mb-3 text-[0.8125rem] text-muted" data-no-date>
           {noDateLine(week)}
         </p>
       )}
       {/* Like a missing date, a missing range has the plan's reason: said once, and the rows keep their dates. */}
       {rows.some((row) => !undated(row.forecast) && ranges.get(row.course.calendar.id)?.beyond) && (
-        <p className="mb-3 text-[13px] text-muted" data-no-range>
+        <p className="mb-3 text-[0.8125rem] text-muted" data-no-range>
           {m.dash_forecast_no_range_card()}
         </p>
       )}
@@ -330,18 +330,18 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                       <>
                         {fmtShort(forecast.finish)}
                         {gap !== null && (
-                          <span className="block text-[12px]">
+                          <span className="block text-[0.75rem]">
                             <Verdict gap={gap} target={target} />
                           </span>
                         )}
                         {range && !range.beyond && (
-                          <span className="block text-[12px] text-muted">
+                          <span className="block text-[0.75rem] text-muted">
                             {m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) })}
                           </span>
                         )}
                         <Basis basis={forecast.basis} />
                         {target && (
-                          <span className="mt-0.5 flex flex-wrap gap-x-2 text-[12px] text-muted">
+                          <span className="mt-0.5 flex flex-wrap gap-x-2 text-[0.75rem] text-muted">
                             {target.kind === 'deadline'
                               ? m.target_deadline({ date: fmtShort(parseLocal(`${target.day}T00:00`)) })
                               : m.target_planned({ date: fmtShort(parseLocal(`${target.day}T00:00`)) })}
@@ -362,7 +362,7 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                   </td>
                 </tr>
                 <tr className="@min-[560px]:hidden">
-                  <td colSpan={3} className="pb-2 text-[12px]">
+                  <td colSpan={3} className="pb-2 text-[0.75rem]">
                     <span className="text-muted">{m.dash_forecast_pace()}</span> <Pace accuracy={accuracy} inline />
                     <span className="ml-3 inline-block">
                       <span className="text-muted">{m.dash_forecast_left()}</span> {left}
@@ -375,12 +375,14 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
         </table>
       </div>
       {open && (
-        <p className="mt-3 text-[13px] text-muted" data-week={week.basis}>
+        <p className="mt-3 text-[0.8125rem] text-muted" data-week={week.basis}>
           {weekLine(week, forecastPools(plan, now).basis([]) === 'plan')}
         </p>
       )}
       {deadline !== null && (margin !== null || (towards && undated(towards.forecast))) && (
-        <p className={`mt-3 text-[13px] ${!quiet && margin !== null && margin < 0 ? 'text-today-ink' : 'text-muted'}`}>
+        <p
+          className={`mt-3 text-[0.8125rem] ${!quiet && margin !== null && margin < 0 ? 'text-today-ink' : 'text-muted'}`}
+        >
           {m.dash_forecast_deadline({
             name,
             date: fmtDay(deadline),

@@ -20,7 +20,7 @@ const root = getRouteApi('__root__')
 
 // The router marks the link of the page on screen with aria-current.
 const TAB =
-  'hit rounded-[10px] px-3 py-2 text-[13.5px] max-md:px-2 max-md:text-[13px] font-medium whitespace-nowrap text-muted transition-colors duration-150 hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:text-ink aria-[current=page]:shadow-[0_0_0_1px_var(--line),0_1px_2px_rgb(10_16_30/0.12)]'
+  'hit rounded-[10px] px-3 py-2 text-[0.84375rem] max-md:px-1.5 max-md:text-[0.78125rem] font-medium whitespace-nowrap text-muted transition-colors duration-150 hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:text-ink aria-[current=page]:shadow-[0_0_0_1px_var(--line),0_1px_2px_rgb(10_16_30/0.12)]'
 
 /** The component stand is a separate app: linked while developing, or wherever `VITE_STAND_URL` says it is hosted. */
 const hosted: unknown = import.meta.env.VITE_STAND_URL
@@ -92,7 +92,7 @@ export function ShellBar() {
         />
       )}
       <Popover label={m.app_menu()} icon={<Settings size={17} aria-hidden />}>
-        <div className="grid gap-2.5 text-[13.5px]">
+        <div className="grid gap-2.5 text-[0.84375rem]">
           <BrowserChoices />
           {expandHint && (
             <div className="grid gap-0.5 border-t border-line-soft pt-2 md:hidden">

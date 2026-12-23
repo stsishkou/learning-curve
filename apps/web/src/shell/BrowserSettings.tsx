@@ -1,5 +1,5 @@
 import { m } from '@lc/i18n/messages'
-import { CircleHelp, Keyboard, Type, useHelpMode, useIconsOnly, useLetterKeys } from '@lc/ui'
+import { CircleHelp, Keyboard, TextSizeSwitch, Type, useHelpMode, useIconsOnly, useLetterKeys } from '@lc/ui'
 import { useId, type ReactNode } from 'react'
 
 import { LanguageSwitcher } from './LanguageSwitcher'
@@ -26,7 +26,7 @@ function Switch({
   return (
     <button
       type="button"
-      className={ROW}
+      className={`${ROW} whitespace-normal!`}
       aria-pressed={on}
       aria-describedby={hint ? hintId : undefined}
       data-tip={hint}
@@ -51,14 +51,14 @@ function Switch({
 
 function Choice({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 px-1">
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-1">
       <span className="text-muted">{label}</span>
       {children}
     </div>
   )
 }
 
-/** The language and the colour scheme. */
+/** The language, the colour scheme and the text size. */
 export function BrowserChoices() {
   return (
     <>
@@ -67,6 +67,12 @@ export function BrowserChoices() {
       </Choice>
       <Choice label={m.theme()}>
         <ThemeSwitcher />
+      </Choice>
+      <Choice label={m.text_size()}>
+        <TextSizeSwitch
+          label={m.text_size()}
+          names={[m.text_size_default(), m.text_size_large(), m.text_size_larger()]}
+        />
       </Choice>
     </>
   )
@@ -78,7 +84,7 @@ export function BrowserSwitches({ className = '' }: { className?: string }) {
   const [help, toggleHelp] = useHelpMode()
   const [letters, setLetters] = useLetterKeys()
   return (
-    <div className={`grid gap-0.5 ${className}`}>
+    <div className={`grid min-w-0 gap-0.5 ${className}`}>
       <Switch
         icon={<Type size={16} />}
         label={m.icons_only()}

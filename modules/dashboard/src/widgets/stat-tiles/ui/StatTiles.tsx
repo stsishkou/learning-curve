@@ -75,7 +75,7 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
           <span style={calendarColor('var(--done)')}>
             <ProgressRing value={share} size={46} label={m.dash_progress()} />
           </span>
-          <b className="font-display text-[26px]/[1.1] font-semibold tabular-nums">{Math.round(share * 100)}%</b>
+          <b className="font-display text-[1.625rem]/[1.1] font-semibold tabular-nums">{Math.round(share * 100)}%</b>
         </span>
       </Tile>
       <Tile label={m.dash_hours()} to={CARD_ID.hours} note={m.dash_of({ total: fmtHours(stats.planned) })}>
@@ -162,7 +162,7 @@ function Tile({
       {/* The label is the link, stretched over the tile, so the action under it stays a control of its own. */}
       <a
         href={`#${to}`}
-        className="flex min-h-6 items-center justify-between gap-2 text-[12.5px] text-muted outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-focus"
+        className="flex min-h-6 items-center justify-between gap-2 text-[0.78125rem] text-muted outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-focus"
       >
         {label}
         <ArrowDown
@@ -171,9 +171,9 @@ function Tile({
           className="flex-none opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100"
         />
       </a>
-      <div className="mt-1 font-display text-[22px]/[1.2] font-semibold tabular-nums">{children}</div>
-      {note && <div className="mt-1 text-[12.5px] break-words text-muted">{note}</div>}
-      {action && <div className="relative z-1 mt-1.5 text-[13px]">{action}</div>}
+      <div className="mt-1 font-display text-[1.375rem]/[1.2] font-semibold tabular-nums">{children}</div>
+      {note && <div className="mt-1 text-[0.78125rem] break-words text-muted">{note}</div>}
+      {action && <div className="relative z-1 mt-1.5 text-[0.8125rem]">{action}</div>}
     </div>
   )
 }

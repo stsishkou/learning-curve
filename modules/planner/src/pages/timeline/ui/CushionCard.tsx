@@ -38,15 +38,15 @@ export function CushionCard({ plan, now, busy, onReschedule }: Props) {
   )
   return (
     <section className="min-w-0 rounded-2xl border border-line bg-surface p-4 md:p-5" aria-labelledby="cushion-title">
-      <h3 id="cushion-title" className="text-[13px] font-semibold text-muted">
+      <h3 id="cushion-title" className="text-[0.8125rem] font-semibold text-muted">
         {m.cushion_title()}
       </h3>
-      <p className="mt-1.5 text-[12.5px] text-muted">{rows.length ? m.cushion_hint() : m.cushion_empty()}</p>
+      <p className="mt-1.5 text-[0.78125rem] text-muted">{rows.length ? m.cushion_hint() : m.cushion_empty()}</p>
       <ul className="mt-2.5 grid gap-3">
         {rows.map(({ course, cushion }) => {
           const tight = cushion.places === 0 || cushion.days < 0
           return (
-            <li key={course.id} className="grid gap-0.5 text-[13.5px]" style={calendarColor(course.color)}>
+            <li key={course.id} className="grid gap-0.5 text-[0.84375rem]" style={calendarColor(course.color)}>
               <b className="flex min-w-0 items-baseline gap-2 font-semibold">
                 <Dot className="size-2.5 flex-none -translate-y-px" />
                 <span className="min-w-0">{course.name}</span>
@@ -54,7 +54,7 @@ export function CushionCard({ plan, now, busy, onReschedule }: Props) {
               <p className={`pl-[18px] ${tight ? 'text-today-ink' : ''}`} data-red={tight ? 'late' : undefined}>
                 {verdict(cushion)}
               </p>
-              <p className="flex flex-wrap gap-x-3 pl-[18px] text-[12.5px] text-muted tabular-nums">
+              <p className="flex flex-wrap gap-x-3 pl-[18px] text-[0.78125rem] text-muted tabular-nums">
                 {m.cushion_dates({ finish: day(cushion.finish), deadline: day(cushion.deadline) })}
                 {onReschedule && cushion.places < 2 && (
                   <button

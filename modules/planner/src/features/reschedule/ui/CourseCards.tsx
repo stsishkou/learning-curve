@@ -57,13 +57,13 @@ function CourseCard({ report, yields, said, working }: CardProps) {
   const reasons = report.reasons.filter((r) => r.kind !== 'not-proven' && !said.has(keyOf(r)))
   return (
     <div className={`grid gap-1 ${DIM(working)}`}>
-      <p className="text-[13.5px]/[1.45] text-ink">
+      <p className="text-[0.84375rem]/[1.45] text-ink">
         {gainText(report)}
         {yields && gain.kind === 'change' && gain.days !== null && gain.days > 0 && ` ${m.reschedule_gives_way()}`}
       </p>
-      {gain.kind !== 'nothing' && <p className="text-[13px] text-muted">{parts.join(' · ')}</p>}
+      {gain.kind !== 'nothing' && <p className="text-[0.8125rem] text-muted">{parts.join(' · ')}</p>}
       {reasons.length > 0 && (
-        <ul className="grid list-disc gap-0.5 pl-5 text-[13px]/[1.45] text-muted">
+        <ul className="grid list-disc gap-0.5 pl-5 text-[0.8125rem]/[1.45] text-muted">
           {reasons.map((reason) => (
             <li key={JSON.stringify(reason)}>{reasonText(reason)}</li>
           ))}
@@ -80,7 +80,7 @@ function CourseCard({ report, yields, said, working }: CardProps) {
 export function CourseCards({ plan, result, working, error, steady, queueSaved = false }: Props) {
   if (error) {
     return (
-      <p className="text-[13px] text-today-ink" role="alert">
+      <p className="text-[0.8125rem] text-today-ink" role="alert">
         {m.reschedule_failed({ reason: error })}
       </p>
     )
@@ -106,14 +106,14 @@ export function CourseCards({ plan, result, working, error, steady, queueSaved =
   const said = new Set(shared.map(keyOf))
   return (
     <div className="grid gap-2" role="status" aria-busy={working}>
-      <p className={`text-[14.5px]/[1.45] font-medium text-ink ${DIM(working)}`}>
+      <p className={`text-[0.90625rem]/[1.45] font-medium text-ink ${DIM(working)}`}>
         {wholeText(result.report, courses.length)}
         {queueSaved && ` ${m.reschedule_queue_saved()}`}
       </p>
-      {working && <p className="text-[13px] text-muted">{m.reschedule_working()}</p>}
-      {unproven && <p className="text-[13px] text-muted">{m.reschedule_reason_not_proven()}</p>}
+      {working && <p className="text-[0.8125rem] text-muted">{m.reschedule_working()}</p>}
+      {unproven && <p className="text-[0.8125rem] text-muted">{m.reschedule_reason_not_proven()}</p>}
       {!nothing && shared.length > 0 && (
-        <ul className={`grid list-disc gap-0.5 pl-5 text-[13px]/[1.45] text-muted ${DIM(working)}`}>
+        <ul className={`grid list-disc gap-0.5 pl-5 text-[0.8125rem]/[1.45] text-muted ${DIM(working)}`}>
           {shared.map((reason) => (
             <li key={keyOf(reason)}>{reasonText(reason)}</li>
           ))}
@@ -129,7 +129,7 @@ export function CourseCards({ plan, result, working, error, steady, queueSaved =
                 className="grid gap-1 rounded-xl border border-line-soft px-3 py-2"
                 style={calendarColor(course?.color ?? 'var(--focus)')}
               >
-                <span className="flex min-w-0 items-center gap-2 text-[13.5px] font-medium text-ink">
+                <span className="flex min-w-0 items-center gap-2 text-[0.84375rem] font-medium text-ink">
                   <span className="text-muted tabular-nums">{i + 1}.</span>
                   <Dot className="size-2.5" />
                   <span className="truncate">{course?.name ?? calendar}</span>

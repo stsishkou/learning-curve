@@ -49,9 +49,9 @@ export function BudgetPanel({ plan, weekItems, week, lead, children, onReschedul
   return (
     <div>
       <div className="tabular-nums">
-        <div className="font-display text-[30px] leading-none font-bold tracking-[-0.02em]">
+        <div className="font-display text-[1.875rem] leading-none font-bold tracking-[-0.02em]">
           {fmtHours(total)}
-          <small className="ml-1 font-sans text-[14px] leading-normal font-medium text-muted">
+          <small className="ml-1 font-sans text-[0.875rem] leading-normal font-medium text-muted">
             {m.budget_of({ budget: fmtHours(budget) })}
           </small>
         </div>
@@ -77,12 +77,12 @@ export function BudgetPanel({ plan, weekItems, week, lead, children, onReschedul
           )}
         </div>
         {budget < whole && (
-          <p className="mt-2 text-[13px] text-muted" data-budget-lowered>
+          <p className="mt-2 text-[0.8125rem] text-muted" data-budget-lowered>
             {m.budget_lowered({ whole: fmtHours(whole) })}
           </p>
         )}
         {total > budget && (
-          <p data-red="late" className="mt-2 flex flex-wrap items-baseline gap-x-3 text-[13px] text-today-ink">
+          <p data-red="late" className="mt-2 flex flex-wrap items-baseline gap-x-3 text-[0.8125rem] text-today-ink">
             <span>{m.budget_over({ hours: fmtHours(total - budget) })}</span>
             {onReschedule && (
               <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onReschedule}>
@@ -93,7 +93,7 @@ export function BudgetPanel({ plan, weekItems, week, lead, children, onReschedul
         )}
       </div>
       {lead}
-      <ul className="mt-3.5 grid gap-1.5 text-[13px]">
+      <ul className="mt-3.5 grid gap-1.5 text-[0.8125rem]">
         {rows.length ? (
           rows.map(({ calendar: c, hours }) => (
             <li key={c.id} className="flex justify-between gap-2">
@@ -109,8 +109,8 @@ export function BudgetPanel({ plan, weekItems, week, lead, children, onReschedul
         )}
       </ul>
       {labelled && (
-        <div className="mt-3.5 border-t border-line-soft pt-3 text-[13px]">
-          <h4 className="mb-1.5 text-[12px] font-semibold text-muted">{m.dash_group_label()}</h4>
+        <div className="mt-3.5 border-t border-line-soft pt-3 text-[0.8125rem]">
+          <h4 className="mb-1.5 text-[0.75rem] font-semibold text-muted">{m.dash_group_label()}</h4>
           <ul className="grid gap-1.5">
             {groups.map((group) => (
               <li key={group.label ?? ''} className="flex justify-between gap-2">
@@ -124,11 +124,11 @@ export function BudgetPanel({ plan, weekItems, week, lead, children, onReschedul
               </li>
             ))}
           </ul>
-          {countsTwice(groups) && <p className="mt-1.5 text-[12px] text-muted">{m.dash_counts_twice()}</p>}
+          {countsTwice(groups) && <p className="mt-1.5 text-[0.75rem] text-muted">{m.dash_counts_twice()}</p>}
         </div>
       )}
       {children && <div className="mt-4 border-t border-line-soft pt-3.5">{children}</div>}
-      <div className="mt-4 border-t border-line-soft pt-3.5 text-[12.5px] text-muted">
+      <div className="mt-4 border-t border-line-soft pt-3.5 text-[0.78125rem] text-muted">
         {m.budget_note({ timezone: plan.meta.timezone, date: fmtDay(parseLocal(plan.meta.generated)) })}
       </div>
     </div>

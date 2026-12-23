@@ -88,7 +88,7 @@ export function addedWindow(windows: Hours[]): Hours | null {
 }
 
 const ICON_BUTTON =
-  'inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[12.5px] text-muted hover:text-ink focus-visible:text-ink'
+  'inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[0.78125rem] text-muted hover:text-ink focus-visible:text-ink'
 
 /** The seven days of the week, each a study day or not, with the windows of hours kept for study on it. */
 export function StudyTimeEditor({ value, onChange, fallback }: Props) {
@@ -112,7 +112,7 @@ export function StudyTimeEditor({ value, onChange, fallback }: Props) {
             windows.map((w, i) => (i === index ? { ...w, ...patch } : w)),
           )
         return (
-          <li key={day} className="flex items-start gap-3 text-[13.5px]">
+          <li key={day} className="flex items-start gap-3 text-[0.84375rem]">
             <label className="flex h-10 w-16 flex-none cursor-pointer items-center gap-2 text-ink">
               <input
                 type="checkbox"
@@ -147,7 +147,7 @@ export function StudyTimeEditor({ value, onChange, fallback }: Props) {
                         onChange={(time) => time && change(index, { to: untypedEnd(onGrid(time)) })}
                       />
                       {nextDay && (
-                        <span id={hint} className="text-[12.5px] whitespace-nowrap">
+                        <span id={hint} className="text-[0.78125rem] whitespace-nowrap">
                           {m.study_time_next_day()}
                         </span>
                       )}
@@ -185,7 +185,7 @@ export function StudyTimeEditor({ value, onChange, fallback }: Props) {
                 )}
               </div>
             ) : (
-              <span className="flex h-10 items-center text-[13px] text-muted">{m.study_time_day_off()}</span>
+              <span className="flex h-10 items-center text-[0.8125rem] text-muted">{m.study_time_day_off()}</span>
             )}
           </li>
         )

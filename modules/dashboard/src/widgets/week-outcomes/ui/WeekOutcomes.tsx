@@ -111,7 +111,12 @@ function Outcomes({ weeks, now, onReview }: { weeks: WeekOutcome[]; now: number;
             {ticks.map((tick) => (
               <g key={tick}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} stroke="var(--line-soft)" />
-                <text x={PAD.left - 8} y={y(tick) + 4} textAnchor="end" className="fill-muted text-[11px] tabular-nums">
+                <text
+                  x={PAD.left - 8}
+                  y={y(tick) + 4}
+                  textAnchor="end"
+                  className="fill-muted text-[0.75rem] tabular-nums"
+                >
                   {tick}
                 </text>
               </g>
@@ -144,7 +149,7 @@ function Outcomes({ weeks, now, onReview }: { weeks: WeekOutcome[]; now: number;
                       x={center(i)}
                       y={HEIGHT - 6}
                       textAnchor="middle"
-                      className={`text-[11px] ${current ? 'fill-ink font-semibold' : 'fill-muted'}`}
+                      className={`text-[0.75rem] ${current ? 'fill-ink font-semibold' : 'fill-muted'}`}
                     >
                       {fmtShort(week.monday)}
                     </text>
@@ -168,17 +173,17 @@ function Outcomes({ weeks, now, onReview }: { weeks: WeekOutcome[]; now: number;
       </div>
 
       {onReview && last && (
-        <Button className="mt-3 text-[13px]" onClick={() => onReview(last.monday)}>
+        <Button className="mt-3 text-[0.8125rem]" onClick={() => onReview(last.monday)}>
           {m.dash_review_last()}
         </Button>
       )}
 
       {notes.length > 0 && (
         <>
-          <h4 className="mt-4 text-[12px] font-semibold tracking-wide text-muted uppercase">
+          <h4 className="mt-4 text-[0.75rem] font-semibold tracking-wide text-muted uppercase">
             {m.dash_outcomes_notes()}
           </h4>
-          <ul className="mt-1.5 grid grid-cols-[minmax(0,1fr)] gap-2 text-[13.5px]">
+          <ul className="mt-1.5 grid grid-cols-[minmax(0,1fr)] gap-2 text-[0.84375rem]">
             {notes.map((week) => (
               <li key={week.monday} className="min-w-0">
                 <span className="font-semibold tabular-nums">
@@ -193,7 +198,7 @@ function Outcomes({ weeks, now, onReview }: { weeks: WeekOutcome[]; now: number;
       )}
 
       <details className="mt-3">
-        <summary className={`${DISCLOSURE} text-[13px]`}>{m.dash_outcomes_table()}</summary>
+        <summary className={`${DISCLOSURE} text-[0.8125rem]`}>{m.dash_outcomes_table()}</summary>
         <div className="mt-2 overflow-x-auto">
           <table className={`${DATA_TABLE} min-w-[640px]`}>
             <thead>

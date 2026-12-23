@@ -40,13 +40,15 @@ export function Answer({ plan, now }: Props) {
       role="group"
       aria-label={m.dash_answer()}
     >
-      <p className="font-display text-[22px]/[1.25] font-semibold md:text-[26px]/[1.2]">{title}</p>
+      <p className="font-display text-[1.375rem]/[1.25] font-semibold md:text-[1.625rem]/[1.2]">{title}</p>
       {week.plan > 0 && !quiet && week.onTrack && (
-        <p className="text-[14px] text-muted">
+        <p className="text-[0.875rem] text-muted">
           {m.dash_answer_week({ done: fmtHours(week.done), planned: fmtHours(week.plan) })}
         </p>
       )}
-      {finish !== null && <p className="text-[14px] text-muted">{m.dash_answer_finish({ date: fmtDay(finish) })}</p>}
+      {finish !== null && (
+        <p className="text-[0.875rem] text-muted">{m.dash_answer_finish({ date: fmtDay(finish) })}</p>
+      )}
     </div>
   )
 }

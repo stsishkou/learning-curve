@@ -170,10 +170,10 @@ export function TimelineChart({
       className={`isolate min-w-0 rounded-2xl border border-line bg-surface print:hidden ${height === undefined ? '' : 'flex flex-col'}`}
       style={{ height, '--away': away?.color }}
     >
-      <div className="flex flex-wrap items-center gap-2 px-3.5 pt-3 pb-2.5 text-[13px] md:px-5">
+      <div className="flex flex-wrap items-center gap-2 px-3.5 pt-3 pb-2.5 text-[0.8125rem] md:px-5">
         <Segmented label={m.timeline_zoom()} value={zoom} options={zooms} onChange={chooseZoom} />
         {zoom !== 'fit' && now !== null && (
-          <Button className="py-1! text-[13px]" onClick={toToday}>
+          <Button className="py-1! text-[0.8125rem]" onClick={toToday}>
             {m.go_today()}
           </Button>
         )}
@@ -216,7 +216,7 @@ export function TimelineChart({
       >
         {/* As wide as the days, not the view: the names only stay over the days while they are inside this box. */}
         <div
-          className="grid w-max min-w-full grid-cols-[var(--names)_var(--track)] [--names:136px] md:[--names:240px]"
+          className="grid w-max min-w-full grid-cols-[var(--names)_var(--track)] [--names:8.5rem] md:[--names:15rem]"
           style={{ '--track': track }}
         >
           {/* Over the names and the days alike while the lanes scroll under them. */}
@@ -255,7 +255,7 @@ export function TimelineChart({
         load={load !== undefined}
         away={(away?.runs.length ?? 0) > 0}
       />
-      {note !== undefined && <p className="px-3.5 pb-3 text-[13px] text-muted md:px-5">{note}</p>}
+      {note !== undefined && <p className="px-3.5 pb-3 text-[0.8125rem] text-muted md:px-5">{note}</p>}
       <p id={`${id}-keys`} hidden>
         {m.timeline_keys()}
       </p>

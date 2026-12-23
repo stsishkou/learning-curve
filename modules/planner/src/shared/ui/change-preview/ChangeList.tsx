@@ -36,7 +36,7 @@ export const weekText = (monday: string) => {
 const colorOf = (p: Plan, id: string) => p.calendars.find((c) => c.id === id)?.color
 
 const ROW =
-  'grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 rounded-lg px-2 py-1 text-left text-[13px] data-lit:bg-[color-mix(in_srgb,var(--focus)_10%,var(--surface))] data-lit:shadow-[inset_3px_0_0_var(--focus)]'
+  'grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 rounded-lg px-2 py-1 text-left text-[0.8125rem] data-lit:bg-[color-mix(in_srgb,var(--focus)_10%,var(--surface))] data-lit:shadow-[inset_3px_0_0_var(--focus)]'
 const BUTTON_ROW = `${ROW} cursor-pointer hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-focus`
 const SIGN = { added: '+', removed: '−', moved: '', changed: '' } as const
 
@@ -51,7 +51,7 @@ const sameDay = (a: PlanEvent, b: PlanEvent) => a.start.slice(0, 10) === b.start
 /** The old slot quiet and the new one in ink, the day said once when it stays; to a screen reader, one sentence. */
 function Move({ was, now }: { was: PlanEvent; now: PlanEvent }) {
   return (
-    <span className="col-start-2 min-w-0 text-[12.5px] tabular-nums">
+    <span className="col-start-2 min-w-0 text-[0.78125rem] tabular-nums">
       <span className="sr-only">{changeText(was, now)}</span>
       <span aria-hidden>
         <span data-was className="whitespace-nowrap text-muted">
@@ -87,7 +87,7 @@ export function ChangeList({ groups, before, after, causes, lit, onLight, onChoo
         <section key={group.week} aria-labelledby={`${ids}-${g}`} className="grid min-w-0 gap-0.5">
           <Heading
             id={`${ids}-${g}`}
-            className={`px-2 text-[12px] font-semibold tracking-wide uppercase tabular-nums ${group.week === current ? 'text-ink' : 'text-muted'}`}
+            className={`px-2 text-[0.75rem] font-semibold tracking-wide uppercase tabular-nums ${group.week === current ? 'text-ink' : 'text-muted'}`}
             {...(group.week === current ? { 'aria-current': 'date' as const } : {})}
           >
             {weekText(group.week)}
@@ -110,9 +110,11 @@ export function ChangeList({ groups, before, after, causes, lit, onLight, onChoo
                   {row.kind === 'moved' && row.was ? (
                     <Move was={row.was} now={row.event} />
                   ) : (
-                    <span className="col-start-2 min-w-0 text-[12.5px] text-muted tabular-nums">{describe(row)}</span>
+                    <span className="col-start-2 min-w-0 text-[0.78125rem] text-muted tabular-nums">
+                      {describe(row)}
+                    </span>
                   )}
-                  {why && <span className="col-start-2 min-w-0 text-[12px] text-muted italic">{why}</span>}
+                  {why && <span className="col-start-2 min-w-0 text-[0.75rem] text-muted italic">{why}</span>}
                 </>
               )
               const style = calendarColor(colorOf(row.kind === 'removed' ? before : after, row.event.calendar))

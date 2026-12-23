@@ -40,7 +40,7 @@ export function LateOffer({ late, busy, lastStep, onMove, onMoveBack }: Props) {
   return (
     <>
       {late && !moved && (
-        <div className="mt-2 rounded-lg bg-surface-2 px-2 py-2 text-[13px]" data-late>
+        <div className="mt-2 rounded-lg bg-surface-2 px-2 py-2 text-[0.8125rem]" data-late>
           <p className="flex flex-wrap items-baseline justify-between gap-x-3">
             <span>{m.day_late({ time: fmtDuration(late.late) })}</span>
             {!open && (
@@ -58,7 +58,7 @@ export function LateOffer({ late, busy, lastStep, onMove, onMoveBack }: Props) {
               <ul className="mt-1.5 grid grid-cols-[minmax(0,1fr)] gap-1">
                 {late.moves.map(({ event, s }) => (
                   <li key={`${event.uid}-${event.s}`} className="flex items-baseline gap-2">
-                    <span className="flex-none text-[12.5px] tabular-nums">
+                    <span className="flex-none text-[0.78125rem] tabular-nums">
                       <span className="text-muted">{hm(event.s)} → </span>
                       <b className="font-semibold">{hm(s)}</b>
                     </span>
@@ -66,7 +66,7 @@ export function LateOffer({ late, busy, lastStep, onMove, onMoveBack }: Props) {
                   </li>
                 ))}
               </ul>
-              <p className="mt-1.5 text-[12px] text-muted">{m.day_slide_hint()}</p>
+              <p className="mt-1.5 text-[0.75rem] text-muted">{m.day_slide_hint()}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button primary disabled={busy} onClick={() => void move(late.change)}>
                   {m.day_slide_apply()}
@@ -78,13 +78,13 @@ export function LateOffer({ late, busy, lastStep, onMove, onMoveBack }: Props) {
         </div>
       )}
       <div className="flex flex-wrap items-baseline gap-x-3 px-2">
-        <p role="status" className={moved ? 'mt-2 text-[12.5px] text-muted' : ''}>
+        <p role="status" className={moved ? 'mt-2 text-[0.78125rem] text-muted' : ''}>
           {moved ? m.day_slid() : ''}
         </p>
         {moved && onMoveBack && (
           <button
             type="button"
-            className="hit text-[12.5px] font-semibold text-focus hover:underline disabled:opacity-40"
+            className="hit text-[0.78125rem] font-semibold text-focus hover:underline disabled:opacity-40"
             disabled={busy}
             onClick={() => void onMoveBack()}
           >

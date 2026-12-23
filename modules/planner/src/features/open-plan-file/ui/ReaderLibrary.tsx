@@ -94,7 +94,7 @@ export function ReaderLibrary({ library, shown, origin, onView, onOpen }: Props)
 
   return (
     <div className="grid gap-4">
-      <p className="text-[13.5px] text-muted">{m.lib_intro()}</p>
+      <p className="text-[0.84375rem] text-muted">{m.lib_intro()}</p>
 
       <form
         className="grid gap-2 rounded-xl bg-surface-2 p-3 md:grid-cols-[1fr_1fr_auto] md:items-end"
@@ -125,11 +125,11 @@ export function ReaderLibrary({ library, shown, origin, onView, onOpen }: Props)
       </form>
 
       {error && (
-        <p className="text-[13px] text-today-ink" role="alert">
+        <p className="text-[0.8125rem] text-today-ink" role="alert">
           {error}
         </p>
       )}
-      {files?.length === 0 && <p className="text-[13.5px] text-muted">{m.lib_empty()}</p>}
+      {files?.length === 0 && <p className="text-[0.84375rem] text-muted">{m.lib_empty()}</p>}
 
       <ul className="grid gap-3">
         {files?.map((file) => (
@@ -158,10 +158,10 @@ export function ReaderLibrary({ library, shown, origin, onView, onOpen }: Props)
                   <Button type="submit">{m.save()}</Button>
                 </form>
               ) : (
-                <h3 className="min-w-0 flex-1 truncate text-[15px] font-semibold">
+                <h3 className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">
                   {file.name}
                   {file.id === origin && (
-                    <span className="ml-2 rounded-md border border-current px-[5px] text-[11.5px] font-medium text-focus">
+                    <span className="ml-2 rounded-md border border-current px-[5px] text-[0.75rem] font-medium text-focus">
                       {m.lib_on_screen()}
                     </span>
                   )}
@@ -197,7 +197,7 @@ export function ReaderLibrary({ library, shown, origin, onView, onOpen }: Props)
                 {doomed === file.id ? m.lib_delete_sure() : <Trash2 size={15} aria-hidden />}
               </Button>
             </div>
-            <ol className="mt-2 grid gap-px text-[13px]">
+            <ol className="mt-2 grid gap-px text-[0.8125rem]">
               {file.versions.map((version, index) => {
                 const key = `${file.id}/${version.id}`
                 return (

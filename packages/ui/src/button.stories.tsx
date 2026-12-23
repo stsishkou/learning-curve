@@ -48,8 +48,8 @@ export const Sizes: Story = {
   render: (args) => (
     <div className="flex flex-wrap items-center gap-2">
       <Button {...args} />
-      <Button {...args} className="px-2.5 py-1 text-[13px]" />
-      <Button {...args} primary className="px-2.5 py-1 text-[13px]" />
+      <Button {...args} className="px-2.5 py-1 text-[0.8125rem]" />
+      <Button {...args} primary className="px-2.5 py-1 text-[0.8125rem]" />
     </div>
   ),
 }

@@ -2,8 +2,8 @@ import { useEffect, useId, useLayoutEffect, useRef, type MouseEvent, type ReactN
 
 import { X } from './icons'
 
-const TITLE = 'mb-1 text-[18px]/[1.3] font-semibold'
-const META = 'flex flex-wrap items-center gap-2 text-[13.5px] text-muted'
+const TITLE = 'mb-1 text-[1.125rem]/[1.3] font-semibold'
+const META = 'flex flex-wrap items-center gap-2 text-[0.84375rem] text-muted'
 // The button row stays in view at the bottom of a dialog that scrolls. It reaches over the padding of the dialog's
 // body (22px across, 20px below), so it has to be the body's last element. While something is scrolled under it
 // (`data-over`), a line and a shadow mark its edge: a faded edge let half a row and a list's frame show through right
@@ -22,7 +22,7 @@ const FOOT_PHONE =
 
 const CLOSE =
   'grid size-8 max-md:size-11 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink'
-const BIG_TITLE = 'mb-1 min-w-0 flex-1 break-words text-[22px]/[1.3] font-semibold'
+const BIG_TITLE = 'mb-1 min-w-0 flex-1 break-words text-[1.375rem]/[1.3] font-semibold'
 // Lifts the × by half of what it is taller than the title's first line (23.4 px, large 28.6 px), so it sits on it.
 const CLOSE_ON_LINE = { normal: '-mt-1 max-md:-mt-2.5', large: '-mt-0.5 max-md:-mt-2' }
 const CONTROL = 'button, [href], input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])'

@@ -57,7 +57,7 @@ export function TimedNoteLine({ notes, uid }: { notes: Notes; uid: string }) {
     >
       <div className="flex items-center gap-2">
         <input
-          className={`${INPUT} min-w-0 flex-1 text-[14px]`}
+          className={`${INPUT} min-w-0 flex-1 text-[0.875rem]`}
           aria-label={m.notes_line_label()}
           placeholder={m.notes_line_placeholder({ section: noteHeading('done', noteLocale()) })}
           value={line.text}
@@ -68,7 +68,7 @@ export function TimedNoteLine({ notes, uid }: { notes: Notes; uid: string }) {
         />
         <Button type="submit" disabled={!line.text.trim() || line.sending} label={m.notes_line_add()} />
       </div>
-      <p className="min-h-4 text-left text-[12.5px] text-muted" role="status">
+      <p className="min-h-4 text-left text-[0.78125rem] text-muted" role="status">
         {line.error || (added && m.notes_line_added())}
       </p>
     </form>
@@ -103,7 +103,7 @@ export function FinishNotePrompt({ notes, plan, uid, onClose }: PromptProps) {
         void keep()
       }}
     >
-      <label htmlFor={id} className="text-[14px] font-medium">
+      <label htmlFor={id} className="text-[0.875rem] font-medium">
         {section === 'key' ? m.notes_finish_key() : m.notes_finish_next()}
       </label>
       <div className="flex items-center gap-2">
@@ -113,7 +113,7 @@ export function FinishNotePrompt({ notes, plan, uid, onClose }: PromptProps) {
           // oxlint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
           // The card is the field's own surface-2: on it the field takes the page's surface, or only its border shows.
-          className={`${INPUT} min-w-0 flex-1 bg-surface text-[14px]`}
+          className={`${INPUT} min-w-0 flex-1 bg-surface text-[0.875rem]`}
           value={line.text}
           onChange={(e) => line.setText(e.target.value)}
           onKeyDown={(e) => {
@@ -125,7 +125,7 @@ export function FinishNotePrompt({ notes, plan, uid, onClose }: PromptProps) {
         <Button type="submit" primary disabled={!line.text.trim() || line.sending} label={m.notes_line_add()} />
         <Button onClick={onClose}>{m.notes_skip()}</Button>
       </div>
-      <p className="text-[12.5px] text-muted" role={line.error ? 'alert' : undefined}>
+      <p className="text-[0.78125rem] text-muted" role={line.error ? 'alert' : undefined}>
         {line.error || m.notes_finish_hint()}
       </p>
     </form>

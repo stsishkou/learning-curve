@@ -82,7 +82,7 @@ function SegmentLabel({ at, children }: { at: string; children: ReactNode }) {
   return (
     <div className="pointer-events-none absolute inset-x-0 top-3 flex">
       <span className="flex-none" style={{ width: at }} />
-      <div className="min-w-0 text-[12.5px] font-semibold whitespace-nowrap">{children}</div>
+      <div className="min-w-0 text-[0.78125rem] font-semibold whitespace-nowrap">{children}</div>
     </div>
   )
 }
@@ -125,7 +125,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
         className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-surface p-3.5 md:px-5 print:hidden"
         aria-label={m.countdown_title()}
       >
-        <p className="mr-auto text-[14px] text-muted">
+        <p className="mr-auto text-[0.875rem] text-muted">
           {target && calendar ? m.countdown_no_deadline({ name: calendar.name }) : m.countdown_empty()}
         </p>
         <Button
@@ -237,19 +237,21 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
         aria-label={m.runway_label({ name: calendar.name })}
       >
         <div className="flex items-center gap-x-3">
-          <b className="font-display text-[20px] leading-none font-bold tracking-[-0.03em] tabular-nums">
+          <b className="font-display text-[1.25rem] leading-none font-bold tracking-[-0.03em] tabular-nums">
             {days === null ? '–' : Math.max(0, days)}
           </b>
-          <span className="text-[13px] whitespace-nowrap text-muted max-md:hidden">{daysText}</span>
+          <span className="text-[0.8125rem] whitespace-nowrap text-muted max-md:hidden">{daysText}</span>
           <span
-            className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold max-md:flex-1 max-md:basis-0"
+            className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] font-semibold max-md:flex-1 max-md:basis-0"
             data-tip={deadlineEvent(plan, calendar.id)?.title}
           >
             <span className="size-2 flex-none rounded-full" style={{ background: color }} aria-hidden />
             <span className="truncate">{calendar.name}</span>
           </span>
           {/* Its own item of the row, so when the line is narrow the name gives way and the day keeps its room. */}
-          <span className="-ml-1.5 flex-none text-[13px] font-semibold whitespace-nowrap">· {fmtDay(deadline)}</span>
+          <span className="-ml-1.5 flex-none text-[0.8125rem] font-semibold whitespace-nowrap">
+            · {fmtDay(deadline)}
+          </span>
           {/* Beside the page title the line can be narrow: the bar steps aside before the words do. */}
           <div className="relative mx-2 hidden h-1.5 min-w-[120px] flex-1 md:@min-[34rem]:block">
             <div className="absolute inset-0 overflow-hidden rounded bg-line-soft">
@@ -300,7 +302,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
         {behind(true) && (
           <p
             data-red="late"
-            className="flex flex-wrap items-baseline gap-x-3 pb-1.5 text-[13px] whitespace-nowrap text-today-ink"
+            className="flex flex-wrap items-baseline gap-x-3 pb-1.5 text-[0.8125rem] whitespace-nowrap text-today-ink"
           >
             {behind(true)}
           </p>
@@ -321,15 +323,15 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
       </span>
       <div className="flex min-w-[150px] flex-col gap-2 md:gap-2.5">
         <div className="flex items-baseline gap-2.5 md:flex-col md:items-stretch md:gap-0">
-          <b className="font-display text-[40px] leading-none font-bold tracking-[-0.03em] tabular-nums md:text-[54px]">
+          <b className="font-display text-[2.5rem] leading-none font-bold tracking-[-0.03em] tabular-nums md:text-[3.375rem]">
             {days === null ? '–' : Math.max(0, days)}
           </b>
-          <span className="mt-1.5 text-[13px] text-muted">{daysText}</span>
+          <span className="mt-1.5 text-[0.8125rem] text-muted">{daysText}</span>
         </div>
         {/* Whose deadline the days count to, and its day: the number means nothing without them. */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 md:flex-col md:items-start">
           <span
-            className="flex max-w-full items-center gap-1.5 text-[13px] font-semibold"
+            className="flex max-w-full items-center gap-1.5 text-[0.8125rem] font-semibold"
             data-tip={deadlineEvent(plan, calendar.id)?.title}
           >
             <span className="size-2 flex-none rounded-full" style={{ background: color }} aria-hidden />
@@ -338,7 +340,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
           </span>
           {onConfigure && (
             <Button
-              className="flex items-center gap-1.5 py-1! text-[13px]"
+              className="flex items-center gap-1.5 py-1! text-[0.8125rem]"
               icon={<Pencil size={14} aria-hidden />}
               label={m.countdown_edit()}
               data-tip={m.countdown_edit_hint()}
@@ -347,7 +349,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
           )}
         </div>
         {behind(false) && (
-          <p data-red="late" className="flex flex-wrap items-baseline gap-x-3 text-[13px] text-today-ink">
+          <p data-red="late" className="flex flex-wrap items-baseline gap-x-3 text-[0.8125rem] text-today-ink">
             {behind(false)}
           </p>
         )}
@@ -401,7 +403,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
                 <button
                   key={point.uid}
                   type="button"
-                  className={`absolute top-[35px] -ml-[11px] grid size-[22px] place-items-center border-[3px] border-current text-[10px] leading-none font-bold ${markShape(point)} ${done ? (point.kind === 'exam' ? DIAMOND_TICK : TICK) : 'bg-surface'}`}
+                  className={`absolute top-[35px] -ml-[11px] grid size-[22px] place-items-center border-[3px] border-current text-[0.75rem] leading-none font-bold ${markShape(point)} ${done ? (point.kind === 'exam' ? DIAMOND_TICK : TICK) : 'bg-surface'}`}
                   style={{
                     left: x(parseLocal(point.start) + 12 * HOUR),
                     color: i ? `color-mix(in srgb, ${color} 60%, var(--ink))` : color,
@@ -422,19 +424,19 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
             className="pointer-events-none absolute top-7 bottom-[42px] -ml-px w-0.5 bg-ink"
             style={{ left: x(now) }}
           >
-            <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-[11.5px] font-semibold whitespace-nowrap text-ink">
+            <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-[0.75rem] font-semibold whitespace-nowrap text-ink">
               {m.today()}
             </span>
           </div>
         )}
         {/* The dates take a row of their own under «сегодня», so the two never meet (RWY-today-clear). */}
-        <div className="pointer-events-none absolute inset-x-0 top-[86px] flex justify-between gap-x-3 text-[12px] whitespace-nowrap text-muted">
+        <div className="pointer-events-none absolute inset-x-0 top-[86px] flex justify-between gap-x-3 text-[0.75rem] whitespace-nowrap text-muted">
           <span>{fmtDay(start)}</span>
           <span>{deadlineText}</span>
         </div>
       </div>
       {today !== null && ahead.length > 0 && (
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-line-soft pt-2.5 text-[12.5px] md:col-span-2">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-line-soft pt-2.5 text-[0.78125rem] md:col-span-2">
           <h3 className="font-semibold text-muted">{m.runway_ahead()}</h3>
           <ul className="flex min-w-0 flex-wrap gap-x-4 gap-y-1">
             {ahead.map(({ calendar: id, day }) => {

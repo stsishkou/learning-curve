@@ -25,8 +25,8 @@ export function ModuleGoals({ modules, aims, onChange }: Props) {
   const ids = useId()
   const missing = modules.filter((module) => !aims[module.title]?.goal.trim()).length
   return (
-    <section aria-labelledby={`${ids}-title`} className="grid gap-2 text-[13px] text-muted">
-      <h3 id={`${ids}-title`} className="text-[13px] font-semibold text-ink">
+    <section aria-labelledby={`${ids}-title`} className="grid gap-2 text-[0.8125rem] text-muted">
+      <h3 id={`${ids}-title`} className="text-[0.8125rem] font-semibold text-ink">
         {m.course_goals()}
       </h3>
       <p>{m.course_goals_hint()}</p>

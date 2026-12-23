@@ -20,7 +20,7 @@ export const Default: Story = {
   render: (args) => (
     <div className="flex items-center gap-3">
       <HelpToggle label="Explain this page" />
-      <h2 className="flex items-center gap-2 text-[15px] font-semibold">
+      <h2 className="flex items-center gap-2 text-[0.9375rem] font-semibold">
         Budget
         <Hint {...args} />
       </h2>

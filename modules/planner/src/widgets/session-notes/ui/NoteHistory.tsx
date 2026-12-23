@@ -99,33 +99,33 @@ export function NoteHistory({ noteKey, note, notes, onClose }: Props) {
   return (
     <section className="grid min-w-0 gap-2.5 rounded-[10px] border border-line px-3.5 py-3" aria-labelledby={titleId}>
       <div className="flex items-center gap-2">
-        <h4 id={titleId} className="text-[13px] font-semibold">
+        <h4 id={titleId} className="text-[0.8125rem] font-semibold">
           {m.notes_history_title()}
         </h4>
         <Button
-          className="ml-auto px-2 py-1 text-[13px]"
+          className="ml-auto px-2 py-1 text-[0.8125rem]"
           icon={<X size={14} aria-hidden />}
           aria-label={m.notes_history_close()}
           onClick={onClose}
         />
       </div>
-      <p className="text-[12.5px] text-muted">
+      <p className="text-[0.78125rem] text-muted">
         {m.notes_history_hint({ minutes: VERSION_GAP_MS / 60_000, days: VERSION_DAYS })}
       </p>
       {loading.step === 'loading' && versions === null && (
-        <p className="text-[13px] text-muted" role="status">
+        <p className="text-[0.8125rem] text-muted" role="status">
           {m.notes_history_loading()}
         </p>
       )}
       {loading.step === 'failed' && (
-        <p className="flex flex-wrap items-center gap-2 text-[13px] text-today-ink" role="alert">
+        <p className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-today-ink" role="alert">
           {m.notes_history_failed({ reason: loading.reason })}
-          <Button className="px-2.5 py-1 text-[13px]" onClick={() => void reload()}>
+          <Button className="px-2.5 py-1 text-[0.8125rem]" onClick={() => void reload()}>
             {m.notes_retry()}
           </Button>
         </p>
       )}
-      {loading.step === 'ready' && !listed.length && <p className="text-[13px]">{m.notes_history_empty()}</p>}
+      {loading.step === 'ready' && !listed.length && <p className="text-[0.8125rem]">{m.notes_history_empty()}</p>}
       {listed.length > 0 && (
         <ul className="grid gap-1" aria-label={m.notes_history_versions()} aria-busy={loading.step === 'loading'}>
           {listed.map((v, i) => {
@@ -136,7 +136,7 @@ export function NoteHistory({ noteKey, note, notes, onClose }: Props) {
                 <button
                   type="button"
                   aria-pressed={on}
-                  className={`flex w-full flex-wrap items-baseline gap-x-2 rounded-lg border px-2.5 py-1.5 text-left text-[13.5px] ${
+                  className={`flex w-full flex-wrap items-baseline gap-x-2 rounded-lg border px-2.5 py-1.5 text-left text-[0.84375rem] ${
                     on ? 'border-focus bg-surface-2' : 'border-line hover:bg-surface-2'
                   }`}
                   onClick={() => setPicked(v.revision)}
@@ -144,7 +144,9 @@ export function NoteHistory({ noteKey, note, notes, onClose }: Props) {
                   <span className="font-medium">{times[i]}</span>
                   {v.cleared && <span className="text-today-ink">{m.notes_version_cleared()}</span>}
                   {gone > 0 && (
-                    <span className="ml-auto text-[12.5px] text-muted">{m.notes_version_gone({ count: gone })}</span>
+                    <span className="ml-auto text-[0.78125rem] text-muted">
+                      {m.notes_version_gone({ count: gone })}
+                    </span>
                   )}
                 </button>
               </li>
@@ -156,7 +158,7 @@ export function NoteHistory({ noteKey, note, notes, onClose }: Props) {
         <div
           role="region"
           aria-label={m.notes_version_preview({ time: writtenAt(shown.updated) })}
-          className="max-h-72 min-w-0 overflow-y-auto rounded-[10px] bg-surface-2 px-3.5 py-3 text-[14px]/[1.55]"
+          className="max-h-72 min-w-0 overflow-y-auto rounded-[10px] bg-surface-2 px-3.5 py-3 text-[0.875rem]/[1.55]"
         >
           <MarkdownText text={shown.markdown} />
         </div>
@@ -164,7 +166,7 @@ export function NoteHistory({ noteKey, note, notes, onClose }: Props) {
       {shown && notes.restore && (
         <Button
           primary
-          className="flex items-center gap-1.5 justify-self-start px-3 py-1.5 text-[13.5px]"
+          className="flex items-center gap-1.5 justify-self-start px-3 py-1.5 text-[0.84375rem]"
           icon={<RotateCcw size={14} aria-hidden />}
           label={m.notes_restore_version()}
           disabled={restoring || shown.markdown === current}
@@ -174,7 +176,7 @@ export function NoteHistory({ noteKey, note, notes, onClose }: Props) {
       <p
         ref={said}
         tabIndex={-1}
-        className={`text-[13px] outline-none ${outcome && !outcome.ok ? 'text-today-ink' : ''}`}
+        className={`text-[0.8125rem] outline-none ${outcome && !outcome.ok ? 'text-today-ink' : ''}`}
         role="status"
       >
         {outcome && (outcome.ok ? m.notes_restored() : m.notes_history_failed({ reason: outcome.reason }))}

@@ -19,7 +19,9 @@ export function DoneMark({ unlogged, skipped = false, fresh, className = '' }: P
   const pop = fresh ? 'lc-done-pop' : ''
   if (skipped) {
     return (
-      <span className={`inline-block text-[0.85em] font-medium text-muted-ink ${className}`}>{m.skipped_mark()}</span>
+      <span className={`inline-block text-[max(0.75rem,0.85em)] font-medium text-muted-ink ${className}`}>
+        {m.skipped_mark()}
+      </span>
     )
   }
   if (!unlogged) return <span className={`text-done-ink ${pop} ${className}`}>✓</span>

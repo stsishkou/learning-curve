@@ -97,7 +97,7 @@ function Hours({ week }: { week: WeekRow }) {
 
 function Room({ week }: { week: WeekRow }) {
   return (
-    <span className="text-[12px] text-muted" data-room>
+    <span className="text-[0.75rem] text-muted" data-room>
       {week.binding ? (
         <b className="font-medium text-ink" data-binding={week.binding}>
           {bindingText(week.binding)}
@@ -126,7 +126,7 @@ function Head({ week, here }: { week: WeekRow; here: boolean }) {
 /** What moved in the week, and its room or what used it up. */
 function Foot({ week }: { week: WeekRow }) {
   return (
-    <span className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 text-[12px]">
+    <span className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 text-[0.75rem]">
       <Moves week={week} />
       <Room week={week} />
     </span>
@@ -159,7 +159,7 @@ export function ChangeWeeks({ weeks, current, onChoose, variant = 'list' }: Prop
         >
           <ChevronLeft size={16} aria-hidden />
         </button>
-        <div className="grid min-w-0 flex-1 gap-1 text-[12.5px]" aria-live="polite">
+        <div className="grid min-w-0 flex-1 gap-1 text-[0.78125rem]" aria-live="polite">
           <Head week={shown} here />
           <Meter week={shown} />
           <Foot week={shown} />
@@ -188,7 +188,7 @@ export function ChangeWeeks({ weeks, current, onChoose, variant = 'list' }: Prop
             <Foot week={week} />
           </>
         )
-        const look = `grid w-full min-w-0 gap-1 rounded-lg px-2 py-1.5 text-left text-[12.5px] ${here ? 'bg-surface-2 shadow-[inset_3px_0_0_var(--focus)]' : ''}`
+        const look = `grid w-full min-w-0 gap-1 rounded-lg px-2 py-1.5 text-left text-[0.78125rem] ${here ? 'bg-surface-2 shadow-[inset_3px_0_0_var(--focus)]' : ''}`
         return (
           <li key={week.week} className="min-w-0">
             {onChoose ? (

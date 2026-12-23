@@ -76,7 +76,7 @@ export function ShareCard({ share, plan, now, address, busy, onChange, onRenew, 
           ['personal', m.calendars_outside()],
         ] as const
       ).map(([side, label]) => (
-        <div key={side} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[13px]">
+        <div key={side} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[0.8125rem]">
           <span className="text-muted">{label}</span>
           <Segmented
             label={label}
@@ -89,10 +89,10 @@ export function ShareCard({ share, plan, now, address, busy, onChange, onRenew, 
         </div>
       ))}
       {(study === 'full' || personal === 'full') && (
-        <p className="text-[12.5px] text-muted">{m.share_full_warning()}</p>
+        <p className="text-[0.78125rem] text-muted">{m.share_full_warning()}</p>
       )}
-      <section aria-label={m.share_preview()} className="rounded-lg bg-surface-2 px-3 py-2.5 text-[13px]">
-        <h4 className="text-[12px] font-semibold text-muted">{m.share_preview()}</h4>
+      <section aria-label={m.share_preview()} className="rounded-lg bg-surface-2 px-3 py-2.5 text-[0.8125rem]">
+        <h4 className="text-[0.75rem] font-semibold text-muted">{m.share_preview()}</h4>
         {seen.length === 0 ? (
           <p className="mt-1 text-muted">{m.share_preview_none()}</p>
         ) : (
@@ -109,12 +109,12 @@ export function ShareCard({ share, plan, now, address, busy, onChange, onRenew, 
           </ul>
         )}
       </section>
-      <div className="grid gap-1 text-[13px]">
+      <div className="grid gap-1 text-[0.8125rem]">
         <span className="text-muted">{m.share_address()}</span>
         <CopyValue value={address} labels={{ copy: m.sync_copy(), copied: m.sync_copied() }} />
       </div>
       {asking === null ? (
-        <div className="flex flex-wrap gap-2 text-[13px]">
+        <div className="flex flex-wrap gap-2 text-[0.8125rem]">
           <Button disabled={busy} onClick={() => setAsking('renew')}>
             {m.share_renew()}
           </Button>
@@ -123,7 +123,7 @@ export function ShareCard({ share, plan, now, address, busy, onChange, onRenew, 
           </Button>
         </div>
       ) : (
-        <div role="alert" className="flex flex-wrap items-center gap-2 text-[13px]">
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-[0.8125rem]">
           <p className="min-w-0 flex-[1_1_16rem]">{asking === 'renew' ? m.share_renew_ask() : m.share_remove_ask()}</p>
           <Button onClick={() => setAsking(null)}>{m.cancel()}</Button>
           <Button primary onClick={confirm}>

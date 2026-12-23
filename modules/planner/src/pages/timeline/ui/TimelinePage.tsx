@@ -261,13 +261,13 @@ export function TimelinePage(props: Props) {
       )}
 
       {error !== null && !dirty && (
-        <p className="text-[13.5px] text-today-ink" role="alert">
+        <p className="text-[0.84375rem] text-today-ink" role="alert">
           {error}
         </p>
       )}
 
       {range ? (
-        <div className={`grid grid-cols-1 items-start gap-4 ${lane ? 'lg:grid-cols-[minmax(0,1fr)_340px]' : ''}`}>
+        <div className={`grid grid-cols-1 items-start gap-4 ${lane ? 'lg:grid-cols-[minmax(0,1fr)_21.25rem]' : ''}`}>
           <div ref={chartBox} className="min-w-0">
             <TimelineChart
               height={fill}
@@ -282,7 +282,7 @@ export function TimelinePage(props: Props) {
                       expandHint={m.timeline_expand_hint()}
                       onToggleExpanded={toggleExpanded}
                       fullscreen={fullscreen.supported ? fullscreen : undefined}
-                      className="py-1! text-[13px]"
+                      className="py-1! text-[0.8125rem]"
                     />
                   )}
                 </>
@@ -321,7 +321,7 @@ export function TimelinePage(props: Props) {
           )}
         </div>
       ) : (
-        <p className="rounded-2xl border border-line bg-surface px-5 py-10 text-center text-[14px] text-muted">
+        <p className="rounded-2xl border border-line bg-surface px-5 py-10 text-center text-[0.875rem] text-muted">
           {m.timeline_empty()}
         </p>
       )}

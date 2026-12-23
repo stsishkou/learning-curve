@@ -65,7 +65,7 @@ export const ControlsDoNotMoveTheName: Story = {
     title: <h2 className={PAGE_TITLE}>Study plan</h2>,
     summary: '151 events in 6 calendars, until 12 Jun',
     actions: (
-      <div className="text-[13px]">
+      <div className="text-[0.8125rem]">
         <Segmented
           label="Group"
           value="course"

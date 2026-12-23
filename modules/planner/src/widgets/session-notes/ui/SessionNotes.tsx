@@ -29,11 +29,11 @@ export function LastTimeNote({ last }: { last: LastTime }) {
       className="grid gap-1 rounded-[10px] border border-focus/40 bg-surface-2 px-3.5 py-2.5"
       aria-label={m.notes_from_last_time()}
     >
-      <p className="text-[12.5px] text-muted">
+      <p className="text-[0.78125rem] text-muted">
         <span className="font-semibold text-ink">{m.notes_from_last_time()}</span> ·{' '}
         {m.notes_from_session({ title: last.title, date: dayOf(last.start) })}
       </p>
-      <MarkdownText className="text-[14px]/[1.5]" text={last.text} />
+      <MarkdownText className="text-[0.875rem]/[1.5]" text={last.text} />
     </section>
   )
 }
@@ -67,19 +67,19 @@ export function SessionNotes({ plan, event, notes, expanded }: Props) {
     const session = sessionOfKey(plan, k)
     return written && session && written.markdown.trim() ? [{ key: k, session, note: written }] : []
   })
-  const size = expanded ? 'text-[15px]/[1.6]' : 'text-[14px]/[1.55]'
+  const size = expanded ? 'text-[0.9375rem]/[1.6]' : 'text-[0.875rem]/[1.55]'
   return (
     <div className="mt-3.5 grid gap-2.5">
       {last && <LastTimeNote last={last} />}
       <section className="grid gap-1.5" aria-labelledby={titleId}>
         <div className="flex items-center gap-2">
-          <h3 id={titleId} className="text-[13px] font-semibold">
+          <h3 id={titleId} className="text-[0.8125rem] font-semibold">
             {m.notes_title()}
           </h3>
           {notes.source.versions && (
             <Button
               id={historyId}
-              className="ml-auto flex items-center gap-1.5 px-2.5 py-1 text-[13px]"
+              className="ml-auto flex items-center gap-1.5 px-2.5 py-1 text-[0.8125rem]"
               aria-pressed={mode === 'history'}
               icon={<History size={14} aria-hidden />}
               label={m.notes_history()}
@@ -88,7 +88,7 @@ export function SessionNotes({ plan, event, notes, expanded }: Props) {
           )}
           {notes.canWrite && (
             <Button
-              className={`${notes.source.versions ? '' : 'ml-auto '}flex items-center gap-1.5 px-2.5 py-1 text-[13px]`}
+              className={`${notes.source.versions ? '' : 'ml-auto '}flex items-center gap-1.5 px-2.5 py-1 text-[0.8125rem]`}
               aria-pressed={editing}
               icon={editing ? undefined : <Pencil size={14} aria-hidden />}
               label={editing ? m.notes_done_editing() : m.notes_edit()}
@@ -120,7 +120,7 @@ export function SessionNotes({ plan, event, notes, expanded }: Props) {
             <MarkdownText text={note.markdown} />
           </div>
         ) : (
-          <p className="text-[13px] text-muted">
+          <p className="text-[0.8125rem] text-muted">
             {m.notes_empty({
               sections: NOTE_SECTIONS.map((section) => noteHeading(section, noteLocale())).join(' · '),
             })}
@@ -130,18 +130,18 @@ export function SessionNotes({ plan, event, notes, expanded }: Props) {
       </section>
       {others.some((o) => o.key !== key) && (
         <details className="group rounded-[10px] border border-line px-3.5 py-2">
-          <summary className="cursor-pointer text-[13px] font-semibold">
+          <summary className="cursor-pointer text-[0.8125rem] font-semibold">
             {m.notes_connected({ count: others.length })}
           </summary>
           <ol className="mt-2 grid gap-3">
             {others.map((o) => (
               <li key={o.key} className="grid gap-1" aria-current={o.key === key ? 'true' : undefined}>
-                <p className="text-[12.5px] text-muted">
+                <p className="text-[0.78125rem] text-muted">
                   <span className={o.key === key ? 'font-semibold text-ink' : 'text-ink'}>{o.session.title}</span> ·{' '}
                   {dayOf(o.session.start)}
                   {o.key === key && ` · ${m.notes_this_session()}`}
                 </p>
-                {o.key !== key && <MarkdownText className="text-[13.5px]/[1.5]" text={o.note.markdown} />}
+                {o.key !== key && <MarkdownText className="text-[0.84375rem]/[1.5]" text={o.note.markdown} />}
               </li>
             ))}
           </ol>

@@ -132,14 +132,14 @@ function CountdownForm({ plan, now, open, onApply, onClose }: Props) {
             <p id={`${ids}-day-hint`}>{m.countdown_deadline_hint()}</p>
           </div>
         ) : (
-          <p className="text-[13.5px] text-muted">
+          <p className="text-[0.84375rem] text-muted">
             {nearest && nearestName
               ? m.countdown_nearest_now({ name: nearestName, date: dayText(nearest.day) })
               : m.countdown_none_ahead()}
           </p>
         )}
         {error && (
-          <p className="text-[13px] text-today-ink" role="alert">
+          <p className="text-[0.8125rem] text-today-ink" role="alert">
             {error}
           </p>
         )}

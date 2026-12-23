@@ -66,24 +66,24 @@ interface Sizes {
 /** Sizes per layout: the home is for a thumb, the panel for a pointer (PH-touch). */
 const SIZES: Record<'panel' | 'home', Sizes> = {
   panel: {
-    title: 'text-[14.5px]/[1.35]',
-    action: 'text-[13.5px]',
-    row: 'py-1 text-[13px]/[1.35]',
+    title: 'text-[0.90625rem]/[1.35]',
+    action: 'text-[0.84375rem]',
+    row: 'py-1 text-[0.8125rem]/[1.35]',
     control: 'size-7',
     tick: 'size-4',
-    menu: 'size-7! rounded-md! border-0! bg-transparent! text-[15px]! shadow-none!',
+    menu: 'size-7! rounded-md! border-0! bg-transparent! text-[0.9375rem]! shadow-none!',
     parts: 'grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))]',
-    note: 'text-[12.5px]',
+    note: 'text-[0.78125rem]',
   },
   home: {
-    title: 'text-[16px]/[1.35]',
-    action: 'min-h-11 text-[15px]',
-    row: 'min-h-11 py-2 text-[15px]/[1.35]',
+    title: 'text-[1rem]/[1.35]',
+    action: 'min-h-11 text-[0.9375rem]',
+    row: 'min-h-11 py-2 text-[0.9375rem]/[1.35]',
     control: 'size-11',
     tick: 'size-[22px]',
-    menu: 'size-11! rounded-lg! border-0! bg-transparent! text-[17px]! shadow-none!',
+    menu: 'size-11! rounded-lg! border-0! bg-transparent! text-[1.0625rem]! shadow-none!',
     parts: 'grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]',
-    note: 'text-[14px]/[1.4]',
+    note: 'text-[0.875rem]/[1.4]',
   },
 }
 
@@ -205,7 +205,7 @@ export function NowNext({
             )}
           </span>
           <span
-            className={`flex flex-none items-center gap-1 text-[12px] tabular-nums ${state === 'now' ? 'text-focus' : 'text-muted-ink'}`}
+            className={`flex flex-none items-center gap-1 text-[0.75rem] tabular-nums ${state === 'now' ? 'text-focus' : 'text-muted-ink'}`}
           >
             {state === 'done' && <DoneMark unlogged={false} className="inline-block" />}
             {state === 'missed' ? (
@@ -243,7 +243,7 @@ export function NowNext({
       style={calendarColor(colorOf(shown))}
       data-layout={layout}
     >
-      <h2 className="flex items-center gap-2 text-[12px] font-semibold tracking-wide text-muted uppercase">
+      <h2 className="flex items-center gap-2 text-[0.75rem] font-semibold tracking-wide text-muted uppercase">
         {current && (
           // A few beats when the session starts, not for its whole length: blinking that goes on distracts.
           <i
@@ -266,7 +266,7 @@ export function NowNext({
               <Dot className="size-2.5 -translate-y-px" />
               <span className="min-w-0">{shown.title}</span>
             </b>
-            <span className="mt-1 block pl-[18px] text-[12.5px] text-muted tabular-nums">
+            <span className="mt-1 block pl-[18px] text-[0.78125rem] text-muted tabular-nums">
               {startOfDay(shown.s) === today ? m.today() : fmtDay(shown.s)}, {hm(shown.s)}–{hm(shown.e)}
             </span>
             {isSession(shown) && (
@@ -305,7 +305,7 @@ export function NowNext({
           )}
         </>
       ) : (
-        <p className="mt-2 text-[13.5px] text-muted">{m.nothing_planned()}</p>
+        <p className="mt-2 text-[0.84375rem] text-muted">{m.nothing_planned()}</p>
       )}
       {(todays.length > 0 || shown) && (
         <>
@@ -313,11 +313,11 @@ export function NowNext({
           <h3
             tabIndex={-1}
             data-today-heading
-            className="mt-3.5 flex items-baseline border-t border-line-soft pt-3 text-[11.5px] font-semibold tracking-wide text-muted uppercase focus-visible:outline-2 focus-visible:outline-focus"
+            className="mt-3.5 flex items-baseline border-t border-line-soft pt-3 text-[0.75rem] font-semibold tracking-wide text-muted uppercase focus-visible:outline-2 focus-visible:outline-focus"
           >
             {m.today_title()}
           </h3>
-          {todays.length === 0 && <p className="mt-1.5 text-[13px] text-muted">{m.today_none()}</p>}
+          {todays.length === 0 && <p className="mt-1.5 text-[0.8125rem] text-muted">{m.today_none()}</p>}
           <ul className="mt-1 grid grid-cols-[minmax(0,1fr)] gap-0.5">
             {runsOf(todays).map((run) => {
               const [first] = run
@@ -345,7 +345,7 @@ export function NowNext({
       {home && calendarId && (
         <a
           href={`#${calendarId}`}
-          className="mt-2 -mb-2 flex min-h-11 items-center justify-end text-[14px] font-semibold text-focus"
+          className="mt-2 -mb-2 flex min-h-11 items-center justify-end text-[0.875rem] font-semibold text-focus"
         >
           {m.to_calendar()}
         </a>

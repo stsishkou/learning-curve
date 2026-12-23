@@ -20,7 +20,7 @@ export function MissedMark({ compact = false, className = '' }: Props) {
       data-red="missed"
     >
       <CircleAlert aria-hidden strokeWidth={2.5} className="size-[1em] flex-none" />
-      <span className={compact ? 'sr-only' : 'text-[0.85em] font-medium'}>{m.missed()}</span>
+      <span className={compact ? 'sr-only' : 'text-[max(0.75rem,0.85em)] font-medium'}>{m.missed()}</span>
     </span>
   )
 }

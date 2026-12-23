@@ -38,10 +38,10 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   const id = useId()
   return (
     <section aria-labelledby={id} className="min-w-0 rounded-2xl border border-line bg-surface p-4 md:p-5">
-      <h3 id={id} className="text-[15px]/[1.3] font-semibold">
+      <h3 id={id} className="text-[0.9375rem]/[1.3] font-semibold">
         {title}
       </h3>
-      {hint && <p className="mt-0.5 mb-3 text-[12.5px] text-pretty text-muted">{hint}</p>}
+      {hint && <p className="mt-0.5 mb-3 text-[0.78125rem] text-pretty text-muted">{hint}</p>}
       {children}
     </section>
   )
@@ -85,14 +85,14 @@ export function SettingsPage(props: Props) {
             }}
             onSaved={() => setSaved(true)}
           />
-          {reminders.blocked && <p className="mt-3 text-[13px] text-today-ink">{m.reminders_blocked()}</p>}
+          {reminders.blocked && <p className="mt-3 text-[0.8125rem] text-today-ink">{m.reminders_blocked()}</p>}
           {push && <div className="mt-4 border-t border-line-soft pt-4">{push(reminders.lead)}</div>}
           {(onApply !== undefined || reminders.supported) && (
             <div className="mt-4 flex items-center gap-3">
               <Button primary type="submit" form={formId} disabled={busy}>
                 {m.save()}
               </Button>
-              <span role="status" className="text-[13px] text-done-ink">
+              <span role="status" className="text-[0.8125rem] text-done-ink">
                 {saved && !busy ? m.settings_saved() : ''}
               </span>
             </div>

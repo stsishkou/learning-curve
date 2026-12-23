@@ -69,8 +69,8 @@ export function Findings({ history, findings, calendarNames, onOpenStudyTime, on
           <span aria-hidden className="grid place-items-center self-center text-muted">
             {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
           </span>
-          <span className="min-w-0 text-[14px] font-semibold">{m.history_findings()}</span>
-          <span className="text-[12.5px] font-normal text-focus tabular-nums">
+          <span className="min-w-0 text-[0.875rem] font-semibold">{m.history_findings()}</span>
+          <span className="text-[0.78125rem] font-normal text-focus tabular-nums">
             {m.history_findings_count({ count: findings.length })}
           </span>
         </button>
@@ -107,11 +107,11 @@ function FindingCard({ history, finding, text, action }: CardProps) {
       className="rounded-lg bg-[color-mix(in_srgb,var(--focus)_6%,var(--surface))] px-2.5 py-2.5 md:px-3"
       data-finding={finding.type}
     >
-      <p className="text-[14px] font-medium">{text}</p>
+      <p className="text-[0.875rem] font-medium">{text}</p>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-2">
         <button
           type="button"
-          className="-ml-1 inline-flex items-center gap-1 rounded-md px-1 text-[13px] text-focus hover:underline max-md:min-h-11"
+          className="-ml-1 inline-flex items-center gap-1 rounded-md px-1 text-[0.8125rem] text-focus hover:underline max-md:min-h-11"
           aria-expanded={shown}
           onClick={() => setShown(!shown)}
         >
@@ -120,7 +120,7 @@ function FindingCard({ history, finding, text, action }: CardProps) {
         </button>
         {action && (
           <Button
-            className="ml-auto px-2.5! py-1! text-[13px] max-md:order-first max-md:min-h-11 max-md:flex-1"
+            className="ml-auto px-2.5! py-1! text-[0.8125rem] max-md:order-first max-md:min-h-11 max-md:flex-1"
             onClick={action.run}
           >
             {action.label}

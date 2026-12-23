@@ -41,6 +41,7 @@ import {
   Repeat,
   Timer,
   TriangleAlert,
+  useRootFontScale,
 } from '@lc/ui'
 import {
   useEffect,
@@ -230,7 +231,7 @@ const HEAD = 'border-b border-line text-muted'
 // The hour column stays in place while the days scroll sideways on a narrow screen.
 const PINNED = 'sticky left-0 z-4 bg-surface'
 const EVENT =
-  'absolute lc-rise overflow-hidden rounded-lg border-cal py-[5px] pr-[7px] text-left text-[12px]/[1.3] text-ink transition-shadow duration-150 hover:z-2 motion-safe:transition-[box-shadow,opacity] hover:shadow-[0_6px_16px_rgb(10_16_30/0.18)]'
+  'absolute lc-rise overflow-hidden rounded-lg border-cal py-[5px] pr-[7px] text-left text-[0.75rem]/[1.3] text-ink transition-shadow duration-150 hover:z-2 motion-safe:transition-[box-shadow,opacity] hover:shadow-[0_6px_16px_rgb(10_16_30/0.18)]'
 const WEEKEND = 'bg-[color-mix(in_srgb,var(--muted)_5%,transparent)]'
 const isWeekend = (d: number) => new Date(d).getUTCDay() % 6 === 0
 const EVENT_BUSY =
@@ -283,7 +284,7 @@ const GHOST_LIT = 'border-solid border-focus bg-[color-mix(in_srgb,var(--focus)_
 // The lit ghost drawn again above the moved blocks: when the change shifts a chain of sessions, each old slot holds the
 // next session's new block, which hides the ghost. It takes no pointer, so pointing never lands on it and flickers.
 const GHOST_OVER =
-  'pointer-events-none absolute inset-x-1 z-4 overflow-hidden rounded-lg border-[1.5px] border-solid border-focus bg-[color-mix(in_srgb,var(--focus)_12%,var(--surface))] px-[7px] py-[3px] text-[11.5px]/[1.3] text-ink shadow-[0_6px_18px_rgb(10_16_30/0.22)]'
+  'pointer-events-none absolute inset-x-1 z-4 overflow-hidden rounded-lg border-[1.5px] border-solid border-focus bg-[color-mix(in_srgb,var(--focus)_12%,var(--surface))] px-[7px] py-[3px] text-[0.75rem]/[1.3] text-ink shadow-[0_6px_18px_rgb(10_16_30/0.22)]'
 /** How long the pointer rests on a card before its thread is drawn, ms */
 const POINT_AFTER = 120
 const FADED = 'opacity-35'
@@ -382,7 +383,7 @@ function CountBadge({ count }: { count: number }) {
     <span
       aria-hidden
       data-count
-      className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-[10px]/none font-semibold text-surface tabular-nums"
+      className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-[0.75rem]/none font-semibold text-surface tabular-nums"
     >
       {count}
     </span>
@@ -631,7 +632,7 @@ export function WeekGrid({
   plan,
   weekStart,
   dayCount = 7,
-  hourHeight: scale = DEFAULT_HOUR_HEIGHT,
+  hourHeight: baseHeight = DEFAULT_HOUR_HEIGHT,
   fullDay = false,
   threads = true,
   items,
@@ -664,6 +665,8 @@ export function WeekGrid({
   onHold,
   onAim,
 }: Props) {
+  // An hour is as tall as the text in it: a larger text size or browser size scales the rows, not only the words.
+  const scale = baseHeight * useRootFontScale()
   const justDone = useJustDone(items)
   const timed = items.filter((o) => !o.allDay)
   // A day set apart is named in its header and tinted by the layer, not drawn again as a chip.
@@ -1416,7 +1419,7 @@ export function WeekGrid({
             className="sticky top-0 z-7 col-span-full grid grid-cols-subgrid rounded-t-2xl bg-surface"
           >
             <div
-              className={`${HEAD} ${PINNED} flex items-end justify-end gap-2 rounded-tl-2xl pr-2 pb-2 text-[10.5px]`}
+              className={`${HEAD} ${PINNED} flex items-end justify-end gap-2 rounded-tl-2xl pr-2 pb-2 text-[0.75rem]`}
             >
               {secondZone && (
                 <>
@@ -1439,13 +1442,13 @@ export function WeekGrid({
                 <div
                   key={d}
                   data-away={off ? '' : undefined}
-                  className={`${HEAD} group/day relative snap-start bg-surface px-2 pt-2.5 pb-2 text-[13px] ${off ? AWAY_OFF : ''} ${d === days.at(-1) ? 'rounded-tr-2xl' : ''}`}
+                  className={`${HEAD} group/day relative snap-start bg-surface px-2 pt-2.5 pb-2 text-[0.8125rem] ${off ? AWAY_OFF : ''} ${d === days.at(-1) ? 'rounded-tr-2xl' : ''}`}
                 >
                   <span className="flex items-center justify-between gap-1">
                     {dowShort(d)}
                     {studyHours(d) > 0 && (
                       <small
-                        className={`flex items-center gap-1 rounded-full px-1.5 py-px text-[11px] font-medium whitespace-nowrap tabular-nums ${long(d) ? 'bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] text-today-ink' : 'bg-surface-2'}`}
+                        className={`flex items-center gap-1 rounded-full px-1.5 py-px text-[0.75rem] font-medium whitespace-nowrap tabular-nums ${long(d) ? 'bg-[color-mix(in_srgb,var(--today)_14%,var(--surface))] text-today-ink' : 'bg-surface-2'}`}
                         data-tip={long(d) ? dayOverLimit : m.study_that_day()}
                         data-red={long(d) ? 'late' : undefined}
                       >
@@ -1457,7 +1460,7 @@ export function WeekGrid({
                   </span>
                   <b
                     aria-current={d === today ? 'date' : undefined}
-                    className={`block text-[18px]/[1.1] font-semibold tabular-nums ${d === today ? 'w-fit min-w-[1.6em] rounded-full bg-ink px-1.5 text-center text-surface' : 'text-ink'}`}
+                    className={`block text-[1.125rem]/[1.1] font-semibold tabular-nums ${d === today ? 'w-fit min-w-[1.6em] rounded-full bg-ink px-1.5 text-center text-surface' : 'text-ink'}`}
                   >
                     {new Date(d).getUTCDate()}
                   </b>
@@ -1466,7 +1469,7 @@ export function WeekGrid({
                     <small
                       key={mark}
                       data-day-mark
-                      className="mt-0.5 block w-fit max-w-full rounded-lg bg-surface-2 px-1.5 py-px text-[11px]/[1.3] font-medium wrap-break-word text-ink"
+                      className="mt-0.5 block w-fit max-w-full rounded-lg bg-surface-2 px-1.5 py-px text-[0.75rem]/[1.3] font-medium wrap-break-word text-ink"
                     >
                       {mark}
                     </small>
@@ -1492,7 +1495,7 @@ export function WeekGrid({
               busyDays.some((b) => b.s < weekStart + dayCount * DAY && b.e > weekStart) ||
               otherDays.some((o) => o.s < weekStart + dayCount * DAY && o.e > weekStart)) && (
               <>
-                <div className={`${HEAD} ${PINNED} px-2 py-1.5 text-[11px]`}>{m.all_day()}</div>
+                <div className={`${HEAD} ${PINNED} px-2 py-1.5 text-[0.75rem]`}>{m.all_day()}</div>
                 {days.map((d) => (
                   <div
                     key={d}
@@ -1507,7 +1510,7 @@ export function WeekGrid({
                             key={`${b.s}-${b.title}`}
                             type="button"
                             data-busy
-                            className={`${BUSY_FILL} truncate rounded-md px-1.5 py-[3px] text-left text-[12px] text-muted hover:text-ink`}
+                            className={`${BUSY_FILL} truncate rounded-md px-1.5 py-[3px] text-left text-[0.75rem] text-muted hover:text-ink`}
                             data-tip={m.away_keep_tip({ title: busyLabel(b) })}
                             aria-label={m.away_keep({ title: busyLabel(b) })}
                             onClick={() => onKeepAway(b)}
@@ -1518,7 +1521,7 @@ export function WeekGrid({
                           <span
                             key={`${b.s}-${b.title}`}
                             data-busy
-                            className={`${BUSY_FILL} truncate rounded-md px-1.5 py-[3px] text-[12px] text-muted`}
+                            className={`${BUSY_FILL} truncate rounded-md px-1.5 py-[3px] text-[0.75rem] text-muted`}
                             data-tip={m.busy_from_calendar({ title: busyLabel(b), time: m.all_day() })}
                           >
                             <span className="rounded-sm bg-surface px-1">{busyLabel(b)}</span>
@@ -1533,7 +1536,7 @@ export function WeekGrid({
                             key={`${o.calendar}-${o.s}-${o.title}`}
                             type="button"
                             data-other={o.calendar}
-                            className={`${o.free ? OTHER_FREE : OTHER_BUSY} truncate rounded-md px-1.5 py-[3px] text-left text-[12px] focus-visible:outline-2 focus-visible:outline-focus`}
+                            className={`${o.free ? OTHER_FREE : OTHER_BUSY} truncate rounded-md px-1.5 py-[3px] text-left text-[0.75rem] focus-visible:outline-2 focus-visible:outline-focus`}
                             style={otherStyle(others.colorOf(o.calendar))}
                             aria-label={otherLabel(o, others)}
                             onClick={() => others.onOpen(o)}
@@ -1556,7 +1559,7 @@ export function WeekGrid({
                           <button
                             key={o.uid}
                             type="button"
-                            className={`${TOUCH_QUIET} flex min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-[color-mix(in_srgb,var(--c)_16%,var(--surface))] px-1.5 py-[3px] text-left text-[12px] font-semibold text-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : changed(o.uid) ? `relative z-3 ring-focus ${lit === o.uid ? 'ring-[3px]' : 'ring-2'}` : threadState(o) === 'faded' ? FADED : ''} ${pickedKeys.has(keyOf(o)) ? `relative ${PICKED}` : ''}`}
+                            className={`${TOUCH_QUIET} flex min-w-0 items-center gap-1.5 overflow-hidden rounded-md bg-[color-mix(in_srgb,var(--c)_16%,var(--surface))] px-1.5 py-[3px] text-left text-[0.75rem] font-semibold text-ink ${onMove ? 'cursor-grab' : ''} ${dragged ? 'relative z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : changed(o.uid) ? `relative z-3 ring-focus ${lit === o.uid ? 'ring-[3px]' : 'ring-2'}` : threadState(o) === 'faded' ? FADED : ''} ${pickedKeys.has(keyOf(o)) ? `relative ${PICKED}` : ''}`}
                             style={{
                               ...calendarColor(colorOf(o.calendar)),
                               transform: dragged?.shiftX ? `translateX(${dragged.shiftX}px)` : undefined,
@@ -1576,7 +1579,7 @@ export function WeekGrid({
                     {allDayDraft && allDayDraft.s <= d && d < allDayDraft.e && (
                       <span
                         data-draft
-                        className="truncate rounded-md border-2 border-dashed border-focus bg-[color-mix(in_srgb,var(--focus)_16%,transparent)] px-1.5 py-px text-[12px] font-semibold"
+                        className="truncate rounded-md border-2 border-dashed border-focus bg-[color-mix(in_srgb,var(--focus)_16%,transparent)] px-1.5 py-px text-[0.75rem] font-semibold"
                       >
                         {allDayDraft.title || m.new_event()}
                       </span>
@@ -1596,7 +1599,7 @@ export function WeekGrid({
             {hours.map((h) => (
               <span
                 key={h}
-                className="absolute right-2 flex -translate-y-1/2 gap-2 text-[11.5px] text-muted tabular-nums"
+                className="absolute right-2 flex -translate-y-1/2 gap-2 text-[0.75rem] text-muted tabular-nums"
                 style={{ top: (h - minH) * hourHeight }}
               >
                 {secondZone && (
@@ -1666,7 +1669,7 @@ export function WeekGrid({
                       <div key={`${b.s}-${b.e}-${b.title}`} data-busy>
                         {/* The tooltip sits on the block itself: the wrapper has no size of its own to place it by. */}
                         <div
-                          className={`${BUSY_FILL} absolute inset-x-0.5 overflow-hidden rounded-md px-1.5 py-0.5 text-[11px]/[1.3] text-muted`}
+                          className={`${BUSY_FILL} absolute inset-x-0.5 overflow-hidden rounded-md px-1.5 py-0.5 text-[0.75rem]/[1.3] text-muted`}
                           style={{ top: upper + 1, height: Math.max(8, lower - upper - 2) }}
                           data-tip={label}
                         >
@@ -1689,7 +1692,7 @@ export function WeekGrid({
                       key={`left-${uid}-${arrived?.id ?? 0}`}
                       data-afterglow={uid}
                       aria-hidden
-                      className="lc-afterglow pointer-events-none absolute inset-x-1 overflow-hidden rounded-lg border-[1.5px] border-dashed border-cal px-[7px] py-[3px] text-[11.5px]/[1.3] text-muted"
+                      className="lc-afterglow pointer-events-none absolute inset-x-1 overflow-hidden rounded-lg border-[1.5px] border-dashed border-cal px-[7px] py-[3px] text-[0.75rem]/[1.3] text-muted"
                       style={{
                         ...calendarColor(colorOf(event.calendar)),
                         top: ((was.s - d) / HOUR - minH) * hourHeight + 1,
@@ -1720,7 +1723,7 @@ export function WeekGrid({
                           <button
                             type="button"
                             data-other={o.calendar}
-                            className={`${o.free ? OTHER_FREE : OTHER_BUSY} absolute inset-x-0.5 flex items-start overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[11px]/[1.3] focus-visible:z-3 focus-visible:outline-2 focus-visible:outline-focus`}
+                            className={`${o.free ? OTHER_FREE : OTHER_BUSY} absolute inset-x-0.5 flex items-start overflow-hidden rounded-md px-1.5 py-0.5 text-left text-[0.75rem]/[1.3] focus-visible:z-3 focus-visible:outline-2 focus-visible:outline-focus`}
                             style={place}
                             aria-label={otherLabel(o, others)}
                             onClick={() => others.onOpen(o)}
@@ -1831,7 +1834,7 @@ export function WeekGrid({
                         <span aria-hidden className="lc-done-glow pointer-events-none absolute inset-0 bg-done/35" />
                       )}
                       {group && (
-                        <span className="relative float-right ml-1 text-[11px] whitespace-nowrap">
+                        <span className="relative float-right ml-1 text-[0.75rem] whitespace-nowrap">
                           <PartMark
                             index={group.sittings.findIndex((sitting) => sitting.uid === o.uid) + 1}
                             count={group.sittings.length}
@@ -1843,7 +1846,7 @@ export function WeekGrid({
                         <span
                           aria-hidden
                           data-part
-                          className="relative float-right ml-1 text-[11px]/[1.5] font-medium whitespace-nowrap text-muted tabular-nums"
+                          className="relative float-right ml-1 text-[0.75rem]/[1.5] font-medium whitespace-nowrap text-muted tabular-nums"
                         >
                           {counter.slice(1, -1)}
                         </span>
@@ -1904,7 +1907,7 @@ export function WeekGrid({
                         className="pointer-events-none absolute z-5 flex h-3.5 justify-end pr-1.5"
                         style={{ top: ((s - startOfDay(s)) / HOUR - minH) * hourHeight - 6, left, width }}
                       >
-                        <span className="rounded-[4px] bg-focus px-1 text-[10px]/[14px] font-semibold whitespace-nowrap text-surface tabular-nums">
+                        <span className="rounded-[4px] bg-focus px-1 text-[0.75rem]/[14px] font-semibold whitespace-nowrap text-surface tabular-nums">
                           {cameFrom(proposed.get(o.uid)?.s ?? s, s, weekStart, dayCount)}
                         </span>
                       </div>
@@ -1966,7 +1969,7 @@ export function WeekGrid({
                       data-ghost={uid}
                       aria-hidden
                       {...(lit === uid ? { 'data-lit': true } : {})}
-                      className={`absolute inset-x-1 z-1 overflow-hidden rounded-lg border-[1.5px] px-[7px] py-[3px] text-[11.5px]/[1.3] text-muted ${lit === uid ? GHOST_LIT : 'border-dashed border-cal'} ${onLight ? '' : 'pointer-events-none'}`}
+                      className={`absolute inset-x-1 z-1 overflow-hidden rounded-lg border-[1.5px] px-[7px] py-[3px] text-[0.75rem]/[1.3] text-muted ${lit === uid ? GHOST_LIT : 'border-dashed border-cal'} ${onLight ? '' : 'pointer-events-none'}`}
                       onPointerEnter={onLight && (() => onLight(uid))}
                       onPointerLeave={onLight && (() => onLight(null))}
                       style={place}
@@ -2004,7 +2007,7 @@ export function WeekGrid({
                     <div
                       key="draft"
                       data-draft
-                      className="pointer-events-none absolute inset-x-1 z-4 overflow-hidden rounded-lg border-2 border-dashed border-focus bg-[color-mix(in_srgb,var(--focus)_16%,transparent)] px-[7px] py-[3px] text-[12px]/[1.3]"
+                      className="pointer-events-none absolute inset-x-1 z-4 overflow-hidden rounded-lg border-2 border-dashed border-focus bg-[color-mix(in_srgb,var(--focus)_16%,transparent)] px-[7px] py-[3px] text-[0.75rem]/[1.3]"
                       style={{
                         top: ((slot.s - d) / HOUR - minH) * hourHeight + 1,
                         height: Math.max(22, ((slot.e - slot.s) / HOUR) * hourHeight - 3),
@@ -2078,7 +2081,7 @@ export function WeekGrid({
       )}
       {/* Over the grid, not under it: the grid already ends where the window does. */}
       {!items.length && (
-        <div className="pointer-events-none absolute inset-x-4 top-24 mx-auto w-fit max-w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-center text-[13.5px] text-muted shadow-card">
+        <div className="pointer-events-none absolute inset-x-4 top-24 mx-auto w-fit max-w-full rounded-xl border border-line bg-surface px-4 py-2.5 text-center text-[0.84375rem] text-muted shadow-card">
           {m.no_events_this_week()}
         </div>
       )}

@@ -118,11 +118,11 @@ export function PushReminders({ lead }: { lead: number }) {
             ? m.push_failed()
             : ''
   return (
-    <section aria-labelledby="push-title" className="grid gap-2 text-[13.5px]">
+    <section aria-labelledby="push-title" className="grid gap-2 text-[0.84375rem]">
       <h4 id="push-title" className="font-medium">
         {m.push_title()}
       </h4>
-      <p className="text-[12.5px] text-pretty text-muted">{m.push_hint()}</p>
+      <p className="text-[0.78125rem] text-pretty text-muted">{m.push_hint()}</p>
       {phase !== 'unsupported' && (
         <div>
           <Button type="button" onClick={() => void (phase === 'on' ? turnOff() : turnOn())}>

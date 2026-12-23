@@ -129,7 +129,12 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
             {ticks.map((tick) => (
               <g key={tick}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} stroke="var(--line-soft)" />
-                <text x={PAD.left - 8} y={y(tick) + 4} textAnchor="end" className="fill-muted text-[11px] tabular-nums">
+                <text
+                  x={PAD.left - 8}
+                  y={y(tick) + 4}
+                  textAnchor="end"
+                  className="fill-muted text-[0.75rem] tabular-nums"
+                >
                   {tick}
                 </text>
               </g>
@@ -168,7 +173,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
                       x={center(i)}
                       y={HEIGHT - 6}
                       textAnchor="middle"
-                      className={`text-[11px] ${current ? 'fill-ink font-semibold' : 'fill-muted'}`}
+                      className={`text-[0.75rem] ${current ? 'fill-ink font-semibold' : 'fill-muted'}`}
                     >
                       {fmtShort(week.monday)}
                     </text>
@@ -188,7 +193,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
             })}
             {/* A week with weekdays off holds less, so the line steps down over it (RB-budget). */}
             <path data-budget d={budgetLine} fill="none" stroke={quiet ? 'var(--muted)' : 'var(--today)'} />
-            <text x={width - PAD.right} y={y(budget) - 5} textAnchor="end" className="fill-muted text-[11px]">
+            <text x={width - PAD.right} y={y(budget) - 5} textAnchor="end" className="fill-muted text-[0.75rem]">
               {m.dash_budget({ hours: fmtHours(budget) })}
             </text>
           </svg>
@@ -196,7 +201,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
         <ChartTip tip={tip} width={width} />
       </div>
       {over.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px]">
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[0.8125rem]">
           <span className={quiet ? 'text-muted' : 'text-today-ink'}>{m.dash_over_weeks()}</span>
           {over.slice(0, NAMED).map((week) =>
             onReschedule ? (

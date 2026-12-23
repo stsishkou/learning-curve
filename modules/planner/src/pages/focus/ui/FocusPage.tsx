@@ -157,8 +157,8 @@ function stopwatchText(ms: number) {
 // Whole multiples of the glass's 31 × 59 cells, so it fills its box at one, two and three device pixels per CSS pixel.
 const GLASS_BOX = 'h-[118px] w-[62px] md:h-[177px] md:w-[93px]'
 // A long reading (`1:05:04`, `+35:02`) is set smaller on a phone, where the large one is wider than the card.
-const PHONE_DIGITS = { short: 'text-[72px]/[1]', long: 'text-[52px]/[1]' }
-const DIGITS = 'md:text-[104px]/[1]'
+const PHONE_DIGITS = { short: 'text-[4.5rem]/[1]', long: 'text-[3.25rem]/[1]' }
+const DIGITS = 'md:text-[6.5rem]/[1]'
 // Expand and Full screen. From md up the card has the screen's height and the watch row takes what the rest of the
 // card leaves, as a size container: the glass is as tall as the row (`--glass`) unless that would take more than
 // 24% of its width from the digits, and the digits take the width it leaves (`--beside`), counted in their own width
@@ -799,19 +799,19 @@ export function FocusPage(props: Props) {
   const lines = (
     <>
       {reading.kind !== 'worked' && (
-        <p className="mt-1 text-[13px] text-muted tabular-nums">
+        <p className="mt-1 text-[0.8125rem] text-muted tabular-nums">
           {m.focus_worked_time({ time: stopwatchText(elapsed) })}
         </p>
       )}
       {(reading.kind === 'worked' || reading.kind === 'toBreak') && (
-        <p className={`${reading.kind === 'worked' ? 'mt-2.5' : 'mt-0.5'} text-[13px] text-muted tabular-nums`}>
+        <p className={`${reading.kind === 'worked' ? 'mt-2.5' : 'mt-0.5'} text-[0.8125rem] text-muted tabular-nums`}>
           {elapsed > planned
             ? m.focus_over({ time: fmtDuration(elapsed - planned) })
             : m.focus_left({ time: fmtDuration(planned - elapsed) })}
         </p>
       )}
       {like && likely !== null && (
-        <p className="mt-0.5 text-[13px] text-muted tabular-nums">
+        <p className="mt-0.5 text-[0.8125rem] text-muted tabular-nums">
           {(like.basis === 'course' ? m.focus_pace_course : m.focus_pace_all)({
             ratio: fmtRatio(like.pace),
             count: like.logged,
@@ -820,9 +820,9 @@ export function FocusPage(props: Props) {
         </p>
       )}
       {reading.kind === 'worked' && rhythm && !glass.due && (
-        <p className="mt-0.5 text-[13px] text-muted tabular-nums">{m.focus_break_in({ minutes: minutesLeft })}</p>
+        <p className="mt-0.5 text-[0.8125rem] text-muted tabular-nums">{m.focus_break_in({ minutes: minutesLeft })}</p>
       )}
-      <p className="mt-1 text-[14px] font-medium" role="status">
+      <p className="mt-1 text-[0.875rem] font-medium" role="status">
         {glass.due && rhythm && m.focus_break_due({ time: fmtDuration(rhythm.rest) })}
         {glass.rested && m.focus_break_over()}
         {glass.out && watch.timed === session?.uid && m.focus_glass_out()}
@@ -848,7 +848,7 @@ export function FocusPage(props: Props) {
         />
       )}
 
-      <div ref={columns} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_340px]">
+      <div ref={columns} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_21.25rem]">
         <section
           className={`relative flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface px-5 ${wide ? 'pb-6' : 'pb-10 md:pb-14'} ${screenRow ? 'pt-3' : 'pt-14'}`}
           // The card is the screen's height, so the watch can take what is left of it; it grows if it must.
@@ -866,7 +866,7 @@ export function FocusPage(props: Props) {
                   {briefLinks.map(({ href, label }) => (
                     <a
                       key={href}
-                      className="flex items-center gap-1.5 text-[13.5px] text-focus hover:underline"
+                      className="flex items-center gap-1.5 text-[0.84375rem] text-focus hover:underline"
                       href={href}
                       target="_blank"
                       rel="noreferrer"
@@ -883,7 +883,7 @@ export function FocusPage(props: Props) {
                   expandHint={m.focus_expand_hint()}
                   onToggleExpanded={screenRow}
                   fullscreen={fullscreen.supported ? fullscreen : undefined}
-                  className="py-1! text-[13px]"
+                  className="py-1! text-[0.8125rem]"
                 />
               </div>
             </div>
@@ -900,18 +900,18 @@ export function FocusPage(props: Props) {
             {session ? (
               <>
                 <div className="min-w-0">
-                  <h2 className="flex items-baseline justify-center gap-2.5 text-[19px]/[1.35] font-semibold">
+                  <h2 className="flex items-baseline justify-center gap-2.5 text-[1.1875rem]/[1.35] font-semibold">
                     <Dot className="size-2.5 flex-none -translate-y-px" />
                     <span className="min-w-0">{session.title}</span>
                   </h2>
-                  <p className="mt-1.5 text-[13.5px] text-muted tabular-nums">
+                  <p className="mt-1.5 text-[0.84375rem] text-muted tabular-nums">
                     {when(session)} · {m.focus_planned({ time: fmtDuration(planned) })}
                   </p>
                   {/* Outside the glass, so the earlier sittings are in sight whether or not it shows. */}
                   {linked && linkedBar && (
                     <div className="mx-auto mt-2.5 grid max-w-[420px] min-w-[min(240px,70vw)] gap-1.5">
                       <SittingBar bar={linkedBar} current={session.uid} size="strip" label={sittingLabel(linked)} />
-                      <p className="text-[12.5px] text-muted tabular-nums">
+                      <p className="text-[0.78125rem] text-muted tabular-nums">
                         {m.focus_before_sitting({ done: linked.doneMinutes, total: linkedBar.total })}
                       </p>
                     </div>
@@ -974,7 +974,7 @@ export function FocusPage(props: Props) {
                         tone={block.kind}
                       >
                         {readingOf(long ? RING_DIGITS.long : RING_DIGITS.short)}
-                        {caption && <p className="mt-[3cqw] text-[13px] font-medium">{caption}</p>}
+                        {caption && <p className="mt-[3cqw] text-[0.8125rem] font-medium">{caption}</p>}
                       </CountdownRing>
                       <div className="min-w-0">{lines}</div>
                     </div>
@@ -1027,7 +1027,7 @@ export function FocusPage(props: Props) {
                           )}
                         </div>
                       )}
-                      {caption && <p className="mt-2.5 text-[13.5px] font-medium">{caption}</p>}
+                      {caption && <p className="mt-2.5 text-[0.84375rem] font-medium">{caption}</p>}
                       {lines}
                     </div>
                   )}
@@ -1051,7 +1051,7 @@ export function FocusPage(props: Props) {
                       </>
                     ) : (
                       <>
-                        <span className="flex items-center gap-1.5 px-2 text-[14px] font-medium">
+                        <span className="flex items-center gap-1.5 px-2 text-[0.875rem] font-medium">
                           <Coffee size={16} aria-hidden /> {m.focus_break_on()}
                         </span>
                         <Button disabled={held} onClick={() => start(session.uid)}>
@@ -1105,14 +1105,14 @@ export function FocusPage(props: Props) {
                 )}
               </>
             ) : (
-              <p className="text-[15px] text-muted">{m.focus_empty()}</p>
+              <p className="text-[0.9375rem] text-muted">{m.focus_empty()}</p>
             )}
             {error && (
-              <p className="text-[13px] text-today-ink" role="alert">
+              <p className="text-[0.8125rem] text-today-ink" role="alert">
                 {error}
               </p>
             )}
-            <p className="flex min-h-5 flex-wrap items-center gap-x-3 text-[13px] text-done-ink" role="status">
+            <p className="flex min-h-5 flex-wrap items-center gap-x-3 text-[0.8125rem] text-done-ink" role="status">
               {logged && m.focus_logged({ title: logged.title, time: fmtDuration(logged.minutes * MINUTE) })}
               {logged && logged.paused > 0 && (
                 <span className="text-muted tabular-nums">
@@ -1173,7 +1173,9 @@ export function FocusPage(props: Props) {
                 </span>
               )}
             </p>
-            {early && <p className="flex flex-wrap items-center gap-x-3 text-[13px] text-muted">{earlyLine(early)}</p>}
+            {early && (
+              <p className="flex flex-wrap items-center gap-x-3 text-[0.8125rem] text-muted">{earlyLine(early)}</p>
+            )}
             <FinishCards plan={plan} shown={finishes.shown} onClose={finishes.close} />
             {notes?.canWrite && logged && prompt === logged.uid && (
               <FinishNotePrompt
@@ -1208,7 +1210,7 @@ export function FocusPage(props: Props) {
             />
           )}
           {listed.length > 0 && (
-            <h2 className="mt-5 text-[12px] font-semibold tracking-wide text-muted uppercase">{m.focus_later()}</h2>
+            <h2 className="mt-5 text-[0.75rem] font-semibold tracking-wide text-muted uppercase">{m.focus_later()}</h2>
           )}
           <ul className="mt-2 grid gap-1">
             {listed.map((e) => (
@@ -1221,16 +1223,16 @@ export function FocusPage(props: Props) {
                   disabled={watch.running && e.uid !== session?.uid}
                   onClick={() => pick(e.uid)}
                 >
-                  <b className="flex items-baseline gap-2 text-[13.5px]/[1.35] font-semibold">
+                  <b className="flex items-baseline gap-2 text-[0.84375rem]/[1.35] font-semibold">
                     <Dot className="size-2 flex-none -translate-y-px" />
                     <span className="min-w-0">{e.title}</span>
                   </b>
-                  <span className="block pl-4 text-[12.5px] text-muted tabular-nums">{when(e)}</span>
+                  <span className="block pl-4 text-[0.78125rem] text-muted tabular-nums">{when(e)}</span>
                 </button>
               </li>
             ))}
           </ul>
-          {!queue.length && <p className="mt-2 text-[13.5px] text-muted">{m.focus_empty()}</p>}
+          {!queue.length && <p className="mt-2 text-[0.84375rem] text-muted">{m.focus_empty()}</p>}
           {canEdit && (
             <UnfinishedList
               plan={plan}

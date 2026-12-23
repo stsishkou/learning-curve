@@ -48,7 +48,7 @@ export function WeekResult({ plan, monday, now, onReview, onSeen }: Props) {
     ...(run ? [run] : []),
   ].join(' · ')
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px]">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.84375rem]">
       <Check size={15} aria-hidden className="flex-none text-done-ink" />
       <span className="min-w-0 flex-1 basis-[calc(100%-2rem)] md:basis-0">{text}</span>
       <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onReview}>

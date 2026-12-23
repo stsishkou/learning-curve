@@ -20,7 +20,7 @@ interface Props {
   carry?: { over: (window: OpenWindow | null) => void; drop: (window: OpenWindow) => void } | undefined
 }
 
-const CHIP = 'hit min-h-7 rounded-md border px-2 py-0.5 text-[12.5px] tabular-nums'
+const CHIP = 'hit min-h-7 rounded-md border px-2 py-0.5 text-[0.78125rem] tabular-nums'
 
 /** What is left of the week's study time, by day. A held session dropped on a window goes there. */
 export function FreeWindows({ windows, fits, aimed, tray = false, onPick, carry }: Props) {
@@ -45,17 +45,17 @@ export function FreeWindows({ windows, fits, aimed, tray = false, onPick, carry 
       className={
         tray
           ? // A quick nudge is over before it shows.
-            'lc-tray absolute inset-0 z-10 overflow-y-auto rounded-2xl border border-line bg-surface p-4 text-[13px] shadow-[0_6px_18px_rgb(10_16_30/0.18)] max-lg:hidden'
-          : 'mt-3.5 border-t border-line-soft pt-3 text-[13px]'
+            'lc-tray absolute inset-0 z-10 overflow-y-auto rounded-2xl border border-line bg-surface p-4 text-[0.8125rem] shadow-[0_6px_18px_rgb(10_16_30/0.18)] max-lg:hidden'
+          : 'mt-3.5 border-t border-line-soft pt-3 text-[0.8125rem]'
       }
     >
-      <h3 className="text-[12px] font-semibold text-muted">{m.windows_title()}</h3>
+      <h3 className="text-[0.75rem] font-semibold text-muted">{m.windows_title()}</h3>
       {days.length === 0 ? (
         <p className="mt-1 text-muted">{m.windows_none()}</p>
       ) : (
         <>
           {(tray || onPick) && (
-            <p className="mt-0.5 text-[12px] text-muted">{tray ? m.windows_drop() : m.windows_hint()}</p>
+            <p className="mt-0.5 text-[0.75rem] text-muted">{tray ? m.windows_drop() : m.windows_hint()}</p>
           )}
           <ul className="mt-2 grid gap-1.5">
             {days.map((day) => (

@@ -67,7 +67,9 @@ export function BusyFeedDialog({ open, host, onSave, onClose }: Props) {
     >
       <form id={formId} onSubmit={submit}>
         {host && (
-          <p className="mt-3.5 rounded-[10px] bg-surface-2 px-3.5 py-2.5 text-[14px]">{m.busy_connected({ host })}</p>
+          <p className="mt-3.5 rounded-[10px] bg-surface-2 px-3.5 py-2.5 text-[0.875rem]">
+            {m.busy_connected({ host })}
+          </p>
         )}
         {onSave && (
           <>
@@ -84,11 +86,11 @@ export function BusyFeedDialog({ open, host, onSave, onClose }: Props) {
                 onChange={(e) => setUrl(e.target.value)}
               />
             </label>
-            <p className="mt-2 text-[12.5px]/[1.5] text-muted">{m.busy_where()}</p>
+            <p className="mt-2 text-[0.78125rem]/[1.5] text-muted">{m.busy_where()}</p>
           </>
         )}
         {error && (
-          <p className="mt-2 text-[13px] text-today-ink" role="alert">
+          <p className="mt-2 text-[0.8125rem] text-today-ink" role="alert">
             {error}
           </p>
         )}

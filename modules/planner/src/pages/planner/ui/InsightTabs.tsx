@@ -57,7 +57,7 @@ export function InsightTabs({
   const [tab, setTab] = useState<Tab>('week')
   return (
     <section className="min-w-0 rounded-2xl border border-line bg-surface p-4 lg:flex lg:h-full lg:flex-col">
-      <div className="mb-3.5 grid justify-items-end gap-2 text-[13px] *:first:w-full">
+      <div className="mb-3.5 grid justify-items-end gap-2 text-[0.8125rem] *:first:w-full">
         <Segmented
           label={m.insights()}
           fill

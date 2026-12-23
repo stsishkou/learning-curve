@@ -59,7 +59,7 @@ const TURN_PULL = 24
 const TURN_ZONE = 32
 /** Pointer travel in px before a press counts as a drag instead of a click */
 const DRAG_THRESHOLD = 5
-const CHIP = 'flex w-full min-w-0 items-center gap-1.5 rounded-md px-1 py-px text-left text-[11.5px]/[1.5] select-none'
+const CHIP = 'flex w-full min-w-0 items-center gap-1.5 rounded-md px-1 py-px text-left text-[0.75rem]/[1.5] select-none'
 // A chip that lands in a day, after a drop or as the preview of one, rises into it as the week's cards do.
 const RISE = 'lc-rise'
 // While the thread of a session spread over sittings is drawn: its other sittings and every other event.
@@ -344,7 +344,10 @@ export function MonthGrid({
         style={awayStyle(plan)}
       >
         {days.slice(0, 7).map((d) => (
-          <div key={d} className="sticky top-0 z-1 border-b border-line bg-surface px-2 py-2 text-[12.5px] text-muted">
+          <div
+            key={d}
+            className="sticky top-0 z-1 border-b border-line bg-surface px-2 py-2 text-[0.78125rem] text-muted"
+          >
             {dowShort(d)}
           </div>
         ))}
@@ -367,7 +370,7 @@ export function MonthGrid({
               <div className="mb-1 flex items-center justify-between">
                 <button
                   type="button"
-                  className={`grid size-7 place-items-center rounded-full text-[13px] font-semibold tabular-nums hover:bg-surface-2 ${
+                  className={`grid size-7 place-items-center rounded-full text-[0.8125rem] font-semibold tabular-nums hover:bg-surface-2 ${
                     d === today ? 'bg-ink text-surface hover:bg-ink' : outside ? 'text-muted' : ''
                   }`}
                   aria-current={d === today ? 'date' : undefined}
@@ -377,7 +380,7 @@ export function MonthGrid({
                   {new Date(d).getUTCDate()}
                 </button>
                 {study > 0 && (
-                  <small className="pr-0.5 text-[11px] text-muted tabular-nums" data-tip={m.study_that_day()}>
+                  <small className="pr-0.5 text-[0.75rem] text-muted tabular-nums" data-tip={m.study_that_day()}>
                     {fmtHours(study)}
                   </small>
                 )}
@@ -502,7 +505,7 @@ export function MonthGrid({
                 {list.length + othersAll(d).length > shownOf(d, list) + othersOf(d).length && (
                   <button
                     type="button"
-                    className="px-1 text-left text-[11.5px] text-muted hover:text-ink"
+                    className="px-1 text-left text-[0.75rem] text-muted hover:text-ink"
                     onClick={() => onPickDay(d)}
                   >
                     {m.and_more({ count: list.length + othersAll(d).length - shownOf(d, list) - othersOf(d).length })}
@@ -580,8 +583,8 @@ function ChipBody({
       ) : (
         <Dot className={`size-[7px] ${picked ? 'ml-3.5' : ''}`} />
       )}
-      {outcome === 'done' && <DoneMark unlogged={doneWithoutTime(o)} className="flex-none text-[11px]" />}
-      {outcome === 'missed' && <MissedMark compact className="flex-none text-[11px]" />}
+      {outcome === 'done' && <DoneMark unlogged={doneWithoutTime(o)} className="flex-none text-[0.75rem]" />}
+      {outcome === 'missed' && <MissedMark compact className="flex-none text-[0.75rem]" />}
       {outcome === 'waiting' && <WaitingMark compact />}
       {!o.allDay && !continued && <span className="flex-none text-muted tabular-nums">{hm(o.s)}</span>}
       <span className="min-w-0 truncate">
@@ -589,7 +592,7 @@ function ChipBody({
         {counter && <span className="sr-only"> {counter}</span>}
       </span>
       {counter && (
-        <span aria-hidden data-part className="flex-none text-[11px] text-muted tabular-nums">
+        <span aria-hidden data-part className="flex-none text-[0.75rem] text-muted tabular-nums">
           {counter.slice(1, -1)}
         </span>
       )}

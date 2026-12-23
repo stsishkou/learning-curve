@@ -107,7 +107,7 @@ export function CoursePanel(props: Props) {
       style={calendarColor(lane.calendar.color)}
     >
       <div className="flex items-start gap-2">
-        <h2 className="flex min-w-0 items-center gap-2 text-[16px]/[1.3] font-semibold">
+        <h2 className="flex min-w-0 items-center gap-2 text-[1rem]/[1.3] font-semibold">
           <Dot className="size-2.5 flex-none" />
           <span className="min-w-0">{lane.calendar.name}</span>
         </h2>
@@ -123,9 +123,9 @@ export function CoursePanel(props: Props) {
           </button>
         )}
       </div>
-      <table className="w-full text-[13px] tabular-nums">
+      <table className="w-full text-[0.8125rem] tabular-nums">
         <thead>
-          <tr className="text-[12px] text-muted">
+          <tr className="text-[0.75rem] text-muted">
             <td aria-hidden />
             <th scope="col" className="pb-1 text-left font-medium">
               {m.timeline_now()}
@@ -149,19 +149,19 @@ export function CoursePanel(props: Props) {
         </tbody>
       </table>
       {working && (
-        <p className="text-[13px] text-muted" role="status">
+        <p className="text-[0.8125rem] text-muted" role="status">
           {m.reschedule_working()}
         </p>
       )}
       {failed !== undefined && (
-        <p className="text-[13px] text-today-ink" role="alert">
+        <p className="text-[0.8125rem] text-today-ink" role="alert">
           {m.reschedule_failed({ reason: failed })}
         </p>
       )}
       {onEdit && (
-        <div className="grid gap-3 border-t border-line-soft pt-3 text-[13.5px]">
+        <div className="grid gap-3 border-t border-line-soft pt-3 text-[0.84375rem]">
           <div className="grid gap-1.5">
-            <span className="text-[13px] text-muted">
+            <span className="text-[0.8125rem] text-muted">
               {m.timeline_move_by()}
               {move
                 ? ` · ${move % 7 === 0 ? weeksText(move) : m.timeline_delta_days({ days: `${move > 0 ? '+' : '−'}${Math.abs(move)}` })}`

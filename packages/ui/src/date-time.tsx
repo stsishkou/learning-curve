@@ -27,8 +27,8 @@ import {
 const BOX =
   'flex min-w-0 items-center gap-1 rounded-lg border border-line text-ink focus-within:outline-2 focus-within:outline-focus data-[invalid]:border-today data-[disabled]:opacity-60'
 const SIZE = {
-  normal: 'bg-surface-2 py-[5px] pr-1 pl-2.5 text-[15px]',
-  compact: 'h-8 bg-surface pr-0.5 pl-2 text-[13px]',
+  normal: 'bg-surface-2 py-[5px] pr-1 pl-2.5 text-[0.9375rem]',
+  compact: 'h-8 bg-surface pr-0.5 pl-2 text-[0.8125rem]',
 }
 const SEGMENT =
   'grid min-h-6 min-w-6 place-items-center rounded px-0.5 tabular-nums outline-none data-[placeholder]:text-muted data-[focused]:bg-ink data-[focused]:text-surface data-[type=literal]:min-h-0 data-[type=literal]:min-w-0 data-[type=literal]:px-0'
@@ -41,9 +41,9 @@ const STEP =
 const PANEL =
   'rounded-xl border border-line bg-surface p-3 text-ink shadow-[0_16px_40px_rgb(10_16_30/0.25)] outline-none'
 const CELL =
-  'grid size-9 cursor-default place-items-center rounded-lg text-[14px] tabular-nums outline-none hover:bg-surface-2 data-[outside-month]:hidden data-[selected]:bg-ink data-[selected]:text-surface data-[focus-visible]:outline-2 data-[focus-visible]:outline-focus data-[disabled]:text-muted data-[disabled]:hover:bg-transparent data-[unavailable]:line-through'
+  'grid size-9 cursor-default place-items-center rounded-lg text-[0.875rem] tabular-nums outline-none hover:bg-surface-2 data-[outside-month]:hidden data-[selected]:bg-ink data-[selected]:text-surface data-[focus-visible]:outline-2 data-[focus-visible]:outline-focus data-[disabled]:text-muted data-[disabled]:hover:bg-transparent data-[unavailable]:line-through'
 const SLOT =
-  'cursor-default rounded-md px-2 py-1 text-[14px] tabular-nums outline-none data-[focused]:bg-surface-2 data-[selected]:bg-ink data-[selected]:text-surface'
+  'cursor-default rounded-md px-2 py-1 text-[0.875rem] tabular-nums outline-none data-[focused]:bg-surface-2 data-[selected]:bg-ink data-[selected]:text-surface'
 
 /** The words of a date field's picker, in the page's language */
 export interface DateNames {
@@ -193,14 +193,14 @@ function Month({ names: words, value, onChange }: MonthProps) {
           <ChevronLeft size={16} aria-hidden="true" />
         </Button>
         {/* "декабрь 2026 г.": only the month's first letter is a capital. */}
-        <Heading className="flex-1 text-center text-[14px] font-semibold first-letter:uppercase" />
+        <Heading className="flex-1 text-center text-[0.875rem] font-semibold first-letter:uppercase" />
         <Button slot="next" aria-label={words.next} className={STEP}>
           <ChevronRight size={16} aria-hidden="true" />
         </Button>
       </header>
       <CalendarGrid
         weekdayStyle="short"
-        className="[&_th]:pb-1 [&_th]:text-[12px] [&_th]:font-normal [&_th]:text-muted"
+        className="[&_th]:pb-1 [&_th]:text-[0.75rem] [&_th]:font-normal [&_th]:text-muted"
       >
         {(date) => <CalendarCell date={date} className={CELL} />}
       </CalendarGrid>

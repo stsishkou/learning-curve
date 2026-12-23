@@ -42,7 +42,7 @@ export function CalendarRow({ name, style, shown, onToggle, onSolo, detail, acti
     >
       {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Alt + click is a shortcut; «Только» does the same from the keyboard */}
       <label
-        className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-start gap-2.5 py-2 pr-1 pl-2 text-[13px]/[1.35] pointer-coarse:min-h-11 pointer-coarse:py-3"
+        className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-start gap-2.5 py-2 pr-1 pl-2 text-[0.8125rem]/[1.35] pointer-coarse:min-h-11 pointer-coarse:py-3"
         onClick={click}
       >
         <span className="relative mt-px grid size-4 flex-none">
@@ -64,7 +64,7 @@ export function CalendarRow({ name, style, shown, onToggle, onSolo, detail, acti
         </span>
         <span className={`min-w-0 [overflow-wrap:anywhere] ${shown ? '' : 'text-muted'}`}>
           {name}
-          {detail && <span className="block text-[12px] text-muted">{detail}</span>}
+          {detail && <span className="block text-[0.75rem] text-muted">{detail}</span>}
         </span>
       </label>
       {action}

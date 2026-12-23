@@ -62,7 +62,7 @@ export function HistoryList({ history, now, picked, going, onPick, onName }: Pro
     )
   }
 
-  if (steps.length === 0) return <p className="mt-3 mb-2 text-center text-[14px] text-muted">{m.history_empty()}</p>
+  if (steps.length === 0) return <p className="mt-3 mb-2 text-center text-[0.875rem] text-muted">{m.history_empty()}</p>
 
   return (
     <div className="grid gap-2">
@@ -82,12 +82,12 @@ export function HistoryList({ history, now, picked, going, onPick, onName }: Pro
                 <span aria-hidden className="grid place-items-center self-center text-muted">
                   {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
                 </span>
-                <span className="min-w-0 text-[14px] font-semibold">
+                <span className="min-w-0 text-[0.875rem] font-semibold">
                   {now !== null && week.monday === mondayOf(now)
                     ? m.history_this_week()
                     : m.history_week_dates({ from: fmtShort(week.monday), to: fmtShort(week.monday + 6 * DAY) })}
                 </span>
-                <span className="text-[12.5px] font-normal text-muted tabular-nums">
+                <span className="text-[0.78125rem] font-normal text-muted tabular-nums">
                   {m.history_changes({ count: changesIn(mine) })}
                 </span>
               </button>
@@ -96,7 +96,7 @@ export function HistoryList({ history, now, picked, going, onPick, onName }: Pro
             {open ? (
               week.days.map((day) => (
                 <div key={day.day} className="px-1 pb-1">
-                  <h4 className="px-3 pt-1.5 text-[12px] font-medium tracking-wide text-muted uppercase">
+                  <h4 className="px-3 pt-1.5 text-[0.75rem] font-medium tracking-wide text-muted uppercase">
                     {fmtDay(day.day)}
                   </h4>
                   <ol className="grid grid-cols-[minmax(0,1fr)]">
@@ -138,7 +138,7 @@ interface WeekLineProps {
 function WeekLine({ applied, week, mine }: WeekLineProps) {
   const note = reviewNote(applied, week.monday)
   return (
-    <div className="-mt-1 grid gap-0.5 pr-3 pb-2 pl-[46px] text-[13px]">
+    <div className="-mt-1 grid gap-0.5 pr-3 pb-2 pl-[46px] text-[0.8125rem]">
       <p className="text-muted">{digestText(mine)}</p>
       {note && <p className="italic">{m.history_week_note({ note })}</p>}
     </div>

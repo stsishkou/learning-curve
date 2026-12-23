@@ -2,7 +2,7 @@ import { m } from '@lc/i18n/messages'
 import { CopyValue as Copied, ExternalLink, FIELD, INPUT } from '@lc/ui'
 import type { ReactNode } from 'react'
 
-export const NOTE = 'text-[13px]/[1.45] text-today-ink'
+export const NOTE = 'text-[0.8125rem]/[1.45] text-today-ink'
 
 /** A page of the app's console, opened beside the planner. */
 export function PageLink({ href, children }: { href: string; children: ReactNode }) {
@@ -29,7 +29,7 @@ export function Step({ n, text, children }: { n: number; text: string; children?
     <li className="grid grid-cols-[22px_minmax(0,1fr)] gap-x-2.5">
       <span
         aria-hidden
-        className="grid size-[22px] place-items-center rounded-full bg-surface-2 text-[12px] font-semibold text-muted tabular-nums"
+        className="grid size-[22px] place-items-center rounded-full bg-surface-2 text-[0.75rem] font-semibold text-muted tabular-nums"
       >
         {n}
       </span>
@@ -79,7 +79,7 @@ export function ClientFields({
           onChange={(e) => onSecret(e.target.value)}
         />
       </label>
-      <p className="text-[12.5px] text-muted">{m.sync_client_kept()}</p>
+      <p className="text-[0.78125rem] text-muted">{m.sync_client_kept()}</p>
     </>
   )
 }

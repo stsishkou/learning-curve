@@ -1,6 +1,6 @@
 import { m } from '@lc/i18n/messages'
 import { getLocale, localizeHref } from '@lc/i18n/runtime'
-import { ICONS_ONLY_BOOT, PAGE_WIDTH, Tooltips } from '@lc/ui'
+import { ICONS_ONLY_BOOT, PAGE_WIDTH, TEXT_SIZE_BOOT, Tooltips } from '@lc/ui'
 import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
@@ -43,7 +43,7 @@ export const Route = createRootRoute({
       { rel: 'manifest', href: '/manifest.webmanifest' },
       { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
     ],
-    scripts: [{ children: THEME_BOOT_SCRIPT }, { children: ICONS_ONLY_BOOT }],
+    scripts: [{ children: THEME_BOOT_SCRIPT }, { children: ICONS_ONLY_BOOT }, { children: TEXT_SIZE_BOOT }],
   }),
   // Every page reads the plan again after a change of its own; this is the one it was loaded with, to notice the others.
   // The docs address is fixed for the life of the server, so it is asked once rather than on every reload.
@@ -62,7 +62,7 @@ export const Route = createRootRoute({
   notFoundComponent: () => (
     <div className={`${PAGE_WIDTH} px-3 pt-3.5 pb-10 md:px-5 md:pt-5 md:pb-12`}>
       <div className="px-[18px] py-10 text-center">
-        <h1 className="text-[17px] font-semibold text-ink">{m.not_found()}</h1>
+        <h1 className="text-[1.0625rem] font-semibold text-ink">{m.not_found()}</h1>
         <p className="mt-2">
           <a className="text-focus underline" href={localizeHref('/')}>
             {m.open_plan()}
@@ -91,7 +91,7 @@ function Root() {
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    // The head script marks <html> for the icons-only mode before React takes the page over.
+    // The head scripts mark <html> for the icons-only mode and the text size before React takes the page over.
     <html lang={getLocale()} suppressHydrationWarning>
       <head>
         <HeadContent />

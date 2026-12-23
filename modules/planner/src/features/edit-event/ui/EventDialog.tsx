@@ -328,7 +328,7 @@ export function EventDialog({
       : null
   const moveTo = (slot: FreeSlot) => (
     <Button
-      className="px-2.5 py-1 text-[13px]"
+      className="px-2.5 py-1 text-[0.8125rem]"
       disabled={busy}
       onClick={() =>
         event &&
@@ -446,12 +446,12 @@ export function EventDialog({
                 ? `, ${m.event_reminder({ text: reminderText(event.reminder) })}`
                 : ''}
             </span>
-            {movedFrom && <span className="basis-full text-[12.5px]">{movedFrom}</span>}
+            {movedFrom && <span className="basis-full text-[0.78125rem]">{movedFrom}</span>}
             {event.done && (
-              <span className="rounded-md border border-current px-[5px] text-[11.5px] text-done-ink">{m.done()}</span>
+              <span className="rounded-md border border-current px-[5px] text-[0.75rem] text-done-ink">{m.done()}</span>
             )}
             {edited && (
-              <span className="rounded-md border border-current px-[5px] text-[11.5px] text-focus">
+              <span className="rounded-md border border-current px-[5px] text-[0.75rem] text-focus">
                 {isCustomEvent(event) ? m.event_added() : m.event_edited()}
               </span>
             )}
@@ -701,17 +701,17 @@ export function EventDialog({
           {group && (
             <div className="mt-2.5 grid gap-2" style={calendarColor(calendar?.color)}>
               <SittingBar bar={groupBar(group)} current={event.uid} size="bar" label={sittingLabel(group)} />
-              <div className="flex flex-wrap items-center gap-x-3 text-[12.5px] text-muted">
+              <div className="flex flex-wrap items-center gap-x-3 text-[0.78125rem] text-muted">
                 <PartMark
                   index={group.sittings.findIndex((e) => e.uid === event.uid) + 1}
                   count={group.sittings.length}
                 />
                 {sittingLabel(group)}
               </div>
-              <p id="sitting-list" className="text-[12.5px] font-semibold">
+              <p id="sitting-list" className="text-[0.78125rem] font-semibold">
                 {m.sitting_list()}
               </p>
-              <ul aria-labelledby="sitting-list" className="grid gap-0.5 text-[13px]">
+              <ul aria-labelledby="sitting-list" className="grid gap-0.5 text-[0.8125rem]">
                 {group.sittings.map((s) => {
                   const at = parseLocal(s.start)
                   const text = `${fmtDay(at)} ${hm(at)}`
@@ -762,13 +762,13 @@ export function EventDialog({
           )}
           {event.description &&
             (briefShown ? (
-              <details className="group mt-2.5 text-[13px] text-muted">
+              <details className="group mt-2.5 text-[0.8125rem] text-muted">
                 <summary className="w-fit cursor-pointer rounded-md py-1 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
                   {m.field_description()}
                 </summary>
                 <div
                   data-description
-                  className={`mt-1.5 rounded-[10px] bg-surface-2 px-3.5 py-3 text-ink ${big ? 'max-w-[75ch] text-[15.5px]/[1.6]' : 'text-[14px]/[1.55]'}`}
+                  className={`mt-1.5 rounded-[10px] bg-surface-2 px-3.5 py-3 text-ink ${big ? 'max-w-[75ch] text-[0.96875rem]/[1.6]' : 'text-[0.875rem]/[1.55]'}`}
                 >
                   <MarkdownText text={event.description} />
                 </div>
@@ -776,7 +776,7 @@ export function EventDialog({
             ) : (
               <div
                 data-description
-                className={`mt-3.5 rounded-[10px] bg-surface-2 px-3.5 py-3 ${big ? 'max-w-[75ch] text-[15.5px]/[1.6]' : 'text-[14px]/[1.55]'}`}
+                className={`mt-3.5 rounded-[10px] bg-surface-2 px-3.5 py-3 ${big ? 'max-w-[75ch] text-[0.96875rem]/[1.6]' : 'text-[0.875rem]/[1.55]'}`}
               >
                 <MarkdownText text={event.description} />
               </div>
@@ -817,7 +817,7 @@ export function EventDialog({
                 disabled={busy}
                 onLog={(actual) => void run({ type: 'event.patch', uid: event.uid, patch: { actual } })}
               />
-              <label className="mt-2.5 flex items-center gap-2 text-[13px]">
+              <label className="mt-2.5 flex items-center gap-2 text-[0.8125rem]">
                 <input
                   type="checkbox"
                   checked={Boolean(event.unfinished)}
@@ -831,7 +831,7 @@ export function EventDialog({
               {/* The group, not the sitting: the first sitting keeps its mark after a later one finished the session. */}
               {found?.state === 'open' && !found.next && (
                 <Button
-                  className="mt-2 px-2.5 py-1 text-[13px]"
+                  className="mt-2 px-2.5 py-1 text-[0.8125rem]"
                   disabled={busy}
                   onClick={() => void bookTheRest(found)}
                 >
@@ -839,7 +839,7 @@ export function EventDialog({
                 </Button>
               )}
               {found?.state === 'open' && found.next && (
-                <p className="mt-2 text-[13px] text-muted">{nextAt(parseLocal(found.next.start))}</p>
+                <p className="mt-2 text-[0.8125rem] text-muted">{nextAt(parseLocal(found.next.start))}</p>
               )}
             </>
           )}
@@ -854,20 +854,20 @@ export function EventDialog({
               />
               <div className="mt-2.5 flex flex-wrap gap-2">
                 <Button
-                  className="px-2.5 py-1 text-[13px]"
+                  className="px-2.5 py-1 text-[0.8125rem]"
                   disabled={busy}
                   onClick={() => void run({ type: 'event.patch', uid: event.uid, patch: { done: true } })}
                 >
                   {m.spent_done_without()}
                 </Button>
-                <Button className="px-2.5 py-1 text-[13px]" disabled={busy} onClick={() => setFinishing(null)}>
+                <Button className="px-2.5 py-1 text-[0.8125rem]" disabled={busy} onClick={() => setFinishing(null)}>
                   {m.cancel()}
                 </Button>
               </div>
             </>
           )}
           {offer && (
-            <div className="mt-3 grid gap-1.5 text-[13.5px]" role="status">
+            <div className="mt-3 grid gap-1.5 text-[0.84375rem]" role="status">
               {offer.sooner && (
                 <p className="flex flex-wrap items-center gap-2">
                   {m.free_slot_sooner({
@@ -891,7 +891,7 @@ export function EventDialog({
             </div>
           )}
           {error && (
-            <p className="mt-2 text-[13px] text-today-ink" role="alert">
+            <p className="mt-2 text-[0.8125rem] text-today-ink" role="alert">
               {error}
             </p>
           )}

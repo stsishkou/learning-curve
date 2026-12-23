@@ -43,7 +43,7 @@ export function ProgressRing({ value, size = 44, stroke = 5, label, children }: 
           />
         )}
       </svg>
-      {children !== undefined && <span className="absolute text-[11px] font-semibold tabular-nums">{children}</span>}
+      {children !== undefined && <span className="absolute text-[0.75rem] font-semibold tabular-nums">{children}</span>}
     </span>
   )
 }

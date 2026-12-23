@@ -41,7 +41,7 @@ function Fields({ lang, min }: { lang: Lang; min?: string }) {
         onChange={setTime}
         open={words.time}
       />
-      <output data-testid={`state-${lang}`} className="text-[12px] text-muted">
+      <output data-testid={`state-${lang}`} className="text-[0.75rem] text-muted">
         {date} {time}
       </output>
     </section>

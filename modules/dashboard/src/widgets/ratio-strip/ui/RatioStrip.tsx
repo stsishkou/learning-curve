@@ -72,7 +72,7 @@ function Glyph({ shape, x, y, fill }: { shape: Shape; x: number; y: number; fill
 /** A legend entry drawn as the chart draws it; the text stays in ink. */
 function Key({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[12.5px] whitespace-nowrap text-muted">
+    <span className="inline-flex items-center gap-1.5 text-[0.78125rem] whitespace-nowrap text-muted">
       <svg aria-hidden width={14} height={12} viewBox="-7 -6 14 12">
         {children}
       </svg>
@@ -213,7 +213,7 @@ export function RatioStrip({ plan }: { plan: Plan }) {
       }
     >
       {rows.length === 0 ? (
-        <p className="text-[13px] text-muted">{m.dash_strip_none()}</p>
+        <p className="text-[0.8125rem] text-muted">{m.dash_strip_none()}</p>
       ) : (
         <>
           <div className="grid grid-cols-[minmax(0,1fr)] gap-y-1 md:grid-cols-[minmax(0,200px)_minmax(0,1fr)] md:gap-x-4">
@@ -232,12 +232,15 @@ export function RatioStrip({ plan }: { plan: Plan }) {
                 : m.dash_strip_n_wait({ count: logged, min: MIN_LOGGED })
               return (
                 <Fragment key={id}>
-                  <div className="min-w-0 self-center text-[13px]/[1.35]" style={calendarColor(row.calendar.color)}>
+                  <div
+                    className="min-w-0 self-center text-[0.8125rem]/[1.35]"
+                    style={calendarColor(row.calendar.color)}
+                  >
                     <span className="flex items-baseline gap-2">
                       <Dot className="size-2.5 flex-none -translate-y-px" />
                       <b className="truncate font-semibold">{row.calendar.name}</b>
                     </span>
-                    <span className="block text-[12px] text-muted tabular-nums">{said}</span>
+                    <span className="block text-[0.75rem] text-muted tabular-nums">{said}</span>
                   </div>
                   <div className="relative" style={{ height }}>
                     {width > 0 && (
@@ -338,7 +341,7 @@ export function RatioStrip({ plan }: { plan: Plan }) {
                       x={x(tick)}
                       y={14}
                       textAnchor="middle"
-                      className={`text-[11px] tabular-nums ${tick === 1 ? 'fill-ink font-semibold' : 'fill-muted'}`}
+                      className={`text-[0.75rem] tabular-nums ${tick === 1 ? 'fill-ink font-semibold' : 'fill-muted'}`}
                     >
                       {fmtFactor(tick)}
                     </text>
@@ -348,7 +351,7 @@ export function RatioStrip({ plan }: { plan: Plan }) {
             </div>
           </div>
           <details className="mt-3">
-            <summary className={`${DISCLOSURE} text-[13px]`}>{m.dash_strip_table()}</summary>
+            <summary className={`${DISCLOSURE} text-[0.8125rem]`}>{m.dash_strip_table()}</summary>
             <div className="mt-2 overflow-x-auto">
               <table className={`${DATA_TABLE} min-w-[560px]`}>
                 <thead>

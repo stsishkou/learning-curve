@@ -66,7 +66,7 @@ export function UndoBar({
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- only watches whether someone is on it
     <div
-      className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface text-[13.5px] ${notice ? NOTICE : FLOATING}`}
+      className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface text-[0.84375rem] ${notice ? NOTICE : FLOATING}`}
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}

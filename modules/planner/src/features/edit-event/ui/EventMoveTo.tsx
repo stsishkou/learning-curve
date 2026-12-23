@@ -54,7 +54,7 @@ export function EventMoveTo({ event, day, disabled, onMove }: Props) {
 
   return (
     <form
-      className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-muted"
+      className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.78125rem] text-muted"
       onSubmit={(e) => {
         e.preventDefault()
         move()

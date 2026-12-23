@@ -41,9 +41,9 @@ interface Props {
 }
 
 const TRIGGER =
-  'hit grid size-9 place-items-center rounded-[10px] border border-line bg-surface text-[18px]/[1] shadow-card transition-[background-color,transform] duration-150 hover:bg-surface-2 motion-safe:active:scale-[0.96]'
+  'hit grid size-9 place-items-center rounded-[10px] border border-line bg-surface text-[1.125rem]/[1] shadow-card transition-[background-color,transform] duration-150 hover:bg-surface-2 motion-safe:active:scale-[0.96]'
 const ROW =
-  'flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-[13.5px] whitespace-nowrap hover:bg-surface-2 focus-visible:bg-surface-2 disabled:opacity-40'
+  'flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-[0.84375rem] whitespace-nowrap hover:bg-surface-2 focus-visible:bg-surface-2 disabled:opacity-40'
 // The line is drawn by the row, not by an element between rows: it hides with the row on a width that hides it.
 const DIVIDED =
   'relative mt-[9px] before:pointer-events-none before:absolute before:inset-x-0 before:-top-[5px] before:border-t before:border-line-soft'
@@ -158,10 +158,10 @@ export function Menu({ label, items, icon, className = '', dot = false }: Props)
               </span>
               <span className="min-w-0 flex-1">{item.label}</span>
               {item.badge !== undefined && (
-                <em className="text-[12.5px] text-muted not-italic tabular-nums">{item.badge}</em>
+                <em className="text-[0.78125rem] text-muted not-italic tabular-nums">{item.badge}</em>
               )}
               {keyHint(item.keys, letters) && (
-                <kbd className="rounded-md border border-line px-1.5 font-sans text-[11.5px] text-muted">
+                <kbd className="rounded-md border border-line px-1.5 font-sans text-[0.75rem] text-muted">
                   {item.keys}
                 </kbd>
               )}

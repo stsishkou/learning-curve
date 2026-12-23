@@ -13,7 +13,7 @@ const meta = {
   args: {
     plan: fixturePlan,
     onApply: fn(async () => {}),
-    browser: <p className="text-[13.5px]">…</p>,
+    browser: <p className="text-[0.84375rem]">…</p>,
     apps: [],
     onApp: fn(),
     onAdd: fn(),

@@ -106,12 +106,12 @@ export function AgendaList({ plan, items, now, onSelect, onChanges, onMarkDone }
         <h2
           key={`d-${d}`}
           ref={d === anchor ? todayRef : undefined}
-          className={`sticky top-[49px] z-1 flex items-baseline gap-2 bg-surface px-[18px] pt-3.5 pb-1.5 text-[13px]/[1.3] font-semibold ${d === today ? 'text-ink' : 'text-muted'}`}
+          className={`sticky top-[49px] z-1 flex items-baseline gap-2 bg-surface px-[18px] pt-3.5 pb-1.5 text-[0.8125rem]/[1.3] font-semibold ${d === today ? 'text-ink' : 'text-muted'}`}
         >
           {fmtDay(d)}
           {d === today ? ` — ${m.today()}` : ''}
           {hoursOf.has(d) && (
-            <small className="ml-auto text-[12px] font-medium text-muted tabular-nums" data-tip={m.study_that_day()}>
+            <small className="ml-auto text-[0.75rem] font-medium text-muted tabular-nums" data-tip={m.study_that_day()}>
               {fmtHours(hoursOf.get(d) ?? 0)}
             </small>
           )}
@@ -146,7 +146,7 @@ export function AgendaList({ plan, items, now, onSelect, onChanges, onMarkDone }
           className={`grid min-w-0 flex-1 grid-cols-[96px_1fr] items-baseline gap-3 py-[7px] pr-[18px] text-left ${onChanges ? 'pl-3' : 'pl-[18px]'}`}
           onClick={() => onSelect(o)}
         >
-          <time className="text-[13.5px] text-muted tabular-nums">
+          <time className="text-[0.84375rem] text-muted tabular-nums">
             {o.allDay ? m.all_day() : `${hm(o.s)}–${hm(o.e)}`}
           </time>
           <span
@@ -170,7 +170,7 @@ export function AgendaList({ plan, items, now, onSelect, onChanges, onMarkDone }
             {outcome === 'missed' && <MissedMark />}
             {outcome === 'waiting' && <WaitingMark />}
             {real !== null && real !== o.e - o.s && (
-              <small className="inline-block text-[12px] text-muted tabular-nums">
+              <small className="inline-block text-[0.75rem] text-muted tabular-nums">
                 {m.grid_took({ time: fmtDuration(real) })} {fmtDirection(real / (o.e - o.s))}
               </small>
             )}
@@ -185,7 +185,7 @@ export function AgendaList({ plan, items, now, onSelect, onChanges, onMarkDone }
       className="relative overflow-y-auto overscroll-contain rounded-2xl pb-1.5 max-lg:max-h-[70dvh] lg:max-h-full"
       style={{ maxHeight }}
     >
-      <div className="sticky top-0 z-2 flex min-h-[49px] flex-wrap items-center gap-2 border-b border-line-soft bg-surface px-[18px] py-2 text-[13px]">
+      <div className="sticky top-0 z-2 flex min-h-[49px] flex-wrap items-center gap-2 border-b border-line-soft bg-surface px-[18px] py-2 text-[0.8125rem]">
         {chosen.length > 0 ? (
           <div role="group" aria-label={m.bulk_actions()} className="flex flex-wrap items-center gap-1.5">
             <b className="mr-1 font-semibold tabular-nums">{m.list_selected({ count: chosen.length })}</b>
@@ -244,11 +244,11 @@ export function AgendaList({ plan, items, now, onSelect, onChanges, onMarkDone }
         )}
       </div>
       {rows}
-      {!shown.length && <p className="px-[18px] py-10 text-center text-[13.5px] text-muted">{m.list_nothing()}</p>}
+      {!shown.length && <p className="px-[18px] py-10 text-center text-[0.84375rem] text-muted">{m.list_nothing()}</p>}
     </div>
   )
 }
 
-const BULK = 'flex items-center gap-1.5 px-2.5 py-1 text-[12.5px]'
+const BULK = 'flex items-center gap-1.5 px-2.5 py-1 text-[0.78125rem]'
 /** The height of the bar that stays at the top of the list: a day heading stops under it. */
 const HEAD_ROOM = 49

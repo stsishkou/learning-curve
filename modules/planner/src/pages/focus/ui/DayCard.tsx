@@ -57,15 +57,15 @@ export function DayCard(props: Props) {
     const session = isSession(o)
     const text = (
       <>
-        <span className="w-10 flex-none text-[12.5px] text-muted tabular-nums">{hm(o.s)}</span>
+        <span className="w-10 flex-none text-[0.78125rem] text-muted tabular-nums">{hm(o.s)}</span>
         <Dot className="size-2 flex-none -translate-y-px" />
         <span className={`min-w-0 flex-1 ${o.done ? 'text-muted' : session ? 'font-semibold' : 'text-muted'}`}>
           {o.title}
         </span>
-        <span className="flex-none text-[12px] text-muted-ink">{mark(o)}</span>
+        <span className="flex-none text-[0.75rem] text-muted-ink">{mark(o)}</span>
       </>
     )
-    const line = 'flex min-w-0 flex-1 items-baseline gap-2 rounded-lg px-2 py-1.5 text-left text-[13.5px]/[1.35]'
+    const line = 'flex min-w-0 flex-1 items-baseline gap-2 rounded-lg px-2 py-1.5 text-left text-[0.84375rem]/[1.35]'
     return (
       <li key={`${o.uid}-${o.s}`} className="flex items-start" style={calendarColor(colorOf(o.calendar))}>
         {session && !o.done ? (
@@ -106,7 +106,7 @@ export function DayCard(props: Props) {
 
   return (
     <section aria-label={m.today_title()}>
-      <h2 className="flex flex-wrap items-baseline justify-between gap-x-3 text-[12px] font-semibold tracking-wide text-muted uppercase">
+      <h2 className="flex flex-wrap items-baseline justify-between gap-x-3 text-[0.75rem] font-semibold tracking-wide text-muted uppercase">
         {m.today_title()}
         {load && (
           <span className="font-medium tracking-normal normal-case tabular-nums" data-day-load>
@@ -115,13 +115,13 @@ export function DayCard(props: Props) {
         )}
       </h2>
       {onChange && <LateOffer late={late} busy={busy} lastStep={lastStep} onMove={onChange} onMoveBack={onMoveBack} />}
-      {rows.length === 0 && <p className="mt-2 text-[13px] text-muted">{m.today_none()}</p>}
+      {rows.length === 0 && <p className="mt-2 text-[0.8125rem] text-muted">{m.today_none()}</p>}
       <ul className="mt-2 grid gap-0.5">
         {rows.map((r) =>
           r.kind === 'event' ? (
             row(r.event)
           ) : (
-            <li key={`free-${r.e}`} className="px-2 py-0.5 pl-[3.75rem] text-[12.5px] text-muted tabular-nums">
+            <li key={`free-${r.e}`} className="px-2 py-0.5 pl-[3.75rem] text-[0.78125rem] text-muted tabular-nums">
               {m.day_free({ time: fmtDuration(r.e - r.s) })}
             </li>
           ),
@@ -130,7 +130,7 @@ export function DayCard(props: Props) {
       {lighter && !moved && (
         <button
           type="button"
-          className="mt-1.5 rounded-md px-2 py-1 text-[12.5px] font-medium text-focus hover:underline disabled:opacity-40 pointer-coarse:min-h-11"
+          className="mt-1.5 rounded-md px-2 py-1 text-[0.78125rem] font-medium text-focus hover:underline disabled:opacity-40 pointer-coarse:min-h-11"
           disabled={busy}
           title={m.day_lighten_hint()}
           onClick={() => void lighten()}
@@ -143,7 +143,7 @@ export function DayCard(props: Props) {
         {moved?.back && (
           <button
             type="button"
-            className="hit text-[12.5px] font-semibold text-focus hover:underline disabled:opacity-40"
+            className="hit text-[0.78125rem] font-semibold text-focus hover:underline disabled:opacity-40"
             disabled={busy}
             onClick={() => {
               if (moved.back) void takeBack(moved.back)

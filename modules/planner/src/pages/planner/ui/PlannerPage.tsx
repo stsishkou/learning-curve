@@ -302,11 +302,11 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const bothPanels = side.next && side.insights
   // Beside a shown change the week narrows rather than scroll: the panel is narrower until 1280px.
   const sideColumn = shown
-    ? 'lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_380px]'
+    ? 'lg:grid-cols-[minmax(0,1fr)_18.75rem] xl:grid-cols-[minmax(0,1fr)_23.75rem]'
     : bothPanels
-      ? 'lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_680px]'
+      ? 'lg:grid-cols-[minmax(0,1fr)_17.5rem] xl:grid-cols-[minmax(0,1fr)_21.25rem] 2xl:grid-cols-[minmax(0,1fr)_42.5rem]'
       : side.next || side.insights
-        ? 'lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_340px]'
+        ? 'lg:grid-cols-[minmax(0,1fr)_17.5rem] xl:grid-cols-[minmax(0,1fr)_21.25rem]'
         : ''
   const kept = useCallback((o: Occurrence) => !(nav.hideDone && o.done), [nav.hideDone])
   const selection = useGridSelection({
@@ -1277,22 +1277,22 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       <div data-region="notices" className="lg:max-h-[40%] lg:flex-none lg:overflow-y-auto">
         {/* What failed comes first: at the end it could be under the fold of this region. */}
         {unfinished.error && (
-          <p className="mb-3 text-[13px] text-today-ink" role="alert">
+          <p className="mb-3 text-[0.8125rem] text-today-ink" role="alert">
             {unfinished.error}
           </p>
         )}
         {reminders.blocked && (
-          <p className="mb-3 text-[13px] text-today-ink" role="alert">
+          <p className="mb-3 text-[0.8125rem] text-today-ink" role="alert">
             {m.reminders_blocked()}
           </p>
         )}
         {taken.error && (
-          <p className="mb-3 text-[13px] text-today-ink" role="alert">
+          <p className="mb-3 text-[0.8125rem] text-today-ink" role="alert">
             {m.busy_failed({ reason: taken.error })}
           </p>
         )}
         {quiet.saveError && (
-          <p className="mb-3 text-[13px] text-today-ink" role="alert">
+          <p className="mb-3 text-[0.8125rem] text-today-ink" role="alert">
             {quiet.saveError}
           </p>
         )}

@@ -221,9 +221,9 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
       }
       onClose={close}
     >
-      <p className="text-[13.5px] text-muted">{m.notes_dialog_hint()}</p>
+      <p className="text-[0.84375rem] text-muted">{m.notes_dialog_hint()}</p>
       {notes.canWrite && (
-        <p id={hintId} className="mt-1 text-[12.5px] text-muted">
+        <p id={hintId} className="mt-1 text-[0.78125rem] text-muted">
           {m.notes_import_pick()}
         </p>
       )}
@@ -236,8 +236,8 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
         >
           {importing.step === 'preview' && (
             <>
-              <h3 className="text-[13px] font-semibold">{m.notes_import_preview()}</h3>
-              <ul className="grid gap-1.5 text-[13.5px]">
+              <h3 className="text-[0.8125rem] font-semibold">{m.notes_import_preview()}</h3>
+              <ul className="grid gap-1.5 text-[0.84375rem]">
                 {importing.rows.map((r, i) => {
                   const title = r.key ? r.title : r.name
                   const choice = importing.choices[i] ?? r.action
@@ -248,12 +248,12 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
                         <span className="font-medium break-words">{title}</span>{' '}
                         <span className="text-muted">{STATUS[r.status]()}</span>
                         {r.long && choice !== 'skip' && (
-                          <span className="block text-[12.5px] text-today-ink">{m.notes_import_long()}</span>
+                          <span className="block text-[0.78125rem] text-today-ink">{m.notes_import_long()}</span>
                         )}
                       </p>
                       {r.actions.length > 0 && (
                         <select
-                          className="sm:justify-self-end justify-self-start rounded-md border border-line bg-surface px-2 py-1 text-[13px]"
+                          className="sm:justify-self-end justify-self-start rounded-md border border-line bg-surface px-2 py-1 text-[0.8125rem]"
                           aria-label={m.notes_import_action_label({ title })}
                           value={choice}
                           disabled={busy}
@@ -273,7 +273,7 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
                   )
                 })}
               </ul>
-              <p className="text-[12.5px] text-muted">{m.notes_import_rule()}</p>
+              <p className="text-[0.78125rem] text-muted">{m.notes_import_rule()}</p>
               {taken.length ? (
                 <Button
                   primary
@@ -283,19 +283,19 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
                   onClick={() => void apply(importing.files, importing.rows, importing.choices)}
                 />
               ) : (
-                <p className="text-[13.5px] text-muted">{m.notes_import_nothing()}</p>
+                <p className="text-[0.84375rem] text-muted">{m.notes_import_nothing()}</p>
               )}
             </>
           )}
           {importing.step === 'done' && (
-            <p className={`text-[13.5px] ${importing.failed ? 'text-today-ink' : ''}`}>
+            <p className={`text-[0.84375rem] ${importing.failed ? 'text-today-ink' : ''}`}>
               {importing.failed
                 ? m.notes_import_partly({ count: importing.count, failed: importing.failed })
                 : m.notes_import_done({ count: importing.count })}
             </p>
           )}
           {importing.step === 'failed' && (
-            <p className="text-[13.5px] text-today-ink">{m.notes_import_failed({ reason: importing.reason })}</p>
+            <p className="text-[0.84375rem] text-today-ink">{m.notes_import_failed({ reason: importing.reason })}</p>
           )}
         </section>
       )}
@@ -304,39 +304,39 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
         ref={said}
         tabIndex={-1}
         role="status"
-        className={`text-[13.5px] outline-none ${outcome ? 'mt-3.5' : ''} ${outcome && !outcome.ok ? 'text-today-ink' : ''}`}
+        className={`text-[0.84375rem] outline-none ${outcome ? 'mt-3.5' : ''} ${outcome && !outcome.ok ? 'text-today-ink' : ''}`}
       >
         {outcome && (outcome.ok ? outcome.said : m.notes_history_failed({ reason: outcome.reason }))}
       </p>
 
       {deletedFailed !== null && (
-        <p className="mt-3.5 flex flex-wrap items-center gap-2 text-[13.5px] text-today-ink" role="alert">
+        <p className="mt-3.5 flex flex-wrap items-center gap-2 text-[0.84375rem] text-today-ink" role="alert">
           {m.notes_deleted_failed({ reason: deletedFailed })}
-          <Button className="px-2.5 py-1 text-[13px]" onClick={() => void reloadDeleted()}>
+          <Button className="px-2.5 py-1 text-[0.8125rem]" onClick={() => void reloadDeleted()}>
             {m.notes_retry()}
           </Button>
         </p>
       )}
 
-      {!courses.length && !gone.length && <p className="mt-3.5 text-[14px]">{m.notes_dialog_empty()}</p>}
+      {!courses.length && !gone.length && <p className="mt-3.5 text-[0.875rem]">{m.notes_dialog_empty()}</p>}
 
       {courses.map(({ calendar, rows }) => (
         <section key={calendar.id} className="mt-4" aria-label={calendar.name}>
-          <h3 className="flex items-center gap-2 text-[13px] font-semibold" style={calendarColor(calendar.color)}>
+          <h3 className="flex items-center gap-2 text-[0.8125rem] font-semibold" style={calendarColor(calendar.color)}>
             <Dot className="size-2" /> {calendar.name}
           </h3>
           <ul className="mt-1.5 grid gap-1.5">
             {rows.map(({ note, session }) => (
               <li key={note.key} className="rounded-[10px] border border-line">
                 <details>
-                  <summary className="cursor-pointer px-3 py-2 text-[14px]">
+                  <summary className="cursor-pointer px-3 py-2 text-[0.875rem]">
                     <span className="font-medium">{session.title}</span>{' '}
-                    <span className="text-[12.5px] text-muted">{fmtDay(parseLocal(session.start))}</span>
+                    <span className="text-[0.78125rem] text-muted">{fmtDay(parseLocal(session.start))}</span>
                   </summary>
                   <div className="grid gap-2 border-t border-line px-3 py-2.5">
-                    <MarkdownText className="text-[14px]/[1.55]" text={note.markdown} />
+                    <MarkdownText className="text-[0.875rem]/[1.55]" text={note.markdown} />
                     <Button
-                      className="justify-self-start px-2.5 py-1 text-[13px]"
+                      className="justify-self-start px-2.5 py-1 text-[0.8125rem]"
                       label={m.notes_open_session()}
                       onClick={() => {
                         close()
@@ -353,14 +353,14 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
 
       {gone.length > 0 && (
         <section className="mt-4" aria-label={m.notes_removed_group()}>
-          <h3 className="text-[13px] font-semibold text-muted">{m.notes_removed_group()}</h3>
+          <h3 className="text-[0.8125rem] font-semibold text-muted">{m.notes_removed_group()}</h3>
           <ul className="mt-1.5 grid gap-1.5">
             {gone.map((note) => (
               <li key={note.key} className="grid gap-2 rounded-[10px] border border-line px-3 py-2.5">
-                <MarkdownText className="text-[14px]/[1.55]" text={note.markdown} />
+                <MarkdownText className="text-[0.875rem]/[1.55]" text={note.markdown} />
                 {notes.canWrite && (
                   <Button
-                    className="flex items-center gap-1.5 justify-self-start px-2.5 py-1 text-[13px] text-today-ink"
+                    className="flex items-center gap-1.5 justify-self-start px-2.5 py-1 text-[0.8125rem] text-today-ink"
                     icon={<Trash2 size={14} aria-hidden />}
                     label={m.notes_delete()}
                     disabled={busy}
@@ -375,8 +375,8 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
 
       {deleted.length > 0 && (
         <section className="mt-4" aria-label={m.notes_deleted_group()}>
-          <h3 className="text-[13px] font-semibold text-muted">{m.notes_deleted_group()}</h3>
-          <p className="text-[12.5px] text-muted">{m.notes_deleted_hint({ days: VERSION_DAYS })}</p>
+          <h3 className="text-[0.8125rem] font-semibold text-muted">{m.notes_deleted_group()}</h3>
+          <p className="text-[0.78125rem] text-muted">{m.notes_deleted_hint({ days: VERSION_DAYS })}</p>
           <ul className="mt-1.5 grid gap-1.5">
             {deleted.map((d) => {
               const session = sessionOfKey(plan, d.version.key)
@@ -384,27 +384,27 @@ export function NotesDialog({ plan, notes, open, onClose, onOpen }: Props) {
               return (
                 <li key={d.version.key} className="rounded-[10px] border border-line">
                   <details>
-                    <summary className="cursor-pointer px-3 py-2 text-[14px]">
+                    <summary className="cursor-pointer px-3 py-2 text-[0.875rem]">
                       <span style={calendarColor(calendar?.color)}>
                         {calendar && <Dot className="mr-1.5 inline-block size-2 align-middle" />}
                         <span className="font-medium">{session ? session.title : m.notes_deleted_no_session()}</span>
                       </span>{' '}
                       {session && (
-                        <span className="text-[12.5px] text-muted">{fmtDay(parseLocal(session.start))} · </span>
+                        <span className="text-[0.78125rem] text-muted">{fmtDay(parseLocal(session.start))} · </span>
                       )}
-                      <span className="text-[12.5px] text-muted">
+                      <span className="text-[0.78125rem] text-muted">
                         {m.notes_deleted_when({ date: fmtShort(toMinsk(Date.parse(d.version.kept))) })} ·{' '}
                         <span className="whitespace-nowrap">{m.trash_days_left({ count: d.daysLeft })}</span>
                       </span>
                     </summary>
                     <div className="grid gap-2 border-t border-line px-3 py-2.5">
-                      <MarkdownText className="text-[14px]/[1.55]" text={d.version.markdown} />
+                      <MarkdownText className="text-[0.875rem]/[1.55]" text={d.version.markdown} />
                     </div>
                   </details>
                   {notes.restore && (
                     <div className="px-3 pb-2.5">
                       <Button
-                        className="flex items-center gap-1.5 px-2.5 py-1 text-[13px]"
+                        className="flex items-center gap-1.5 px-2.5 py-1 text-[0.8125rem]"
                         icon={<RotateCcw size={14} aria-hidden />}
                         label={m.notes_restore()}
                         disabled={busy}

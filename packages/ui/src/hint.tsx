@@ -123,10 +123,10 @@ export function Hint({ title, text, children, className = '', touch = false }: H
         id={id}
         popover="auto"
         role="note"
-        className="lc-hint lc-layer w-[min(340px,calc(100vw-24px))] rounded-xl border border-line bg-surface p-4 text-left text-[13.5px]/[1.5] font-normal tracking-normal whitespace-normal text-ink normal-case shadow-[0_16px_40px_rgb(10_16_30/0.25)]"
+        className="lc-hint lc-layer w-[min(340px,calc(100vw-24px))] rounded-xl border border-line bg-surface p-4 text-left text-[0.84375rem]/[1.5] font-normal tracking-normal whitespace-normal text-ink normal-case shadow-[0_16px_40px_rgb(10_16_30/0.25)]"
         style={{ positionAnchor: anchor }}
       >
-        <b className="block text-[14px] font-semibold">{title}</b>
+        <b className="block text-[0.875rem] font-semibold">{title}</b>
         <div className="mt-1.5 grid gap-1.5 text-muted [&_b]:font-semibold [&_b]:text-ink [&_li]:ml-4 [&_ul]:grid [&_ul]:list-disc [&_ul]:gap-1">
           {text?.split('\n').map((line) => (
             <p key={line}>{line}</p>

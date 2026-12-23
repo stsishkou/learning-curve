@@ -12,7 +12,7 @@ interface Props {
 /** Says the plan and the reality have drifted apart, and offers the two ways to bring them together. */
 export function OverdueBar({ count, onMarkDone, onCatchUp, onDismiss }: Props) {
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-[13.5px]">
+    <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-[0.84375rem]">
       <span className="min-w-0 flex-1 basis-full md:basis-0">{m.overdue({ count })}</span>
       <button
         type="button"

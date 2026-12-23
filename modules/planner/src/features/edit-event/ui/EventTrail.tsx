@@ -32,7 +32,7 @@ export function EventTrail({ event, stops, moves, disabled, onMove }: Props) {
       ? m.trail_moved({ count: moves })
       : `${m.trail_moved({ count: moves })} · ${m.trail_slots({ count: earlier.length })}`
   return (
-    <details className="mt-2.5 text-[13px] text-muted" data-trail>
+    <details className="mt-2.5 text-[0.8125rem] text-muted" data-trail>
       <summary className="w-fit cursor-pointer rounded-md py-1 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
         {said}
       </summary>
@@ -48,7 +48,7 @@ export function EventTrail({ event, stops, moves, disabled, onMove }: Props) {
               <span className="text-ink tabular-nums">{slotText({ ...event, start: stop.start, end: stop.end })}</span>
               {ahead ? (
                 <Button
-                  className="px-2.5 py-1 text-[13px] text-ink"
+                  className="px-2.5 py-1 text-[0.8125rem] text-ink"
                   disabled={disabled}
                   onClick={() => onMove({ start: stop.start, end: stop.end }, stop.start.slice(0, 10))}
                 >

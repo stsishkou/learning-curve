@@ -35,7 +35,9 @@ export function TidyPanel({ preview, picked, onPick }: Props) {
             key={recipe}
             className={`rounded-xl border px-3 py-2 ${on && count ? 'border-focus' : 'border-line'} ${count ? '' : 'opacity-60'}`}
           >
-            <label className={`flex items-baseline gap-2 text-[13.5px] font-medium ${count ? 'cursor-pointer' : ''}`}>
+            <label
+              className={`flex items-baseline gap-2 text-[0.84375rem] font-medium ${count ? 'cursor-pointer' : ''}`}
+            >
               <input
                 type="checkbox"
                 className="size-4 flex-none translate-y-0.5"
@@ -50,14 +52,14 @@ export function TidyPanel({ preview, picked, onPick }: Props) {
             </label>
             <p
               id={`${id}-${recipe}`}
-              className={`mt-0.5 pl-6 text-[12.5px] text-muted ${count ? '' : 'max-md:hidden'}`}
+              className={`mt-0.5 pl-6 text-[0.78125rem] text-muted ${count ? '' : 'max-md:hidden'}`}
             >
               {RECIPE[recipe].hint()}
             </p>
           </div>
         )
       })}
-      <p className="px-1 text-[12.5px] text-muted">{m.history_tidy_kept()}</p>
+      <p className="px-1 text-[0.78125rem] text-muted">{m.history_tidy_kept()}</p>
     </div>
   )
 }

@@ -15,7 +15,7 @@ interface Props {
 export function SelectionBar({ count, onShift, onClear }: Props) {
   return (
     <div role="group" aria-label={m.bulk_actions()} className="flex items-center gap-1.5 whitespace-nowrap">
-      <b className="mr-1 flex-none text-[13px] font-semibold tabular-nums">{m.list_selected({ count })}</b>
+      <b className="mr-1 flex-none text-[0.8125rem] font-semibold tabular-nums">{m.list_selected({ count })}</b>
       <Button className={BAR} onClick={() => onShift(-1)}>
         {m.bulk_day_back()}
       </Button>
@@ -25,7 +25,7 @@ export function SelectionBar({ count, onShift, onClear }: Props) {
       <Button className={BAR} onClick={() => onShift(7)}>
         {m.bulk_week_forward()}
       </Button>
-      <span className="flex-none text-[12.5px] text-muted max-lg:hidden">{m.select_how()}</span>
+      <span className="flex-none text-[0.78125rem] text-muted max-lg:hidden">{m.select_how()}</span>
       <Hint title={m.select_help_title()} text={m.select_help()} />
       <Button className={BAR} aria-label={m.bulk_clear()} data-tip={m.bulk_clear()} onClick={onClear}>
         <X size={14} aria-hidden />
@@ -34,4 +34,4 @@ export function SelectionBar({ count, onShift, onClear }: Props) {
   )
 }
 
-const BAR = 'flex flex-none items-center gap-1.5 px-2.5 py-[5px] text-[13px]'
+const BAR = 'flex flex-none items-center gap-1.5 px-2.5 py-[5px] text-[0.8125rem]'

@@ -111,8 +111,8 @@ export function BackupPanel({ source, canRestore }: Props) {
           </>
         )}
       </div>
-      {!canRestore && <p className="text-[12.5px] text-muted">{m.backup_read_only()}</p>}
-      <div role="status" className="grid gap-3 text-[13px]">
+      {!canRestore && <p className="text-[0.78125rem] text-muted">{m.backup_read_only()}</p>}
+      <div role="status" className="grid gap-3 text-[0.8125rem]">
         {step.kind === 'reading' && <p className="text-muted">{m.backup_reading()}</p>}
         {step.kind === 'done' && <p className="text-done-ink">{m.backup_done()}</p>}
         {step.kind === 'failed' && <p className="text-today-ink">{m.backup_failed({ reason: step.reason })}</p>}

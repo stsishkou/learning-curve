@@ -73,7 +73,7 @@ const COLORS = HighlightStyle.define([
 ])
 
 const LOOK = EditorView.theme({
-  '&': { height: '100%', fontSize: '12.5px', color: 'var(--ink)', backgroundColor: 'var(--surface-2)' },
+  '&': { height: '100%', fontSize: '0.78125rem', color: 'var(--ink)', backgroundColor: 'var(--surface-2)' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', lineHeight: '20px' },
   '.cm-content': { padding: '10px 0' },

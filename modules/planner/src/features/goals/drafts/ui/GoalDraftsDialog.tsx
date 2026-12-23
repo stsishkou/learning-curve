@@ -83,7 +83,9 @@ function DraftsForm({ open, plan, onApply, onClose }: Props) {
       footer={
         <>
           {dropped > 0 && kept.length > 0 && (
-            <p className="mr-auto self-center text-[13px] text-muted">{m.goal_drafts_dropping({ count: dropped })}</p>
+            <p className="mr-auto self-center text-[0.8125rem] text-muted">
+              {m.goal_drafts_dropping({ count: dropped })}
+            </p>
           )}
           <Button onClick={onClose}>{m.cancel()}</Button>
           <Button disabled={busy || !drafts.length} onClick={dropAll}>
@@ -104,7 +106,7 @@ function DraftsForm({ open, plan, onApply, onClose }: Props) {
             className="grid gap-3"
             style={calendarColor(calendar?.color)}
           >
-            <h3 id={`${ids}-${id}`} className="flex items-baseline gap-2 text-[14px] font-semibold">
+            <h3 id={`${ids}-${id}`} className="flex items-baseline gap-2 text-[0.875rem] font-semibold">
               <Dot className="size-2.5 flex-none -translate-y-px" />
               {calendar?.name ?? id}
             </h3>
@@ -113,7 +115,7 @@ function DraftsForm({ open, plan, onApply, onClose }: Props) {
                 const row = rows[e.uid] ?? { keep: true, goal: '' }
                 return (
                   <li key={e.uid} className="grid gap-1.5">
-                    <label className="flex items-baseline gap-2.5 text-[13.5px]">
+                    <label className="flex items-baseline gap-2.5 text-[0.84375rem]">
                       <input
                         type="checkbox"
                         className="size-4 flex-none translate-y-0.5 accent-focus"
@@ -127,7 +129,7 @@ function DraftsForm({ open, plan, onApply, onClose }: Props) {
                     </label>
                     <div className="pl-6.5">
                       <textarea
-                        className={`${INPUT} field-sizing-content max-h-[8lh] min-h-[1lh] resize-none text-[14px]/[1.45] ${row.keep ? '' : 'text-muted line-through'}`}
+                        className={`${INPUT} field-sizing-content max-h-[8lh] min-h-[1lh] resize-none text-[0.875rem]/[1.45] ${row.keep ? '' : 'text-muted line-through'}`}
                         aria-label={m.goal_drafts_field({ title: e.title })}
                         rows={1}
                         maxLength={300}
@@ -144,9 +146,9 @@ function DraftsForm({ open, plan, onApply, onClose }: Props) {
             </ul>
           </section>
         ))}
-        {!drafts.length && <p className="text-[13.5px] text-muted">{m.goal_drafts_none()}</p>}
+        {!drafts.length && <p className="text-[0.84375rem] text-muted">{m.goal_drafts_none()}</p>}
         {error && (
-          <p className="text-[13px] text-today-ink" role="alert">
+          <p className="text-[0.8125rem] text-today-ink" role="alert">
             {error}
           </p>
         )}

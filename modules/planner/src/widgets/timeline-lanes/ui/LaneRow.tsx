@@ -108,9 +108,9 @@ export function LaneRow(props: Props) {
         className={`sticky left-0 z-20 flex min-w-0 flex-col justify-center gap-0.5 border-b border-line-soft px-3 py-1.5 md:px-4 ${selected ? 'bg-surface-2' : 'bg-surface'}`}
         style={color}
       >
-        <div className="flex min-w-0 items-center gap-2 text-[13px]">
+        <div className="flex min-w-0 items-center gap-2 text-[0.8125rem]">
           <Dot className="size-2.5" />
-          {/* The names column is 136 px under md: the course's short name stands there, where the full one is cut. */}
+          {/* The names column is 8.5 rem (136 px at the default size) under md: the course's short name stands there, where the full one is cut. */}
           {short === calendar.name ? (
             <span className="truncate font-medium" data-tip={calendar.name}>
               {calendar.name}
@@ -130,11 +130,11 @@ export function LaneRow(props: Props) {
               <span className="sr-only">{m.timeline_changed()}</span>
             </span>
           )}
-          <span className="ml-auto flex-none text-[12px] text-muted tabular-nums">
+          <span className="ml-auto flex-none text-[0.75rem] text-muted tabular-nums">
             {lane.done}/{lane.total}
           </span>
         </div>
-        <div className="truncate text-[11.5px] text-muted tabular-nums">
+        <div className="truncate text-[0.75rem] text-muted tabular-nums">
           {m.timeline_dates({ from: fmtShort(start), to: fmtShort(end - DAY) })}
           {spare !== null && (
             <>
@@ -229,7 +229,7 @@ export function LaneRow(props: Props) {
         {delta && (
           <span
             aria-hidden
-            className="pointer-events-none absolute top-0.5 z-10 ml-1.5 rounded-full bg-[color-mix(in_srgb,var(--focus)_14%,var(--surface))] px-1.5 text-[11px]/[16px] font-semibold whitespace-nowrap text-focus tabular-nums"
+            className="pointer-events-none absolute top-0.5 z-10 ml-1.5 rounded-full bg-[color-mix(in_srgb,var(--focus)_14%,var(--surface))] px-1.5 text-[0.75rem]/[16px] font-semibold whitespace-nowrap text-focus tabular-nums"
             style={{ left: `${Math.min(92, clampPct(scale.at(delta.at)))}%` }}
           >
             {m.timeline_delta_days({ days: signed(delta.days) })}

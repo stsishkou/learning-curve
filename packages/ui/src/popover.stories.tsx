@@ -12,7 +12,7 @@ function Display() {
   const [size, setSize] = useState<'s' | 'l'>('s')
   const [hints, setHints] = useState(false)
   return (
-    <div className="grid gap-2 text-[13.5px]">
+    <div className="grid gap-2 text-[0.84375rem]">
       <Segmented
         label="Text size"
         value={size}

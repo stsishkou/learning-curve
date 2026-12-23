@@ -117,7 +117,7 @@ function Rows({ plan, uids, open, onChange, onClose }: Props & { open: boolean }
       footer={
         <>
           {unlogged > 0 && (
-            <span className="mr-auto text-[13px] text-muted">{m.log_done_unlogged({ count: unlogged })}</span>
+            <span className="mr-auto text-[0.8125rem] text-muted">{m.log_done_unlogged({ count: unlogged })}</span>
           )}
           <Button onClick={onClose}>{m.cancel()}</Button>
           <Button primary disabled={busy} onClick={() => void save()}>
@@ -138,11 +138,11 @@ function Rows({ plan, uids, open, onChange, onClose }: Props & { open: boolean }
               className="grid gap-1.5 border-b border-line-soft pb-3 last:border-b-0"
               style={calendarColor(plan.calendars.find((c) => c.id === e.calendar)?.color ?? '')}
             >
-              <span className="flex min-w-0 items-baseline gap-2 text-[13.5px]">
+              <span className="flex min-w-0 items-baseline gap-2 text-[0.84375rem]">
                 <Dot className="size-2.5 shrink-0 -translate-y-px" />
                 <b className="truncate font-semibold">{e.title}</b>
               </span>
-              <span className="text-[12.5px] text-muted tabular-nums">
+              <span className="text-[0.78125rem] text-muted tabular-nums">
                 {fmtDay(s)} {hm(s)} · {m.spent_planned({ time: fmtDuration(planned * MINUTE) })} ·{' '}
                 {chosen === undefined ? m.spent_not_logged() : fmtDuration(chosen * MINUTE)}
               </span>
@@ -163,7 +163,7 @@ function Rows({ plan, uids, open, onChange, onClose }: Props & { open: boolean }
         })}
       </ul>
       {error && (
-        <p className="mt-2 text-[13px] text-today-ink" role="alert">
+        <p className="mt-2 text-[0.8125rem] text-today-ink" role="alert">
           {error}
         </p>
       )}

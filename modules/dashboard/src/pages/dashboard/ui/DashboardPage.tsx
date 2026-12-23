@@ -72,7 +72,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = useId()
   return (
     <section aria-labelledby={id} className="grid grid-cols-[minmax(0,1fr)] gap-4">
-      <h2 id={id} className="mt-2 px-1 text-[12.5px] font-semibold tracking-wide text-muted uppercase">
+      <h2 id={id} className="mt-2 px-1 text-[0.78125rem] font-semibold tracking-wide text-muted uppercase">
         {title}
       </h2>
       {children}
@@ -137,7 +137,7 @@ export function DashboardPage({
         (labelled || (wide && toggleExpanded)) && (
           <>
             {labelled && (
-              <div className="text-[13px]">
+              <div className="text-[0.8125rem]">
                 <Segmented
                   label={m.dash_group()}
                   value={byLabel ? 'label' : 'course'}
@@ -163,7 +163,7 @@ export function DashboardPage({
                   fullscreenExit: m.fullscreen_exit(),
                   fullscreenHint: m.fullscreen_hint(),
                 }}
-                className="py-1! text-[13px]"
+                className="py-1! text-[0.8125rem]"
               />
             )}
           </>
@@ -196,9 +196,9 @@ export function DashboardPage({
           className="grid grid-cols-[minmax(0,1fr)] gap-4 [&[open]>summary]:mb-0"
           data-detail
         >
-          <summary className={`${DISCLOSURE} px-1 py-1 text-[15px] max-md:min-h-11 max-md:py-3`}>
+          <summary className={`${DISCLOSURE} px-1 py-1 text-[0.9375rem] max-md:min-h-11 max-md:py-3`}>
             {m.dash_detail()}
-            <span className="ml-2 text-[13px] font-normal text-muted">{m.dash_detail_hint()}</span>
+            <span className="ml-2 text-[0.8125rem] font-normal text-muted">{m.dash_detail_hint()}</span>
           </summary>
           <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4">
             <Section title={m.dash_section_now()}>
@@ -263,7 +263,7 @@ export function DashboardPage({
               <StudyHours plan={wholePlan} now={now} onStudyTime={onStudyTime} />
 
               <details className="rounded-2xl border border-line bg-surface px-4 py-3 md:px-5">
-                <summary className={`${DISCLOSURE} text-[14px]`}>{m.dash_table()}</summary>
+                <summary className={`${DISCLOSURE} text-[0.875rem]`}>{m.dash_table()}</summary>
                 <div className="mt-3 overflow-x-auto">
                   <table className={`${DATA_TABLE} min-w-[520px]`}>
                     <thead>
@@ -294,7 +294,7 @@ export function DashboardPage({
                             >
                               {fmtShort(week.monday)} – {fmtShort(week.monday + 6 * DAY)}
                               {current && (
-                                <span className="ml-2 rounded-full border border-ink px-1.5 py-px text-[11px] font-medium text-ink">
+                                <span className="ml-2 rounded-full border border-ink px-1.5 py-px text-[0.75rem] font-medium text-ink">
                                   {m.dash_today()}
                                 </span>
                               )}

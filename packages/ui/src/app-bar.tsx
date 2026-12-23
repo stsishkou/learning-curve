@@ -52,7 +52,7 @@ export function AppBar({ label, nav, children }: Props) {
         <nav
           ref={row}
           aria-label={label}
-          className="relative -my-1 flex min-w-0 flex-1 [scrollbar-width:none] gap-1.5 overflow-x-auto py-1 max-md:gap-1 max-md:data-overflow:[mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)]"
+          className="relative -my-1 flex min-w-0 flex-1 [scrollbar-width:none] gap-1.5 overflow-x-auto py-1 max-md:gap-0.5 max-md:data-overflow:[mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)]"
         >
           {nav}
         </nav>

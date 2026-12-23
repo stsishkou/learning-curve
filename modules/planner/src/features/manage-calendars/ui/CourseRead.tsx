@@ -14,7 +14,7 @@ export type ReadState =
   /** The host could not be asked; its reason is the server's, in English, so the person is not shown it */
   | { kind: 'error' }
 
-const LINE = 'flex items-start gap-2 text-[13px]/[1.45]'
+const LINE = 'flex items-start gap-2 text-[0.8125rem]/[1.45]'
 const minutes = (count: number) => fmtDuration(count * 60_000)
 
 /** The sentences that say where a draft came from and what it holds (IN-source-line). */
@@ -91,7 +91,7 @@ export function CourseReadStatus({ state, onReplace, onKeep }: Props) {
         </p>
       )}
       {state.kind === 'ask' && (
-        <div className="flex flex-wrap items-center gap-2 text-[13px]/[1.45] text-ink">
+        <div className="flex flex-wrap items-center gap-2 text-[0.8125rem]/[1.45] text-ink">
           <span>{m.course_read_replace()}</span>
           <Button type="button" onClick={() => onReplace(state.draft)}>
             {m.course_read_replace_yes()}

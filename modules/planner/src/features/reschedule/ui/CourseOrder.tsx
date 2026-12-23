@@ -32,7 +32,7 @@ const KEEP = 'keep'
 const QUEUE_MARK = '\u2063'
 
 const ARROW =
-  'grid size-11 place-items-center rounded-lg md:size-8 border border-line bg-surface text-[13px] hover:bg-surface-2 aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-surface'
+  'grid size-11 place-items-center rounded-lg md:size-8 border border-line bg-surface text-[0.8125rem] hover:bg-surface-2 aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-surface'
 
 /**
  * The courses of a re-balance of several in order of priority, each with its deadline and, without one, its rhythm:
@@ -62,10 +62,10 @@ export function CourseOrder({
   const [before = '', after = ''] = sentence({ queue: QUEUE_MARK }).split(QUEUE_MARK)
   return (
     <section className="grid gap-1.5" aria-labelledby={`${ids}-title`}>
-      <h3 id={`${ids}-title`} className="text-[13.5px] font-medium">
+      <h3 id={`${ids}-title`} className="text-[0.84375rem] font-medium">
         {m.reschedule_order()}
       </h3>
-      <p id={`${ids}-hint`} className="text-[12.5px] text-muted">
+      <p id={`${ids}-hint`} className="text-[0.78125rem] text-muted">
         {before}
         {onOpenQueue ? (
           <button
@@ -96,8 +96,8 @@ export function CourseOrder({
               style={calendarColor(course?.color ?? 'var(--focus)')}
             >
               {/* The number and the dot stand on the name's first line, however many lines it takes. */}
-              <span className="flex min-w-0 items-baseline gap-2 text-[13.5px] text-ink">
-                <span className="flex-none text-[13px] text-muted tabular-nums">{i + 1}.</span>
+              <span className="flex min-w-0 items-baseline gap-2 text-[0.84375rem] text-ink">
+                <span className="flex-none text-[0.8125rem] text-muted tabular-nums">{i + 1}.</span>
                 <Dot className="size-2.5 flex-none -translate-y-px" />
                 <span className="min-w-0 break-words">{name}</span>
               </span>
@@ -137,7 +137,7 @@ export function CourseOrder({
                   <label className={FIELD}>
                     {m.reschedule_rhythm()}
                     <select
-                      className={`${INPUT} h-8 w-auto py-0 text-[13px]`}
+                      className={`${INPUT} h-8 w-auto py-0 text-[0.8125rem]`}
                       aria-label={m.reschedule_course_rhythm({ name })}
                       value={rhythms.find((r) => r.perDay === pace)?.key ?? KEEP}
                       onChange={(e) => onPace(calendar, rhythms.find((r) => r.key === e.target.value)?.perDay)}

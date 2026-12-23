@@ -40,7 +40,7 @@ export function CoursePauses({
       {pauses.map((pause) => (
         <span
           key={pause.from}
-          className="inline-flex items-center gap-1 rounded-full bg-surface-2 py-0.5 pr-1 pl-2 text-[12.5px] text-muted tabular-nums"
+          className="inline-flex items-center gap-1 rounded-full bg-surface-2 py-0.5 pr-1 pl-2 text-[0.78125rem] text-muted tabular-nums"
         >
           <Pause size={11} aria-hidden />
           {rangeText(pause)}
@@ -66,7 +66,7 @@ export function CoursePauses({
       ) : (
         <button
           type="button"
-          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12.5px] text-muted hover:bg-surface-2 hover:text-ink"
+          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.78125rem] text-muted hover:bg-surface-2 hover:text-ink"
           data-tip={m.course_pause_hint()}
           onClick={() => setAdding(true)}
         >

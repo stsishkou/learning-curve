@@ -123,7 +123,7 @@ export function CommandPalette({ open, plan, commands, onSelectEvent, onQuickAdd
   return (
     <Modal open={open} top title={m.palette_title()} closeLabel={m.close()} onClose={onClose}>
       <input
-        className="w-full bg-transparent text-[17px] outline-none placeholder:text-muted"
+        className="w-full bg-transparent text-[1.0625rem] outline-none placeholder:text-muted"
         role="combobox"
         aria-expanded
         aria-controls={listId}
@@ -150,7 +150,7 @@ export function CommandPalette({ open, plan, commands, onSelectEvent, onQuickAdd
             {(i === 0 || items[i - 1]?.group !== item.group) && (
               <div
                 role="presentation"
-                className={`px-2 pb-1.5 text-[11px] font-semibold tracking-[0.08em] text-muted uppercase ${
+                className={`px-2 pb-1.5 text-[0.75rem] font-semibold tracking-[0.08em] text-muted uppercase ${
                   i === 0 ? 'pt-1.5' : 'mt-2.5 border-t border-line-soft pt-3.5'
                 }`}
               >
@@ -163,7 +163,7 @@ export function CommandPalette({ open, plan, commands, onSelectEvent, onQuickAdd
               role="option"
               tabIndex={-1}
               aria-selected={i === current}
-              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-[7px] text-[14px] aria-selected:bg-surface-2"
+              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-[7px] text-[0.875rem] aria-selected:bg-surface-2"
               style={item.kind === 'event' ? calendarColor(colorOf(item.event.calendar)) : undefined}
               onPointerMove={() => setActive(i)}
               onClick={() => run(item)}
@@ -179,7 +179,7 @@ export function CommandPalette({ open, plan, commands, onSelectEvent, onQuickAdd
                   {(item.event.done || item.event.skipped) && (
                     <DoneMark unlogged={false} skipped={item.event.skipped} className="flex-none" />
                   )}
-                  <em className="flex-none text-[12.5px] text-muted not-italic tabular-nums">
+                  <em className="flex-none text-[0.78125rem] text-muted not-italic tabular-nums">
                     {fmtDay(parseLocal(item.event.start))}
                   </em>
                 </>
@@ -187,7 +187,7 @@ export function CommandPalette({ open, plan, commands, onSelectEvent, onQuickAdd
                 <>
                   <Plus size={15} aria-hidden className="flex-none text-focus" />
                   <span className="min-w-0 flex-1 truncate">{item.quick.title}</span>
-                  <em className="flex-none text-[12.5px] text-muted not-italic tabular-nums">
+                  <em className="flex-none text-[0.78125rem] text-muted not-italic tabular-nums">
                     {fmtDay(parseLocal(item.quick.start))}, {hm(parseLocal(item.quick.start))}–
                     {hm(parseLocal(item.quick.end))}
                   </em>
@@ -201,7 +201,7 @@ export function CommandPalette({ open, plan, commands, onSelectEvent, onQuickAdd
             </div>
           </Fragment>
         ))}
-        {!items.length && <p className="px-2 py-6 text-center text-[13.5px] text-muted">{m.palette_empty()}</p>}
+        {!items.length && <p className="px-2 py-6 text-center text-[0.84375rem] text-muted">{m.palette_empty()}</p>}
       </div>
     </Modal>
   )

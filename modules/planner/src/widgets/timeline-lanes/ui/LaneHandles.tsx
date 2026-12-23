@@ -28,7 +28,7 @@ function Tip({ at, children }: { at: number; children: ReactNode }) {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute bottom-full z-30 mb-1 -translate-x-1/2 rounded-md bg-ink px-1.5 py-0.5 text-[11.5px] font-medium whitespace-nowrap text-surface"
+      className="pointer-events-none absolute bottom-full z-30 mb-1 -translate-x-1/2 rounded-md bg-ink px-1.5 py-0.5 text-[0.75rem] font-medium whitespace-nowrap text-surface"
       style={{ left: `${Math.max(8, Math.min(92, at))}%` }}
     >
       {children}

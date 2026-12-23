@@ -40,7 +40,7 @@ function SettingsRoute() {
           : undefined
       }
       browser={
-        <div className="grid gap-2.5 text-[13.5px]">
+        <div className="grid gap-2.5 text-[0.84375rem]">
           <BrowserChoices />
           <BrowserSwitches />
         </div>

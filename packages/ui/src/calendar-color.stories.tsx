@@ -42,7 +42,7 @@ export const Palette: StoryObj = {
           className="flex items-center gap-2.5 rounded-[10px] border border-line bg-surface px-3 py-2 shadow-card"
         >
           <Dot className="size-2.5" />
-          <span className="border-l-[3px] border-cal pl-2 text-[13px] tabular-nums">{color}</span>
+          <span className="border-l-[3px] border-cal pl-2 text-[0.8125rem] tabular-nums">{color}</span>
           <ProgressRing value={0.6} size={28} stroke={4} label="60%" />
         </div>
       ))}
@@ -59,7 +59,7 @@ function Marks() {
       data-surface
     >
       {CHECKED_COLOURS.map((color) => (
-        <li key={color} style={calendarColor(color)} className="flex items-center gap-2 text-[13px] tabular-nums">
+        <li key={color} style={calendarColor(color)} className="flex items-center gap-2 text-[0.8125rem] tabular-nums">
           <i aria-hidden className="h-6 w-1.5 rounded-sm bg-cal" data-mark={color} />
           {color}
         </li>
