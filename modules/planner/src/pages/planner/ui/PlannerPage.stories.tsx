@@ -632,7 +632,7 @@ export const TheMenusAreSorted: Story = {
     await waitFor(() => expect(visibleRows(display)).toContain(m.print_view()))
     await userEvent.click(within(display).getByRole('menuitem', { name: new RegExp(`^${m.zoom_in()}`) }))
     await expect(args.url.onSearchChange).toHaveBeenCalledWith({ zoom: 'large' })
-    await expect(display).toBeVisible()
+    await waitFor(() => expect(display).toBeVisible())
     await userEvent.keyboard('{Escape}')
     await userEvent.click(page.getByRole('button', { name: m.reschedule() }))
     const dialog = await within(document.body).findByRole('dialog', { name: m.reschedule() })
