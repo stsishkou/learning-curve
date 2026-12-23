@@ -1,11 +1,12 @@
 # Placement rules
 
-Reviewed: 2026-12-23 at 66d8189f. Prefix: PL. Why and how: the design
+Reviewed: 2026-12-24 at a4e3c16d. Prefix: PL. Why and how: the design
 `docs/superpowers/specs/2026-12-14-v2-placement-design.md`. Intent and open items:
 `.claude/skills/planner-scheduling/features/placement/free-slot.md` and `README.md` beside it.
 
 The placers other than re-balance: the free slot (the event card's offers, the one-click move of the Today card and
-the week review, the next sitting of a session) and what follows a take ahead. Re-balance and its room are in
+the week review, the next sitting of a session) what follows a take ahead and the way back after a missed stretch (Catch-up's other scenarios are not yet
+ruled here). Re-balance and its room are in
 `docs/specs/rebalance.md` and `docs/specs/rebalance-room.md`; the take ahead itself is MAC-take-ahead in
 `docs/specs/desktop-app.md`.
 
@@ -132,3 +133,29 @@ the week review, the next sitting of a session) and what follows a take ahead. R
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OfferAfterTakeAhead: Story"
   Why: the owner, 14 Dec (ruling 19): "offer a re-balance of the rest of that course, never automatic". How long it
   stands: the review of W6, 15 Dec.
+
+## Starting again
+
+- **PL-again-stretch** (holds) A missed stretch is three or more sessions missed, by the look's one test (LOOK-one-missed),
+  on two or more days; fewer, or all on one day, are left to the Overdue bar and Catch-up as before.
+  Pin: `packages/plan-domain/src/insights/replan.test.ts` "a missed stretch gets one move to the next study days that keeps the weeks; one miss gets none (PL-again-stretch, PL-again-gentle)"
+  Why: `docs/product-gaps-research.md` (24 Dec 2026), §2 row 20, §4 B4 and journey J5 of P2, P6, P9 and P11: after a
+  missed week the red rings, the count and the compared options are a lot for someone already overwhelmed. Three
+  sessions over two days is a week's start, not a bad evening; the threshold is a ruling to review with real use.
+- **PL-again-gentle** (holds) Start again from today is the Catch-up scenario that slides every open session to the next
+  study days (no session shortened, none stacked onto a buffer or an extra hour): each week keeps its hours and the plan
+  ends later, which of the three scenarios asks the least of the person. It is one `events.move`, shown through the
+  change preview before anything is stored (PV-shows-storable) and stored as one undoable step.
+  Pin: `packages/plan-domain/src/insights/replan.test.ts` "a missed stretch gets one move to the next study days that keeps the weeks; one miss gets none (PL-again-stretch, PL-again-gentle)"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const StartAgainShowsTheNewPlanFirst: Story"
+- **PL-again-where** (holds) While a stretch stands and the plan can be edited, the offer is a card at the head of the
+  Plan page's notices, in place of the overdue bar and the missed chips, and above the day on Today, at any width; Today
+  does not store it but opens the planner on the new plan, shown (`?startAgain`), once.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const StartAgainShowsTheNewPlanFirst: Story"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const StartAgainOpensFromTodayOnAPhone: Story"
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const StartAgainAfterAMissedStretch: Story"
+- **PL-again-calm** (holds) The card says no count and no loss or blame word, draws nothing red (REW-no-shame), names
+  the end of the plan and that nothing changes until Apply, and has one primary press; **Mark what I did** and **Other
+  ways** stand beside it, and **Edit** in the shown change opens the compared options of Catch-up.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const StartAgainShowsTheNewPlanFirst: Story"
+  Why: same research, §8 P6 and P9 ("a lot of red and options for someone already overwhelmed").

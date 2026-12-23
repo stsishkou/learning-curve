@@ -58,7 +58,7 @@ test('catch-up leaves a session that waits for its mark, and takes it up once it
 
 const dayAfter = (day: string) => parseLocal(`${day}T12:00`) + DAY
 
-test('a missed stretch gets one move to the next study days that keeps the weeks; one miss gets none (PL-again)', () => {
+test('a missed stretch gets one move to the next study days that keeps the weeks; one miss gets none (PL-again-stretch, PL-again-gentle)', () => {
   const sessions = plan.events.filter(isSession).toSorted((a, b) => a.start.localeCompare(b.start))
   const days = [...new Set(sessions.map((e) => e.start.slice(0, 10)))]
   const oneDay = sessions.filter((e) => e.start.slice(0, 10) === days[0])
