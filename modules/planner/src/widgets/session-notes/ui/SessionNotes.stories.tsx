@@ -140,7 +140,12 @@ export const Editing: Story = {
   play: async ({ canvasElement, args }) => {
     const ui = within(canvasElement)
     await userEvent.click(ui.getByRole('button', { name: m.notes_edit() }))
-    const editor = await ui.findByRole('textbox', { name: m.notes_editor_label({ title: event.title }) })
+    // The first edit loads the editor, which a busy machine takes more than the usual second for.
+    const editor = await ui.findByRole(
+      'textbox',
+      { name: m.notes_editor_label({ title: event.title }) },
+      { timeout: 5000 },
+    )
     await userEvent.click(editor)
     await userEvent.keyboard('ещё')
     await waitFor(() => expect(args.notes.save).toHaveBeenCalled(), { timeout: 3000 })
