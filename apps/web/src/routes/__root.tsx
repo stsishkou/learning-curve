@@ -8,6 +8,7 @@ import { type DocsConfig, getDocsConfig } from '#/server/docs'
 import { getPlanRevision } from '#/server/plan'
 import { announceArrival } from '#/shell/announce-arrival'
 import { FollowPlan } from '#/shell/FollowPlan'
+import { NextUpProvider } from '#/shell/NextUp'
 import { reloadOnStaleBuild } from '#/shell/reload-on-stale-build'
 import { ShellBar } from '#/shell/ShellBar'
 import { THEME_BOOT_SCRIPT } from '#/shell/theme'
@@ -63,12 +64,12 @@ function Root() {
   useEffect(() => reloadOnStaleBuild(window), [])
   useEffect(() => void announceArrival(window.sessionStorage), [])
   return (
-    <>
+    <NextUpProvider>
       {/* Once for every page, so moving between them never draws it again. */}
       <ShellBar />
       <Outlet />
       <FollowPlan revision={Route.useLoaderData({ select: (data) => data.revision })} />
-    </>
+    </NextUpProvider>
   )
 }
 

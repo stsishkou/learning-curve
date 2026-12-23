@@ -66,6 +66,8 @@ interface Props {
   fullscreen?: { on: boolean; toggle: () => void } | undefined
   /** Present in the wide layout: the switches of the side panels */
   panels?: MenuItem[] | undefined
+  /** What comes next: at the end of the bar where the app's own bar, which says it, is gone */
+  next?: ReactNode
   /** Something in the `⋮` menu waits for the person, such as a calendar app to sign in to again */
   attention?: boolean | undefined
 }
@@ -98,6 +100,7 @@ export function PlannerToolbar({
   pinned = false,
   fullscreen,
   panels,
+  next,
   attention = false,
 }: Props) {
   const timeGrid = nav.view === 'week' || nav.view === 'day'
@@ -305,6 +308,7 @@ export function PlannerToolbar({
           <Menu label={m.more_actions()} items={menu} dot={attention} />
           <Hint title={m.help_more_title()} text={m.help_more()} />
           <div className="hidden items-center gap-1.5 md:flex">
+            {next}
             {panels && <Menu label={m.side_panels()} icon={<PanelRight size={17} aria-hidden />} items={panels} />}
             {/* The app's bar has Expand and Full screen; where it is gone the pinned bar has them. */}
             {pinned && (

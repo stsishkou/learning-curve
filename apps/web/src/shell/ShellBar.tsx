@@ -19,6 +19,7 @@ import { useId, type ReactNode } from 'react'
 
 import { DocsButton } from './DocsButton'
 import { LanguageSwitcher } from './LanguageSwitcher'
+import { NextUp } from './NextUp'
 import { ThemeSwitcher } from './ThemeSwitcher'
 
 const root = getRouteApi('__root__')
@@ -93,8 +94,8 @@ function Choice({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
- * The bar across the top of every page, the same on each: the sections of the app, Expand and Full screen for the
- * page on screen, and the settings of this browser with the links about the app. A page laid out wide (expanded or
+ * The bar across the top of every page, the same on each: the sections of the app, what comes next, Expand and Full
+ * screen for the page on screen, and the settings of this browser with the links about the app. A page laid out wide (expanded or
  * in full screen) takes the whole window: the bar steps aside, and the page shows Collapse in its own top row.
  */
 export function ShellBar() {
@@ -128,8 +129,10 @@ export function ShellBar() {
         </>
       }
     >
+      <NextUp />
       {expandHint && (
         <ScreenButtons
+          iconsOnly
           expanded={false}
           onToggleExpanded={() =>
             void navigate({ to: '.', search: (prev) => ({ ...prev, expanded: true }), resetScroll: false })
@@ -144,7 +147,7 @@ export function ShellBar() {
             fullscreenHint: m.fullscreen_hint(),
           }}
           // On a phone the row is the sections' alone, the same four on every page: the two move into the settings.
-          className="py-1.5 text-[13.5px] max-md:hidden"
+          className="size-9 justify-center p-0! max-md:hidden"
         />
       )}
       <Popover label={m.app_menu()} icon={<Settings size={17} aria-hidden />}>

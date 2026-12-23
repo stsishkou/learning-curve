@@ -34,6 +34,7 @@ import {
   travelPlanHistory,
 } from '#/server/plan'
 import { rebalancePlan } from '#/server/reschedule'
+import { NextUp } from '#/shell/NextUp'
 import { notesSource } from '#/shell/notes-source'
 import { STAND_URL } from '#/shell/ShellBar'
 import { setTheme } from '#/shell/theme'
@@ -235,6 +236,7 @@ function PlannerRoute() {
       }}
       slots={{
         renderExport: (dialog) => <ExportDialog {...dialog} />,
+        next: <NextUp />,
         commands: shellCommands((to) => void router.navigate({ to })),
       }}
     />

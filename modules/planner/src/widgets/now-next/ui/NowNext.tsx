@@ -15,7 +15,7 @@ import { dayClose } from '@lc/plan-domain/insights'
 import { Button, calendarColor, Check, Dot, Hint, Menu, Timer, type MenuItem } from '@lc/ui'
 import { useState, type ReactNode } from 'react'
 
-import type { SessionActions } from '../../../shared/lib'
+import { startsText, type SessionActions } from '../../../shared/lib'
 import { DoneMark, MissedMark, MoveResult, SessionBrief, WaitingMark, type MoveOutcome } from '../../../shared/ui'
 import { closeLine, DayClose } from './DayClose'
 
@@ -158,9 +158,7 @@ export function NowNext({
         <Hint title={m.help_next_title()} text={m.help_next()} touch={home} />
         {shown && (
           <em className="ml-auto font-medium tracking-normal normal-case not-italic tabular-nums">
-            {current
-              ? m.ends_in({ time: fmtDuration(current.e - now) })
-              : m.starts_in({ time: fmtDuration(shown.s - now) })}
+            {current ? m.ends_in({ time: fmtDuration(current.e - now) }) : startsText(shown.s, now)}
           </em>
         )}
       </h2>

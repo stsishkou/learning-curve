@@ -207,6 +207,8 @@ export interface PlannerSlots {
   renderExport?:
     | ((dialog: { plan: Plan; hidden: ReadonlySet<string>; open: boolean; onClose: () => void }) => ReactNode)
     | undefined
+  /** What comes next, shown in the calendar's own bar where the app's bar is gone */
+  next?: ReactNode
   /** Host actions listed in the command palette, such as the theme */
   commands?: readonly Command[] | undefined
 }
@@ -257,7 +259,7 @@ const SIDE_COLUMN = '(min-width: 64rem)'
 export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPageProps) {
   const { search, onSearchChange } = url
   const { library, busy, others: othersSource, sync, rebalance, focus: onFocus, notes: notesSource } = abilities ?? {}
-  const { renderActions, renderExport, commands } = slots ?? {}
+  const { renderActions, renderExport, commands, next: nextUp } = slots ?? {}
   const now = useNow()
   const mod = useModKey()
   const { hidden, toggle, solo, showOnly, showAll, reset } = useHiddenCalendars()
@@ -1277,6 +1279,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             : undefined
         }
         summary={expanded && view === 'week' && <BudgetLine plan={plan} weekItems={weekItems} week={weekStart} />}
+        next={expanded && nextUp}
         attention={attention}
         selection={
           selection.members.length > 0 ? (

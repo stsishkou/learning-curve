@@ -2,6 +2,7 @@ export type { BusySource as PlannerBusySource } from './features/busy-overlay'
 export type { PlanLibrary as PlannerLibrary } from './features/open-plan-file'
 export type { Command as PlannerCommand } from './features/command-palette'
 export type { NoteSaved as PlannerNoteSaved, NotesSource as PlannerNotesSource } from './widgets/session-notes'
+export { NextChip, nextLead } from './widgets/next-chip'
 export { FocusPage, parseFocusSearch, type FocusReply, type FocusSearch, type FocusSource } from './pages/focus'
 export {
   PlannerPage,

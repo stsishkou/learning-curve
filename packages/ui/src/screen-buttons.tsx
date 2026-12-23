@@ -21,12 +21,23 @@ interface Props {
   /** Present where the browser can fill the whole screen */
   fullscreen?: { on: boolean; toggle: () => void } | undefined
   labels: ScreenLabels
+  /** Only the icons, their words in the tooltips: for a bar whose room goes to something said more often */
+  iconsOnly?: boolean | undefined
   /** Sizes the two buttons to the bar they sit in */
   className?: string | undefined
 }
 
 /** Expand to the window and full screen, the same pair on every view. */
-export function ScreenButtons({ expanded, onToggleExpanded, fullscreen, labels, className = '' }: Props) {
+export function ScreenButtons({
+  expanded,
+  onToggleExpanded,
+  fullscreen,
+  labels,
+  iconsOnly = false,
+  className = '',
+}: Props) {
+  const named = (label: string, hint: string) =>
+    iconsOnly ? { 'aria-label': label, 'data-tip': `${label}. ${hint}` } : { label, 'data-tip': hint }
   return (
     <>
       {/* In full screen the view is always laid out across it: there is nothing to expand. */}
@@ -35,8 +46,7 @@ export function ScreenButtons({ expanded, onToggleExpanded, fullscreen, labels, 
           className={`flex items-center gap-1.5 ${PRESSED} ${className}`}
           aria-pressed={expanded}
           icon={expanded ? <Minimize2 size={15} aria-hidden /> : <Maximize2 size={15} aria-hidden />}
-          label={expanded ? labels.collapse : labels.expand}
-          data-tip={labels.expandHint}
+          {...named(expanded ? labels.collapse : labels.expand, labels.expandHint)}
           onClick={onToggleExpanded}
         />
       )}
@@ -45,8 +55,7 @@ export function ScreenButtons({ expanded, onToggleExpanded, fullscreen, labels, 
           className={`flex items-center gap-1.5 ${PRESSED} ${className}`}
           aria-pressed={fullscreen.on}
           icon={fullscreen.on ? <Minimize size={15} aria-hidden /> : <Maximize size={15} aria-hidden />}
-          label={fullscreen.on ? labels.fullscreenExit : labels.fullscreen}
-          data-tip={labels.fullscreenHint}
+          {...named(fullscreen.on ? labels.fullscreenExit : labels.fullscreen, labels.fullscreenHint)}
           onClick={fullscreen.toggle}
         />
       )}
