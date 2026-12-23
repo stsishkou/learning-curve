@@ -22,7 +22,10 @@ export function nextWords(next: NextUp, now: number): { time: string; what: stri
     case 'event':
       return { time: m.next_until({ time: hm(next.until) }), what: next.session.title }
     case 'near':
-      return { time: m.starts_in({ time: fmtDuration(next.left) }), what: next.session.title }
+      return {
+        time: next.left < 60_000 ? m.next_now() : m.starts_in({ time: fmtDuration(next.left) }),
+        what: next.session.title,
+      }
     case 'later':
       return {
         time: next.free ? m.next_free_until({ time: hm(next.at) }) : hm(next.at),

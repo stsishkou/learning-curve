@@ -21,7 +21,8 @@ wording they share with the day card. What a session says before it starts is in
   Pin: `packages/plan-domain/src/focus/next-up.test.ts` "the stopwatch leads whatever the clock says, and counts on past the planned time"
   Pin: `packages/plan-domain/src/focus/next-up.test.ts` "a day away with nothing on it says until when"
 - **NEXT-countdown** (holds) The next thing today is counted down to from 90 minutes before it, and named by its hour
-  before that: «Свободно до 16:35» when something of the day is already behind, `16:35` when nothing is.
+  before that: «Свободно до 16:35» when something of the day is already behind, `16:35` when nothing is. In the
+  last minute it says «сейчас».
   Pin: `packages/plan-domain/src/focus/next-up.test.ts` "through a day: the hour, the gym, the gap, the countdown, the start, and the day after"
   Pin: `modules/planner/src/widgets/next-chip/ui/NextChip.stories.tsx` "export const FreeUntil: Story"
 - **NEXT-closed** (holds) «На сегодня всё» stands only when every session of the day is done or skipped; with one
