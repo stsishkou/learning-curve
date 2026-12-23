@@ -1,4 +1,5 @@
 import { blockedDays } from '../core/blocked-days'
+import type { PlanChange } from '../core/changes'
 import { DAY, HOUR, mondayOf, parseLocal, startOfDay, toLocalString, weekday, ymd } from '../core/dates'
 import { nextDeadline } from '../core/deadlines'
 import { isMissed } from '../core/outcome'
@@ -193,4 +194,38 @@ export function catchUpScenarios(plan: Plan, now: number): CatchUpScenario[] {
   return [...(behind ? [push(plan, now), squeeze(plan, now)] : []), atPace(plan, now)].filter(
     (scenario) => scenario.moves.length > 0,
   )
+}
+
+/** How many sessions, on how many days, make a stretch (PL-again-stretch) */
+const STRETCH_SESSIONS = 3
+const STRETCH_DAYS = 2
+
+/** The one calm way back after a missed stretch: what it moves and where the plan then ends */
+export interface StartAgainOffer {
+  /** The one change to show and store: every open session slides to the next study days */
+  changes: PlanChange[]
+  /** Missed sessions, and the days they were on */
+  missed: number
+  days: number
+  /** Day of the last open session after the move, wall-clock ms */
+  finish: number | null
+}
+
+/**
+ * Three or more sessions missed on two or more days make a missed stretch: then the plan offers `push`, the
+ * gentlest of the catch-up scenarios, since it keeps each week's hours and shortens no session. A one-off miss
+ * is left to the Catch-up dialog (PL-again-stretch, PL-again-gentle).
+ */
+export function startAgainOffer(plan: Plan, now: number): StartAgainOffer | null {
+  const missed = openSessions(plan).filter((e) => isMissed(e, now, plan.meta.studyTime))
+  const days = new Set(missed.map(dayOf)).size
+  if (missed.length < STRETCH_SESSIONS || days < STRETCH_DAYS) return null
+  const { moves } = push(plan, now)
+  if (!moves.length) return null
+  return {
+    changes: [{ type: 'events.move', moves }],
+    missed: missed.length,
+    days,
+    finish: planOutlook(withMoves(plan, moves), now).finish,
+  }
 }

@@ -4,8 +4,9 @@ import { DAY, parseLocal } from '../core/dates'
 import { nextDeadline } from '../core/deadlines'
 import { isMissed } from '../core/outcome'
 import { isSession } from '../core/progress'
-import { fixtureBase, fixtureNow, fixturePlan } from '../fixtures'
-import { catchUpScenarios, planOutlook } from './replan'
+import { fixtureBase, fixtureNow, fixturePlan, itemAt } from '../fixtures'
+import { previewUpdate } from '../protocol/update'
+import { catchUpScenarios, planOutlook, startAgainOffer } from './replan'
 import { scheduleStatus } from './schedule'
 
 const plan = fixtureBase
@@ -53,4 +54,29 @@ test('catch-up leaves a session that waits for its mark, and takes it up once it
   expect(planOutlook(kept, nextDay).missed).toBeGreaterThan(0)
   const squeeze = catchUpScenarios(kept, nextDay).find((scenario) => scenario.id === 'squeeze')
   expect(squeeze?.moves.map((move) => move.uid)).toContain(ended.uid)
+})
+
+const dayAfter = (day: string) => parseLocal(`${day}T12:00`) + DAY
+
+test('a missed stretch gets one move to the next study days that keeps the weeks; one miss gets none (PL-again)', () => {
+  const sessions = plan.events.filter(isSession).toSorted((a, b) => a.start.localeCompare(b.start))
+  const days = [...new Set(sessions.map((e) => e.start.slice(0, 10)))]
+  const oneDay = sessions.filter((e) => e.start.slice(0, 10) === days[0])
+  const first = itemAt(oneDay)
+  const one = {
+    ...plan,
+    events: plan.events.map((e) => (e.uid === first.uid ? { ...e, done: false } : { ...e, done: true })),
+  }
+  expect(startAgainOffer(one, dayAfter(days[0] ?? ''))).toBeNull()
+
+  const stretch = plan
+  const now = dayAfter(days[4] ?? '')
+  const offer = startAgainOffer(stretch, now)
+  if (!offer) throw new Error('five days missed offer a fresh start')
+  expect(offer.days).toBe(5)
+  expect(offer.changes).toHaveLength(1)
+  const before = planOutlook(stretch, now)
+  const after = planOutlook(previewUpdate(stretch, offer.changes, now).after, now)
+  expect(after.missed).toBe(0)
+  expect(after.peakWeek).toBeLessThanOrEqual(Math.max(before.peakWeek, stretch.meta.weeklyBudgetHours))
 })

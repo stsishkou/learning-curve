@@ -53,7 +53,15 @@ export {
   type RangeOptions,
 } from './forecast'
 export { MIN_WEEKS, forecastShare, workedWeeks, type WeekShare, type WorkedWeek } from './weeks'
-export { catchUpScenarios, planOutlook, withMoves, type CatchUpScenario, type PlanOutlook } from './replan'
+export {
+  catchUpScenarios,
+  planOutlook,
+  startAgainOffer,
+  withMoves,
+  type CatchUpScenario,
+  type PlanOutlook,
+  type StartAgainOffer,
+} from './replan'
 export { courseTarget, forecastGap, gapTo, scheduleStatus, type ScheduleStatus, type Target } from './schedule'
 export { PROGRESS_DAYS, studyProgress } from './progress'
 export { planStats, type PlanStats, type WeekStats } from './stats'
