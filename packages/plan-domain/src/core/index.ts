@@ -281,6 +281,8 @@ export {
   isSession,
   plannedHours,
   realLength,
+  earlyEnd,
+  EARLY_MINUTES,
   referenceClass,
   spentHours,
   type CourseProgress,
