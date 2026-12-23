@@ -31,7 +31,7 @@ interface Props {
   undo: { label: string; run: () => Promise<void> } | null | false
   /** How many things wait in the trash, and the way to open it */
   trashCount: number
-  onOpenTrash: () => void
+  onOpenTrash?: (() => void) | undefined
   /** Opens the form that adds a whole course with its sessions */
   onNewCourse?: (() => void) | undefined
   /** `queue` opens the dialog at the course priority, its title focused: Reschedule's link to it */
@@ -130,10 +130,12 @@ export function CalendarsDialog({
       footer={
         <>
           <span className="mr-auto flex items-center gap-2.5 text-[12.5px] text-muted">
-            <Button onClick={onOpenTrash}>
-              {m.trash()}
-              {trashCount > 0 && <em className="ml-1.5 text-muted not-italic tabular-nums">{trashCount}</em>}
-            </Button>
+            {onOpenTrash && (
+              <Button onClick={onOpenTrash}>
+                {m.trash()}
+                {trashCount > 0 && <em className="ml-1.5 text-muted not-italic tabular-nums">{trashCount}</em>}
+              </Button>
+            )}
           </span>
           <Button onClick={onClose}>{m.close()}</Button>
         </>

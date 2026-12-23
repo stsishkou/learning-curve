@@ -946,3 +946,30 @@ export const RedOnlyForNowLateAndMissed: Story = {
     await expect(strays.map(describeElement)).toEqual([])
   },
 }
+
+/**
+ * Under the timeline: how many sessions each course with a deadline can still lose, and which course goes first. The
+ * courses are added and set up from here too, until a draft stands over the plan.
+ */
+export const TheCoursesAreSetUpHere: Story = {
+  play: async ({ canvasElement, args }) => {
+    const page = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    const room = await page.findByRole('region', { name: m.cushion_title() })
+    await expect(within(room).getByText(/Gemini Certs/)).toBeVisible()
+    const queue = within(page.getByRole('region', { name: m.queue_title() }))
+    const [down] = queue.getAllByRole('button', { name: /↓|ниже|down|abajo/i })
+    if (!down) throw new Error('The queue has no button')
+    await userEvent.click(down)
+    await waitFor(() =>
+      expect(args.onChangeAll).toHaveBeenLastCalledWith([expect.objectContaining({ type: 'queue.order' })]),
+    )
+    await userEvent.click(page.getByRole('button', { name: m.courses_manage() }))
+    // A dialog grows in: it is visible once that is over.
+    await waitFor(() => expect(body.getByRole('dialog', { name: m.calendars() })).toBeVisible())
+    await userEvent.click(body.getAllByRole('button', { name: m.close() })[0] ?? canvasElement)
+    await waitFor(() => expect(body.queryByRole('dialog', { name: m.calendars() })).toBeNull())
+    await userEvent.click(page.getByRole('button', { name: m.new_course() }))
+    await waitFor(() => expect(body.getByRole('dialog', { name: m.new_course() })).toBeVisible())
+  },
+}

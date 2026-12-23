@@ -373,7 +373,7 @@
   "calendar_move": "Переместить «{name}»: перетащите или нажмите ↑ или ↓",
   "calendar_moved": "«{name}» теперь {position} из {count}",
   "queue_title": "Очерёдность курсов",
-  "queue_hint": "Курс выше получает место первым, когда курсы делят время: когда вы перепланируете несколько курсов сразу и когда берёте выходной. Порядок списка календарей выше эту очерёдность не меняет.",
+  "queue_hint": "Курс выше получает место первым, когда курсы делят время: когда вы перепланируете несколько курсов сразу и когда берёте выходной. Порядок списка календарей эту очерёдность не меняет.",
   "queue_up": "Выше в очерёдности: «{name}»",
   "queue_down": "Ниже в очерёдности: «{name}»",
   "queue_moved": "«{name}» теперь {position}-й из {count} в очерёдности курсов",
@@ -2179,6 +2179,49 @@
   "timeline_expand_hint": "Шкала на всё окно: без верхней панели",
   "timeline_course": "Курс",
   "timeline_pick": "Выберите курс на шкале: здесь появятся его даты, дедлайн и запас и способы их изменить.",
+  "courses_manage": "Курсы и метки",
+  "cushion_title": "Запас до дедлайна",
+  "cushion_hint": "Сколько занятий ещё поместится до дедлайна в ваши часы учёбы и бюджет недели, если что-то пропустить.",
+  "cushion_empty": "Ни у одного курса впереди нет дедлайна. Выберите курс на шкале, чтобы его поставить.",
+  "cushion_none": "Запаса нет: одно пропущенное занятие, и курс не успеет к дедлайну.",
+  "cushion_over_budget": "Запаса в бюджете нет: пропущенное занятие поместится только сверх часов недели.",
+  "cushion_places": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Поместится ещё {count} занятие",
+        "countPlural=few": "Поместятся ещё {count} занятия",
+        "countPlural=many": "Поместятся ещё {count} занятий",
+        "countPlural=*": "Поместятся ещё {count} занятия"
+      }
+    }
+  ],
+  "cushion_many": "Запас большой: поместятся ещё {count} занятий или больше",
+  "cushion_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "По плану опаздывает на {count} день",
+        "countPlural=few": "По плану опаздывает на {count} дня",
+        "countPlural=many": "По плану опаздывает на {count} дней",
+        "countPlural=*": "По плану опаздывает на {count} дня"
+      }
+    }
+  ],
+  "cushion_dates": "последнее занятие {finish} · дедлайн {deadline}",
+  "cushion_reschedule": "Перепланировать «{name}»",
   "timeline_now": "Сейчас",
   "timeline_draft": "Черновик",
   "timeline_row_dates": "Даты",

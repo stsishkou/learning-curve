@@ -10,6 +10,7 @@ stopwatch in `docs/specs/session-loop.md`, the cards of Progress in `docs/specs/
 ## Terms
 
 - **day card**: the side card of Today: the day by the clock, what is left of it, and its close.
+- **cushion**: how many sessions a course can still miss and meet its deadline.
 - **later days**: the sessions after today, and the ones missed before it, under the day card.
 
 ## Order
@@ -34,6 +35,19 @@ stopwatch in `docs/specs/session-loop.md`, the cards of Progress in `docs/specs/
   before its course's deadline.
   Pin: `packages/plan-domain/src/insights/day-load.test.ts` "the last session moves to a later day clear of tomorrow, only while its deadline leaves room"
   Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const TheDayStandsBesideTheStopwatch: Story"
+
+## Courses
+
+- **SEC-courses-here** (holds) Under the timeline stand the cushion and the course queue, and above it New course and
+  Courses and labels, whose dialogs open on this page. While a draft stands over the plan the two buttons wait.
+  Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const TheCoursesAreSetUpHere: Story"
+- **SEC-cushion-counts** (holds) The cushion of a course with a deadline ahead is how many more sessions of its usual
+  length fit before the deadline day: in the study time, off the days set apart, clear of the plan and the person's
+  calendars, within the day limit and the week's budget.
+  Pin: `packages/plan-domain/src/insights/cushion.test.ts` "the cushion is the sessions that still fit before the deadline day, not the days between"
+  Why: "0 days to spare" does not say whether a missed session can still be made up.
+- **SEC-cushion-budget** (holds) With no place left inside the budget, the cushion says when one is free past it.
+  Pin: `packages/plan-domain/src/insights/cushion.test.ts` "a week at its budget has no place left, but says one is free past it"
 
 ## Progress
 

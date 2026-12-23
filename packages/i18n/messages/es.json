@@ -361,7 +361,7 @@
   "calendar_move": "Mover «{name}»: arrástralo o pulsa ↑ o ↓",
   "calendar_moved": "«{name}» ahora es el {position} de {count}",
   "queue_title": "Prioridad de los cursos",
-  "queue_hint": "El curso de más arriba obtiene sitio primero cuando los cursos comparten el tiempo: cuando reprogramas varios cursos a la vez y cuando te tomas un día libre. El orden de la lista de calendarios de arriba no cambia esta prioridad.",
+  "queue_hint": "El curso de más arriba obtiene sitio primero cuando los cursos comparten el tiempo: cuando reprogramas varios cursos a la vez y cuando te tomas un día libre. El orden de la lista de calendarios no cambia esta prioridad.",
   "queue_up": "Más arriba en prioridad: «{name}»",
   "queue_down": "Más abajo en prioridad: «{name}»",
   "queue_moved": "«{name}» ocupa ahora el puesto {position} de {count} en la prioridad de los cursos",
@@ -2185,6 +2185,45 @@
   "timeline_expand_hint": "La escala en toda la ventana: sin barra superior",
   "timeline_course": "Curso",
   "timeline_pick": "Elige un curso en el cronograma: aquí aparecen sus fechas, su fecha límite y su margen, con formas de cambiarlos.",
+  "courses_manage": "Cursos y etiquetas",
+  "cushion_title": "Margen antes de la fecha límite",
+  "cushion_hint": "Cuántas sesiones más caben antes de la fecha límite, en tus horas de estudio y presupuesto semanal, si te saltas alguna.",
+  "cushion_empty": "Ningún curso tiene una fecha límite por delante. Elige un curso en el cronograma para fijarla.",
+  "cushion_none": "Sin margen: si faltas a una sesión, el curso no llega a la fecha límite.",
+  "cushion_over_budget": "Sin margen en el presupuesto: una sesión perdida solo cabe por encima de las horas de la semana.",
+  "cushion_places": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Cabe {count} sesión más",
+        "countPlural=*": "Caben {count} sesiones más"
+      }
+    }
+  ],
+  "cushion_many": "Margen amplio: caben {count} sesiones más o incluso más",
+  "cushion_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Según el plan llega {count} día tarde",
+        "countPlural=*": "Según el plan llega {count} días tarde"
+      }
+    }
+  ],
+  "cushion_dates": "última sesión {finish} · fecha límite {deadline}",
+  "cushion_reschedule": "Reprogramar {name}",
   "timeline_now": "Ahora",
   "timeline_draft": "Borrador",
   "timeline_row_dates": "Fechas",

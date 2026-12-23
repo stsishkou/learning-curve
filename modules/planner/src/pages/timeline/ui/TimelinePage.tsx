@@ -11,16 +11,21 @@ import {
   weekLoads,
   movedSessions,
 } from '@lc/plan-domain/insights'
-import { Hint, PAGE_TITLE, PAGE_WIDTH, PageHeading, useFullscreen, useShortcuts } from '@lc/ui'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Button, Hint, PAGE_TITLE, PAGE_WIDTH, PageHeading, Plus, useFullscreen, useShortcuts } from '@lc/ui'
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 
+import type { BusySource, OthersSource } from '../../../features/busy-overlay'
+import { describeWhole } from '../../../features/history'
+import { CalendarsDialog, CourseQueue, NewCourseDialog } from '../../../features/manage-calendars'
 import { RescheduleDialog, type Rebalance } from '../../../features/reschedule'
 import { planSummary, useFillHeight, useNow } from '../../../shared/lib'
 import { awayColor, awayRuns, ScreenButtons } from '../../../shared/ui'
 import { TimelineChart, type LaneEditing } from '../../../widgets/timeline-lanes'
 import { deadlineEdit, fixedDeadlines, type CourseEdit } from '../model/course-steps'
+import { useDeadlineBusy } from '../model/use-deadline-busy'
 import { useTimelineDraft } from '../model/use-timeline-draft'
 import { CoursePanel } from './CoursePanel'
+import { CushionCard } from './CushionCard'
 import { AppliedBar, DraftBar } from './DraftBar'
 import { DraftReview } from './DraftReview'
 import { LeaveDraftDialog } from './LeaveDraftDialog'
@@ -30,6 +35,11 @@ interface Props {
   view: PlanView
   /** Stores the changes in order, each as its own step of the history. Resolves once `view` is fresh */
   onChangeAll: (changes: PlanChange[]) => Promise<void>
+  /** The person's own calendars: a new course and the room before a deadline go around them */
+  busy?: BusySource | undefined
+  others?: OthersSource | undefined
+  /** Reads a course's address into a draft, for New course */
+  intake?: ComponentProps<typeof NewCourseDialog>['intake']
   /** Moves the plan to a point of its history. Resolves once `view` is fresh */
   onTravel: (cursor: number) => Promise<void>
   /** Present when the host can work out a re-balance: a course can then be given a new finish */
@@ -66,6 +76,10 @@ export function TimelinePage(props: Props) {
   const [error, setError] = useState<string | null>(null)
   const [applied, setApplied] = useState<number | null>(null)
   const [more, setMore] = useState<string | null>(null)
+  const [dialog, setDialog] = useState<'course' | 'calendars' | null>(null)
+  // Whether the plan's last step was made in the dialog, which can then take it back.
+  const [stepHere, setStepHere] = useState(false)
+  const around = useDeadlineBusy(plan, now, props.busy, props.others)
 
   const { preview } = draft
   // A calendar hidden from the list has no lane; the draft still works on the whole plan.
@@ -197,6 +211,20 @@ export function TimelinePage(props: Props) {
     }
   }
 
+  /** A press of the page itself, stored at once: only a course's dates go through the draft. */
+  async function store(one: PlanChange): Promise<boolean> {
+    setError(null)
+    try {
+      await onChangeAll([one])
+      setApplied(1)
+      return true
+    } catch (err) {
+      setError(m.save_failed({ reason: reasonOf(err) }))
+      return false
+    }
+  }
+
+  const step = view.history.steps[view.history.cursor - 1]
   const lane = laneOf(selected)
   const course = selected === null ? undefined : draft.courses.get(selected)
 
@@ -207,7 +235,30 @@ export function TimelinePage(props: Props) {
       {/* The app's bar names the page on screen. */}
       <h1 className="sr-only">{m.nav_courses()}</h1>
 
-      {!wide && <PageHeading title={<h2 className={PAGE_TITLE}>{plan.meta.title}</h2>} summary={planSummary(plan)} />}
+      {!wide && (
+        <PageHeading
+          title={<h2 className={PAGE_TITLE}>{plan.meta.title}</h2>}
+          summary={planSummary(plan)}
+          actions={
+            canEdit && (
+              // A draft is drawn over the plan as it was: what would change the plan under it waits.
+              <>
+                <Button disabled={dirty} onClick={() => setDialog('calendars')}>
+                  {m.courses_manage()}
+                </Button>
+                <Button
+                  primary
+                  className="flex items-center gap-1.5"
+                  icon={<Plus size={15} aria-hidden />}
+                  label={m.new_course()}
+                  disabled={dirty}
+                  onClick={() => setDialog('course')}
+                />
+              </>
+            )
+          }
+        />
+      )}
 
       {error !== null && !dirty && (
         <p className="text-[13.5px] text-today-ink" role="alert">
@@ -275,6 +326,22 @@ export function TimelinePage(props: Props) {
         </p>
       )}
 
+      {!wide && now !== null && (
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
+          <CushionCard
+            plan={plan}
+            now={now}
+            busy={around.blocks}
+            onReschedule={editable && rebalance && !dirty ? setMore : undefined}
+          />
+          {canEdit && (
+            <div className="min-w-0 rounded-2xl border border-line bg-surface p-4 *:mt-0! empty:hidden md:p-5">
+              <CourseQueue plan={plan} onChange={store} />
+            </div>
+          )}
+        </div>
+      )}
+
       {dirty ? (
         <DraftBar
           courses={draft.courses.size}
@@ -312,6 +379,47 @@ export function TimelinePage(props: Props) {
         onStay={() => leaving?.onStay()}
         onLeave={() => leaving?.onLeave()}
       />
+
+      {canEdit && (
+        <>
+          <CalendarsDialog
+            plan={plan}
+            open={dialog === 'calendars'}
+            onChange={async (one) => {
+              await onChangeAll([one])
+              setStepHere(true)
+            }}
+            undo={
+              stepHere &&
+              step !== undefined && {
+                label: describeWhole(step),
+                run: async () => {
+                  await onTravel(view.history.cursor - 1)
+                  setStepHere(false)
+                },
+              }
+            }
+            trashCount={0}
+            onNewCourse={() => setDialog('course')}
+            onClose={() => {
+              setDialog(null)
+              setStepHere(false)
+            }}
+          />
+          <NewCourseDialog
+            plan={plan}
+            now={now}
+            open={dialog === 'course'}
+            onApply={async (stored) => {
+              await onChangeAll(stored)
+              setApplied(stored.length)
+            }}
+            onClose={() => setDialog(null)}
+            intake={props.intake}
+            around={around.read}
+          />
+        </>
+      )}
 
       {today !== null && (
         <RescheduleDialog

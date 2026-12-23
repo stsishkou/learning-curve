@@ -5,13 +5,19 @@ import { parseTimelineSearch, TimelinePage } from '@lc/planner'
 import { createFileRoute, useBlocker, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { getBusy, getBusyFeed } from '#/server/busy'
+import { getOtherCalendars } from '#/server/calendars'
+import { readCourse } from '#/server/intake'
 import { getPlanView, savePlanChanges, travelPlanHistory } from '#/server/plan'
 import { rebalancePlan } from '#/server/reschedule'
 
 /** The timeline page of the planner module at `/timeline`: every course on its lane, changed as a draft. */
 export const Route = createFileRoute('/timeline')({
   validateSearch: parseTimelineSearch,
-  loader: () => getPlanView(),
+  loader: async () => {
+    const [view, feed] = await Promise.all([getPlanView(), getBusyFeed()])
+    return { view, feed }
+  },
   head: () => ({ meta: [{ title: m.nav_courses() }] }),
   component: TimelineRoute,
 })
@@ -23,6 +29,7 @@ const rebalance = async (plan: Plan, request: RebalanceRequest, options = false)
 function TimelineRoute() {
   const router = useRouter()
   const navigate = Route.useNavigate()
+  const { view, feed } = Route.useLoaderData()
   const { expanded } = Route.useSearch()
   const [dirty, setDirty] = useState(false)
   // The page asks itself before the browser leaves it; this holds a move to another section of the app, not a change
@@ -34,7 +41,20 @@ function TimelineRoute() {
   })
   return (
     <TimelinePage
-      view={Route.useLoaderData()}
+      view={view}
+      busy={{ host: feed.host, load: async (from, to) => [...(await getBusy({ data: { from, to } }))] }}
+      // The owner's own calendars: where the plan is read-only, nobody else sees them.
+      others={
+        view.access === 'owner'
+          ? {
+              load: async (from, to) => {
+                const found = await getOtherCalendars({ data: { from, to } })
+                return { calendars: [...found.calendars], events: [...found.events] }
+              },
+            }
+          : undefined
+      }
+      intake={view.access === 'owner' ? (url) => readCourse({ data: url }) : undefined}
       onChangeAll={async (changes) => {
         await savePlanChanges({ data: changes })
         await router.invalidate()
