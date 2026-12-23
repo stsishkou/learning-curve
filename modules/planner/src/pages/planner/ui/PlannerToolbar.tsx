@@ -84,7 +84,7 @@ const PINNED =
 const COMPACT =
   'relative max-2xl:px-2.5 max-2xl:[&>.lc-label]:sr-only max-2xl:[&>.lc-label]:top-0 max-2xl:[&>.lc-label]:left-0 max-2xl:[&>kbd]:hidden'
 const STEP =
-  'grid size-9 place-items-center rounded-[10px] border border-line bg-surface whitespace-nowrap transition-[background-color,transform] duration-150 hover:bg-surface-2 motion-safe:active:scale-[0.96] disabled:opacity-40 disabled:hover:bg-surface motion-safe:disabled:active:scale-100'
+  'hit grid size-9 place-items-center rounded-[10px] border border-line bg-surface whitespace-nowrap transition-[background-color,transform] duration-150 hover:bg-surface-2 motion-safe:active:scale-[0.96] disabled:opacity-40 disabled:hover:bg-surface motion-safe:disabled:active:scale-100'
 
 /**
  * One bar that touches the calendar: what is looked at first (the view, the period, the calendars and how they
@@ -158,7 +158,7 @@ export function PlannerToolbar({
             </button>
             <h2 className="relative mx-0.5 flex-1 text-center md:min-w-[170px] md:flex-none">
               <MonthPicker
-                className="w-full rounded-lg px-2 py-1.5 text-[14px]/[1.2] font-semibold whitespace-nowrap hover:bg-surface-2 md:text-[16px]/[1.2]"
+                className="hit w-full rounded-lg px-2 py-1.5 text-[14px]/[1.2] font-semibold whitespace-nowrap hover:bg-surface-2 md:text-[16px]/[1.2]"
                 label={m.jump_to_date()}
                 tip={m.jump_to_date()}
                 value={ymd(nav.anchorDay)}

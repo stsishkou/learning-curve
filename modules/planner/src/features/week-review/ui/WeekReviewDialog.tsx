@@ -153,7 +153,7 @@ function Review({ plan, monday, now, onCatchUp, actions, onChange, onClose }: Pr
           {onCatchUp && (
             <button
               type="button"
-              className="font-semibold text-focus hover:underline"
+              className="hit font-semibold text-focus hover:underline"
               onClick={() => {
                 onClose()
                 onCatchUp()

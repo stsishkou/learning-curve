@@ -19,7 +19,7 @@ interface Props {
   onDecide?: ((change: GoalDecide) => Promise<void>) | undefined
 }
 
-const LINK = 'inline-flex items-center gap-1 text-focus hover:underline'
+const LINK = 'hit inline-flex items-center gap-1 text-focus hover:underline'
 const MINUTE = 60_000
 
 /** What a session's text says before it starts: its goal or a draft waiting, its lines, its place, its links. */

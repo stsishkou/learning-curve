@@ -21,10 +21,10 @@ interface Props {
 }
 
 const TRIGGER =
-  'grid size-9 place-items-center rounded-[10px] border border-line bg-surface shadow-card transition-[background-color,transform] duration-150 hover:bg-surface-2 motion-safe:active:scale-[0.96]'
+  'hit grid size-9 place-items-center rounded-[10px] border border-line bg-surface shadow-card transition-[background-color,transform] duration-150 hover:bg-surface-2 motion-safe:active:scale-[0.96]'
 
 const FACE =
-  'inline-flex h-9 items-center gap-2 rounded-[10px] border border-line bg-surface px-3 whitespace-nowrap shadow-card transition-[background-color,transform] duration-150 hover:bg-surface-2 motion-safe:active:scale-[0.96]'
+  'hit inline-flex h-9 items-center gap-2 rounded-[10px] border border-line bg-surface px-3 whitespace-nowrap shadow-card transition-[background-color,transform] duration-150 hover:bg-surface-2 motion-safe:active:scale-[0.96]'
 
 const anchored = () => typeof CSS !== 'undefined' && CSS.supports('position-area: block-end')
 const FOCUSABLE = 'button:not(:disabled), a[href], input:not(:disabled), select, textarea'

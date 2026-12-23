@@ -2282,6 +2282,16 @@ const courseColourOn = (card: HTMLElement) => {
 }
 
 /** The colour of a card's time line, which is grey. */
+/** The grey that reads on a tinted block: the colour `text-muted-ink` resolves to where `el` stands. */
+const mutedInk = (el: HTMLElement) => {
+  const probe = document.createElement('i')
+  probe.className = 'text-muted-ink'
+  el.append(probe)
+  const { color } = getComputedStyle(probe)
+  probe.remove()
+  return color
+}
+
 const time = (card: HTMLElement) => getComputedStyle(card.querySelector('small') ?? card).color
 
 /**
@@ -2327,7 +2337,7 @@ export const KeptSkippedAndMissed: Story = {
     await expect(getComputedStyle(done).borderLeftWidth).toBe('2px')
 
     const word = within(skipped).getByText(m.skipped_mark())
-    await expect(getComputedStyle(word).color).toBe(time(skipped))
+    await expect(getComputedStyle(word).color).toBe(mutedInk(skipped))
     await expect(getComputedStyle(skipped).borderLeftStyle).toBe('dashed')
 
     await expect(getComputedStyle(missed).borderLeftWidth).toBe('4px')

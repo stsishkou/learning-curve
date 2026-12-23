@@ -16,7 +16,7 @@ export function GoalDraftsBar({ plan, drafts, onReview }: Props) {
       <span role="status" className="min-w-0 flex-1">
         {draftsText(plan, drafts)}
       </span>
-      <button type="button" className="font-semibold text-focus hover:underline max-md:hit-44" onClick={onReview}>
+      <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onReview}>
         {m.goal_drafts_review()}
       </button>
     </div>

@@ -21,7 +21,7 @@ export function OpenedOfferBar({ days, count, onRebalance, onDismiss, className 
       <span role="status" className="min-w-0 flex-1 basis-full md:basis-0">
         {m.opened_offer({ days, count })}
       </span>
-      <button type="button" className="font-semibold text-focus hover:underline max-md:hit-44" onClick={onRebalance}>
+      <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onRebalance}>
         {m.opened_offer_rebalance()}
       </button>
       {onDismiss && (

@@ -1052,7 +1052,7 @@ export function FocusPage(props: Props) {
               {logged && undo && (
                 <button
                   type="button"
-                  className="font-semibold text-focus hover:underline disabled:opacity-40"
+                  className="hit font-semibold text-focus hover:underline disabled:opacity-40"
                   disabled={busy}
                   onClick={() => void reopen(logged.uid, undo.kept)}
                 >
@@ -1062,7 +1062,7 @@ export function FocusPage(props: Props) {
               {continued && (
                 <button
                   type="button"
-                  className="font-semibold text-focus hover:underline disabled:opacity-40"
+                  className="hit font-semibold text-focus hover:underline disabled:opacity-40"
                   disabled={busy}
                   title={m.focus_continue_done_hint()}
                   onClick={() => reopenDone(continued)}

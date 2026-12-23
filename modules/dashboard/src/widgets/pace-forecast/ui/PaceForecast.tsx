@@ -236,7 +236,7 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
         <p className="mb-3 flex flex-wrap items-baseline gap-x-3 text-[13px] text-muted">
           <span>{m.unlogged_bar({ count: unlogged })}</span>
           {onFillTimes && (
-            <button type="button" className="font-semibold text-focus hover:underline" onClick={onFillTimes}>
+            <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onFillTimes}>
               {m.unlogged_fill()}
             </button>
           )}
@@ -333,7 +333,7 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                             {late && onReschedule && (
                               <button
                                 type="button"
-                                className="font-semibold text-focus hover:underline"
+                                className="hit font-semibold text-focus hover:underline"
                                 aria-label={m.reschedule_course({ name: course.calendar.name })}
                                 onClick={() => onReschedule(course.calendar.id)}
                               >

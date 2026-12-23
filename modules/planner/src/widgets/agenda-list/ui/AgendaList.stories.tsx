@@ -91,6 +91,16 @@ export const DoneWithoutTime: Story = {
   },
 }
 
+/** The grey that reads on a tinted block: what `text-muted-ink` resolves to where `el` stands. */
+const mutedInk = (el: HTMLElement) => {
+  const probe = document.createElement('i')
+  probe.className = 'text-muted-ink'
+  el.append(probe)
+  const { color } = getComputedStyle(probe)
+  probe.remove()
+  return color
+}
+
 const MINUTE = 60_000
 const ROOT = 'certs-011@learning-curve'
 const SECOND = 'sitting-2@learning-curve'
@@ -172,7 +182,7 @@ export const ListKeptSkippedAndMissed: Story = {
     await expect(done).toHaveTextContent('✓')
     const word = within(skipped).getByText(m.skipped_mark())
     const time = getComputedStyle(skipped.querySelector('time') ?? skipped).color
-    await expect(getComputedStyle(word).color).toBe(time)
+    await expect(getComputedStyle(word).color).toBe(mutedInk(skipped))
     const ring = missed.querySelector<HTMLElement>('[data-missed]')
     await expect(ring).toHaveTextContent(m.missed())
     await expect(ring && getComputedStyle(ring).color).not.toBe(time)

@@ -199,7 +199,7 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
         {onReschedule && (
           <button
             type="button"
-            className="font-semibold text-focus hover:underline"
+            className="hit font-semibold text-focus hover:underline"
             aria-label={m.reschedule_course({ name: calendar.name })}
             onClick={() => onReschedule(calendar.id)}
           >

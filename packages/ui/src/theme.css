@@ -578,3 +578,35 @@ html:active-view-transition-type(lc-axis-y) {
     translate: -50% -50%;
   }
 }
+
+/*
+ * A control keeps its look and takes at least 24 × 24 px (WCAG 2.5.8) under a mouse and 44 × 44 px under a finger or at a phone's width:
+ * its hit area grows past its box without moving anything. Not for an element that is positioned already.
+ */
+@utility hit {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 24px);
+    height: max(100%, 24px);
+    translate: -50% -50%;
+
+    @media (pointer: coarse), (max-width: 767.98px) {
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+    }
+  }
+}
+
+/* A check box or a radio is at least as big as a finger's smallest allowed target. */
+@layer base {
+  input[type='checkbox'],
+  input[type='radio'] {
+    min-width: 24px;
+    min-height: 24px;
+  }
+}

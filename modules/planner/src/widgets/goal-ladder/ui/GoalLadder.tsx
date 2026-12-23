@@ -101,7 +101,7 @@ export function GoalLadder({ plan, weekStart, onReview }: Props) {
       )}
       <button
         type="button"
-        className="flex items-center gap-1 justify-self-start font-semibold text-focus hover:underline"
+        className="hit flex items-center gap-1 justify-self-start font-semibold text-focus hover:underline"
         onClick={onReview}
       >
         {m.review_open()} <ArrowRight size={14} aria-hidden />

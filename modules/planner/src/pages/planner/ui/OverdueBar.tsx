@@ -21,7 +21,7 @@ export function OverdueBar({ count, onMarkDone, onCatchUp, onDismiss }: Props) {
       >
         <Check size={15} aria-hidden /> {m.overdue_mark()}
       </button>
-      <button type="button" className="font-semibold text-focus hover:underline max-md:hit-44" onClick={onCatchUp}>
+      <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onCatchUp}>
         {m.catchup()}
       </button>
       <button

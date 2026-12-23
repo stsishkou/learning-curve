@@ -143,7 +143,7 @@ export function DayCard(props: Props) {
         {moved?.back && (
           <button
             type="button"
-            className="text-[12.5px] font-semibold text-focus hover:underline disabled:opacity-40"
+            className="hit text-[12.5px] font-semibold text-focus hover:underline disabled:opacity-40"
             disabled={busy}
             onClick={() => {
               if (moved.back) void takeBack(moved.back)

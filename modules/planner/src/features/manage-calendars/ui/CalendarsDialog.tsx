@@ -258,7 +258,7 @@ export function CalendarsDialog({
           <span className="min-w-0 flex-1 truncate">{undo.label}</span>
           <button
             type="button"
-            className="font-semibold text-focus hover:underline"
+            className="hit font-semibold text-focus hover:underline"
             onClick={() => void takeBack(undo.run)}
           >
             {m.undo()}

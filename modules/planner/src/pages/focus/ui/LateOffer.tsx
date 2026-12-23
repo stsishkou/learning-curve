@@ -84,7 +84,7 @@ export function LateOffer({ late, busy, lastStep, onMove, onMoveBack }: Props) {
         {moved && onMoveBack && (
           <button
             type="button"
-            className="text-[12.5px] font-semibold text-focus hover:underline disabled:opacity-40"
+            className="hit text-[12.5px] font-semibold text-focus hover:underline disabled:opacity-40"
             disabled={busy}
             onClick={() => void onMoveBack()}
           >
