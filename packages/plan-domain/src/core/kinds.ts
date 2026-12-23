@@ -31,10 +31,14 @@ export const PERSONAL_CALENDAR = 'personal'
  */
 export const isSystemCalendar = (id: string): boolean => id === PERSONAL_CALENDAR
 
+/** Time away: an event of kind `personal`, or anything in «Личное». */
+export const isTimeAway = (e: Pick<PlanEvent, 'kind' | 'calendar'>): boolean =>
+  e.kind === 'personal' || isSystemCalendar(e.calendar)
+
 /**
  * Study: one dated, busy block with hours that is neither a repeat nor time away. Every count of study reads this
  * one rule: the week's hours, the budget and the day limit, the Progress table, the forecast, the streak and the
- * Focus queue. Time away is an event of kind `personal`, or anything in «Личное».
+ * Focus queue.
  */
 export const isStudy = (e: Pick<PlanEvent, 'rrule' | 'allDay' | 'availability' | 'kind' | 'calendar'>): boolean =>
-  !e.rrule && !e.allDay && e.availability !== 'free' && e.kind !== 'personal' && e.calendar !== PERSONAL_CALENDAR
+  !e.rrule && !e.allDay && e.availability !== 'free' && !isTimeAway(e)

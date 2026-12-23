@@ -138,12 +138,13 @@ export const NoLabels: Story = {
   },
 }
 
-/** The system calendar is a row with a lock, not a switch: the filter never hides it. */
+/** The system calendar is no course: it stands apart after them, with a lock and no switch, and the filter never hides it. */
 export const TheSystemCalendarIsLocked: Story = {
   play: async ({ canvasElement }) => {
     const list = await openList(canvasElement)
     await expect(list.queryByRole('checkbox', { name: /Личное/ })).toBeNull()
-    await expect(list.getByText(new RegExp(m.calendar_always_shown()))).toBeVisible()
+    const outside = within(list.getByRole('region', { name: m.calendars_outside() }))
+    await expect(outside.getByText(new RegExp(m.calendar_always_shown()))).toBeVisible()
     await expect(list.getAllByRole('checkbox')).toHaveLength(5)
   },
 }

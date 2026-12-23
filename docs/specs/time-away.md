@@ -41,9 +41,13 @@ re-balance is in [rebalance-room.md](rebalance-room.md), and the ask's re-balanc
 - **TA-system-renamed** (holds) The system calendar may be renamed and recoloured, and keeps its id.
   Pin: `packages/plan-domain/src/core/system-calendar.test.ts` "«Личное» may be renamed and recoloured, and keeps its id"
   Why: the owner, 9 Dec: "it can be modified with all its events".
-- **TA-system-locked-row** (holds) The Calendars dialog lists the system calendar first, with a lock in place of hide,
-  remove and the handle that moves it.
+- **TA-system-locked-row** (holds) The Calendars dialog lists the system calendar after the courses, under «Вне учёбы»,
+  with a lock in place of hide, remove and the handle that moves it.
   Pin: `modules/planner/src/features/manage-calendars/ui/CalendarsDialog.stories.tsx` "export const TheSystemCalendarIsLocked"
+- **TA-quiet-block** (holds) Time away with hours is drawn as a state, not as a session: a pale block with no bar at its
+  edge and a grey title. It still opens, moves and resizes as any event does.
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const TimeAwayIsQuiet: Story"
+  Why: the owner, 22 Dec, on «Личное»: "it more like system `calendar` or more like a state".
 - **TA-new-event-course** (holds) A new event drawn on the grid goes to the first course calendar shown, not to the
   system calendar; the Busy preset of a whole day moves it to the system calendar.
   Pin: `modules/planner/src/pages/planner/model/use-event-draft.ts` "!hidden.has(c.id) && !c.system"

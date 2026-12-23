@@ -315,6 +315,7 @@
   "label_only": "Solo los calendarios con la etiqueta «{label}»; otra vez para ver todos",
   "label_none_only": "Solo los calendarios sin etiqueta; otra vez para ver todos",
   "calendar_always_shown": "siempre en el calendario",
+  "calendars_outside": "Fuera del estudio",
   "calendars_manage_link": "Gestionar calendarios…",
   "calendars_hidden_in_plan": [
     {
@@ -1841,7 +1842,7 @@
   "help_event_title": "Nuevo evento y búsqueda",
   "help_event": "Tres formas de añadir un evento: el botón Evento, doble clic en un hueco libre o arrastrar sobre un día; el formulario se abre al lado.\nLo más rápido es una línea en la búsqueda (Ctrl/⌘ K o /): «Repaso mañana 14:00 1h». La misma búsqueda encuentra eventos y comandos.\nEn el formulario: Todo el día convierte las horas en un rango de días (vacaciones, baja, día libre) sin estudio; Repetición lo hace semanal, en los días que marques, hasta un día o sin fin.",
   "help_calendars_title": "Calendarios",
-  "help_calendars": "Cada curso es un calendario con su color. El botón Calendarios abre su lista: una casilla oculta o muestra un calendario, Solo (o Alt + clic) lo deja solo y Mostrar todos devuelve los demás. Los puntos del botón son los calendarios visibles; si alguno está oculto dice «5 de 7», con ✕ al lado para mostrar todos.\nLas etiquetas al principio de la lista dejan solo los calendarios con una etiqueta; otro clic muestra todos. El calendario del tiempo libre siempre se ve.\nGestionar calendarios… renombra, cambia el color y el orden, añade calendarios, pone etiquetas y oculta un calendario con todos sus eventos en todas las vistas: sigue en el plan y cuenta en la semana.",
+  "help_calendars": "Cada curso es un calendario con su color. El botón Calendarios abre su lista: una casilla oculta o muestra un calendario, Solo (o Alt + clic) lo deja solo y Mostrar todos devuelve los demás. Los puntos del botón son los calendarios visibles; si alguno está oculto dice «5 de 7», con ✕ al lado para mostrar todos.\nLas etiquetas al principio de la lista dejan solo los calendarios con una etiqueta; otro clic muestra todos. El tiempo fuera del estudio va aparte, después de los cursos, y siempre se ve.\nGestionar calendarios… renombra, cambia el color y el orden, añade calendarios, pone etiquetas y oculta un calendario con todos sus eventos en todas las vistas: sigue en el plan y cuenta en la semana.",
   "help_grid_title": "Mover eventos",
   "help_grid": "Arrastra un evento a otra hora o día; arrastra un borde para cambiar su duración. Un evento repetido pregunta qué mover: solo esta repetición, esta y las siguientes o todas.\nMantén un evento arrastrado en el borde de la semana para pasar a la siguiente o a la anterior; Esc cancela el arrastre. La tarjeta del evento lo mueve a cualquier fecha y hora.\nCon el teclado: Alt + flechas mueven, Alt Mayús ↑ ↓ cambian la duración, Supr lo envía a la papelera. El número junto al día es las horas de estudio de ese día.\nVarios a la vez: ⌘/Ctrl o Mayús + clic selecciona un evento, Mayús + arrastrar sobre tiempo vacío selecciona lo que toca el recuadro, Mayús + Enter selecciona el enfocado. Después arrastra uno de ellos, pulsa Alt + flechas o usa los botones de la barra, y se moverán todos; una repetición en un grupo se mueve sola, sin preguntar. Esc quita la selección.",
   "help_more_title": "Más acciones",

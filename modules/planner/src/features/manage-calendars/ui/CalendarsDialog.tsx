@@ -149,24 +149,6 @@ export function CalendarsDialog({
       </div>
       <div className="relative mt-1.5 max-md:mt-3.5">
         <ul ref={list} className="relative grid gap-1">
-          {system.map((c) => (
-            <li key={c.id}>
-              <CalendarRow
-                key={`${c.name}|${c.color}|${c.short ?? ''}`}
-                calendar={c}
-                events={counts.get(c.id) ?? 0}
-                locked
-                onSave={(name, color, short) => run({ type: 'calendar.save', id: c.id, name, color, short })}
-                onClear={counts.get(c.id) ? () => run({ type: 'calendar.clear', id: c.id }) : undefined}
-              />
-              <div className={`flex items-start gap-3 pt-1 pb-2 ${UNDER_NAME}`}>
-                <p className="min-w-0 flex-1 pt-1 text-[12.5px] text-muted">{m.calendar_system_hint()}</p>
-                <em className="flex-none pt-1 text-[12.5px] whitespace-nowrap text-muted not-italic tabular-nums">
-                  {m.events_count({ count: counts.get(c.id) ?? 0 })}
-                </em>
-              </div>
-            </li>
-          ))}
           {courses.map((c) => (
             <li
               key={c.id}
@@ -219,6 +201,29 @@ export function CalendarsDialog({
           />
         )}
       </div>
+      <section aria-label={m.calendars_outside()} className="mt-1 border-t border-line-soft pt-3">
+        <h3 className="mb-1.5 text-[13px] font-semibold text-muted">{m.calendars_outside()}</h3>
+        <ul className="grid gap-1">
+          {system.map((c) => (
+            <li key={c.id}>
+              <CalendarRow
+                key={`${c.name}|${c.color}|${c.short ?? ''}`}
+                calendar={c}
+                events={counts.get(c.id) ?? 0}
+                locked
+                onSave={(name, color, short) => run({ type: 'calendar.save', id: c.id, name, color, short })}
+                onClear={counts.get(c.id) ? () => run({ type: 'calendar.clear', id: c.id }) : undefined}
+              />
+              <div className={`flex items-start gap-3 pt-1 pb-2 ${UNDER_NAME}`}>
+                <p className="min-w-0 flex-1 pt-1 text-[12.5px] text-muted">{m.calendar_system_hint()}</p>
+                <em className="flex-none pt-1 text-[12.5px] whitespace-nowrap text-muted not-italic tabular-nums">
+                  {m.events_count({ count: counts.get(c.id) ?? 0 })}
+                </em>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
       <p className="sr-only" role="status">
         {said}
       </p>

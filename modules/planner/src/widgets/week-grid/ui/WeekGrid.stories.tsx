@@ -1014,6 +1014,20 @@ const daysWith = (canvasElement: HTMLElement, selector: string, title: string) =
     .filter((cell) => cell.textContent.includes(title))
     .map((cell) => cell.dataset.day)
 
+/** Time away with hours is a quiet block, not a course's session: no bar at its edge, a grey title, and still a button. */
+export const TimeAwayIsQuiet: Story = {
+  args: { items: weekWith(extra({ title: 'Врач', start: '2026-12-01T12:00', end: '2026-12-01T13:30' })) },
+  play: async ({ canvas, canvasElement }) => {
+    const away = await canvas.findByRole('button', { name: /Врач/ })
+    const session = weekItems.find((o) => isSession(o) && !o.done && o.s > fixtureNow)
+    if (!session) throw new Error('no session ahead in the week')
+    const study = cardFor(canvasElement, session)
+    await expect(getComputedStyle(away).borderLeftWidth).toBe('0px')
+    await expect(getComputedStyle(study).borderLeftWidth).toBe('4px')
+    await expect(getComputedStyle(away).color).not.toBe(getComputedStyle(study).color)
+  },
+}
+
 /** An all-day event of three days is shown on each of them. */
 export const AMultiDayEventFillsItsDays: Story = {
   args: { items: weekWith(extra({ allDay: true })) },

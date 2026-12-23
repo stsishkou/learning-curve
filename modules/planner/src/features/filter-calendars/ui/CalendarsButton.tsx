@@ -35,8 +35,8 @@ const ONLY =
 /**
  * The calendars on screen behind one button. Its dots are the calendars shown; while any is filtered out it reads
  * how many are shown and a ✕ beside it brings every one back. It opens the list: a checkbox per calendar, «Только» to
- * leave one alone, the labels as quick picks at the top, the system calendar locked, and the way to manage them at
- * the bottom. The page owns the hidden set.
+ * leave one alone, the labels as quick picks at the top, the system calendar locked in a group of its own after the
+ * courses, and the way to manage them at the bottom. The page owns the hidden set.
  */
 export function CalendarsButton({
   calendars,
@@ -51,6 +51,7 @@ export function CalendarsButton({
   children,
 }: Props) {
   const switchable = calendars.filter((c) => !isSystemCalendar(c.id))
+  const system = calendars.filter((c) => isSystemCalendar(c.id))
   const shown = calendars.filter((c) => !hidden.has(c.id))
   const planFiltered = switchable.some((c) => hidden.has(c.id))
   // Any switch of the list that is off, another app's calendar's too, is a filter that is on.
@@ -143,42 +144,48 @@ export function CalendarsButton({
           </div>
         )}
         <ul className="grid gap-px border-t border-line-soft pt-1.5" aria-label={m.calendars()}>
-          {calendars.map((c) =>
-            isSystemCalendar(c.id) ? (
-              <li
-                key={c.id}
-                className="flex items-start gap-2.5 py-2 pr-2 pl-2 text-[13px]/[1.35]"
-                style={calendarColor(c.color)}
-              >
-                <Lock size={15} aria-hidden className="mt-px flex-none text-cal" />
-                <span className="min-w-0 [overflow-wrap:anywhere]">
-                  {c.name} <span className="text-muted">· {m.calendar_always_shown()}</span>
-                </span>
-              </li>
-            ) : (
-              <CalendarRow
-                key={c.id}
-                name={c.name}
-                style={calendarColor(c.color)}
-                shown={!hidden.has(c.id)}
-                onToggle={() => onToggle(c.id)}
-                onSolo={() => onSolo(c.id)}
-                action={
-                  <button
-                    type="button"
-                    className={ONLY}
-                    aria-label={m.calendar_only({ name: c.name })}
-                    aria-pressed={planFiltered && onlyThese([c.id])}
-                    data-tip={m.calendar_only({ name: c.name })}
-                    onClick={() => onSolo(c.id)}
-                  >
-                    {m.calendar_only_short()}
-                  </button>
-                }
-              />
-            ),
-          )}
+          {switchable.map((c) => (
+            <CalendarRow
+              key={c.id}
+              name={c.name}
+              style={calendarColor(c.color)}
+              shown={!hidden.has(c.id)}
+              onToggle={() => onToggle(c.id)}
+              onSolo={() => onSolo(c.id)}
+              action={
+                <button
+                  type="button"
+                  className={ONLY}
+                  aria-label={m.calendar_only({ name: c.name })}
+                  aria-pressed={planFiltered && onlyThese([c.id])}
+                  data-tip={m.calendar_only({ name: c.name })}
+                  onClick={() => onSolo(c.id)}
+                >
+                  {m.calendar_only_short()}
+                </button>
+              }
+            />
+          ))}
         </ul>
+        {system.length > 0 && (
+          <section className="mt-1.5 border-t border-line-soft pt-1.5" aria-label={m.calendars_outside()}>
+            <h4 className="px-2 text-[12px] font-semibold text-muted">{m.calendars_outside()}</h4>
+            <ul className="grid gap-px">
+              {system.map((c) => (
+                <li
+                  key={c.id}
+                  className="flex items-start gap-2.5 py-2 pr-2 pl-2 text-[13px]/[1.35]"
+                  style={calendarColor(c.color)}
+                >
+                  <Lock size={15} aria-hidden className="mt-px flex-none text-cal" />
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    {c.name} <span className="text-muted">· {m.calendar_always_shown()}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {children}
         {(onManage !== undefined || hiddenInPlan > 0) && (
           <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line-soft pt-1.5 pl-2 text-[12.5px]">

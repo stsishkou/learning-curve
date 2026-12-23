@@ -59,8 +59,8 @@ filter remembers. That the filter never switches the system calendar off is TA-s
   Pin: `modules/planner/src/features/filter-calendars/ui/CalendarsButton.stories.tsx` "export const ALabelPickStaysPressed"
   Pin: `modules/planner/src/features/filter-calendars/ui/CalendarsButton.stories.tsx` "export const NoLabels"
   Pin: `modules/planner/src/features/filter-calendars/ui/CalendarsButton.stories.tsx` "export const APickNeverEmptiesTheScreen"
-- **CL-system-locked** (holds) The system calendar is a row with a lock that says it is always on the calendar, never
-  a switch.
+- **CL-system-locked** (holds) The system calendar stands apart from the courses, after them, under «Вне учёбы»: a row
+  with a lock that says it is always on the calendar, never a switch.
   Pin: `modules/planner/src/features/filter-calendars/ui/CalendarsButton.stories.tsx` "export const TheSystemCalendarIsLocked"
 - **CL-plan-hidden** (holds) The list's last line opens the Calendars dialog where the plan can be edited, and says
   how many calendars the plan itself hides, which the list leaves out.

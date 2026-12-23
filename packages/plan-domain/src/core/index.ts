@@ -266,6 +266,7 @@ export {
   isSessionKind,
   isStudy,
   isSystemCalendar,
+  isTimeAway,
   takesKind,
   type KindChoice,
   type SessionKind,

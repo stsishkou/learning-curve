@@ -58,8 +58,8 @@ export const AShortNameIsSavedWithTheCalendar: Story = {
 }
 
 /**
- * «Личное» is the calendar of time away: it leads the list with a lock, and offers no hide, no remove and no handle
- * to move it. It may still be renamed and recoloured.
+ * «Личное» is the calendar of time away: it stands after the courses, under «Вне учёбы», with a lock, and
+ * offers no hide, no remove and no handle to move it. It may still be renamed and recoloured.
  */
 export const TheSystemCalendarIsLocked: Story = {
   play: async () => {
@@ -69,8 +69,8 @@ export const TheSystemCalendarIsLocked: Story = {
     await expect(dialog.queryByLabelText(m.calendar_hide({ name: 'Личное' }))).toBeNull()
     await expect(dialog.queryByLabelText(m.delete_calendar({ name: 'Личное' }))).toBeNull()
     await expect(dialog.queryByLabelText(m.calendar_move({ name: 'Личное' }))).toBeNull()
-    const rows = dialog.getAllByLabelText<HTMLInputElement>(m.field_calendar_name())
-    await expect(rows[0]?.value).toBe('Личное')
+    const outside = within(dialog.getByRole('region', { name: m.calendars_outside() }))
+    await expect(outside.getByLabelText(m.field_calendar_name())).toHaveValue('Личное')
   },
 }
 

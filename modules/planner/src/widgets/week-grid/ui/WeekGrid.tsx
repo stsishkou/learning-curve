@@ -12,6 +12,7 @@ import {
   HOUR,
   isCheckpoint,
   isSession,
+  isTimeAway,
   layoutLanes,
   outcomeOf,
   parseLocal,
@@ -228,6 +229,9 @@ const EVENT_BUSY =
   'border-l-4 pl-[7px] bg-[color-mix(in_srgb,var(--c)_16%,var(--surface))] hover:bg-[color-mix(in_srgb,var(--c)_26%,var(--surface))]'
 const EVENT_FREE =
   'border-l-4 border-dashed pl-[7px] bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--c)_10%,var(--surface))_0_6px,var(--surface)_6px_12px)]'
+// Time away is a state of the day, not a course's session: a pale block without the course's bar.
+const EVENT_AWAY =
+  'pl-[9px] bg-[color-mix(in_srgb,var(--c)_9%,var(--surface))] text-muted inset-ring inset-ring-[color-mix(in_srgb,var(--c)_28%,var(--surface))] hover:bg-[color-mix(in_srgb,var(--c)_16%,var(--surface))]'
 // Done and skipped are toned down through the fill and the edge's width, not opacity: the text has to stay readable,
 // and the edge keeps the course's colour at full strength so the course is still told by it.
 const EVENT_DONE =
@@ -245,7 +249,9 @@ const lookOf = (outcome: Outcome, o: Occurrence) =>
         ? EVENT_MISSED
         : o.availability === 'free'
           ? EVENT_FREE
-          : EVENT_BUSY
+          : isTimeAway(o)
+            ? EVENT_AWAY
+            : EVENT_BUSY
 const BUSY_FILL = 'bg-[repeating-linear-gradient(135deg,var(--line)_0_2px,var(--surface-2)_2px_7px)]'
 const EVENT_CHECKPOINT = 'shadow-[inset_0_0_0_1.5px_var(--c)]'
 // What a session finished early left of its slot, and what it ran over: the slot itself stays the plan.

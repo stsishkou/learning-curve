@@ -9,6 +9,7 @@ import {
   groupKey,
   hm,
   isSession,
+  isTimeAway,
   outcomeOf,
   splitCounter,
   startOfDay,
@@ -408,7 +409,7 @@ export function MonthGrid({
                       data-thread={state}
                       {...(isPicked && { 'data-picked': '', 'aria-description': m.event_selected() })}
                       type="button"
-                      className={`${CHIP} ${RISE} hover:bg-surface-2 motion-safe:transition-opacity ${outcome === 'done' || outcome === 'skipped' ? 'text-muted' : outcome === 'missed' ? 'text-ink' : ''} ${onMove ? 'cursor-grab' : ''} ${dragKeys.has(eventKey(o)) ? 'cursor-grabbing opacity-50' : state === 'sister' ? SISTER : state === 'faded' ? FADED : ''} ${isPicked ? PICKED : ''}`}
+                      className={`${CHIP} ${RISE} hover:bg-surface-2 motion-safe:transition-opacity ${outcome === 'done' || outcome === 'skipped' || isTimeAway(o) ? 'text-muted' : outcome === 'missed' ? 'text-ink' : ''} ${onMove ? 'cursor-grab' : ''} ${dragKeys.has(eventKey(o)) ? 'cursor-grabbing opacity-50' : state === 'sister' ? SISTER : state === 'faded' ? FADED : ''} ${isPicked ? PICKED : ''}`}
                       style={calendarColor(colorOf(o.calendar))}
                       onPointerDown={(e) => {
                         // Only the chip on the event's first day carries it: the others open it.
