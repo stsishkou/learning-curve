@@ -53,6 +53,12 @@ then goes into its row of [coverage.md](coverage.md).
 
 Features built after the guide's pinned commit that no chapter tells.
 
+- **A reminder with the app closed** (area: The phone)
+  Source: `docs/specs/phone.md` (PH-push-keys to PH-push-worker), `docs/phone.md`; the `PushStore` and `PushSender` ports with contract suites,
+  `reminderAt` shared by the tab and the server, the server's thirty-second tick, `web-push` over VAPID and the one
+  worker `apps/web/public/sw.js` (24 Dec 2026).
+  Visual: a sequence of a due session from the clock through the use case and the push service to the worker.
+
 - **A backup that fails whole** (area: Service layer)
   Source: `docs/specs/backup.md`; a `BackupStore` port with a contract suite, an fs adapter that stages and rolls back,
   and the round-trip test in `packages/plan-data/src/fs/backup.test.ts` (24 Dec 2026).

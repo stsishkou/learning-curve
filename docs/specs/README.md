@@ -18,7 +18,7 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [desktop-app-notes.md](desktop-app-notes.md) | MAC | How the Mac app adds to a session's note: the panel, the front tab's link, the clipboard, the shortcut and the App Intents |
 | [session-notes.md](session-notes.md) | NOTE | A person's notes on their sessions: the note, its versions and the bin, its sections and lines, connected sessions, the card and Focus, export and import, what agents may add |
 | [time-away.md](time-away.md) | TA | Time away: «Личное» as the system calendar, the layer, the days set apart, the switches, export and import |
-| [phone.md](phone.md) | PH | The phone as a browser of the one server: reaching it over Tailscale, and the Plan page's home of Сейчас and Сегодня at a phone's width |
+| [phone.md](phone.md) | PH | The phone as a browser of the one server: reaching it over Tailscale, installing it, reminders with the app closed, and the Plan page's home of Сейчас and Сегодня at a phone's width |
 | [planner-window.md](planner-window.md) | WIN | The planner's desktop window: the built-in address, its own page, links in and out, and its life as an app |
 | [event-selection.md](event-selection.md) | SEL | Selecting several events in the week, day and month grids and moving them together: picking, ending, moving, the bar and its help |
 | [calendar-list.md](calendar-list.md) | CL | The calendars on screen in this browser: the «Календари» button, the list it opens, its label picks and the system calendar's lock, and what the filter remembers |

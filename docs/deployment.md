@@ -39,6 +39,9 @@ What the container needs, wherever it runs:
 - **One instance.** The files and the calendar-sync lock assume a single server: no replicas, no autoscaling past one.
 - **Port 3000**, or whatever `PORT` says (Railway sets it).
 - **Settings** from the environment: see `planner.env.example`.
+- **Reminders with the app closed** need `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`; see
+  "Reminders with the app closed" below. The reminders are sent by the web server's own clock, so they need the planner
+  running; the devices that asked are kept in `push.json` in the data volume.
 
 ## 1. Run it locally
 
@@ -136,7 +139,8 @@ HTTPS and a password. Tested locally on `https://localhost` (`pnpm run docker:sm
    - `PLANNER_DOMAIN=planner.example.com`
    - `PROXY_USER=<name>` and `PROXY_PASSWORD_HASH='<hash>'` (single quotes), the hash made with
      `docker run --rm caddy:2 caddy hash-password --plaintext '<password>'`
-   - the OAuth clients, if you use calendar apps.
+   - the OAuth clients, if you use calendar apps
+   - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`, if you want reminders with the app closed (below).
 5. **Start the planner:** `docker compose up -d --build`.
 6. **Your data.** From your own machine, copy the plan to a folder outside the server's checkout, then seed from it:
 
@@ -364,6 +368,28 @@ az webapp config appsettings set -g $rg -n <app> --settings \
 `/home` is the persistent storage, so the data lives in `/home/data`. Copy the plan into it with the Kudu console
 (`https://<app>.scm.azurewebsites.net`, *Debug console*), then restart the app. Sign-in in front: *Authentication* in
 the portal, or `az webapp auth`.
+
+## Reminders with the app closed
+
+The planner can send a reminder to a phone or a computer while no tab is open (Web Push; rules PH-push-keys to
+PH-push-worker in [specs/phone.md](specs/phone.md)). It is off until the host has a VAPID key pair:
+
+```bash
+pnpm --filter @lc/plan-data exec web-push generate-vapid-keys      # prints a public and a private key
+```
+
+Put them in `planner.env` (or the host's variables) as `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`, with
+`VAPID_SUBJECT=mailto:you@example.com` (a `mailto:` or `https:` address), and restart the planner. Settings then offers
+**Notify this device**. Keep the private key as secret as an OAuth secret, and keep the pair: with new keys every device
+must turn the reminders on again.
+
+- The page must be on `https://` (or `localhost`): a browser gives no push to a plain `http://` address. Tailscale Serve
+  and the proxy profile both give one.
+- The planner calls each device's push service (Google, Apple or Mozilla) from the server, so the server needs outgoing
+  HTTPS. Nothing is opened inward.
+- The devices are kept in `push.json` in the data directory (owner-only, untracked, not in a backup: it holds the keys a
+  push is encrypted for). Restoring a backup on another host leaves each device to turn the reminders on again.
+- The clock is the web server's: `pnpm run mcp` and `pnpm run plan` send nothing.
 
 ## 6. Updates, backups and restore
 
