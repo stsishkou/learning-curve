@@ -2189,8 +2189,8 @@
   "cushion_title": "Margen antes de la fecha límite",
   "cushion_hint": "Cuántas sesiones más caben antes de la fecha límite, en tus horas de estudio y presupuesto semanal, si te saltas alguna.",
   "cushion_empty": "Ningún curso tiene una fecha límite por delante. Elige un curso en el cronograma para fijarla.",
-  "cushion_none": "Sin margen: si faltas a una sesión, el curso no llega a la fecha límite.",
-  "cushion_over_budget": "Sin margen en el presupuesto: una sesión perdida solo cabe por encima de las horas de la semana.",
+  "cushion_none": "Sin margen: si te saltas una sesión, el curso no llega a la fecha límite.",
+  "cushion_over_budget": "Sin margen en el presupuesto: una sesión que te saltes solo cabe por encima de las horas de la semana.",
   "cushion_places": [
     {
       "declarations": [
@@ -2217,8 +2217,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Según el plan llega {count} día tarde",
-        "countPlural=*": "Según el plan llega {count} días tarde"
+        "countPlural=one": "Según el plan llega {count}\u00a0día tarde",
+        "countPlural=*": "Según el plan llega {count}\u00a0días tarde"
       }
     }
   ],

@@ -2117,10 +2117,10 @@
   "timeline_pick": "Pick a course on the timeline: its dates, deadline and spare days show here, with ways to change them.",
   "courses_manage": "Courses and labels",
   "cushion_title": "Room before the deadline",
-  "cushion_hint": "How many more sessions fit before the deadline, within your study time and weekly budget, if you miss some.",
+  "cushion_hint": "How many more sessions fit before the deadline, within your study time and weekly budget, if you skip some.",
   "cushion_empty": "No course has a deadline ahead. Pick a course on the timeline to set one.",
-  "cushion_none": "No room: miss one session and the course misses its deadline.",
-  "cushion_over_budget": "No room within the budget: a missed session fits only past the week’s hours.",
+  "cushion_none": "No room: skip one session and the course misses its deadline.",
+  "cushion_over_budget": "No room within the budget: a skipped session fits only past the week’s hours.",
   "cushion_places": [
     {
       "declarations": [
@@ -2147,8 +2147,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Late by the plan: {count} day",
-        "countPlural=*": "Late by the plan: {count} days"
+        "countPlural=one": "Late by the plan: {count}\u00a0day",
+        "countPlural=*": "Late by the plan: {count}\u00a0days"
       }
     }
   ],
