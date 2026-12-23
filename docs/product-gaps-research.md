@@ -296,7 +296,7 @@ Severity: blocker = cannot be used by someone other than the owner; major = real
 | Countdown card 320 px on phone | F6 | fixed | verified: two-line card on phone |
 | Colour contrast of Gemini in dark mode | X4 | fixed | `specs/look.md` LOOK-mark-contrast/-dark-mirror holds |
 | Done = struck-through green | X3 | fixed | `specs/look.md:59` LOOK-done-quiet |
-| Week streak not built | X1 | fixed | `specs/rewards.md` REW-week-*; commits `8af4b987`, `03cfa392` |
+| Week streak not built | X1 | fixed | `specs/rewards.md` REW-week-bar and the rules beside it; commits `8af4b987`, `03cfa392` |
 | Finish card | X1/C5 | built (spec holds, not seen live) | REW-finish-card |
 | Phone app bar didn't fit four tabs | usability §4.7 | fixed | verified all four tabs visible at 390 px; `65685e22` |
 | Progress overflowed sideways on phone | usability §4.7 | fixed | `6ab38c1`; verified no overflow |
