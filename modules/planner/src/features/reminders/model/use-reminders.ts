@@ -1,5 +1,5 @@
 import { m } from '@lc/i18n/messages'
-import { hm, nowMinsk, reminderLead, type Occurrence } from '@lc/plan-domain'
+import { hm, nowMinsk, reminderAt, type Occurrence } from '@lc/plan-domain'
 import { ALARM_MINUTES } from '@lc/plan-domain/ics'
 import { useEffect, useState } from 'react'
 
@@ -42,8 +42,8 @@ export function useReminders(upcoming: Occurrence[]) {
     // Events remind at different leads, so the next reminder is not always for the next event.
     const [next] = upcoming
       .flatMap((o) => {
-        const minutes = reminderLead(o, lead)
-        return minutes === null || o.s - minutes * 60_000 <= nowMinsk() ? [] : [{ o, at: o.s - minutes * 60_000 }]
+        const at = reminderAt(o, lead)
+        return at === null || at <= nowMinsk() ? [] : [{ o, at }]
       })
       .toSorted((a, b) => a.at - b.at)
     if (!next) return undefined

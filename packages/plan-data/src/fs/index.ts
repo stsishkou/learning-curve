@@ -11,6 +11,7 @@ import type {
   PlanLibrary,
   PlanRepository,
   PrivateSettings,
+  PushStore,
   ShareStore,
   SyncStateStore,
 } from '@lc/plan-service'
@@ -21,6 +22,7 @@ import { createFsFocus } from './focus'
 import { createFsLibrary } from './library'
 import { createFsNotes } from './notes'
 import { canWritePlan, createFsPlans } from './plans'
+import { createFsPush } from './push'
 import { createFsSettings } from './settings'
 import { createFsShares } from './shares'
 import { createFsSyncState } from './sync-state'
@@ -57,6 +59,8 @@ export interface FsPorts {
   readonly notes: NotesStore
   /** The addresses each person gave to others, kept in `shares.json` */
   readonly shares: ShareStore
+  /** Each person's devices that asked for reminders with the app closed, kept in `push.json` */
+  readonly push: PushStore
   /** The files of each person's data a backup holds, replaced together */
   readonly backup: BackupStore
   /** The host's account in each calendar app, kept in `local.json` */
@@ -84,6 +88,7 @@ export function createFsPorts(options: FsOptions): FsPorts {
     focus: createFsFocus(options.dir),
     notes: createFsNotes(options.dir),
     shares: createFsShares(options.dir),
+    push: createFsPush(options.dir),
     backup: createFsBackup(options.dir),
     calendarSignIn: accounts.signIn,
     calendarTokens: accounts.tokens,

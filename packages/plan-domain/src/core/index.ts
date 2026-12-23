@@ -231,7 +231,19 @@ export {
 export { awayUid, DAY_KIND_TITLES, entryEvent, entryOfUid } from './away-events'
 export { blockedDays } from './blocked-days'
 export { weekBudget } from './weekly-hours'
-export { REMINDER_MAX, isReminder, reminderLead, type Reminder } from './reminder'
+export {
+  REMINDER_MAX,
+  dueReminders,
+  isReminder,
+  parsePushDevices,
+  reminderAt,
+  reminderKey,
+  reminderLead,
+  reminderPush,
+  type PushDevice,
+  type Reminder,
+  type ReminderPush,
+} from './reminder'
 export { planWithDay, sessionsNewlyBlocked, slideMoves, type SlideMove } from './slide'
 export {
   AWAY_DEFAULTS,

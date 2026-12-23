@@ -8,6 +8,7 @@ import { createLibraryService, type LibraryService } from './library'
 import { createNotesService, type NotesService } from './notes'
 import { createOtherCalendarsService, type OtherCalendarsService } from './others'
 import { createPlanService, type PlanService } from './plans'
+import { createPushService, type PushService } from './push'
 import { createRebalanceService, type RebalanceService } from './rebalance'
 import { createShareService, type ShareService } from './shares'
 
@@ -24,6 +25,7 @@ export interface PlanServices {
   readonly others: OtherCalendarsService
   readonly shares: ShareService
   readonly backup: BackupService
+  readonly push: PushService
 }
 
 /** Builds the services from their ports. Called once by each composition root: the web app, the MCP server, a script. */
@@ -50,5 +52,6 @@ export function createPlanServices(ports: PlanPorts): PlanServices {
     others: createOtherCalendarsService(ports),
     shares: createShareService(ports, plans),
     backup: createBackupService(ports),
+    push: createPushService(ports, plans),
   }
 }

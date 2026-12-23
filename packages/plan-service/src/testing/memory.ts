@@ -9,6 +9,7 @@ import {
   type CalendarProvider,
   type Plan,
   type PlanId,
+  type PushDevice,
   type Revisions,
   type StoredPlanFile,
   type UserId,
@@ -28,6 +29,7 @@ import type {
   CalendarConnector,
   PlanPorts,
   PlanRevision,
+  PushSender,
   StoredPlan,
 } from '../ports'
 import { ended } from '../queue'
@@ -50,6 +52,8 @@ export interface MemoryPortsOptions {
   readonly solve?: Solve | undefined
   /** The fixed time `clock.now()` gives; default: real time */
   readonly now?: number | undefined
+  /** The sender of pushes; default: none, as a host without VAPID keys */
+  readonly pusher?: PushSender | undefined
   /** The course pages `coursePages` serves, by address; default: the recorded `intakePages` */
   readonly pages?: Readonly<Record<string, RecordedPage>> | undefined
 }
@@ -135,6 +139,7 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
     return mine
   }
   const shares = new Map<UserId, PlanShare[]>()
+  const devices = new Map<UserId, PushDevice[]>()
   const noteVersions = new Map<UserId, NoteVersion[]>()
   const listeners = new Map<UserId, Set<() => void>>()
   if (options.busyFeed?.url) addresses.set(owner, options.busyFeed.url)
@@ -259,6 +264,15 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
         return Promise.resolve(next)
       },
     },
+    push: {
+      list: (who) => Promise.resolve(structuredClone(devices.get(who) ?? [])),
+      change: (who, change) => {
+        const next = change(structuredClone(devices.get(who) ?? []))
+        devices.set(who, structuredClone(next))
+        return Promise.resolve(next)
+      },
+    },
+    pusher: options.pusher ?? null,
     backup: {
       read: (who) => Promise.resolve({ ...backups.get(who) }),
       replace: (who, next) => {

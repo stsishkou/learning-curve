@@ -16,6 +16,7 @@ import { parseRebalanceRequest, type RebalanceRequest } from '@lc/plan-domain/re
 import type { CalendarChoice } from '@lc/plan-domain/sync'
 
 import type { PlanFileSave } from './services/library'
+import type { PushInput } from './services/push'
 import type { ShareInput } from './services/shares'
 
 /** The longest stretch of busy time read at once: a month grid is six weeks */
@@ -244,3 +245,28 @@ export function parseShareInput(input: unknown): ShareInput {
 }
 
 export const parseShareId = (input: unknown): string => text(input, 'id')
+
+/** The longest key or address a push subscription holds; a real one is a few hundred characters */
+const MAX_PUSH_FIELD = 1024
+
+/** A device's push address: https only, since the server calls it. */
+export function parsePushEndpoint(input: unknown): string {
+  const endpoint = text(input, 'The endpoint')
+  if (endpoint.length > MAX_PUSH_FIELD || new URL(endpoint).protocol !== 'https:')
+    throw new Error('The endpoint must be an https address')
+  return endpoint
+}
+
+/** A browser's push subscription with the language and the lead its reminders come in. */
+export function parsePushInput(input: unknown): PushInput {
+  const { endpoint, p256dh, auth, locale, lead } = record(input)
+  if (typeof lead !== 'number' || !Number.isInteger(lead) || lead < 0 || lead > 24 * 60)
+    throw new Error('The lead is minutes')
+  return {
+    endpoint: parsePushEndpoint(endpoint),
+    p256dh: text(p256dh, 'The key').slice(0, MAX_PUSH_FIELD),
+    auth: text(auth, 'The secret').slice(0, MAX_PUSH_FIELD),
+    locale: text(locale, 'The language').slice(0, 16),
+    lead,
+  }
+}

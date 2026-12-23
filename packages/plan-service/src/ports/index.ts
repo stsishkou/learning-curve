@@ -11,6 +11,7 @@ import type { HostRules } from './host'
 import type { PlanLibrary } from './library'
 import type { NotesStore } from './notes'
 import type { PlanRepository } from './plans'
+import type { PushSender, PushStore } from './push'
 import type { PrivateSettings } from './settings'
 import type { ShareStore } from './shares'
 import type { SyncStateStore } from './sync-state'
@@ -37,6 +38,7 @@ export type { FocusFeed, FocusStore } from './focus'
 export type { HostRules } from './host'
 export type { PlanLibrary } from './library'
 export type { NotesStore } from './notes'
+export type { PushOutcome, PushSender, PushStore } from './push'
 export type { PlanRepository, PlanRevision, PlanSummary, PlanWrite, StoredPlan } from './plans'
 export type { BusyFeedSetting, PrivateSettings } from './settings'
 export type { ShareStore } from './shares'
@@ -58,6 +60,10 @@ export interface PlanPorts {
   readonly notes: NotesStore
   /** The addresses each person gave to others for their calendar */
   readonly shares: ShareStore
+  /** The devices that asked for reminders with the app closed */
+  readonly push: PushStore
+  /** Null on a host without VAPID keys, where reminders with the app closed do not exist */
+  readonly pusher: PushSender | null
   /** Every file of a person's data a backup holds, read and replaced together */
   readonly backup: BackupStore
   readonly busy: BusyFeedReader

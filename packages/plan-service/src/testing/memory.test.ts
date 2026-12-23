@@ -16,6 +16,9 @@ import {
   describePrivateSettings,
   describeSyncStateStore,
   createMemoryAccount,
+  createMemoryPusher,
+  describePushSender,
+  describePushStore,
   describeAccountReader,
 } from './index'
 
@@ -35,6 +38,19 @@ describePrivateSettings('memory PrivateSettings', () =>
 describeBackupStore('memory BackupStore', () =>
   Promise.resolve({ store: createMemoryPorts().backup, owner: LOCAL_OWNER }),
 )
+describePushStore('memory PushStore', () => Promise.resolve({ store: createMemoryPorts().push, owner: LOCAL_OWNER }))
+describePushSender('memory PushSender', () => {
+  const sender = createMemoryPusher()
+  return Promise.resolve({
+    sender,
+    target: (endpoint) => ({ endpoint, p256dh: 'p', auth: 'a' }),
+    endpoints: {
+      taken: 'https://push.example/a',
+      gone: 'https://push.example/gone',
+      failing: 'https://push.example/fail',
+    },
+  })
+})
 describeShareStore('memory ShareStore', () =>
   Promise.resolve({ store: createMemoryPorts().shares, owner: LOCAL_OWNER }),
 )
