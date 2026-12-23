@@ -1,10 +1,10 @@
 # Calendar views
 
-Reviewed: 2026-12-15 at ae6cafb8. Source of truth:
+Reviewed: 2026-12-23 at 60eed122. Source of truth:
 
 - **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/runway/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
 - **Designs:** `docs/superpowers/specs/2026-12-14-v2-look-design.md`, `docs/superpowers/specs/2026-12-14-v2-phone-design.md`, `docs/superpowers/specs/2026-12-14-v2-placement-design.md` (the runway), `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md`, `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md`, `docs/superpowers/specs/2026-12-09-split-part-in-topic-thread-design.md` `docs/superpowers/specs/2026-12-09-event-multi-select-design.md` and `docs/superpowers/specs/2026-12-15-v2-calendar-list-design.md`.
-- **Rules:** `docs/specs/event-selection.md` (SEL), `docs/specs/look.md` (LOOK), `docs/specs/keys.md` (KEY), `docs/specs/runway.md` (RWY), `docs/specs/phone.md` (PH, the phone's home) and `docs/specs/calendar-list.md` (CL, the calendars on screen).
+- **Rules:** `docs/specs/event-selection.md` (SEL), `docs/specs/look.md` (LOOK), `docs/specs/keys.md` (KEY), `docs/specs/runway.md` (RWY), `docs/specs/toolbar.md` (BAR), `docs/specs/next-up.md` (NEXT), `docs/specs/phone.md` (PH, the phone's home) and `docs/specs/calendar-list.md` (CL, the calendars on screen).
 - **Research:** `docs/visual-system-research.md`, `docs/multi-select-research.md`, `docs/calendar-timeline-research.md`, `docs/event-expand-research.md`, `docs/overnight-drag-research.md` and `docs/overnight-sessions-research.md`.
 
 ## Intent
@@ -78,7 +78,9 @@ What these mean for every build:
   - a chain joined on hover, as in the week, and the part's counter kept whole on the chip;
   - turning the month at the edge.
 - **Year grid:** twelve months from the month on screen, stepped by twelve (`use-planner-view.ts`), so in December it still shows the plan ahead.
-- **One toolbar row in every view.** Work week and 24 hours sit in the display menu (`PlannerToolbar`), so the calendar starts at the same height in Day, Week, Month, Year and List (story `OneBarOnTheGrid`).
+- **The toolbar is sorted** (23 Dec, `docs/planner-shape-research.md` §6): what is looked at stands before what is done, `⋮` keeps six rows about the plan, the display menu says how the calendar looks (zoom, second time zone and print too), Перепланировать is a button, and the plan's settings open from the gear of the app's bar on every page. The calendar starts at the same height in every view (story `OneBarOnTheGrid`). Rules: `docs/specs/toolbar.md`.
+- **What comes next is in the app's bar** (23 Dec): one chip on every page and the tab's title (`widgets/next-chip`, `apps/web/src/shell/NextUp.tsx`). Rules: `docs/specs/next-up.md`.
+- **Сегодня folds the parts of one topic** under its name (23 Dec, LOOK-parts-fold): `runsOf` in `widgets/now-next/ui/NowNext.tsx`.
 - **Slide between periods.** The calendar slides the way the period goes (`modules/planner/src/pages/planner/model/slide.ts`).
 - **Timeline page.** One lane per course, with:
   - a course dragged whole, together with its deadline and its pause;
@@ -94,6 +96,7 @@ What these mean for every build:
 
 ## Rules that hold
 
+- **Where each action is found:** `docs/specs/toolbar.md`, BAR-order to BAR-search-finds-all. **What comes next:** `docs/specs/next-up.md`.
 - **Selecting and moving several events:** `docs/specs/event-selection.md`, SEL-modifier-toggles to SEL-announced.
 - **Course colours, outcomes and red:** `docs/specs/look.md`, LOOK-mark-contrast to LOOK-all-day-colour.
 - **Letter keys:** `docs/specs/keys.md`, KEY-switch-off to KEY-any-layout.

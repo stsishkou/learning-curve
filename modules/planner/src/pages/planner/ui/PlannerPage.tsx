@@ -133,7 +133,14 @@ import { NotesDialog, SessionNotes, useNotes, type NotesSource } from '../../../
 import { WeekGrid, type Landing } from '../../../widgets/week-grid'
 import { YearGrid } from '../../../widgets/year-grid'
 import { buildActions, type DialogName } from '../model/build-actions'
-import { toCommands, toMenuItem, toMenuItems, toShortcutRows, toShortcuts } from '../model/planner-actions'
+import {
+  toCommands,
+  toDisplayItems,
+  toMenuItem,
+  toMenuItems,
+  toShortcutRows,
+  toShortcuts,
+} from '../model/planner-actions'
 import type { PlannerSearch } from '../model/search'
 import type { SlideHint } from '../model/slide'
 import { useAwayElsewhere } from '../model/use-away-elsewhere'
@@ -337,9 +344,19 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   // A sign-in to a calendar app comes back to the page with its outcome: that app's dialog shows how it went.
   const dialogs = useDialogFlags<DialogName>([
     ...(search.link ? (['sync'] as const) : []),
-    ...(search.open === 'catchUp' ? (['catchUp'] as const) : []),
-    ...(search.open === 'settings' ? (['settings'] as const) : []),
+    ...(search.open ? [search.open] : []),
   ])
+  // The app's settings ask for a dialog of this page while it is open too, not only on the way to it.
+  const [askedOpen, setAskedOpen] = useState(search.open)
+  if (askedOpen !== search.open) {
+    setAskedOpen(search.open)
+    if (search.open) dialogs.show(search.open)
+  }
+  /** Closes a dialog another page may have asked for, and forgets that it was asked */
+  const closeAsked = (name: NonNullable<PlannerSearch['open']>) => {
+    dialogs.hide(name)
+    if (search.open) onSearchChange({ open: undefined })
+  }
   // Where Calendars opens: at the course priority when Reschedule's hint links to it.
   const [calendarsAt, setCalendarsAt] = useState<'queue' | undefined>(undefined)
   const showCalendars = (at?: 'queue') => {
@@ -1268,6 +1285,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         nav={nav}
         mod={mod}
         menu={toMenuItems(actions)}
+        display={toDisplayItems(actions)}
+        reschedule={stored.canEdit ? { open: shift, disabled: !canEdit } : undefined}
         onSearch={() => dialogs.show('palette')}
         onNewEvent={canEdit ? () => drafting.begin() : undefined}
         history={canEdit ? quiet : undefined}
@@ -1608,10 +1627,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         open={dialogs.isOpen('settings')}
         onApply={canEdit ? changeAsking : undefined}
         reminder={reminders.supported ? reminders : undefined}
-        onClose={() => {
-          dialogs.hide('settings')
-          if (search.open) onSearchChange({ open: undefined })
-        }}
+        onClose={() => closeAsked('settings')}
       />
       {/* Parked while their change is shown, the day-off forms keep working as the plan's own: nothing is edited
           in them until they open again. */}
@@ -1710,8 +1726,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         onShift={() => setReschedule({ from: (overdue[0]?.start ?? ymd(today ?? weekStart)).slice(0, 10) })}
         onRebalance={rescheduleCourse}
         onClose={() => {
-          dialogs.hide('catchUp')
-          if (search.open) onSearchChange({ open: undefined })
+          closeAsked('catchUp')
         }}
       />
       {notes && (
@@ -1786,7 +1801,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         origin={session.file?.origin}
         now={now}
         onApply={canEdit ? session.changeAll : undefined}
-        onClose={() => dialogs.hide('planFile')}
+        onClose={() => closeAsked('planFile')}
       />
       <IntegrationsDialog
         open={dialogs.isOpen('integrations')}
@@ -1804,7 +1819,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         }}
         onReview={() => dialogs.show('syncReview')}
         onBusy={() => dialogs.show('busy')}
-        onClose={() => dialogs.hide('integrations')}
+        onClose={() => closeAsked('integrations')}
       />
       {renderExport?.({
         plan: wholePlan,
@@ -1892,7 +1907,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               ]
             : []),
         ]}
-        onClose={() => dialogs.hide('shortcuts')}
+        onClose={() => closeAsked('shortcuts')}
       />
     </div>
   )

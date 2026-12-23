@@ -15,18 +15,22 @@ export interface MenuItem {
   badge?: ReactNode
   /** Makes the item a switch: it shows a check mark and the menu stays open when it is toggled */
   checked?: boolean | undefined
+  /** Keeps the menu open after a press, for an action pressed several times in a row, such as a zoom step */
+  stays?: boolean | undefined
+  /** Starts a new group: a line stands above the row */
+  divided?: boolean | undefined
   /** Dims the row; focus and the arrow keys skip it */
   disabled?: boolean | undefined
   /** Extra classes for the row, e.g. to show it only on a narrow screen */
   className?: string | undefined
-  /** Called on a click or Enter; the menu then closes unless the item is a switch */
+  /** Called on a click or Enter; the menu then closes unless the item is a switch or `stays` */
   run: () => void
 }
 
 interface Props {
   /** Accessible name of the trigger and the menu */
   label: string
-  /** The rows, top to bottom: `{ id, label, run }` plus the optional `icon`, `keys`, `badge`, `checked`, `disabled`, `className` */
+  /** The rows, top to bottom: `{ id, label, run }` plus the optional `icon`, `keys`, `badge`, `checked`, `stays`, `divided`, `disabled`, `className` */
   items: MenuItem[]
   /** The trigger's icon, for a menu of its own in a toolbar; the `⋮` when absent */
   icon?: ReactNode
@@ -40,6 +44,9 @@ const TRIGGER =
   'grid size-9 place-items-center rounded-[10px] border border-line bg-surface text-[18px]/[1] shadow-card transition-[background-color,transform] duration-150 hover:bg-surface-2 motion-safe:active:scale-[0.96]'
 const ROW =
   'flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-[13.5px] whitespace-nowrap hover:bg-surface-2 focus-visible:bg-surface-2 disabled:opacity-40'
+// The line is drawn by the row, not by an element between rows: it hides with the row on a width that hides it.
+const DIVIDED =
+  'relative mt-[9px] before:pointer-events-none before:absolute before:inset-x-0 before:-top-[5px] before:border-t before:border-line-soft'
 
 const anchored = () => typeof CSS !== 'undefined' && CSS.supports('position-area: block-end')
 const nativeArrows = () => 'focusGroup' in HTMLElement.prototype
@@ -140,10 +147,10 @@ export function Menu({ label, items, icon, className = '', dot = false }: Props)
               aria-checked={item.checked}
               tabIndex={-1}
               disabled={item.disabled}
-              className={`${ROW} ${item.className ?? ''}`}
+              className={`${ROW} ${item.divided ? DIVIDED : ''} ${item.className ?? ''}`}
               onClick={() => {
                 item.run()
-                if (item.checked === undefined) panel.current?.hidePopover()
+                if (item.checked === undefined && item.stays !== true) panel.current?.hidePopover()
               }}
             >
               <span aria-hidden className={`grid w-4 place-items-center ${item.checked ? 'text-focus' : 'text-muted'}`}>

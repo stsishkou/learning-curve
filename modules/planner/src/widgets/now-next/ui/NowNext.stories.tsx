@@ -63,13 +63,18 @@ const busyDay = upcoming
   .find((day) => upcoming.filter((o) => startOfDay(o.s) === day).length > 1)
 const todays = upcoming.filter((o) => startOfDay(o.s) === busyDay)
 
-/** In the side panel's width two parts of one long topic stay apart: the counter of each part is never cut. */
+/**
+ * Parts of one topic that follow each other stand under its name, said once, each with its number and its time; the
+ * number is never cut, and each keeps the whole title for a screen reader (LOOK-parts-fold).
+ */
 export const LongTopicsKeepTheirPart: Story = {
   args: {
     now: (busyDay ?? today) + 9 * HOUR,
     upcoming: upcoming.map((o) => {
       const i = todays.indexOf(o)
-      return i < 0 ? o : { ...o, title: `${long} (${i + 1}/${todays.length})` }
+      return i < 0
+        ? o
+        : { ...o, calendar: todays[0]?.calendar ?? o.calendar, title: `${long} (${i + 1}/${todays.length})` }
     }),
   },
   decorators: [
@@ -80,16 +85,18 @@ export const LongTopicsKeepTheirPart: Story = {
     ),
   ],
   play: async ({ canvasElement }) => {
-    const list = canvasElement.querySelector('ul')
-    if (!list) throw new Error('no list of today')
+    const list = canvasElement.querySelector<HTMLElement>('[data-topic-run]')
+    if (!list) throw new Error('no run of parts')
+    await expect(within(list).getByText(long, { selector: 'p' })).toBeVisible()
     await expect(todays.length).toBeGreaterThan(1)
     for (const [i] of todays.entries()) {
-      const counter = within(list).getByText(`(${i + 1}/${todays.length})`)
+      const counter = within(list).getByText(`${i + 1}/${todays.length}`)
       const row = counter.closest('li')?.getBoundingClientRect()
       const at = counter.getBoundingClientRect()
       if (!row) throw new Error('no row')
       await expect(at.width).toBeGreaterThan(0)
       await expect(at.right).toBeLessThanOrEqual(row.right)
+      await expect(counter.parentElement).toHaveTextContent(`${long}${i + 1}/${todays.length}`)
     }
   },
 }

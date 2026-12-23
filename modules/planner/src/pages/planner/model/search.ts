@@ -4,6 +4,8 @@ import { SIGN_IN_ENDS, type SignInEnd } from '../../../features/calendar-sync'
 
 export type PlannerView = 'day' | 'week' | 'month' | 'year' | 'list'
 export type PlannerZoom = 'compact' | 'large'
+/** The dialogs another page, or the app's settings, may ask the planner to open */
+export type PlannerDialog = 'catchUp' | 'settings' | 'integrations' | 'planFile' | 'shortcuts'
 
 /** What the planner keeps in the URL, so a week, a view or an event can be linked and survives a reload. */
 export interface PlannerSearch {
@@ -36,7 +38,7 @@ export interface PlannerSearch {
   /** How that sign-in went */
   signin?: SignInEnd | undefined
   /** A dialog to open on arrival: another page links here to fix what it shows */
-  open?: 'catchUp' | 'settings' | undefined
+  open?: PlannerDialog | undefined
   /** Reschedule opens from this day, YYYY-MM-DD */
   reschedule?: string | undefined
   /** With `reschedule`: the calendar to re-balance */
@@ -46,6 +48,14 @@ export interface PlannerSearch {
 const VIEWS: readonly unknown[] = ['day', 'week', 'month', 'year', 'list'] satisfies PlannerView[]
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const isView = (value: unknown): value is PlannerView => VIEWS.includes(value)
+const DIALOGS: readonly unknown[] = [
+  'catchUp',
+  'settings',
+  'integrations',
+  'planFile',
+  'shortcuts',
+] satisfies PlannerDialog[]
+const isDialog = (value: unknown): value is PlannerDialog => DIALOGS.includes(value)
 const SIGN_INS: readonly unknown[] = SIGN_IN_ENDS
 const isSignInEnd = (value: unknown): value is SignInEnd => SIGN_INS.includes(value)
 
@@ -63,7 +73,7 @@ export const parsePlannerSearch = (search: Record<string, unknown>): PlannerSear
   fill: search.fill === true ? true : undefined,
   link: isConnectionId(search.link) ? search.link : undefined,
   signin: isSignInEnd(search.signin) ? search.signin : undefined,
-  open: search.open === 'catchUp' || search.open === 'settings' ? search.open : undefined,
+  open: isDialog(search.open) ? search.open : undefined,
   reschedule: typeof search.reschedule === 'string' && DATE.test(search.reschedule) ? search.reschedule : undefined,
   calendar: typeof search.calendar === 'string' && search.calendar ? search.calendar : undefined,
 })

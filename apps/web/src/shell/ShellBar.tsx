@@ -1,13 +1,17 @@
 import { m } from '@lc/i18n/messages'
+import type { PlannerDialog } from '@lc/planner'
 import {
   AppBar,
+  CalendarSync,
   CircleHelp,
+  FileText,
   Keyboard,
   Maximize,
   Maximize2,
   Popover,
   ScreenButtons,
   Settings,
+  SlidersHorizontal,
   Type,
   useFullscreen,
   useHelpMode,
@@ -42,6 +46,13 @@ const EXPAND_HINT: Record<string, () => string> = {
   '/focus': () => m.focus_expand_hint(),
   '/dashboard': () => m.dash_expand_hint(),
 }
+
+const PLAN_ROWS: { open: PlannerDialog; icon: ReactNode; label: () => string }[] = [
+  { open: 'settings', icon: <SlidersHorizontal size={16} />, label: m.settings_plan },
+  { open: 'integrations', icon: <CalendarSync size={16} />, label: m.integrations_title },
+  { open: 'planFile', icon: <FileText size={16} />, label: m.open_plan_file },
+  { open: 'shortcuts', icon: <Keyboard size={16} />, label: m.shortcuts },
+]
 
 /** A switch kept in this browser, as a row of the settings: it leaves them open, as a switch leaves a menu open. */
 function Switch({
@@ -194,6 +205,22 @@ export function ShellBar() {
               flip={() => setLetters(!letters)}
             />
             <Switch icon={<CircleHelp size={16} />} label={m.help_toggle()} on={help} flip={toggleHelp} />
+          </div>
+          {/* The plan's own settings, from any page: each opens on the Plan page, where its dialog lives. */}
+          <div className="grid gap-0.5 border-t border-line-soft pt-2">
+            {PLAN_ROWS.map(({ open, icon, label }) => (
+              <button
+                key={open}
+                type="button"
+                className={ROW}
+                onClick={() => void navigate({ to: '/', search: { open }, resetScroll: false })}
+              >
+                <span aria-hidden className="grid w-4 place-items-center text-muted">
+                  {icon}
+                </span>
+                {label()}
+              </button>
+            ))}
           </div>
           {(STAND_URL ?? docs.remote) && (
             <div className="grid gap-0.5 border-t border-line-soft pt-2">

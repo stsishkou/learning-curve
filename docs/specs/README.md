@@ -29,6 +29,7 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [change-preview.md](change-preview.md) | PV | A re-plan looked at on the calendar before it is stored: where the preview stands, the list linked to the grid, the weeks with their room, reasons on the grid, and Apply |
 | [history.md](history.md) | HIS | The plan's history: what a step holds and the limit, kept points, detours and fidgeting, tidying and the cleared steps, roads not taken, the History window and its line, findings, and an event's trail |
 | [runway.md](runway.md) | RWY | The strip above the calendar from a course's first session to its deadline: what its names do when clicked, and its rows on a phone |
+| [toolbar.md](toolbar.md) | BAR | Where each action of the planner page is found: the bar over the calendar, its two menus and the app's settings |
 | [next-up.md](next-up.md) | NEXT | What comes next in one line: the chip in the app's bar, its order and wording, and the browser tab's title |
 | [keys.md](keys.md) | KEY | Page-level keyboard shortcuts: the switch for character keys, kept per browser, and keys in any keyboard layout |
 | [intake.md](intake.md) | IN | New course from a course's web page: the sites read, robots, the fetcher's guards, the draft in the form, packing short lessons and the learned pace |

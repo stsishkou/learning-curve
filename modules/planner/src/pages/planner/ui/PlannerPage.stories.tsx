@@ -1,6 +1,7 @@
 import { fmtDay, fmtDuration, fmtMonth } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
+  blockedDays,
   addDays,
   applyChange,
   applyEdits,
@@ -590,9 +591,11 @@ const forgetIconsOnly = () => {
 
 /**
  * `Icons only` leaves the toolbar's buttons with their icons: each keeps its name for a screen reader and in its
- * tooltip. The app's bar has the switch on every page; the `⋮` menu has it too, for the expanded calendar.
+ * tooltip. The app's bar has the switch on every page; the `⋮` menu has it only for the expanded calendar, where that
+ * bar is gone (BAR-settings-one-place).
  */
 export const IconsOnly: Story = {
+  args: { url: urlAt({ expanded: true }) },
   beforeEach: forgetIconsOnly,
   play: async ({ canvasElement }) => {
     const page = within(canvasElement)
@@ -605,15 +608,46 @@ export const IconsOnly: Story = {
   },
 }
 
-/** The plan file is opened from the `⋮` menu: the page's top is left to the plan itself. */
-export const PlanFileFromTheMenu: Story = {
-  play: async ({ canvasElement }) => {
+const visibleRows = (menu: HTMLElement) =>
+  [...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')]
+    .filter((el) => el.offsetParent !== null)
+    .map((el) => el.querySelector('span:not([aria-hidden])')?.textContent)
+
+/**
+ * `⋮` holds what is done to the plan and nothing else, re-balance stands on the bar, and the display menu holds how
+ * the calendar looks; a zoom step leaves that menu open (BAR-menus).
+ */
+export const TheMenusAreSorted: Story = {
+  globals: DESKTOP,
+  play: async ({ args, canvasElement }) => {
     const page = within(canvasElement)
-    await expect(page.queryByRole('button', { name: m.open_plan_file() })).toBeNull()
     await userEvent.click(await page.findByRole('button', { name: m.more_actions() }))
-    await userEvent.click(await page.findByRole('menuitem', { name: m.open_plan_file() }))
+    const more = await page.findByRole('menu', { name: m.more_actions() })
+    await waitFor(() =>
+      expect(visibleRows(more)).toEqual([m.catchup(), m.days_off(), m.new_course(), m.history(), m.trash()]),
+    )
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(page.getByRole('button', { name: m.calendar_display() }))
+    const display = await page.findByRole('menu', { name: m.calendar_display() })
+    await waitFor(() => expect(visibleRows(display)).toContain(m.print_view()))
+    await userEvent.click(within(display).getByRole('menuitem', { name: new RegExp(`^${m.zoom_in()}`) }))
+    await expect(args.url.onSearchChange).toHaveBeenCalledWith({ zoom: 'large' })
+    await expect(display).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(page.getByRole('button', { name: m.reschedule() }))
+    const dialog = await within(document.body).findByRole('dialog', { name: m.reschedule() })
+    await waitFor(() => expect(dialog).toBeVisible())
+  },
+}
+
+/** The app's settings open the plan file by the page's address, on the way to the page or on it (BAR-settings-one-place). */
+export const PlanFileFromTheSettings: Story = {
+  args: { url: urlAt({ open: 'planFile' }) },
+  play: async ({ args }) => {
     const reader = await within(document.body).findByRole('dialog')
     await waitFor(() => expect(within(reader).getByRole('heading', { name: fixturePlan.meta.title })).toBeVisible())
+    await userEvent.click(within(reader).getAllByRole('button', { name: m.close() })[0] ?? reader)
+    await waitFor(() => expect(args.url.onSearchChange).toHaveBeenCalledWith({ open: undefined }))
   },
 }
 
@@ -655,8 +689,8 @@ const signedOutSource: CalendarSyncSource = {
 }
 
 /**
- * The integrations are in the `⋮` menu. When one of them waits for the person, here a calendar app that has to be
- * signed in to again, a dot on `⋮` says so before the menu is opened.
+ * The integrations are among the app's settings. When one of them waits for the person, here a calendar app that has to be
+ * signed in to again, `⋮` has them too, and a dot on it says so before the menu is opened.
  */
 export const IntegrationWaitsOnTheMenu: Story = {
   args: { abilities: { sync: [signedOutSource] } },
@@ -1129,14 +1163,14 @@ const longDayPlan: Plan = {
   }),
 }
 
-/** Four sessions today from 08:00, an hour apart, the first two done. */
+/** Four sessions of the fixture's day from 08:00, an hour apart, the first two done. */
 const fourDayPlan: Plan = {
   ...fixturePlan,
   events: fixturePlan.events.map((e) => {
     const i = tenToday.slice(0, 4).findIndex((it) => it.uid === e.uid)
     if (i === -1) return e
     const hour = String(8 + i).padStart(2, '0')
-    const moved = { ...e, start: `${todayYmd}T${hour}:00`, end: `${todayYmd}T${hour}:50` }
+    const moved = { ...e, start: `${ymd(fixtureNow)}T${hour}:00`, end: `${ymd(fixtureNow)}T${hour}:50` }
     return i < 2 ? { ...moved, done: true, actual: 50 } : moved
   }),
 }
@@ -1147,7 +1181,7 @@ const fourDayPlan: Plan = {
  */
 export const TheDayCardKeepsItsDay: Story = {
   globals: { viewport: { value: 'laptop1024', isRotated: false } },
-  beforeEach: () => clockAt(startOfDay(nowMinsk()) + 9.5 * HOUR)(),
+  beforeEach: () => clockAt(startOfDay(fixtureNow) + 9.5 * HOUR)(),
   args: {
     plan: { ...stoppedHost(fn(async () => {})), view: { ...viewOf('owner', fixtureEdited), plan: fourDayPlan } },
     url: urlAt({}),
@@ -1455,9 +1489,8 @@ export const FullDayRemembered: Story = {
 }
 
 /**
- * Everything that drives the calendar is one bar that touches it: the view, the period, the zoom, and the work week
- * and the whole day in its display menu. The calendars have no row of their own: they share the line of the actions,
- * and what waits for an answer is above the bar. The bar keeps to two lines.
+ * Everything that drives the calendar is one bar that touches it: the view, the period, the calendars, and the work week,
+ * the whole day and the zoom in its display menu. The calendars have no row of their own, and what waits for an answer is above the bar. The bar keeps to two lines.
  */
 export const OneBarOnTheGrid: Story = {
   globals: DESKTOP,
@@ -1469,7 +1502,6 @@ export const OneBarOnTheGrid: Story = {
     if (!controls || !filters || !notices || !body) throw new Error('a part of the page is missing')
     const bar = within(controls)
     await expect(bar.getByRole('button', { name: m.view_week() })).toHaveAttribute('aria-pressed', 'true')
-    await expect(bar.getByRole('button', { name: m.zoom_in() })).toBeVisible()
     await expect(bar.getByRole('button', { name: m.go_today() })).toBeVisible()
     await expect(controls.getBoundingClientRect().height).toBeLessThanOrEqual(96)
     await userEvent.click(bar.getByRole('button', { name: m.calendar_display() }))
@@ -1479,10 +1511,10 @@ export const OneBarOnTheGrid: Story = {
     await userEvent.keyboard('{Escape}')
     await expect(top(notices)).toBeLessThanOrEqual(top(controls))
     await expect(controls.contains(filters)).toBe(true)
-    // The calendars stand on the line of the actions: their middles are level with New event's.
+    // What is looked at comes first: the view, the period and the calendars stand over the actions or before them.
     const event = bar.getByRole('button', { name: m.event() }).getBoundingClientRect()
     const line = filters.getBoundingClientRect()
-    await expect(Math.abs(line.top + line.height / 2 - (event.top + event.height / 2))).toBeLessThanOrEqual(4)
+    await expect(line.top < event.top || line.right <= event.left).toBe(true)
     await expect(top(body) - controls.getBoundingClientRect().bottom).toBeLessThanOrEqual(16)
     // One line of calendars, however many there are: it scrolls sideways instead of pushing the calendar down.
     await expect(line.height).toBeLessThanOrEqual(48)
@@ -2500,12 +2532,9 @@ const labelled: Plan = {
 const settled = asking(labelled)
 /** A kind's default changed in Settings so that its days newly keep study off asks before it is stored. */
 export const AKindKeptOffInSettingsAsks: Story = {
-  args: { plan: settled.host },
+  args: { plan: settled.host, url: urlAt({ open: 'settings' }) },
   play: async ({ canvasElement }) => {
-    const page = within(canvasElement)
     const body = within(canvasElement.ownerDocument.body)
-    await userEvent.click(await page.findByRole('button', { name: m.more_actions() }))
-    await userEvent.click(await page.findByRole('menuitem', { name: m.settings() }))
     await userEvent.click(
       await body.findByRole('checkbox', { name: m.settings_away_study({ kind: awayKindName('note') }) }),
     )
@@ -2989,8 +3018,11 @@ export const OfferAfterTakeAhead: Story = {
   },
 }
 
+// A weekday no holiday of the fixture keeps closed: taking the day off away has to open it, whatever day the stand runs.
 const freedDay = ymd(
-  [2, 3, 4].map((days) => startOfDay(takenAt) + days * DAY).find((t) => weekday(t) % 6 !== 0) ?? takenAt,
+  [2, 3, 4, 5, 6, 7, 8]
+    .map((days) => startOfDay(takenAt) + days * DAY)
+    .find((t) => weekday(t) % 6 !== 0 && !blockedDays(withAhead).has(ymd(t))) ?? takenAt,
 )
 const freedAsks = fn(async (_plan: Plan, _request: RebalanceRequest) => new Promise<RebalanceAnswer>(() => {}))
 
@@ -3095,9 +3127,8 @@ export const FocusFollowsAShownChange: Story = {
     const page = within(canvasElement.ownerDocument.body)
     const said = () => canvasElement.querySelector('[data-announce="preview"]')?.textContent ?? ''
     const showFromMenu = async () => {
-      const more = await page.findByRole('button', { name: m.more_actions() })
+      const more = await page.findByRole('button', { name: m.reschedule() })
       await userEvent.click(more)
-      await userEvent.click(await page.findByRole('menuitem', { name: m.reschedule() }))
       await userEvent.click(await page.findByRole('button', { name: m.reschedule_hour_later() }))
       await userEvent.click(page.getByRole('button', { name: m.reschedule_show() }))
       const shown = await waitFor(() => {
