@@ -1,7 +1,14 @@
 import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, countdown, parseLocal, startOfDay, ymd, type Plan } from '@lc/plan-domain'
-import { finishRange, forecastGap, paceForecast, scheduleStatus, type PlanStats } from '@lc/plan-domain/insights'
+import {
+  finishRange,
+  forecastGap,
+  paceForecast,
+  scheduleStatus,
+  streakShown,
+  type PlanStats,
+} from '@lc/plan-domain/insights'
 import { ArrowDown, calendarColor, ProgressRing } from '@lc/ui'
 import { useMemo, type ReactNode } from 'react'
 
@@ -74,7 +81,11 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
       <Tile label={m.dash_hours()} to={CARD_ID.hours} note={m.dash_of({ total: fmtHours(stats.planned) })}>
         {fmtHours(stats.done)}
       </Tile>
-      <Tile label={m.dash_sessions()} to={CARD_ID.streak} note={m.dash_of({ total: stats.sessions })}>
+      <Tile
+        label={m.dash_sessions()}
+        to={streakShown(plan) ? CARD_ID.streak : CARD_ID.courses}
+        note={m.dash_of({ total: stats.sessions })}
+      >
         {stats.doneSessions}
       </Tile>
       <Tile

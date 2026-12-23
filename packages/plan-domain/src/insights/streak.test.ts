@@ -6,7 +6,8 @@ import { applyEdits, emptyEdits, parseEdits, type PlanEdits } from '../core/edit
 import { isSession } from '../core/progress'
 import type { Plan, PlanEvent, WeekNote } from '../core/types'
 import { fixtureNow, fixturePlan } from '../fixtures'
-import { SPARE_EVERY, studyStreak, weekBar, weekStreak } from './streak'
+import { studyProgress } from './progress'
+import { SPARE_EVERY, streakShown, studyStreak, weekBar, weekStreak } from './streak'
 
 test('every past study day of the fixture is done, so the run is as long as those days', () => {
   const streak = studyStreak(fixturePlan, fixtureNow)
@@ -120,6 +121,26 @@ test('a week with nothing planned, or no budget, neither adds to the run nor end
   const saturday = sessionAt('sat', mondayAt(1) + 5 * DAY + 10 * HOUR)
   const weekendOnly = planOf([...week(0, 4, 4), saturday, ...week(2, 4, 4)], { holidays: offs })
   expect(weekStreak(weekendOnly, saturdayOf(2)).weeks.map((w) => w.state)).toEqual(['met', 'empty', 'met'])
+})
+
+test('a week of sick leave over its weekdays and a paused week neither count nor break the run; off, the count is kept but not shown (REW-away-week, REW-streak-pause, REW-streak-off)', () => {
+  // met, paused (nothing done), sick all week (nothing done), met: the run is 2 and the spare week is still unspent
+  const events = [...week(0, 4, 4), ...week(1, 4, 0), ...week(2, 4, 0), ...week(3, 4, 4)]
+  const base = planOf(events)
+  const sick = { id: 'sick', kind: 'sick' as const, from: ymd(mondayAt(2)), to: ymd(mondayAt(2) + 6 * DAY) }
+  const plan: Plan = {
+    ...base,
+    meta: { ...base.meta, days: [sick], streak: { paused: [ymd(mondayAt(1))] } },
+  }
+  const streak = weekStreak(plan, saturdayOf(3))
+  expect(streak.weeks.map((w) => w.state)).toEqual(['met', 'paused', 'empty', 'met'])
+  expect(streak.current).toBe(2)
+  expect(streak.spare.ready).toBe(true)
+  expect(studyProgress(plan, saturdayOf(3)).weeks).toBe(2)
+  const hidden: Plan = { ...plan, meta: { ...plan.meta, streak: { ...plan.meta.streak, off: true } } }
+  expect(streakShown(hidden)).toBe(false)
+  expect(studyProgress(hidden, saturdayOf(3)).weeks).toBe(0)
+  expect(weekStreak(hidden, saturdayOf(3)).current).toBe(2)
 })
 
 test('the current week adds to the run once met and never ends it (REW-week-open)', () => {

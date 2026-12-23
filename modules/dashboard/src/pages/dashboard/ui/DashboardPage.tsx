@@ -1,10 +1,11 @@
 import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, shownPlan, startOfDay, weekBudget, ymd, type Plan } from '@lc/plan-domain'
+import { DAY, shownPlan, startOfDay, weekBudget, ymd, type Plan, type PlanChange } from '@lc/plan-domain'
 import {
   finishRange,
   paceForecast,
   planStats,
+  streakShown,
   type PaceForecast as Forecast,
   type WeekStats,
 } from '@lc/plan-domain/insights'
@@ -55,6 +56,8 @@ interface Props {
   onStudyTime?: (() => void) | undefined
   /** Present when the host can open a week's review, by its Monday */
   onReview?: ((monday: number) => void) | undefined
+  /** Present where the plan can be changed: stores the changes, rejecting with the reason (the streak's pause) */
+  onApply?: ((changes: PlanChange[]) => Promise<void>) | undefined
 }
 
 // The negative margins take the bar to the edges of the page padding, as the page header does.
@@ -99,6 +102,7 @@ export function DashboardPage({
   onReschedule,
   onStudyTime,
   onReview,
+  onApply,
 }: Props) {
   const clock = useNow()
   const now = fixed ?? clock
@@ -229,10 +233,20 @@ export function DashboardPage({
             </Section>
 
             <Section title={m.dash_section_habits()}>
-              <div className={PAIRS}>
-                <StudyStreak plan={plan} now={now} />
+              {streakShown(plan) ? (
+                <div className={PAIRS}>
+                  <StudyStreak
+                    plan={plan}
+                    now={now}
+                    onPauseWeek={
+                      onApply && ((monday, paused) => onApply([{ type: 'streak.pause', week: ymd(monday), paused }]))
+                    }
+                  />
+                  <WeekOutcomes plan={plan} now={now} onReview={onReview} />
+                </div>
+              ) : (
                 <WeekOutcomes plan={plan} now={now} onReview={onReview} />
-              </div>
+              )}
               <WeeklyLoad
                 plan={plan}
                 stats={stats}

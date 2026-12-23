@@ -1,7 +1,7 @@
 import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, weekReview, type Plan } from '@lc/plan-domain'
-import { weekStreak } from '@lc/plan-domain/insights'
+import { streakShown, weekStreak } from '@lc/plan-domain/insights'
 import { Check, X } from '@lc/ui'
 
 interface Props {
@@ -21,6 +21,7 @@ interface Props {
  * ended the run adds nothing.
  */
 function runClause(plan: Plan, monday: number, now: number): string | null {
+  if (!streakShown(plan)) return null
   const streak = weekStreak(plan, now)
   const last = streak.weeks.find((week) => week.monday === monday)
   const run = streak.current - (streak.thisWeek?.state === 'met' ? 1 : 0)

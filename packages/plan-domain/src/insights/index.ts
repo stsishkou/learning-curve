@@ -24,8 +24,10 @@ export {
 export { weekLoads, type WeekLoad } from './week-load'
 export {
   SPARE_EVERY,
+  streakShown,
   studyStreak,
   weekBar,
+  weekPaused,
   weekStreak,
   type StreakState,
   type StreakWeek,

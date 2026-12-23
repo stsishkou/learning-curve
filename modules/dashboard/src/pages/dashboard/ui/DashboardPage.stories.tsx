@@ -8,6 +8,7 @@ import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { planSummary } from '../../../shared/lib'
+import { CARD_ID } from '../../../shared/ui'
 import { DashboardPage } from './DashboardPage'
 
 /** Keeps `expanded` the way the app keeps it in the URL. */
@@ -102,6 +103,20 @@ export const Quiet: Story = {
     await expect(page.queryByRole('button', { name: m.catchup() })).toBeNull()
     const distance = [m.gap_quiet_after({ count: 77 }), m.gap_quiet_before({ count: 77 })].map(counted)
     await expect(distance.some((pattern) => pattern.test(text)) || text.includes(m.gap_quiet_on())).toBe(true)
+  },
+}
+
+/**
+ * With the streak turned off in Settings its card is gone from Habits, the Sessions tile links to the courses instead,
+ * and the weeks card stands alone (REW-streak-off).
+ */
+export const StreakOff: Story = {
+  args: { plan: { ...fixturePlan, meta: { ...fixturePlan.meta, streak: { off: true } } } },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await expect(await page.findByRole('heading', { level: 3, name: m.dash_outcomes() })).toBeVisible()
+    await expect(page.queryByRole('heading', { level: 3, name: m.dash_streak() })).toBeNull()
+    await expect(canvasElement.querySelector(`a[href="#${CARD_ID.streak}"]`)).toBeNull()
   },
 }
 

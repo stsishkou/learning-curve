@@ -1,6 +1,6 @@
 # Rewards rules
 
-Reviewed: 2026-12-15 at edbfa67. Prefix: REW. Why and how: `docs/motivation-research.md` (M1, M3, M4) and the design
+Reviewed: 2026-12-24 at af058aad. Prefix: REW. Why and how: `docs/motivation-research.md` (M1, M3, M4) and the design
 `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`. Intent and open items:
 `.claude/skills/planner-scheduling/trajectory.md`.
 
@@ -16,7 +16,9 @@ in `docs/specs/session-loop.md`.
   never fewer than its review's.
 - **bar**: half of the smaller of the week's plan and its budget (`weekBudget`).
 - **met**: a week whose done hours reach its bar with at least one of its sessions done.
-- **run**: the weeks met in a row, skipping weeks with nothing planned; the current week once it is met.
+- **run**: the weeks met in a row, skipping weeks with nothing planned and paused weeks; the current week once it is met.
+- **paused week**: a week whose Monday the person put in `meta.streak.paused` (the change `streak.pause`); it is neither
+  met nor short.
 - **spare week**: a past week that is not met and keeps the run without adding to it.
 - **finished course**: a calendar with a session that is not a review, each such session done or skipped, and at least
   one done.
@@ -52,14 +54,36 @@ in `docs/specs/session-loop.md`.
   Pin: `packages/plan-domain/src/insights/streak.test.ts` "the spare week is back eight weeks after the week it kept (REW-spare)"
   Pin: `packages/plan-domain/src/insights/streak.test.ts` "a short week with no run spends no spare week (REW-spare)"
   Why: the owner, 14 Dec (D10): "one spare week per 8".
+- **REW-streak-pause** (holds) A paused week neither adds to the run nor ends it and does not spend the spare week,
+  whether or not it was met; Progress offers Pause this week, and Count this week again while it is paused, for the
+  current week.
+  Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week of sick leave over its weekdays and a paused week neither count nor break the run; off, the count is kept but not shown (REW-away-week, REW-streak-pause, REW-streak-off)"
+  Pin: `modules/dashboard/src/widgets/study-streak/ui/StudyStreak.stories.tsx` "export const PausedWeek: Story"
+  Why: `docs/product-gaps-research.md` §3 (streaks) and B10, 2026-12-24: a crash week or a shift week breaks a run for
+  P4, P11 and P3; the pause is the person's own, so it costs nothing and is never asked of them.
+- **REW-away-week** (holds) A week whose five weekdays are all days off, as sick leave or a vacation sets them, has a
+  budget of 0 and is empty (REW-week-empty), so it neither adds to the run nor ends it, with no pause pressed; a week
+  with some weekdays off keeps its bar, which the budget lowers (REW-week-bar).
+  Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week of sick leave over its weekdays and a paused week neither count nor break the run; off, the count is kept but not shown (REW-away-week, REW-streak-pause, REW-streak-off)"
+  Why: the same; time away of a kind that is a day off already lowered the budget, and this says what that means for the run.
+- **REW-streak-off** (holds) With the streak turned off in Settings (`meta.streak.off`, kept by `plan.streak`) the run
+  is counted as before but shown nowhere: not on Progress, not in last week's result line, not in the close strip, and
+  the Mac menu bar's `weeks` is 0; turning it on shows the run as it stands.
+  Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week of sick leave over its weekdays and a paused week neither count nor break the run; off, the count is kept but not shown (REW-away-week, REW-streak-pause, REW-streak-off)"
+  Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const StreakOff: Story"
+  Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const ProgressSwitchesAreSaved: Story"
+  Why: the same; a person who finds a streak a pressure can have the page without it, and without losing it.
+  Open: the pins cover Progress, Settings and the Mac number; last week's result line and the close strip read the same
+  `streakShown` and no test holds them yet.
 - **REW-said** (holds) Progress shows the run in weeks with the best run, the rule, the current week's done hours
   against its bar, and whether the spare week is ready or when it is back.
   Pin: `modules/dashboard/src/widgets/study-streak/ui/StudyStreak.stories.tsx` "export const Default: Story"
   Pin: `modules/dashboard/src/widgets/study-streak/ui/StudyStreak.stories.tsx` "export const SpareWeek: Story"
-- **REW-no-shame** (holds) No screen marks a run that ended, a week not met or a course finished late with red or a
-  word of loss: a run that ended reads as 0 beside the best, the streak's flame is never red, and a past day not done is
+- **REW-no-shame** (holds) No screen marks a run that ended, a week not met, a paused week or a course finished late
+  with red or a word of loss: a run that ended reads as 0 beside the best, the streak's flame is never red, and a past day not done is
   a neutral hatch on Progress, as the red of missed is kept for sessions (LOOK-red-roles).
   Pin: `modules/dashboard/src/widgets/study-streak/ui/StudyStreak.stories.tsx` "export const RunEnded: Story"
+  Pin: `modules/dashboard/src/widgets/study-streak/ui/StudyStreak.stories.tsx` "export const PausedWeek: Story"
   Pin: `modules/planner/src/features/week-review/ui/WeekResult.stories.tsx` "export const AfterTheRunEnded: Story"
   Pin: `modules/planner/src/features/results/course-finish/ui/CourseFinishCard.stories.tsx` "export const AfterTheDeadline: Story"
 - **REW-no-nudge** (holds) Outside Progress nothing says how many hours the current week lacks to count.

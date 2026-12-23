@@ -2,7 +2,7 @@ import { DAY, mondayOf, parseLocal, startOfDay } from '../core/dates'
 import { isDone, isSession, plannedHours } from '../core/progress'
 import { studyDayOf, windowsByDay } from '../core/study-window'
 import type { Plan, PlanEvent } from '../core/types'
-import { weekBar } from './streak'
+import { streakShown, weekBar, weekPaused } from './streak'
 import { NIGHT_ENDS } from './study-hours'
 
 /** A session ahead, as the close names it */
@@ -87,6 +87,10 @@ export function dayClose(plan: Plan, now: number): DayClose | null {
       ? { sessions: tomorrow.length, hours: tomorrow.reduce((sum, e) => sum + plannedHours(e), 0), first: ahead(first) }
       : null,
     next: first || !open[0] ? null : ahead(open[0]),
-    weekMet: weekBar(plan, monday).met && !weekBar(plan, monday, isToday).met,
+    weekMet:
+      streakShown(plan) &&
+      !weekPaused(plan, monday) &&
+      weekBar(plan, monday).met &&
+      !weekBar(plan, monday, isToday).met,
   }
 }

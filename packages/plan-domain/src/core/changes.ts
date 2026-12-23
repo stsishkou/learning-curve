@@ -282,7 +282,7 @@ export type PlanChange =
   | { type: 'plan.dayLimit'; hours: number | null }
   /** Whether Progress says facts only, with no lateness and no forecast against a target (PRG-quiet) */
   | { type: 'plan.quiet'; on: boolean }
-  /** Whether the week streak is shown */
+  /** Whether the week streak is shown (REW-streak-off) */
   | { type: 'plan.streak'; shown: boolean }
   /** Rests the week starting on Monday `week`, or lets it count again: a paused week neither counts nor breaks the run */
   | { type: 'streak.pause'; week: string; paused: boolean }

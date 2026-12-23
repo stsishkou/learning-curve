@@ -1,10 +1,10 @@
 import { DashboardPage, parseDashboardSearch } from '@lc/dashboard'
 import { mondayOf, parseLocal, ymd } from '@lc/plan-domain'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useRouter } from '@tanstack/react-router'
 
-import { getPlanView } from '#/server/plan'
+import { getPlanView, savePlanChanges } from '#/server/plan'
 
-/** The dashboard module rendered at `/dashboard`: the same plan as the planner, read-only. */
+/** The dashboard module rendered at `/dashboard`: the same plan as the planner; only the streak's pause is written here. */
 export const Route = createFileRoute('/dashboard')({
   validateSearch: parseDashboardSearch,
   loader: () => getPlanView(),
@@ -13,9 +13,19 @@ export const Route = createFileRoute('/dashboard')({
 
 function DashboardRoute() {
   const navigate = Route.useNavigate()
+  const router = useRouter()
+  const { plan, access } = Route.useLoaderData()
   return (
     <DashboardPage
-      plan={Route.useLoaderData().plan}
+      plan={plan}
+      onApply={
+        access === 'owner'
+          ? async (changes) => {
+              await savePlanChanges({ data: changes })
+              await router.invalidate()
+            }
+          : undefined
+      }
       expanded={Route.useSearch().expanded === true}
       onExpandedChange={(next) => void navigate({ search: { expanded: next || undefined }, resetScroll: false })}
       onFillTimes={() => void navigate({ to: '/', search: { fill: true } })}

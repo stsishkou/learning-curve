@@ -52,6 +52,13 @@ export const SPARE_EVERY = 8
 
 const WEEK = 7 * DAY
 
+/** Whether the person shows the run of weeks: off, nothing says a week counts, and nothing of the run is lost (REW-streak-off). */
+export const streakShown = (plan: Plan): boolean => plan.meta.streak?.off !== true
+
+/** Whether the week of `monday` is rested by the person (REW-streak-pause). */
+export const weekPaused = (plan: Plan, monday: number): boolean =>
+  plan.meta.streak?.paused?.includes(ymd(monday)) === true
+
 /** One week against its bar (`docs/specs/rewards.md`). Hours. */
 export interface WeekBar {
   /** The hours the week planned at its Monday 00:00 when kept, else those its review kept, else its sessions' */
@@ -100,9 +107,9 @@ export function weekBar(plan: Plan, monday: number, notDone: (e: PlanEvent) => b
 
 /**
  * What became of a week in the run: met; kept by the spare week; short, which ends the run; open, the current week
- * not met yet; empty, nothing asked of it.
+ * not met yet; empty, nothing asked of it; paused, rested by the person (REW-streak-pause).
  */
-export type StreakState = 'met' | 'spare' | 'short' | 'open' | 'empty'
+export type StreakState = 'met' | 'spare' | 'short' | 'open' | 'empty' | 'paused'
 
 export interface StreakWeek extends WeekBar {
   /** Minsk wall-clock ms */
@@ -121,7 +128,10 @@ export interface WeekStreak {
   spare: { ready: boolean; used: number | null; back: number | null }
 }
 
-/** The run of weeks that met their bar, with one spare week in every `SPARE_EVERY` (`docs/specs/rewards.md`). */
+/**
+ * The run of weeks that met their bar, with one spare week in every `SPARE_EVERY` (`docs/specs/rewards.md`). It is
+ * counted whether or not the person shows it, so turning the display back on loses nothing.
+ */
 export function weekStreak(plan: Plan, now: number): WeekStreak {
   const thisMonday = mondayOf(now)
   const starts = plan.events.filter(isSession).map((e) => parseLocal(e.start))
@@ -134,7 +144,8 @@ export function weekStreak(plan: Plan, now: number): WeekStreak {
   for (let monday = first; monday <= thisMonday; monday += WEEK) {
     const week = weekBar(plan, monday)
     let state: StreakState
-    if (week.met) {
+    if (weekPaused(plan, monday)) state = 'paused'
+    else if (week.met) {
       state = 'met'
       current += 1
     } else if (week.bar === 0) state = 'empty'
