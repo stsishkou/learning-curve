@@ -231,6 +231,11 @@ pinned by the tests in `packages/plan-domain/src/focus/`, and the app follows th
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ProtocolTests.swift` "AwayDay(day: "2026-12-02", kind: "vacation", name: "Горы", blocks: true)"
   Pin: `apps/apple/Mac/Today/DayStrip.swift` "let today = away.filter { $0.day == MinskDay.of(now) }"
 
+- **MAC-next-idle** (holds) With nothing timed, and only when the person turned it on, the menu-bar item says when the next thing of today starts, counted down to from 90 minutes before it and by its hour before that; with nothing left today it is the plain icon.
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/NextStartTests.swift` "func theNextOpenStartOfTodayIsCountedDownToOnlyWhenItIsNear"
+  Pin: `apps/apple/Mac/MenuBar/StatusLabel.swift` "let next = settings.showsNext"
+  Why: room in the menu bar is scarce, and a MacBook's notch hides what does not fit, so it is off until asked for.
+
 ## Power
 
 - **MAC-awake-on-power** (holds) While Stay awake on power is on, as it is until the person turns it off, and the

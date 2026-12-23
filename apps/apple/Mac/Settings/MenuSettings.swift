@@ -10,6 +10,7 @@ struct MenuSettings: View {
         Form {
             Section("Menu") {
                 Toggle("Show the time in the menu bar", isOn: $settings.showsTime)
+                Toggle("Show the next start in the menu bar", isOn: $settings.showsNext)
                 Picker("Sessions ahead", selection: $settings.ahead) {
                     Text("Today only").tag(0)
                     Text("3 days").tag(3)
