@@ -10,6 +10,7 @@ import { announceArrival } from '#/shell/announce-arrival'
 import { FollowPlan } from '#/shell/FollowPlan'
 import { NextUpProvider } from '#/shell/NextUp'
 import { reloadOnStaleBuild } from '#/shell/reload-on-stale-build'
+import { RouteError } from '#/shell/RouteError'
 import { ShellBar } from '#/shell/ShellBar'
 import { THEME_BOOT_SCRIPT } from '#/shell/theme'
 import { TodayIcon, todayIcon } from '#/shell/TodayIcon'
@@ -48,6 +49,12 @@ export const Route = createRootRoute({
   },
   shellComponent: RootDocument,
   component: Root,
+  // Where the root itself fails there is no shell around the page, so it brings its own landmark.
+  errorComponent: (props) => (
+    <main>
+      <RouteError {...props} />
+    </main>
+  ),
   notFoundComponent: () => (
     <div className={`${PAGE_WIDTH} px-3 pt-3.5 pb-10 md:px-5 md:pt-5 md:pb-12`}>
       <div className="px-[18px] py-10 text-center">

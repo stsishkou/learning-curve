@@ -4,6 +4,11 @@
   "meta_description": "План обучения: просмотр, бюджет часов и экспорт в Google Calendar и Outlook",
   "not_found": "Страница не найдена.",
   "open_plan": "Открыть план",
+  "boundary_away_title": "Сервер не отвечает",
+  "boundary_away_text": "План никуда не делся: он хранится на сервере. Проверьте, что сервер запущен и есть сеть, и повторите.",
+  "boundary_error_title": "Что-то пошло не так",
+  "boundary_error_text": "Страницу не удалось показать. Повторите: от этого ничего не изменилось.",
+  "boundary_retry": "Повторить",
   "language": "Язык",
   "plan_summary": "{events} {calendars}, до {date}",
   "in_calendars": [

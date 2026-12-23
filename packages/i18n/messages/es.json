@@ -4,6 +4,11 @@
   "meta_description": "Plan de estudio: vista, presupuesto de horas y exportación a Google Calendar y Outlook",
   "not_found": "Página no encontrada.",
   "open_plan": "Abrir el plan",
+  "boundary_away_title": "El servidor no responde",
+  "boundary_away_text": "Tu plan está a salvo: vive en el servidor. Comprueba que el servidor esté en marcha y que haya red, y vuelve a intentarlo.",
+  "boundary_error_title": "Algo salió mal",
+  "boundary_error_text": "No se pudo mostrar la página. Inténtalo de nuevo: esto no cambió nada.",
+  "boundary_retry": "Reintentar",
   "language": "Idioma",
   "plan_summary": "{events} {calendars}, hasta el {date}",
   "in_calendars": [

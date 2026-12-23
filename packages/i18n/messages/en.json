@@ -4,6 +4,11 @@
   "meta_description": "Study plan: viewer, weekly hour budget and export to Google Calendar and Outlook",
   "not_found": "Page not found.",
   "open_plan": "Open the plan",
+  "boundary_away_title": "The server is out of reach",
+  "boundary_away_text": "Your plan is safe: it lives on the server. Check that the server is running and the network is up, then try again.",
+  "boundary_error_title": "Something went wrong",
+  "boundary_error_text": "The page could not be shown. Try again: nothing was changed by this.",
+  "boundary_retry": "Try again",
   "language": "Language",
   "plan_summary": "{events} {calendars}, until {date}",
   "in_calendars": [
