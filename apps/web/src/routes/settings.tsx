@@ -7,7 +7,10 @@ import { getCalendarStatuses } from '#/server/calendars'
 import { getPlanView, savePlanChanges } from '#/server/plan'
 import { BACKUP } from '#/shell/backup-source'
 import { BrowserChoices, BrowserSwitches } from '#/shell/BrowserSettings'
+import { PushReminders } from '#/shell/PushReminders'
 import { SHARES } from '#/shell/share-source'
+
+const pushReminders = (lead: number) => <PushReminders lead={lead} />
 
 /** The settings at `/settings`, behind the gear on every page: the plan's, this browser's and the calendars around it. */
 export const Route = createFileRoute('/settings')({
@@ -42,6 +45,7 @@ function SettingsRoute() {
           <BrowserSwitches />
         </div>
       }
+      push={owner ? pushReminders : undefined}
       share={owner && <ShareAddresses plan={plan} source={SHARES} />}
       apps={calendars.filter((status) => status.writable)}
       onApp={(link) => void navigate({ to: '/', search: { link } })}

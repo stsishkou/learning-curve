@@ -64,3 +64,15 @@ export const ReadOnly: Story = {
     await expect(page.queryByRole('spinbutton', { name: m.settings_budget() })).toBeNull()
   },
 }
+
+/** The host's control for reminders with the app closed sits under the reminder choices and is told the usual lead. */
+export const DeviceRemindersSitBesideTheLead: Story = {
+  args: { push: (lead: number) => <p data-testid="push-slot">{`lead ${lead}`}</p> },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const slot = await page.findByTestId('push-slot')
+    await expect(slot).toHaveTextContent('lead 10')
+    const hint = page.getByText(m.settings_reminder_hint())
+    await expect(hint.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  },
+}

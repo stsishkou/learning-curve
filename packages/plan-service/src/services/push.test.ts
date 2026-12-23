@@ -39,6 +39,11 @@ test('a due session sends one push to each device, once, and a device the push s
   expect(pusher.sent[0]?.body).toMatch(/"time":"\d\d:\d\d".*"locale":"en"/)
   expect(await ports.push.list(LOCAL_OWNER)).toHaveLength(2)
 
+  const bare = createPlanServices(createMemoryPorts())
+  expect(await bare.push.status(LOCAL_ACTOR, null)).toEqual({ ok: true, value: { publicKey: null, stored: false } })
+  expect(await bare.push.save(LOCAL_ACTOR, device('phone'))).toMatchObject({ ok: false })
+  expect(await bare.push.remind(LOCAL_ACTOR)).toEqual({ ok: true, value: 0 })
+
   const readOnly = createPlanServices(createMemoryPorts({ pusher, writable: false }))
   expect(await readOnly.push.save(LOCAL_ACTOR, device('viewer'))).toMatchObject({
     ok: false,

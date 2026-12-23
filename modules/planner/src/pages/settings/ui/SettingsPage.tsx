@@ -15,6 +15,8 @@ interface Props {
   onApply?: ((changes: PlanChange[]) => Promise<void>) | undefined
   /** What the host keeps in this browser: the language, the theme and its switches */
   browser: ReactNode
+  /** Reminders with the app closed for this device, given the usual lead; absent where the host offers none */
+  push?: ((lead: number) => ReactNode) | undefined
   /** The addresses given to others, from the module that writes the calendar files */
   share?: ReactNode
   /** The calendar connections of the plan; none where it cannot change */
@@ -47,7 +49,8 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 
 /** Everything that is set once and left alone, on one page behind the gear: the plan's limits, then what is around it. */
 export function SettingsPage(props: Props) {
-  const { plan, onApply, browser, share, apps, onApp, onAdd, onReview, onIntegrations, onPlanFile, backup } = props
+  const { plan, onApply, browser, push, share, apps, onApp, onAdd, onReview, onIntegrations, onPlanFile, backup } =
+    props
   const formId = useId()
   const now = useNow()
   const [busy, setBusy] = useState(false)
@@ -83,6 +86,7 @@ export function SettingsPage(props: Props) {
             onSaved={() => setSaved(true)}
           />
           {reminders.blocked && <p className="mt-3 text-[13px] text-today-ink">{m.reminders_blocked()}</p>}
+          {push && <div className="mt-4 border-t border-line-soft pt-4">{push(reminders.lead)}</div>}
           {(onApply !== undefined || reminders.supported) && (
             <div className="mt-4 flex items-center gap-3">
               <Button primary type="submit" form={formId} disabled={busy}>
