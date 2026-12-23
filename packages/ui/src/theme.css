@@ -192,6 +192,11 @@
   }
 }
 
+/* What comes over the page while something is held: after a moment, so a short drag never brings it. */
+.lc-tray {
+  animation: lc-fade-in var(--lc-dur-enter) var(--lc-ease-arrive) 200ms backwards;
+}
+
 /* A re-plan just stored, in the week on screen: each old slot fades out and each moved session loses its ring, so
    the eye can follow what moved. Neither moves anything, so reduced motion keeps both. */
 @keyframes lc-afterglow {

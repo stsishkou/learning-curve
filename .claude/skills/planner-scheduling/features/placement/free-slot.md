@@ -1,8 +1,8 @@
 # Free slot
 
-Reviewed: 2026-12-15 at e81120ed. Source of truth:
+Reviewed: 2026-12-23 at 66d8189f. Source of truth:
 
-- `packages/plan-domain/src/core/free-slot.ts` (`freeSlots`, `nextFreeSlot`, `nearestFreeSlot`) and its tests;
+- `packages/plan-domain/src/core/free-slot.ts` (`freeSlots`, `nextFreeSlot`, `nearestFreeSlot`, `openWindows`, `slotIn`) and its tests;
 - `modules/planner/src/features/edit-event/ui/EventMoveTo.tsx`;
 - the one-click move: `move` in `modules/planner/src/pages/planner/ui/PlannerPage.tsx` and `shared/ui/MoveResult.tsx`;
 - rules: `docs/specs/placement.md` (PL).
@@ -27,14 +27,20 @@ Reviewed: 2026-12-15 at e81120ed. Source of truth:
 - **It reads the plan's study windows** (61e2632). Without them it uses weekdays, 08:00–21:00.
 - **It goes around the person's calendars over its whole search** (PL-busy-reads, 15 Dec): the own calendar and the
   other calendars, read from today for the move and the unfinished row, and from a session's start for its card.
+- **The week's free windows** (23 Dec): `widgets/free-windows` over `openWindows`, listed in the Week tab and laid over the
+  side column while a session is held; `WeekGrid` asks the page through `onAim` where a held event lands
+  (`pages/planner/model/use-free-windows.ts`). A missed session or a rest, carried by the browser's own drag, drops on
+  the Week tab's list.
 
 ## Rules that hold
 
-- PL-slot-windows, PL-slot-midnight, PL-slot-own-week, PL-slot-hour, PL-slot-day-limit, PL-later-only, PL-busy-reads, PL-card-two-offers, PL-next-nearest and PL-next-says-over in `docs/specs/placement.md`.
+- PL-slot-windows, PL-slot-midnight, PL-slot-own-week, PL-slot-hour, PL-slot-day-limit, PL-later-only, PL-busy-reads, PL-card-two-offers, PL-next-nearest and PL-next-says-over in `docs/specs/placement.md`; the windows are PL-window-open to PL-window-new there.
 
 ## Open
 
 1. **It ignores course order,** so part 1/3 can land after part 2/3. Size S.
+2. **A finger has no windows to drop on:** a long press drags inside the grid only, and the month grid does not ask
+   `onAim`. Source: 23 Dec. Size S each.
 
 ## Trajectory
 
@@ -47,3 +53,5 @@ Reviewed: 2026-12-15 at e81120ed. Source of truth:
   stretch on screen and the other calendars for four weeks from today, so the card of a session three weeks ahead
   offered a slot on a meeting in the last week of its search (final review of v2, 15 Dec).
 - **Exempt a move inside the session's own study day from the day limit too.** The same trap as the budget: without it a session at a full day could not move an hour later within it (ruling 17 work).
+- **Look at a drop target at the owner's window size, with their day in it.** The story passed while the list sat below
+  the fold of a 150 px card on a 1440 × 900 screen (23 Dec).

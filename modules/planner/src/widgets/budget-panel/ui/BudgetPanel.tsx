@@ -20,6 +20,8 @@ interface Props {
   weekItems: Occurrence[]
   /** The Monday of that week: its days off lower the budget. Without it the budget is the whole one */
   week?: number | undefined
+  /** Shown right under the week's hours, before their share by calendar */
+  lead?: ReactNode
   /** Shown between the numbers and the closing note */
   children?: ReactNode
   /** Present where the plan can be changed: a week over the budget offers to reschedule it */
@@ -27,7 +29,7 @@ interface Props {
 }
 
 /** Study hours in the visible week against the weekly budget, by calendar and, once calendars have labels, by label. */
-export function BudgetPanel({ plan, weekItems, week, children, onReschedule }: Props) {
+export function BudgetPanel({ plan, weekItems, week, lead, children, onReschedule }: Props) {
   const perCalendar: Record<string, number> = {}
   let total = 0
   for (const o of weekItems) {
@@ -90,6 +92,7 @@ export function BudgetPanel({ plan, weekItems, week, children, onReschedule }: P
           </p>
         )}
       </div>
+      {lead}
       <ul className="mt-3.5 grid gap-1.5 text-[13px]">
         {rows.length ? (
           rows.map(({ calendar: c, hours }) => (

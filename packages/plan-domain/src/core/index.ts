@@ -36,10 +36,13 @@ export {
   freeSlots,
   nearestFreeSlot,
   nextFreeSlot,
+  openWindows,
+  slotIn,
   type FreeSlot,
   type FreeSlotOptions,
   type FreeSlots,
   type NearestSlot,
+  type OpenWindow,
 } from './free-slot'
 export {
   DAY,

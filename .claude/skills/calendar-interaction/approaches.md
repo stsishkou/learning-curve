@@ -207,7 +207,8 @@ page (K2–K3) are recommended, not built.
 - Announce the result and return focus (Atlassian, WCAG 4.1.3).
 
 **Chosen here**: Esc gives a drag or a box up (SEL-esc-drops-box), the live region announces (SEL-announced), the bar
-says how to move and clear (SEL-bar-tells-how). The rest is recommended.
+says how to move and clear (SEL-bar-tells-how). The week's free windows show while a session is held and say which take
+it (PL-window-drop, PL-window-unfit). The rest is recommended.
 **Read**: `docs/timeline-preview-research.md`, §1 item 10, §6.
 
 ## Date and time fields

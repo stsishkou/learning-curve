@@ -1431,6 +1431,144 @@ export const UnfinishedDroppedOnTheGrid: Story = {
   },
 }
 
+// The windows of a week are the ones still ahead by the page's own clock, so the story's week is the next one.
+const aheadWeek = mondayOf(nowMinsk()) + 7 * DAY
+const aheadDay = (days: number) => ymd(aheadWeek + days * DAY)
+const HELD = fixturePlan.events.find((e) => e.calendar === 'certs' && isSession(e) && !e.done)?.uid ?? ''
+const windowsPlan: Plan = {
+  ...fixturePlan,
+  meta: {
+    ...fixturePlan.meta,
+    days: [],
+    holidays: [],
+    studyTime: [
+      { day: 1, from: '09:00', to: '10:30' },
+      { day: 3, from: '13:00', to: '14:00' },
+      { day: 3, from: '23:00', to: '01:00' },
+      { day: 4, from: '13:00', to: '13:30' },
+    ],
+  },
+  events: fixturePlan.events
+    .filter((e) => e.uid === HELD)
+    .map((e) => ({ ...e, start: `${aheadDay(0)}T10:00`, end: `${aheadDay(0)}T11:00` })),
+}
+const middle = (element: Element) => {
+  const box = element.getBoundingClientRect()
+  return { clientX: box.x + box.width / 2, clientY: box.y + box.height / 2, button: 0, pointerId: 1 }
+}
+const windowMoved = fn(async (_change: PlanChange) => {})
+
+/**
+ * The study time still free this week stands under its hours, and lies over the side column while a session is held.
+ * Held over a window, the session is drawn in it and goes there when it is let go; one it does not fit is dimmed, and a drop there or between two windows moves nothing.
+ */
+export const ASessionIsDroppedOnAFreeWindow: Story = {
+  globals: DESKTOP,
+  beforeEach: () => {
+    windowMoved.mockClear()
+  },
+  args: {
+    plan: {
+      view: { ...viewOf('owner', []), plan: windowsPlan },
+      change: windowMoved,
+      changeAll: fn(async () => {}),
+      travel: fn(async () => 'stored' as const),
+      ...historyCalls(),
+    },
+    url: urlAt({ week: aheadDay(0) }),
+  },
+  play: async ({ canvasElement }) => {
+    const list = await within(canvasElement).findByRole('region', { name: m.windows_title() })
+    // While a session is held the windows lie over the side column, whatever it shows.
+    const chip = (time: string) => {
+      const shown = canvasElement.querySelector<HTMLElement>('.lc-tray') ?? list
+      const found = [...shown.querySelectorAll<HTMLElement>('[data-window]')].find((w) => w.textContent === time)
+      if (!found) throw new Error(`No window at ${time}`)
+      return found
+    }
+    // The held session has the half hour from 10:00 of Monday's window.
+    await expect([...list.querySelectorAll('[data-window]')].map((w) => w.textContent)).toEqual([
+      '09:00–10:00',
+      '13:00–14:00',
+      '23:00–01:00',
+      '13:00–13:30',
+    ])
+    const card = () => {
+      const found = canvasElement.querySelector<HTMLElement>(`[data-key^="${HELD}"]`)
+      if (!found) throw new Error('No session to hold')
+      return found
+    }
+    const holdOver = async (time: string) => {
+      const from = middle(card())
+      await fireEvent.pointerDown(card(), { ...from, pointerType: 'mouse' })
+      await fireEvent.pointerMove(window, { ...from, clientY: from.clientY + 20 })
+      await waitFor(() => expect(chip('13:00–13:30')).toHaveAttribute('data-unfit'))
+      await fireEvent.pointerMove(window, middle(chip(time)))
+    }
+
+    await holdOver('13:00–13:30')
+    await fireEvent.pointerUp(window, middle(chip('13:00–13:30')))
+    await expect(windowMoved).not.toHaveBeenCalled()
+    await waitFor(() => expect(canvasElement.querySelector('.lc-tray')).toBeNull())
+
+    await holdOver('23:00–01:00')
+    await waitFor(() => expect(chip('23:00–01:00')).toHaveAttribute('data-aimed'))
+    const night = canvasElement.querySelector(`[data-column][data-day="${aheadDay(2)}"]`)
+    await waitFor(() => expect(night?.querySelector('[data-carried]')).toHaveTextContent('23:00–00:00'))
+    await fireEvent.pointerUp(window, middle(chip('23:00–01:00')))
+    await waitFor(() => expect(windowMoved).toHaveBeenCalledOnce())
+    await expect(windowMoved).toHaveBeenCalledWith({
+      type: 'event.patch',
+      uid: HELD,
+      patch: { start: `${aheadDay(2)}T23:00`, end: `${aheadDay(3)}T00:00` },
+    })
+    // Its old window is whole again, and the new one is what the session leaves.
+    // What is left of the night is named by the day it falls on.
+    await waitFor(() =>
+      expect(chip('00:00–01:00')).toHaveAccessibleName(
+        m.windows_new({ day: fmtDay(aheadWeek + 3 * DAY), time: '00:00–01:00' }),
+      ),
+    )
+    await expect(chip('09:00–10:30')).toBeVisible()
+
+    await userEvent.click(chip('13:00–14:00'))
+    const draft = await waitFor(() => {
+      const found = canvasElement.querySelector(`[data-day="${aheadDay(2)}"] [data-draft]`)
+      if (!found) throw new Error('No new event in the window')
+      return found
+    })
+    await expect(draft).toHaveTextContent('13:00–14:00')
+  },
+}
+
+const restInWindow = fn(async (_change: PlanChange) => {})
+
+/** The rest of a session, carried from its chip by the browser's own drag, goes to the window it is dropped on. */
+export const TheRestIsDroppedOnAFreeWindow: Story = {
+  globals: DESKTOP,
+  args: { plan: stoppedHost(restInWindow), url: urlAt({ week: aheadDay(0) }) },
+  play: async ({ canvasElement }) => {
+    const row = await unfinishedRow(canvasElement)
+    const chip = row.querySelector<HTMLElement>('[draggable="true"]')
+    const list = await within(canvasElement).findByRole('region', { name: m.windows_title() })
+    if (!chip) throw new Error('No chip to carry')
+    await fireEvent.dragStart(chip, { dataTransfer: new DataTransfer() })
+    const target = await waitFor(() => {
+      const found = list.querySelector<HTMLElement>('button[data-window]:not([data-unfit])')
+      if (!found) throw new Error('No window takes it')
+      return found
+    })
+    const day = ymd(startOfDay(Number(target.dataset.window)))
+    await fireEvent.dragOver(target, { dataTransfer: new DataTransfer() })
+    await waitFor(() => expect(target).toHaveAttribute('data-aimed'))
+    await fireEvent.drop(target, { dataTransfer: new DataTransfer() })
+    await waitFor(() => expect(restInWindow).toHaveBeenCalledOnce())
+    const [change] = restInWindow.mock.calls[0] ?? []
+    if (change?.type !== 'session.continue') throw new Error('The drop did not book the rest')
+    await expect(change.start.slice(0, 10)).toBe(day)
+  },
+}
+
 /**
  * After a change the bar that offers to take it back floats for a moment; the toolbar's Undo names the same change
  * in its hint, so nothing is lost when the bar has gone.

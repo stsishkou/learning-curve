@@ -126,6 +126,7 @@ import {
 import { AgendaList } from '../../../widgets/agenda-list'
 import { BudgetLine } from '../../../widgets/budget-panel'
 import { ChangePreview } from '../../../widgets/change-preview'
+import { FreeWindows } from '../../../widgets/free-windows'
 import { MonthGrid } from '../../../widgets/month-grid'
 import { closeLine, NowNext } from '../../../widgets/now-next'
 import { Runway } from '../../../widgets/runway'
@@ -146,6 +147,7 @@ import type { SlideHint } from '../model/slide'
 import { useAwayElsewhere } from '../model/use-away-elsewhere'
 import { useDialogFlags } from '../model/use-dialog-flags'
 import { useEventDraft } from '../model/use-event-draft'
+import { useFreeWindows } from '../model/use-free-windows'
 import { useGridSelection } from '../model/use-grid-selection'
 import { useOpenedDays } from '../model/use-opened-days'
 import { usePlanSession, type PlannerPlan, type PlanSession } from '../model/use-plan-session'
@@ -721,6 +723,27 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
       patch: { start: toLocalString(start), end: toLocalString(start + length) },
     })
   }
+
+  const free = useFreeWindows({ plan: wholePlan, weekStart, now, busy: occupied, carried })
+  const freeWindows = free.windows && (
+    <FreeWindows
+      windows={free.windows}
+      fits={free.fits}
+      aimed={free.aimed}
+      onPick={canEdit ? (w) => drafting.begin(toLocalString(w.s), toLocalString(Math.min(w.e, w.s + HOUR))) : undefined}
+      carry={
+        canEdit && free.carry
+          ? {
+              over: free.carry.over,
+              drop: (w) => {
+                const slot = free.carry?.landing(w)
+                if (slot) dropCarried(slot.s)
+              },
+            }
+          : undefined
+      }
+    />
+  )
 
   // Finished modules that have no reviews yet; one is offered at a time.
   const declined = useDismissedReviews()
@@ -1382,6 +1405,8 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
               carried={carried}
               onDropIn={canEdit ? dropCarried : undefined}
               onTurn={canEdit ? selection.turn : undefined}
+              onHold={canEdit ? free.hold : undefined}
+              onAim={canEdit ? free.aim : undefined}
             />
           )}
           {view === 'month' && (
@@ -1450,7 +1475,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         )}
         {!shown && (side.next || side.insights) && (
           // On one column the day comes before the calendar; the list is long, so its insights go above it too.
-          <aside className="flex min-h-0 min-w-0 flex-col gap-4 max-lg:contents 2xl:flex-row print:hidden">
+          <aside className="relative flex min-h-0 min-w-0 flex-col gap-4 max-lg:contents 2xl:flex-row print:hidden">
+            {free.held && free.windows && (
+              <FreeWindows tray windows={free.windows} fits={free.fits} aimed={free.aimed} />
+            )}
             {side.next && (
               <div
                 data-panel="next"
@@ -1499,7 +1527,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                       view: view === 'week' || view === 'month' ? view : 'week',
                     })
                   }
-                />
+                >
+                  {freeWindows}
+                </InsightTabs>
               </div>
             )}
           </aside>

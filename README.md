@@ -549,6 +549,9 @@ server reaching a deployed planner (it edits the local files).
   nothing to that week, so it is offered even when the week is over the budget. When the first slot inside the
   budget is in a later week than the first free one, the sooner slot is offered too, with the hours its week
   would come to. The card also copies a link to the event and opens Google Calendar with the event filled in.
+- **Free windows**: `Insights` → `Week` lists what is left of the study time in the week on screen; a press starts a
+  new event there. While a session is held, the windows lie over the side column: drop it on one, and it takes its own
+  hour there or the nearest that fits. A window it does not fit is dimmed, and a drop beside the windows moves nothing.
 - **Split a long session**: the scissors on the card of a session of an hour or more cut it in two on the half
   hour, the second part right after the first, to drag to another time. Both keep the title and notes; a lab, a
   repeat and a finished session stay whole. A chat does the same with `event.split`, on any days.

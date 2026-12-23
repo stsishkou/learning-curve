@@ -1,7 +1,7 @@
 import { m } from '@lc/i18n/messages'
 import type { Occurrence, Plan, PlanEvent } from '@lc/plan-domain'
 import { Hint, Segmented } from '@lc/ui'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { BudgetPanel } from '../../../widgets/budget-panel'
 import { CourseProgress } from '../../../widgets/course-progress'
@@ -32,6 +32,8 @@ interface Props {
   onReview: () => void
   /** Present where the plan can be changed and the week is not over: opens Reschedule for it */
   onReschedule?: (() => void) | undefined
+  /** What the Week tab shows right under the week's hours */
+  children?: ReactNode
 }
 
 /**
@@ -50,6 +52,7 @@ export function InsightTabs({
   onPickDay,
   onReview,
   onReschedule,
+  children,
 }: Props) {
   const [tab, setTab] = useState<Tab>('week')
   return (
@@ -72,7 +75,7 @@ export function InsightTabs({
       {/* On a wide screen the card is as tall as its column: a long course list scrolls inside it. */}
       <div className="lc-scroll-fade lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3">
         {tab === 'week' && (
-          <BudgetPanel plan={plan} weekItems={weekItems} week={weekStart} onReschedule={onReschedule}>
+          <BudgetPanel plan={plan} weekItems={weekItems} week={weekStart} lead={children} onReschedule={onReschedule}>
             <GoalLadder plan={plan} weekStart={weekStart} onReview={onReview} />
           </BudgetPanel>
         )}

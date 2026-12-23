@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 
 import { fixtureNow, fixturePlan } from '../fixtures'
 import { DAY, HOUR, mondayOf, parseLocal, startOfDay, toLocalString, weekday, ymd } from './dates'
-import { freeSlots, nearestFreeSlot, nextFreeSlot } from './free-slot'
+import { freeSlots, nearestFreeSlot, nextFreeSlot, openWindows, slotIn } from './free-slot'
 import { occurrences } from './occurrences'
 import type { Plan, PlanEvent } from './types'
 
@@ -218,4 +218,44 @@ test('a window past midnight offers a slot that runs past it, clear of what is b
     rrule: 'FREQ=WEEKLY;BYDAY=SU',
   }
   expect(nextFreeSlot({ ...late, events: [...late.events, call] }, { from: fixtureNow, length: 2 * HOUR })).toBeNull()
+})
+
+test('the open windows are what is left of the study time, and a session lands in one at its own hour when it can', () => {
+  const gym: PlanEvent = { ...session('2026-12-15', 14), uid: 'gym', kind: 'personal' }
+  const tuesday: Plan = {
+    ...fixturePlan,
+    meta: {
+      ...fixturePlan.meta,
+      dayLimit: 2,
+      studyTime: [
+        { day: 2, from: '09:00', to: '10:00' },
+        { day: 2, from: '13:00', to: '17:00' },
+        { day: 2, from: '23:00', to: '01:00' },
+      ],
+    },
+    events: [gym, session('2026-12-15', 23)],
+  }
+  const windows = openWindows(tuesday, {
+    from: parseLocal('2026-12-15T09:40'),
+    to: parseLocal('2026-12-22T00:00'),
+  })
+  expect(windows.map((w) => [toLocalString(w.s), toLocalString(w.e), w.left])).toEqual([
+    ['2026-12-15T13:00', '2026-12-15T14:00', 1],
+    ['2026-12-15T15:00', '2026-12-15T17:00', 1],
+    ['2026-12-16T00:00', '2026-12-16T01:00', 1],
+  ])
+  const [hour, two, night] = windows
+  if (!hour || !two || !night) throw new Error('a window is missing')
+  const lands = (window: typeof hour, start: string, hours: number, uid = 'other') => {
+    const s = parseLocal(start)
+    const slot = slotIn(tuesday, window, { ...session('2026-12-16', 10), uid }, { s, e: s + hours * HOUR })
+    return slot && toLocalString(slot.s)
+  }
+  expect(lands(two, '2026-12-16T16:00', 1)).toBe('2026-12-15T16:00')
+  expect(lands(two, '2026-12-16T20:00', 1)).toBe('2026-12-15T16:00')
+  expect(lands(night, '2026-12-16T10:00', 1)).toBe('2026-12-16T00:00')
+  // Too long for the window, then past the day limit, unless it is of that study day already.
+  expect(lands(hour, '2026-12-16T10:00', 2)).toBeNull()
+  expect(lands(two, '2026-12-16T10:00', 2)).toBeNull()
+  expect(lands(two, '2026-12-15T23:00', 2, '2026-12-15-23')).toBe('2026-12-15T15:00')
 })

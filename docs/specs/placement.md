@@ -1,6 +1,6 @@
 # Placement rules
 
-Reviewed: 2026-12-15 at c59a33e0. Prefix: PL. Why and how: the design
+Reviewed: 2026-12-23 at 66d8189f. Prefix: PL. Why and how: the design
 `docs/superpowers/specs/2026-12-14-v2-placement-design.md`. Intent and open items:
 `.claude/skills/planner-scheduling/features/placement/free-slot.md` and `README.md` beside it.
 
@@ -14,6 +14,7 @@ the week review, the next sitting of a session) and what follows a take ahead. R
 - **slot**: a run of free slots (the term of `docs/specs/rebalance-room.md`) as long as the session it is for.
 - **one-click move**: «Перенести в ближайшее свободное время» in the menu of a session in the Today card or the week
   review.
+- **free window**: a stretch of a study window, half an hour at least, that nothing takes.
 - **take ahead**: a `session.pull`, which moves a session of a later day to now and its course up behind it.
 
 ## The free slot
@@ -89,6 +90,32 @@ the week review, the next sitting of a session) and what follows a take ahead. R
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const MovedPastTheDayLimit: Story"
   Pin: `modules/planner/src/features/edit-event/ui/EventDialog.stories.tsx` "export const FreeSlotLongerThanTheDayLimit: Story"
   Why: the review of W6, 15 Dec: with a 2 h limit a 3 h session got no slot and the line said there was no free time.
+
+## The free windows
+
+- **PL-window-open** (holds) The Week tab lists the free windows still ahead in the week on screen: off the days set
+  apart, clear of busy events and of the calendars PL-busy-reads names; a day at its limit has none.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "the open windows are what is left of the study time, and a session lands in one at its own hour when it can"
+- **PL-window-day** (holds) A window that starts after midnight is listed under the day of the calendar it starts on.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const ASessionIsDroppedOnAFreeWindow: Story"
+- **PL-window-lands** (holds) A session lands in a window at its own hour, else at the nearest time that fits.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "the open windows are what is left of the study time, and a session lands in one at its own hour when it can"
+- **PL-window-unfit** (holds) A window takes no session longer than it, none that passes the day limit, and none whose
+  calendar is paused that day; while such a session is held, the window is dimmed.
+  Pin: `packages/plan-domain/src/core/free-slot.test.ts` "the open windows are what is left of the study time, and a session lands in one at its own hour when it can"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const ASessionIsDroppedOnAFreeWindow: Story"
+- **PL-window-drop** (holds) From 1024 px the free windows lie over the side column while one session of the week or the
+  day is held with a mouse or a pen; over a window it is drawn in its slot, and let go it moves there as a drag in the grid does.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const ASessionIsDroppedOnAFreeWindow: Story"
+  Why: on a laptop the Week tab shows about 150 px, and the windows under its hours were below the fold (23 Dec).
+- **PL-window-miss** (holds) A session let go over that list, but on no window that takes it, stays where it was.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const ASessionIsDroppedOnAFreeWindow: Story"
+  Why: the drag took a pointer right of the grid for its last day, so a near miss would have moved it to Sunday.
+- **PL-window-carried** (holds) A missed session or the rest of one, carried from its chip, drops on the windows of the
+  Week tab.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheRestIsDroppedOnAFreeWindow: Story"
+- **PL-window-new** (holds) A press on a window opens the form of a new event at its start, an hour long at most.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const ASessionIsDroppedOnAFreeWindow: Story"
 
 ## After a take ahead
 

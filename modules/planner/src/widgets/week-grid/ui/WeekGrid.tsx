@@ -190,6 +190,13 @@ interface Props {
    * or the previous one while the event is held at an edge, and the one the drag began in when it is given up.
    */
   onTurn?: ((day: number) => void) | undefined
+  /** Called with the event a drag picked up, once it moves, and with null when the drag is over */
+  onHold?: ((o: Occurrence | null) => void) | undefined
+  /**
+   * Asked, as the pointer moves, whether something outside the grid at `x`, `y` of the window takes the held event: a
+   * slot (its own to stay where it is), or null, and the drag goes on as over the grid
+   */
+  onAim?: ((o: Occurrence, x: number, y: number) => { s: number; e: number } | null) | undefined
 }
 
 export interface DraftSlot {
@@ -317,6 +324,8 @@ interface Press {
   turned: boolean
   /** The picks it carries along, when it is one of them */
   group: readonly Occurrence[] | null
+  /** The pointer is over something outside the grid that takes the event */
+  aimed: boolean
 }
 
 interface Drag {
@@ -648,6 +657,8 @@ export function WeekGrid({
   carried = null,
   onDropIn,
   onTurn,
+  onHold,
+  onAim,
 }: Props) {
   const justDone = useJustDone(items)
   const timed = items.filter((o) => !o.allDay)
@@ -1017,6 +1028,7 @@ export function WeekGrid({
       turned: false,
       // An edge changes the length of that event alone.
       group: onMoveGroup && (mode === 'move' || mode === 'day') && inGroup(o) ? picked : null,
+      aimed: false,
     }
     press.current = next
     if (!touch) {
@@ -1033,6 +1045,12 @@ export function WeekGrid({
     }, LONG_PRESS)
   }
 
+  /** Where the event lands off the grid, asked only for a mouse or a pen that holds one timed event. */
+  function aimOf(p: Press): { s: number; e: number } | null {
+    if (!onAim || !p.wide || p.mode !== 'move' || (p.group && p.group.length > 1)) return null
+    return onAim(p.o, p.at.x, p.at.y)
+  }
+
   /** Puts the dragged event where the pointer is now, inside the hours drawn: a pull at an end adds more of them. */
   function placeDrag() {
     const p = press.current
@@ -1040,6 +1058,21 @@ export function WeekGrid({
     const { o, mode } = p
     const { minH: firstHour, maxH: lastHour, weekStart: firstDay, dayCount: columns } = geometry.current
     const day = startOfDay(o.s)
+    const aim = aimOf(p)
+    p.aimed = aim !== null
+    if (aim) {
+      turn.stop()
+      const across = Math.round((startOfDay(aim.s) - day) / DAY)
+      const time = aim.s - o.s - across * DAY
+      const group = p.group && (across !== 0 || time !== 0) ? { members: p.group, shift: { days: across, time } } : null
+      // Drawn from the drag in the slot itself: the pointer is not over its column.
+      setDrag((prev) =>
+        prev?.away && prev.s === aim.s && prev.e === aim.e
+          ? prev
+          : { key: keyOf(o), o, away: true, ...aim, shiftX: 0, group },
+      )
+      return
+    }
     const first = day + firstHour * HOUR
     const last = day + lastHour * HOUR
     // The column it was pressed in goes with its period. The event stays under the pointer in the next one, whose
@@ -1102,7 +1135,7 @@ export function WeekGrid({
   function pullOfDrag(): Pull | null {
     const p = press.current
     const way = p ? wayOf(p.y, p.at.y) : 0
-    if (!p?.moved || !way || p.mode === 'day') return null
+    if (!p?.moved || !way || p.mode === 'day' || p.aimed) return null
     if ((p.mode === 'resize' && way < 0) || (p.mode === 'resize-start' && way > 0)) return null
     if (p.mode !== 'move') return { edge: p.at.y, way }
     if (!p.group) return { edge: way < 0 ? p.at.y - p.above : p.at.y + p.below, way }
@@ -1128,9 +1161,10 @@ export function WeekGrid({
       edge.start({ column: p.column, place: placeDrag, pull: pullOfDrag })
       // Only once it moves: a press alone is a click, which the page answers.
       if (picked.length > 0 && !pickedKeys.has(keyOf(p.o))) onClearPicks?.()
+      if (p.mode === 'move') onHold?.(p.o)
     }
     // Only a mouse or a pen turns the period: a finger's drag ends when the card it holds leaves the page.
-    if (onTurn && p.wide && p.mode === 'move') {
+    if (onTurn && p.wide && p.mode === 'move' && !aimOf(p)) {
       const all = columnsNow()
       const box = scroller.current?.getBoundingClientRect()
       const from = all.at(0)?.getBoundingClientRect().left
@@ -1156,6 +1190,7 @@ export function WeekGrid({
 
   function release() {
     window.clearTimeout(press.current?.timer)
+    if (press.current?.moved) onHold?.(null)
     press.current = null
     turning.current = false
     edge.stop()
