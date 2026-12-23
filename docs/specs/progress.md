@@ -1,6 +1,6 @@
 # Progress rules
 
-Reviewed: 2026-12-15 at 35ed640. Prefix: PRG. Why and how: the design
+Reviewed: 2026-12-24 at 3f0ddc35. Prefix: PRG. Why and how: the design
 `docs/superpowers/specs/2026-12-15-v2-final-ux-design.md` (§10). Intent and open items:
 `.claude/skills/planner-scheduling/trajectory.md`.
 
@@ -8,9 +8,22 @@ How the Progress page lays out its cards and what its tables keep at a phone's w
 elsewhere: the gaps, the forecast and the pace in `docs/specs/schedule.md`, the streak in `docs/specs/rewards.md`,
 where you study in `docs/specs/session-loop.md`, and what red means in `docs/specs/look.md`.
 
+## Opening
+
+- **PRG-answer** (holds) Progress opens on one statement before any chart: whether the week is on track (the plan
+  standing of Сделано к плану within a quarter hour, else how far behind), the week's done hours of its plan, and the day
+  the target course ends at this pace; a week with nothing planned says so.
+  Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const OpensOnTheAnswer: Story"
+  Why: `docs/product-gaps-research.md` §2 row 15 and B10, 2026-12-24: the page is 4,000 px of analyst charts and reads as
+  one to a beginner or an anxious learner (P6, P11); `docs/experience-review.md` X2 proposed the answer first.
+- **PRG-detail** (holds) Every card, the tiles and the table of weeks stand under one disclosure, **Подробно**, closed
+  until opened and remembered by the browser per device; a link to a card (`#id`) opens it.
+  Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const OpensOnTheAnswer: Story"
+  Why: the same; a learner who wants the charts loses none of them.
+
 ## Sections
 
-- **PRG-sections** (holds) Progress shows its cards under three headings, in this order: **Сейчас** (the tiles),
+- **PRG-sections** (holds) Under **Подробно** Progress shows its cards under three headings, in this order: **Сейчас** (the tiles),
   **Темп и сроки** (the forecast, the burn-up, the courses, the module overruns, each session against the plan and
   the typical session over time) and **Привычки** (the streak, the weeks, the weekly load, where you study and the
   table of weeks); each heading is a level-2 heading that names its region, and each card's title a level-3 one.

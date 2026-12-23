@@ -25,6 +25,19 @@ function Host(props: ComponentProps<typeof DashboardPage>) {
   )
 }
 
+const DETAIL_KEY = 'learning-curve:progress-detail'
+
+/** Keeps Подробно as the story needs it for the story's time, and the browser's own as it was after. */
+const detailIs = (open: boolean) => () => {
+  const was = localStorage.getItem(DETAIL_KEY)
+  if (open) localStorage.setItem(DETAIL_KEY, '1')
+  else localStorage.removeItem(DETAIL_KEY)
+  return () => {
+    if (was === null) localStorage.removeItem(DETAIL_KEY)
+    else localStorage.setItem(DETAIL_KEY, was)
+  }
+}
+
 const meta = {
   title: 'Dashboard/Page/DashboardPage',
   component: DashboardPage,
@@ -32,6 +45,7 @@ const meta = {
   args: { plan: fixturePlan, now: fixtureNow, onExpandedChange: fn() },
   argTypes: { plan: { control: false } },
   render: (args) => <Host {...args} />,
+  beforeEach: detailIs(true),
 } satisfies Meta<typeof DashboardPage>
 
 export default meta
@@ -42,6 +56,26 @@ type Story = StoryObj<typeof meta>
  * story pins it so the picture does not depend on the day it is opened.
  */
 export const Default: Story = {}
+
+/**
+ * The page opens on one plain statement of how the week stands with the course's finish, and the charts wait under
+ * Подробно, closed; opening them is remembered by the browser, and a link to a card opens them (PRG-answer, PRG-detail).
+ */
+export const OpensOnTheAnswer: Story = {
+  beforeEach: detailIs(false),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const answer = await page.findByRole('group', { name: m.dash_answer() })
+    await expect(answer).toBeVisible()
+    await expect(answer.querySelectorAll('p').length).toBeGreaterThan(1)
+    const detail = page.getByText(m.dash_detail()).closest('details')
+    await expect(detail).not.toHaveAttribute('open')
+    await expect(page.getByRole('heading', { level: 3, name: m.dash_streak() })).not.toBeVisible()
+    await userEvent.click(page.getByText(m.dash_detail()))
+    await expect(page.getByRole('heading', { level: 3, name: m.dash_streak() })).toBeVisible()
+    await expect(localStorage.getItem(DETAIL_KEY)).toBe('1')
+  },
+}
 
 /**
  * The weekly numbers as a table: the week on screen today is marked, and a week that has not come shows no "0 h
