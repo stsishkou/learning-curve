@@ -80,6 +80,14 @@ stopwatch's rules are in the tests of `packages/plan-domain/src/focus/`.
   Pin: `packages/ui/src/theme.css` "@utility hit {"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheAttentionRowTakesAFinger"
   Why: Settings had 85 of 160 controls under 24 px (`docs/product-gaps-research.md` §2, 10 and 11).
+- **PH-installable** (holds) The app is an installable web app: the root page links a manifest whose `display` is
+  `standalone`, whose `start_url` is `/` so that the visit picks its language as any first visit does, and whose icons
+  include a maskable one drawn from the Mac app's icon; it links an Apple touch icon and names a theme colour for each
+  colour scheme. It registers no service worker, so nothing is cached and nothing works offline.
+  Pin: `apps/web/public/manifest.webmanifest` "standalone"
+  Pin: `apps/web/public/manifest.webmanifest` "maskable"
+  Pin: `apps/web/src/routes/__root.tsx` "rel: 'manifest'"
+  Why: the owner's phone ran the planner as a browser tab (`docs/product-gaps-research.md` §2, 5).
 - **PH-bar-sections** (holds) Under 768 px the app bar holds the four sections and the settings alone, the same on
   every page; Expand and Full screen move into the settings, so no page pushes a section out of the row, and at
   375 px the four Russian names fit without scrolling; the row's end fades only while there is more to scroll.
