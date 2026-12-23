@@ -249,7 +249,8 @@ Features built after the guide's pinned commit that no chapter tells.
   `Calendar export/ShareDialog`.
 - **Today, Plan, Courses, Progress** (area: Planner)
   Source: 23 Dec 2026, `docs/specs/sections.md`. The pages were renamed and put from near to far, their addresses kept;
-  Today got the day by the clock, Courses the cushion before each deadline (`courseCushion` puts sessions into the plan
+  Today got the day by the clock and, on a late start, the Mac's Shift later (`lateDay` shares its chain; Undo knows the
+  step by its moment, since a history at its limit keeps its length), Courses the cushion before each deadline (`courseCushion` puts sessions into the plan
   one by one until the placer finds no room) and the queue, and what is set once moved to `/settings`. Chapters that say
   the Focus or the Timeline tab hold as written at their commit. Visual: the stories `TheDayStandsBesideTheStopwatch`,
   `TheCoursesAreSetUpHere` and `LimitsAreSavedInPlace`.

@@ -409,7 +409,7 @@ server reaching a deployed planner (it edits the local files).
   is open in a tab.
 - **Today**: `/focus` (the `Today` tab) is one session and a stopwatch, with the day beside it: everything that starts
   today by its hour, the free time between, what is left, a tick on each open session, and one press that moves the last
-  one to a later day. `Finish` marks the session done and logs
+  one to a later day. When a session starts 20 minutes late or more, the day offers to move what it now runs into. `Finish` marks the session done and logs
   the time it really took, in quarter-hour steps. The stopwatch is kept by the server, so every window and
   device that shows it shows the same one, and it survives a reload. The timer has five faces, chosen
   behind the hourglass button on the card with the break rhythm (25 + 5, 50 + 10, your own minutes, or none): a

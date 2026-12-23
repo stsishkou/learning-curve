@@ -1,12 +1,14 @@
 import { fmtDuration, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { hm, isSession, outcomeOf, type Occurrence, type Plan, type PlanChange } from '@lc/plan-domain'
+import type { LateDay } from '@lc/plan-domain/focus'
 import { dayClose, dayLoad, dayRows, lighterDay } from '@lc/plan-domain/insights'
 import { calendarColor, Check, Dot } from '@lc/ui'
 import { useState } from 'react'
 
 import { DoneMark, MissedMark, MoveResult, WaitingMark, type MoveOutcome } from '../../../shared/ui'
 import { DayClose } from '../../../widgets/now-next'
+import { LateOffer } from './LateOffer'
 
 interface Props {
   plan: Plan
@@ -24,10 +26,17 @@ interface Props {
   onChange?: ((change: PlanChange) => Promise<boolean>) | undefined
   /** Moves today's last session to a later day, clear of the person's calendars; null when nothing is free */
   onLighten?: (() => Promise<{ outcome: MoveOutcome; back: PlanChange | null }>) | undefined
+  /** What a late start pushes on; null while the day keeps its hours */
+  late: LateDay | null
+  /** The plan's last step, by the moment it was made */
+  lastStep: string | undefined
+  /** Takes the plan's last step back */
+  onMoveBack?: (() => Promise<void>) | undefined
 }
 
 /** Today by the clock: what is done, what is left and until when, the free time between, and the close of the day. */
-export function DayCard({ plan, now, picked, timed, running, busy, onPick, onChange, onLighten }: Props) {
+export function DayCard(props: Props) {
+  const { plan, now, picked, timed, running, busy, onPick, onChange, onLighten, late, lastStep, onMoveBack } = props
   const [moved, setMoved] = useState<{ outcome: MoveOutcome; back: PlanChange | null } | null>(null)
   const rows = dayRows(plan, now)
   const load = dayLoad(plan, now)
@@ -105,6 +114,7 @@ export function DayCard({ plan, now, picked, timed, running, busy, onPick, onCha
           </span>
         )}
       </h2>
+      {onChange && <LateOffer late={late} busy={busy} lastStep={lastStep} onMove={onChange} onMoveBack={onMoveBack} />}
       {rows.length === 0 && <p className="mt-2 text-[13px] text-muted">{m.today_none()}</p>}
       <ul className="mt-2 grid gap-0.5">
         {rows.map((r) =>

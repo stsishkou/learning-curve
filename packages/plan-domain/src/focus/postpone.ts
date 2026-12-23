@@ -1,6 +1,7 @@
 import {
   DAY,
   hiddenCalendarIds,
+  isSession,
   occurrences,
   parseLocal,
   startOfDay,
@@ -62,6 +63,50 @@ function changeOf(moves: readonly Move[]): PlanChange | null {
 }
 
 /**
+ * The events pushed once `first` is held until `until`: each one it now lies over, and did not before, starts where it
+ * ends and pushes the next in turn, past midnight too.
+ */
+function pushedAfter(plan: Plan, first: Occurrence, start: number, until: number, timed: string | null): Move[] {
+  const moved = [{ was: first.e, start, now: until }]
+  const moves: Move[] = []
+  // A chain ends at its first gap: two days hold any chain a press can start.
+  const after = occurrences(plan, first.s, first.s + 2 * DAY, hiddenCalendarIds(plan))
+    .filter((e) => e.uid !== first.uid && e.s >= first.s && mayBePushed(e, timed))
+    .toSorted((a, b) => a.s - b.s || a.uid.localeCompare(b.uid))
+  for (const next of after) {
+    // What already lay over a moved event is left as it was: a shift never untangles the day.
+    const pushers = moved.filter((m) => next.s >= m.was && next.s < m.now && next.e > m.start)
+    if (pushers.length === 0) continue
+    const pushed = Math.max(...pushers.map((m) => m.now))
+    moved.push({ was: next.e, start: pushed, now: pushed + next.e - next.s })
+    moves.push({ event: next, start: pushed })
+  }
+  return moves
+}
+
+/** `postponeSteps` before it is one change: the event put off first, then each one it pushes. Null when it may not move. */
+function postponeMoves(
+  plan: Plan,
+  uid: string,
+  now: number,
+  minutes: number,
+  { push = false, timed = null }: PostponeOptions,
+): Move[] | null {
+  const today = startOfDay(now)
+  const single = plan.events.find((e) => e.uid === uid)
+  if (!single) return null
+  const pressed: Occurrence | undefined = single.rrule
+    ? occurrences(plan, today, today + DAY, hiddenCalendarIds(plan)).find((e) => e.uid === uid)
+    : { ...single, s: parseLocal(single.start), e: parseLocal(single.end) }
+  if (!pressed || !mayBePushed(pressed, timed)) return null
+  const from = Math.max(now, pressed.s)
+  const near = Math.round((from + minutes * 60_000) / STEP) * STEP
+  const start = near > from ? near : near + STEP
+  const until = start + pressed.e - pressed.s
+  return [{ event: pressed, start }, ...(push ? pushedAfter(plan, pressed, start, until, timed) : [])]
+}
+
+/**
  * The changes that put the event `uid` off by about `minutes`, counted from `now`, Minsk wall-clock ms, or from its
  * start when that is still ahead: its new start is that moment on the nearest five minutes, always later than both.
  * It keeps its length, may run past midnight, and a repeat moves for that day only. With `push`, each event that a
@@ -73,35 +118,52 @@ export function postponeSteps(
   uid: string,
   now: number,
   minutes: number,
-  { push = false, timed = null }: PostponeOptions = {},
+  options: PostponeOptions = {},
 ): PlanChange[] | null {
-  const today = startOfDay(now)
+  const moves = postponeMoves(plan, uid, now, minutes, options)
+  const change = moves && changeOf(moves)
+  return change ? [change] : null
+}
+
+/** From here on a day counts as running late */
+const LATE = 20 * 60_000
+
+/** The day moved on after a late start, as it is shown before it is stored. Minsk wall-clock ms. */
+export interface LateDay {
+  /** How much later than planned the session in hand ends */
+  late: number
+  /** What moves, in order: the session itself while nobody has started it, then what it now lies over */
+  moves: { event: Occurrence; s: number; e: number }[]
+  change: PlanChange
+}
+
+/**
+ * The rest of the day after a session that began 20 minutes late or more: the one on the stopwatch, with `left` of its
+ * planned time to go, else the one whose time is on and nobody started, which then starts now. What moves is what
+ * Shift later moves. Null while the day is not that late, or when nothing after the session is in its way.
+ */
+export function lateDay(plan: Plan, now: number, timed: { uid: string; left: number } | null): LateDay | null {
   const hidden = hiddenCalendarIds(plan)
-  const single = plan.events.find((e) => e.uid === uid)
-  if (!single) return null
-  const pressed: Occurrence | undefined = single.rrule
-    ? occurrences(plan, today, today + DAY, hidden).find((e) => e.uid === uid)
-    : { ...single, s: parseLocal(single.start), e: parseLocal(single.end) }
-  if (!pressed || !mayBePushed(pressed, timed)) return null
-  const from = Math.max(now, pressed.s)
-  const near = Math.round((from + minutes * 60_000) / STEP) * STEP
-  const start = near > from ? near : near + STEP
-  const moved = [{ was: pressed.e, start, now: start + pressed.e - pressed.s }]
-  const moves: Move[] = [{ event: pressed, start }]
-  if (push) {
-    // A chain ends at its first gap: two days hold any chain a press can start.
-    const after = occurrences(plan, pressed.s, pressed.s + 2 * DAY, hidden)
-      .filter((e) => e.uid !== uid && e.s >= pressed.s && mayBePushed(e, timed))
-      .toSorted((a, b) => a.s - b.s || a.uid.localeCompare(b.uid))
-    for (const next of after) {
-      // What already lay over a moved event is left as it was: a shift never untangles the day.
-      const pushers = moved.filter((m) => next.s >= m.was && next.s < m.now && next.e > m.start)
-      if (pushers.length === 0) continue
-      const pushed = Math.max(...pushers.map((m) => m.now))
-      moved.push({ was: next.e, start: pushed, now: pushed + next.e - next.s })
-      moves.push({ event: next, start: pushed })
-    }
+  const [held] = plan.events
+    .filter((e) => isSession(e) && !e.done && !e.allDay && (timed ? e.uid === timed.uid : !hidden.has(e.calendar)))
+    .map((e): Occurrence => ({ ...e, s: parseLocal(e.start), e: parseLocal(e.end) }))
+    .filter((o) => o.s <= now && (timed ? o.e >= startOfDay(now) : now < o.e))
+    .toSorted((a, b) => a.s - b.s)
+  if (!held) return null
+  let moves: Move[] | null
+  let late: number
+  if (timed) {
+    const until = Math.ceil((now + Math.max(0, timed.left)) / STEP) * STEP
+    late = until - held.e
+    moves = pushedAfter(plan, held, held.s, until, timed.uid)
+    if (moves.length === 0) return null
+  } else {
+    moves = postponeMoves(plan, held.uid, now, 0, { push: true })
+    // Without another event in the way there is no rest to move.
+    if (!moves || moves.length < 2) return null
+    late = (moves[0]?.start ?? held.s) - held.s
   }
   const change = changeOf(moves)
-  return change ? [change] : null
+  if (late < LATE || !change) return null
+  return { late, moves: moves.map(({ event, start }) => ({ event, s: start, e: start + event.e - event.s })), change }
 }

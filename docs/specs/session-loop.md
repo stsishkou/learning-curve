@@ -153,8 +153,9 @@ themselves are in `rebalance-room.md`; the attention row on a phone is PH-notice
   one inside in the colour of done, and paints nothing on the card red.
   Pin: `modules/dashboard/src/widgets/study-hours/ui/StudyHours.stories.tsx` "export const OutsideStudyTimeIsGreyNotRed"
   Why: red says now, late and missed (LOOK-red-roles); a review, 2026-12-15, found the sittings outside drawn red.
-- **LOOP-hours-link** (holds) Progress opens Settings with `?open=settings`; closing Settings takes the parameter
-  off, so a reload or a step back does not open it again.
+- **LOOP-hours-link** (holds) Progress opens the Settings page (SEC-settings-page). A link with `?open=settings` still opens
+  them over the plan, and closing them takes the parameter off, so a reload or a step back does not open them again.
+  Pin: `apps/web/src/routes/dashboard.tsx` "onStudyTime={() => void navigate({ to: '/settings' })}"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const SettingsFromALinkClosesForGood"
 
 ## «Лучшие часы»

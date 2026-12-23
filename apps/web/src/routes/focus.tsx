@@ -7,7 +7,7 @@ import { getBusy, getBusyFeed } from '#/server/busy'
 import { getOtherCalendars } from '#/server/calendars'
 import { getFocus } from '#/server/focus'
 import { getNotes } from '#/server/notes'
-import { getPlanView, savePlanChange } from '#/server/plan'
+import { getPlanView, savePlanChange, travelPlanHistory } from '#/server/plan'
 import { focusSource } from '#/shell/focus-source'
 import { notesSource } from '#/shell/notes-source'
 
@@ -45,6 +45,12 @@ function FocusRoute() {
       onChange={async (change) => {
         await savePlanChange({ data: change })
         await router.invalidate()
+      }}
+      history={view.history}
+      onTravel={async (cursor) => {
+        const took = await travelPlanHistory({ data: { cursor, over: view.revision } })
+        await router.invalidate()
+        if (took === 'stale') throw new Error(m.history_stale())
       }}
       busy={{ host: feed.host, load: async (from, to) => [...(await getBusy({ data: { from, to } }))] }}
       // The owner's own calendars: where the plan is read-only, nobody else sees them.

@@ -1574,3 +1574,64 @@ export const TheDayStandsBesideTheStopwatch: Story = {
     await expect(args.onChange).toHaveBeenLastCalledWith({ type: 'event.patch', uid: 'evening', patch: { done: true } })
   },
 }
+
+const MIN = 60_000
+/** A session that should have begun 25 minutes ago, with another right behind it and one in the evening. */
+const running: Plan = {
+  ...twoLeft,
+  events: twoLeft.events.flatMap((e) => {
+    if (e.uid !== open.uid) return [e]
+    const s = Math.floor(fixtureNow / (5 * MIN)) * 5 * MIN - 25 * MIN
+    const next = { ...e, uid: 'next', title: 'Right after' }
+    return [
+      { ...e, start: toLocalString(s), end: toLocalString(s + HOUR) },
+      { ...next, start: toLocalString(s + HOUR), end: toLocalString(s + 2 * HOUR) },
+    ]
+  }),
+}
+
+/**
+ * A day that runs late says by how much. The new hours are shown first; one press stores them as one step, and Undo
+ * goes back to the step before it. What the late session does not reach stays.
+ */
+export const ALateStartMovesTheRest: Story = {
+  args: { plan: running, onTravel: fn(async () => {}) },
+  beforeEach: () => localStorage.removeItem('learning-curve:focus'),
+  render: function Kept(args) {
+    const [plan, setPlan] = useState(args.plan)
+    // A history at its limit: each new step drops the oldest, so its length never tells.
+    const [keys, setKeys] = useState(['one', 'two', 'three'])
+    return (
+      <Host
+        {...args}
+        plan={plan}
+        history={{
+          cursor: 3,
+          steps: keys.map((at) => ({ at, change: { type: 'plan.budget', hours: 12 }, subject: '' })),
+        }}
+        onChange={async (change) => {
+          await args.onChange(change)
+          setPlan((was) => applyEdits(was, applyChange(was, emptyEdits(), change)).plan)
+          setKeys(['two', 'three', 'move'])
+        }}
+        onTravel={async (to) => {
+          await args.onTravel?.(to)
+          setPlan(args.plan)
+          setKeys(['one', 'two', 'three'])
+        }}
+      />
+    )
+  },
+  play: async ({ canvasElement, args }) => {
+    const day = within(within(canvasElement).getByRole('region', { name: m.today_title() }))
+    await userEvent.click(day.getByRole('button', { name: m.day_slide() }))
+    await expect(args.onChange).not.toHaveBeenCalled()
+    await userEvent.click(day.getByRole('button', { name: m.day_slide_apply() }))
+    await waitFor(() => expect(day.getByText(m.day_slid())).toBeVisible())
+    const change = args.onChange.mock.lastCall?.[0]
+    await expect(change).toMatchObject({ type: 'events.move', moves: [{ uid: open.uid }, { uid: 'next' }] })
+    await userEvent.click(day.getByRole('button', { name: m.undo() }))
+    await expect(args.onTravel).toHaveBeenCalledWith(2)
+    await expect(await day.findByRole('button', { name: m.day_slide() })).toBeVisible()
+  },
+}

@@ -14,7 +14,7 @@ export {
 } from './blocks'
 export { finishRecord, loggedMinutes, longRun, type FinishRecord, type LongRun } from './finish'
 export { nextUp, type NextUp } from './next-up'
-export { POSTPONE_MINUTES, mayBePushed, postponeSteps, type PostponeOptions } from './postpone'
+export { lateDay, POSTPONE_MINUTES, mayBePushed, postponeSteps, type LateDay, type PostponeOptions } from './postpone'
 export { pullStep } from './pull'
 export { focusQueue, sessionToTime, type FocusChoice, type FocusQueue } from './queue'
 export {

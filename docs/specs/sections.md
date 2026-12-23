@@ -36,6 +36,16 @@ stopwatch in `docs/specs/session-loop.md`, the cards of Progress in `docs/specs/
   Pin: `packages/plan-domain/src/insights/day-load.test.ts` "the last session moves to a later day clear of tomorrow, only while its deadline leaves room"
   Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const TheDayStandsBesideTheStopwatch: Story"
 
+- **SEC-day-late** (holds) When the session in hand ends 20 minutes or more after its plan and something now lies in its
+  way, the day card says by how much the day runs late and offers to move the rest. The session on the stopwatch stays; one
+  nobody started moves to now. What moves is what Shift later moves (MAC-mark-shift-chain, MAC-mark-shift-who).
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a session nobody started moves to now with what it is in the way of, as Shift later moves it"
+  Pin: `packages/plan-domain/src/focus/postpone.test.ts` "a session on the stopwatch stays, and what it runs into moves to where it will end"
+  Why: one rule for a late day on every screen; the owner, 2026-12-08: "appropriatelly all events in a row to avoid overflow".
+- **SEC-day-late-shown** (holds) The new hours are shown before they are stored, as one step of history. Undo stands only
+  while that step is the last, and goes back through the history, so a repeat returns to its series.
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const ALateStartMovesTheRest: Story"
+
 ## Courses
 
 - **SEC-courses-here** (holds) Under the timeline stand the cushion and the course queue, and above it New course and

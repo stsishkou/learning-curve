@@ -16,6 +16,7 @@ import {
   restMinutes,
   sessionBrief,
   startOfDay,
+  type HistoryView,
   type Plan,
   type PlanChange,
   type PlanEvent,
@@ -24,6 +25,7 @@ import {
 import {
   finishRecord,
   focusQueue,
+  lateDay,
   longRun,
   loggedMinutes,
   reopenedWatch,
@@ -90,6 +92,9 @@ interface Props {
   onPick?: (uid: string | undefined) => void
   /** Stores one change. Rejects with the reason when it cannot be stored: the page shows it */
   onChange: (change: PlanChange) => Promise<void>
+  /** The plan's history and the way to a step of it, for Undo of a move of the day's rest; without them none is offered */
+  history?: Pick<HistoryView, 'cursor' | 'steps'> | undefined
+  onTravel?: ((cursor: number) => Promise<void>) | undefined
   /** Minsk wall-clock ms to take as the present, for a fixed picture in a story; the real clock otherwise */
   now?: number
   /** The stopwatch takes the whole window */
@@ -581,6 +586,25 @@ export function FocusPage(props: Props) {
     const { uid, start, end } = event
     return { outcome: lighter.slot, back: { type: 'event.patch', uid, patch: { start, end } } }
   }
+
+  const { history, onTravel } = props
+  /** Undo of a move of the day's rest, only while that move is the plan's last step */
+  async function moveBack() {
+    if (!history) return
+    setBusy(true)
+    setError('')
+    try {
+      await onTravel?.(history.cursor - 1)
+    } catch (err) {
+      setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const late =
+    canEdit && now !== null && (watch.timed === null || watch.timed === session?.uid)
+      ? lateDay(plan, now, watch.timed === null ? null : { uid: watch.timed, left: planned - elapsed })
+      : null
 
   const start = (uid: string) => {
     setNote('')
@@ -1086,6 +1110,9 @@ export function FocusPage(props: Props) {
               onPick={pick}
               onChange={canEdit ? press : undefined}
               onLighten={canEdit ? lighten : undefined}
+              late={late}
+              lastStep={history?.steps[history.cursor - 1]?.at}
+              onMoveBack={onTravel && moveBack}
             />
           )}
           {listed.length > 0 && (

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
 import { applyChange, applyEdits, emptyEdits, parseLocal, type Plan, type PlanEvent } from '../core'
-import { postponeSteps } from './postpone'
+import { lateDay, postponeSteps } from './postpone'
 
 const event = (uid: string, start: string, end: string, more: Partial<PlanEvent> = {}): PlanEvent => ({
   uid,
@@ -202,4 +202,39 @@ test('an event with its reminder off is not put off', () => {
 test('a shift pressed late does not push an event the move never reaches', () => {
   const standup = event('standup', '2026-12-02T14:00', '2026-12-02T14:15')
   expect(moves(dayOf(one, standup), 'one', '2026-12-02T13:50', 30)).toEqual([patch('one', '14:20', '15:20')])
+})
+
+const evening: Plan = {
+  ...plan,
+  events: [
+    event('one', '2026-12-02T17:00', '2026-12-02T18:00'),
+    event('two', '2026-12-02T18:00', '2026-12-02T19:00'),
+    event('gym', '2026-12-02T19:00', '2026-12-02T19:30', { kind: 'personal' }),
+    event('fixed', '2026-12-02T19:30', '2026-12-02T20:00', { reminder: 'off' }),
+    event('night', '2026-12-02T21:00', '2026-12-02T22:00'),
+  ],
+}
+const slid = (now: string, timed: Parameters<typeof lateDay>[2] = null) => {
+  const day = lateDay(evening, parseLocal(now), timed)
+  return day && { late: day.late / 60_000, uids: day.moves.map((m) => m.event.uid), change: day.change }
+}
+
+test('a session nobody started moves to now with what it is in the way of, as Shift later moves it', () => {
+  const now = '2026-12-02T17:23'
+  expect(slid('2026-12-02T17:12')).toBeNull()
+  expect(slid(now)).toMatchObject({ late: 25, uids: ['one', 'two', 'gym'] })
+  expect([slid(now)?.change]).toEqual(postponeSteps(evening, 'one', parseLocal(now), 0, { push: true }))
+})
+
+test('a session on the stopwatch stays, and what it runs into moves to where it will end', () => {
+  const left = 40 * 60_000
+  // Begun at 17:25: it ends at 18:25.
+  expect(slid('2026-12-02T17:45', { uid: 'one', left })).toMatchObject({
+    late: 25,
+    uids: ['two', 'gym'],
+    change: { moves: [{ uid: 'two', start: '2026-12-02T18:25', end: '2026-12-02T19:25' }, { uid: 'gym' }] },
+  })
+  expect(slid('2026-12-02T17:20', { uid: 'one', left })).toBeNull()
+  // Nothing follows the last one, so there is nothing to offer.
+  expect(slid('2026-12-02T21:40', { uid: 'night', left })).toBeNull()
 })
