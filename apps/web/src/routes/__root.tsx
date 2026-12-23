@@ -50,12 +50,14 @@ export const Route = createRootRoute({
   component: Root,
   notFoundComponent: () => (
     <div className={`${PAGE_WIDTH} px-3 pt-3.5 pb-10 md:px-5 md:pt-5 md:pb-12`}>
-      <p className="px-[18px] py-10 text-center text-muted">
-        {m.not_found()}{' '}
-        <a className="text-focus underline" href={localizeHref('/')}>
-          {m.open_plan()}
-        </a>
-      </p>
+      <div className="px-[18px] py-10 text-center">
+        <h1 className="text-[17px] font-semibold text-ink">{m.not_found()}</h1>
+        <p className="mt-2">
+          <a className="text-focus underline" href={localizeHref('/')}>
+            {m.open_plan()}
+          </a>
+        </p>
+      </div>
     </div>
   ),
 })
@@ -67,7 +69,9 @@ function Root() {
     <NextUpProvider>
       {/* Once for every page, so moving between them never draws it again. */}
       <ShellBar />
-      <Outlet />
+      <main>
+        <Outlet />
+      </main>
       <FollowPlan revision={Route.useLoaderData({ select: (data) => data.revision })} />
     </NextUpProvider>
   )

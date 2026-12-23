@@ -62,7 +62,7 @@ export function DayCard(props: Props) {
         <span className={`min-w-0 flex-1 ${o.done ? 'text-muted' : session ? 'font-semibold' : 'text-muted'}`}>
           {o.title}
         </span>
-        <span className="flex-none text-[12px] text-muted">{mark(o)}</span>
+        <span className="flex-none text-[12px] text-muted-ink">{mark(o)}</span>
       </>
     )
     const line = 'flex min-w-0 flex-1 items-baseline gap-2 rounded-lg px-2 py-1.5 text-left text-[13.5px]/[1.35]'

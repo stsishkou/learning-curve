@@ -853,6 +853,7 @@ export function FocusPage(props: Props) {
                         type="button"
                         tabIndex={-1}
                         aria-hidden
+                        aria-label={running ? m.focus_pause() : m.focus_start()}
                         className="block flex-none cursor-pointer"
                         onClick={() => {
                           if (running) watch.pause()

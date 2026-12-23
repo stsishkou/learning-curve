@@ -205,7 +205,7 @@ export function NowNext({
             )}
           </span>
           <span
-            className={`flex flex-none items-center gap-1 text-[12px] tabular-nums ${state === 'now' ? 'text-focus' : 'text-muted'}`}
+            className={`flex flex-none items-center gap-1 text-[12px] tabular-nums ${state === 'now' ? 'text-focus' : 'text-muted-ink'}`}
           >
             {state === 'done' && <DoneMark unlogged={false} className="inline-block" />}
             {state === 'missed' ? (

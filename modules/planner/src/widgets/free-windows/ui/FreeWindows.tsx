@@ -49,7 +49,7 @@ export function FreeWindows({ windows, fits, aimed, tray = false, onPick, carry 
           : 'mt-3.5 border-t border-line-soft pt-3 text-[13px]'
       }
     >
-      <h4 className="text-[12px] font-semibold text-muted">{m.windows_title()}</h4>
+      <h3 className="text-[12px] font-semibold text-muted">{m.windows_title()}</h3>
       {days.length === 0 ? (
         <p className="mt-1 text-muted">{m.windows_none()}</p>
       ) : (
