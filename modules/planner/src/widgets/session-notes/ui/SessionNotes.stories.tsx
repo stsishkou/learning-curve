@@ -290,3 +290,24 @@ export const HistoryEmpty: Story = {
     await expect(ui.getByRole('button', { name: m.notes_history() })).toHaveFocus()
   },
 }
+
+/**
+ * Ask a tutor copies a prompt for the person's own chat: the course, the topic, the goal and the note, asking to be
+ * quizzed with a hint first and the answer on request; the chat apps open from the same press.
+ */
+export const AskATutor: Story = {
+  args: { notes: notesOf([earlier, mine]) },
+  play: async ({ canvasElement }) => {
+    const written = fn(async (_text: string) => Promise.resolve())
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: written }, configurable: true })
+    const ui = within(canvasElement)
+    await userEvent.click(ui.getByRole('button', { name: m.notes_tutor() }))
+    await userEvent.click(ui.getByRole('button', { name: m.notes_tutor_copy() }))
+    await waitFor(() => expect(written).toHaveBeenCalledTimes(1))
+    const prompt = String(written.mock.calls.at(0)?.at(0))
+    await expect(prompt).toContain(event.title)
+    await expect(prompt).toContain('adk deploy cloud_run')
+    await expect(prompt).toContain(fixturePlan.calendars.find((c) => c.id === event.calendar)?.name ?? '')
+    await expect(ui.getByRole('link', { name: /Claude/ })).toHaveAttribute('target', '_blank')
+  },
+}

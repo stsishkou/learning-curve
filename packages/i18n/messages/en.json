@@ -3269,5 +3269,11 @@
   "help_best_title": "About best hours",
   "help_best": "The sessions timed with the stopwatch, by part of the day: how many there were, how much longer or quicker than planned they usually go, how many pauses fall in an hour and how many were left unfinished. With enough of them it shows which part of the day suits you best. It is shown only: the plan is not built on it.",
   "focus_continue_done": "Continue",
-  "focus_continue_done_hint": "Not finished: opens the session again with its logged time on the stopwatch"
+  "focus_continue_done_hint": "Not finished: opens the session again with its logged time on the stopwatch",
+  "notes_tutor": "Ask a tutor",
+  "notes_tutor_hint": "A prompt for your own chat assistant: this session’s course, topic, goal and your note. It asks to quiz and explain, with a hint first and the answer when you ask. Nothing is sent from here.",
+  "notes_tutor_copy": "Copy the prompt",
+  "tutor_prompt": "Be my tutor for the course “{course}”. Today’s topic: “{topic}”.\n\nThe goal of this session: {goal}\n\nMy notes so far:\n---\n{note}\n---\n\nHelp me understand it, not just finish it:\n1. Quiz me with three to five short questions on this topic, one at a time, and wait for my answer.\n2. If I am stuck, give a hint first. Give the full answer only when I ask for it.\n3. After each answer say what is right and what is missing, and explain the gap in a few lines.\n4. End with one question that links this topic to what comes next.\nAnswer in English.",
+  "tutor_no_goal": "(no goal is stated; ask me what I want to get out of it)",
+  "tutor_no_note": "(no notes yet)"
 }

@@ -3339,5 +3339,11 @@
   "help_best_title": "Sobre las mejores horas",
   "help_best": "Las sesiones cronometradas, por parte del día: cuántas hubo, cuánto más largas o más rápidas que lo planeado suelen ir, cuántas pausas hay por hora y cuántas quedaron sin terminar. Con suficientes, muestra qué parte del día te va mejor. Solo se muestra: el plan no se construye con ello.",
   "focus_continue_done": "Continuar",
-  "focus_continue_done_hint": "Sin terminar: abre la sesión otra vez con su tiempo en el cronómetro"
+  "focus_continue_done_hint": "Sin terminar: abre la sesión otra vez con su tiempo en el cronómetro",
+  "notes_tutor": "Pedir a un tutor",
+  "notes_tutor_hint": "Un mensaje para tu propio asistente de chat: el curso, el tema y el objetivo de esta sesión y tu nota. Le pide preguntar y explicar, con una pista primero y la respuesta cuando la pidas. Desde aquí no se envía nada.",
+  "notes_tutor_copy": "Copiar el mensaje",
+  "tutor_prompt": "Sé mi tutor del curso «{course}». Tema de hoy: «{topic}».\n\nObjetivo de esta sesión: {goal}\n\nMis notas hasta ahora:\n---\n{note}\n---\n\nAyúdame a entenderlo, no solo a terminarlo:\n1. Hazme de tres a cinco preguntas cortas sobre el tema, una a una, y espera mi respuesta.\n2. Si me atasco, dame primero una pista. La respuesta completa, solo cuando te la pida.\n3. Tras cada respuesta, di qué es correcto y qué falta, y explica la laguna en pocas líneas.\n4. Termina con una pregunta que conecte este tema con el siguiente.\nResponde en español.",
+  "tutor_no_goal": "(no hay objetivo indicado; pregúntame qué quiero sacar de la sesión)",
+  "tutor_no_note": "(aún no hay notas)"
 }
