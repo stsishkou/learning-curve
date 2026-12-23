@@ -967,7 +967,11 @@ export const TheCoursesAreSetUpHere: Story = {
     await userEvent.click(page.getByRole('button', { name: m.courses_manage() }))
     // A dialog grows in: it is visible once that is over.
     await waitFor(() => expect(body.getByRole('dialog', { name: m.calendars() })).toBeVisible())
-    await userEvent.click(body.getAllByRole('button', { name: m.close() })[0] ?? canvasElement)
+    const [close] = within(body.getByRole('dialog', { name: m.calendars() })).getAllByRole('button', {
+      name: m.close(),
+    })
+    if (!close) throw new Error('The dialog has no way out')
+    await userEvent.click(close)
     await waitFor(() => expect(body.queryByRole('dialog', { name: m.calendars() })).toBeNull())
     await userEvent.click(page.getByRole('button', { name: m.new_course() }))
     await waitFor(() => expect(body.getByRole('dialog', { name: m.new_course() })).toBeVisible())
