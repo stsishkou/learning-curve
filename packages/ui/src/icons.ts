@@ -63,6 +63,7 @@ export {
   Scissors,
   Search,
   Settings,
+  Share2,
   SlidersHorizontal,
   Tag,
   Timer,

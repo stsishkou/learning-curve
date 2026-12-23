@@ -151,8 +151,9 @@ HTTPS and a password. Tested locally on `https://localhost` (`pnpm run docker:sm
    `https://planner.example.com` and sign in with the user and password from step 4.
 8. **Calendar apps:** register the callbacks (section 3) and connect the apps in the planner.
 
-Calendar apps that *subscribe* to the `.ics` feeds cannot type a password; the `Caddyfile` shows how to leave
-`/api/ics/*` open, which makes the feeds readable by anyone who has their address.
+Calendar apps that *subscribe* to an address from **Share the calendar** cannot type a password; the `Caddyfile` shows
+how to leave `/api/shared/*` open. Each such address holds a secret and says only what you chose. Keep `/api/ics/*`
+behind the password: those addresses are easy to guess and carry every title.
 
 ## 5. Hosted services
 

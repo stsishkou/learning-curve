@@ -1,10 +1,10 @@
 # Sync and export
 
-Reviewed: 2026-12-15 at ae6cafb8. Source of truth:
+Reviewed: 2026-12-23 at a7a85a0c. Source of truth:
 
 - `docs/google-compatibility-research.md` (defects D1–D7, absences and tasks);
 - `docs/calendar-sync-research.md` and `docs/calendar-integration-research.md`;
-- `docs/specs/calendar-sync.md` and `docs/specs/calendar-sync-from.md` for the connections' rules;
+- `docs/specs/share.md` (SHR) for addresses given to others, `docs/specs/calendar-sync.md` and `docs/specs/calendar-sync-from.md` for the connections' rules;
 - the code in `packages/plan-domain/src/ics/` and `packages/plan-domain/src/sync/`, with the adapters in `packages/plan-data/src/google/` and `packages/plan-data/src/outlook/`.
 
 ## Intent
@@ -13,6 +13,7 @@ Reviewed: 2026-12-15 at ae6cafb8. Source of truth:
 - **23 Nov:** "What if I modified events and would like to update google calendar again from ics file, does all event will be replaced or just added?"
 - **1 Dec:** "Review regarding google compatibility, looks like some events more similar to the tasks".
 - **14 Dec, the v2 rulings on time away** (quoted in [Time off](time-off.md)): time away goes to Google, Outlook and the feed as busy and a label as free, and the planner's switches never change what another calendar sees (1); «Личное» keeps going to the connected calendars, and a connection that should not get it unticks it (2); the time-away categories stay Russian and are never renamed (3).
+- **23 Dec:** "Research ability to show `Личное` because it more like system `calendar` or more like a state, that could be shared or exported"; to the note's recommendations: "All mentioned, follow most recommended until finished".
 - **15 Dec, the calls of v2:** told "I recommend applying that to all of them", the calendar list's ruling "All decisions should follow best recommended option.", and named among others the call that an unanswered invitation blocks study until it is declined, the owner answered "go ahead". So the connections-from design's calls stand as recommended (SYNC-from-free).
 
 ## Now
@@ -25,6 +26,7 @@ Reviewed: 2026-12-15 at ae6cafb8. Source of truth:
 - **D5 is fixed** (6 Dec): an event that changed between timed and whole-day in the app is never taken. `readRemote` answers `reset` and the plan's version is written back (`calendar-sync.test.ts`, `google.test.ts`); one repeat changed that way is ignored. `googleTime` sends the form it does not use as null, so the patch clears it.
 - **From the app is built** (15 Dec): a connection shows the account's own calendars beside the plan, read-only, read on the server every 10 minutes into `account-calendars.json`; Google needs a second sign-in for it. Rules: `docs/specs/calendar-sync-from.md`. What blocks and what does not: SYNC-from-blocks, over each placer's own search (PL-busy-reads, 15 Dec), SYNC-from-free and SYNC-from-no-budget. After review (15 Dec): SYNC-from-private, SYNC-from-disconnect, SYNC-from-read-only and SYNC-from-keep-name.
 - **The feed and a synced calendar open a session's title with its calendar's short name** (`titleOutside`), and a title read back loses it (`titleInside`), so what Google and Outlook hold did not change when titles became topics (625c918). See [Event shapes](../concepts/event-shapes.md).
+- **The calendar can be given to somebody else** (23 Dec): `/api/shared/<secret>.ics` says what its owner chose, busy only by default, with a preview (SHR). Built in `packages/plan-domain/src/ics/share.ts`; opened from ⚙ and from «Вне учёбы» in the calendars list.
 
 ## Rules that hold
 

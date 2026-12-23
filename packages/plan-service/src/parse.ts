@@ -11,10 +11,12 @@ import {
   type PlanChange,
   type TidyRecipe,
 } from '@lc/plan-domain'
+import { isShareLevel } from '@lc/plan-domain/ics'
 import { parseRebalanceRequest, type RebalanceRequest } from '@lc/plan-domain/rebalance'
 import type { CalendarChoice } from '@lc/plan-domain/sync'
 
 import type { PlanFileSave } from './services/library'
+import type { ShareInput } from './services/shares'
 
 /** The longest stretch of busy time read at once: a month grid is six weeks */
 const MAX_WINDOW = 62 * DAY
@@ -224,3 +226,21 @@ export function parseCalendarClient(input: unknown): { provider: CalendarProvide
   if (id.length > MAX_CLIENT || secret.length > MAX_CLIENT) throw new Error('The client id or secret is too long')
   return { provider: parseProvider(provider), id, secret }
 }
+
+/** The longest name of a shared calendar kept */
+const MAX_SHARE_NAME = 80
+
+/** A shared address as its owner sets it. A level that is not one is refused: a guess could show too much. */
+export function parseShareInput(input: unknown): ShareInput {
+  const { id, name, study, personal, locale } = record(input)
+  if (!isShareLevel(study) || !isShareLevel(personal)) throw new Error('A level of sharing is required')
+  return {
+    ...(id === undefined ? {} : { id: text(id, 'id') }),
+    name: text(name, 'The name').slice(0, MAX_SHARE_NAME),
+    study,
+    personal,
+    locale: text(locale, 'The language'),
+  }
+}
+
+export const parseShareId = (input: unknown): string => text(input, 'id')

@@ -29,6 +29,7 @@ import { Route as ApiFocusEventsRouteImport } from './routes/api/focus_.events'
 import { Route as ApiIcsCalendarIdRouteImport } from './routes/api/ics.$calendarId'
 import { Route as ApiNotesAppendRouteImport } from './routes/api/notes_.append'
 import { Route as ApiNotesSessionRouteImport } from './routes/api/notes_.session'
+import { Route as ApiSharedKeyRouteImport } from './routes/api/shared.$key'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -130,6 +131,11 @@ const ApiNotesSessionRoute = ApiNotesSessionRouteImport.update({
   path: '/api/notes/session',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSharedKeyRoute = ApiSharedKeyRouteImport.update({
+  id: '/api/shared/$key',
+  path: '/api/shared/$key',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -152,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/api/ics/$calendarId': typeof ApiIcsCalendarIdRoute
   '/api/notes/append': typeof ApiNotesAppendRoute
   '/api/notes/session': typeof ApiNotesSessionRoute
+  '/api/shared/$key': typeof ApiSharedKeyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/api/ics/$calendarId': typeof ApiIcsCalendarIdRoute
   '/api/notes/append': typeof ApiNotesAppendRoute
   '/api/notes/session': typeof ApiNotesSessionRoute
+  '/api/shared/$key': typeof ApiSharedKeyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/api/ics/$calendarId': typeof ApiIcsCalendarIdRoute
   '/api/notes_/append': typeof ApiNotesAppendRoute
   '/api/notes_/session': typeof ApiNotesSessionRoute
+  '/api/shared/$key': typeof ApiSharedKeyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -221,6 +230,7 @@ export interface FileRouteTypes {
     | '/api/ics/$calendarId'
     | '/api/notes/append'
     | '/api/notes/session'
+    | '/api/shared/$key'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/api/ics/$calendarId'
     | '/api/notes/append'
     | '/api/notes/session'
+    | '/api/shared/$key'
   id:
     | '__root__'
     | '/'
@@ -265,6 +276,7 @@ export interface FileRouteTypes {
     | '/api/ics/$calendarId'
     | '/api/notes_/append'
     | '/api/notes_/session'
+    | '/api/shared/$key'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -288,6 +300,7 @@ export interface RootRouteChildren {
   ApiIcsCalendarIdRoute: typeof ApiIcsCalendarIdRoute
   ApiNotesAppendRoute: typeof ApiNotesAppendRoute
   ApiNotesSessionRoute: typeof ApiNotesSessionRoute
+  ApiSharedKeyRoute: typeof ApiSharedKeyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -432,6 +445,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiNotesSessionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/shared/$key': {
+      id: '/api/shared/$key'
+      path: '/api/shared/$key'
+      fullPath: '/api/shared/$key'
+      preLoaderRoute: typeof ApiSharedKeyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -456,6 +476,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiIcsCalendarIdRoute: ApiIcsCalendarIdRoute,
   ApiNotesAppendRoute: ApiNotesAppendRoute,
   ApiNotesSessionRoute: ApiNotesSessionRoute,
+  ApiSharedKeyRoute: ApiSharedKeyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

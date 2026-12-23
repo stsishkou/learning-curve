@@ -242,3 +242,8 @@ Features built after the guide's pinned commit that no chapter tells.
   number (`date_weekday_short`, `date_month_short`) and `fmtDay`, `fmtShort`, `dowShort` stopped asking `Intl` for
   them, so the chapter `three-languages`, whose `Intl` needs "no month tables", now holds for the long names only. A
   unit test stubs `Intl.DateTimeFormat` with Apple's names. Visual: a terminal of the WebKit console before and after.
+- **A calendar somebody else may read** (area: Service layer)
+  Source: 23 Dec 2026, `docs/specs/share.md`. An address with a secret serves the plan without its words: the domain
+  builds each hidden event anew from a list of fields, so a field added later stays home, and the uids are signed
+  because the plan's own say which calendar an event is in. Visual: a sequence of an app asking by secret; the story
+  `Calendar export/ShareDialog`.

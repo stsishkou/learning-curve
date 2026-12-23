@@ -7,9 +7,9 @@
 		{$PROXY_USER} {$PROXY_PASSWORD_HASH}
 	}
 
-	# Calendar apps that subscribe to the .ics feeds cannot type a password. To let them, replace the block above
-	# with the two below; the feeds are then readable by anyone who has their address.
-	# @private not path /api/ics/*
+	# A calendar app that subscribes to an address from "Share the calendar" cannot type a password. To let it, replace
+	# the block above with the two below. Do not open /api/ics/* too: its addresses are easy to guess and hold every title.
+	# @private not path /api/shared/*
 	# basic_auth @private {
 	# 	{$PROXY_USER} {$PROXY_PASSWORD_HASH}
 	# }

@@ -335,6 +335,7 @@ A folder with its own public entry is the default. It becomes a package only whe
 | `packages/plan-data/data/account-calendars.json` | `plan-data/fs` | no; the last read of each connection's shown calendars, owner-only (0600), dropped on sign-out |
 | `packages/plan-data/data/sync.lock` | `plan-data/fs` | no; there while a calendar round runs, in any process |
 | `packages/plan-data/data/local.json` | `plan-data/fs` | no; secrets, calendar connections and the busy-feed address |
+| `packages/plan-data/data/shares.json` | `plan-data/fs`, for the web server only | no; the addresses given to others with their secrets, owner-only (0600) |
 | `packages/plan-data/data/library/` | `plan-data/fs` | no; plan files with versions |
 
 ## How the principles map

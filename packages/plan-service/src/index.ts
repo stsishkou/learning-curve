@@ -19,6 +19,8 @@ export {
   parseProvider,
   parseRebalanceInput,
   parseRoadId,
+  parseShareId,
+  parseShareInput,
   parseStepName,
   parseTidyRecipes,
 } from './parse'
@@ -51,6 +53,7 @@ export {
   type PlanWrite,
   type PrivateSettings,
   type Saved,
+  type ShareStore,
   type SignInProblem,
   type StoredPlan,
   type SyncStateStore,
@@ -68,3 +71,4 @@ export type { AppendOptions, NotesService, NotesView } from './services/notes'
 export type { OtherCalendars, OtherCalendarsService } from './services/others'
 export type { ApplyOptions, PlanFeed, PlanRebuild, PlanService, TravelPreview } from './services/plans'
 export type { RebalanceService } from './services/rebalance'
+export type { OpenedShare, ShareInput, ShareService } from './services/shares'

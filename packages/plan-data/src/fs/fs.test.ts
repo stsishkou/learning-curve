@@ -24,6 +24,7 @@ import {
   describePlanLibrary,
   describePlanRepository,
   describePrivateSettings,
+  describeShareStore,
   describeSyncStateStore,
 } from '@lc/plan-service/testing'
 import { expect, test, vi } from 'vitest'
@@ -61,6 +62,7 @@ describePlanLibrary('fs library of another owner', () =>
   Promise.resolve({ library: seededPorts().library, owner: parseUserId('someone') }),
 )
 describeSyncStateStore('fs sync state', () => Promise.resolve({ store: seededPorts().syncState, plan: DEFAULT_PLAN }))
+describeShareStore('fs shares', () => Promise.resolve({ store: seededPorts().shares, owner: LOCAL_OWNER }))
 describePrivateSettings('fs settings', () => Promise.resolve({ settings: seededPorts().settings, owner: LOCAL_OWNER }))
 describeFocusStore('fs focus', () => Promise.resolve({ store: seededPorts().focus, owner: LOCAL_OWNER }))
 

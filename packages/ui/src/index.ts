@@ -10,6 +10,7 @@ export {
   type MonthPickerProps,
   type TimeFieldProps,
 } from './date-time'
+export { CopyValue } from './copy-value'
 export { Dot } from './dot'
 export { FIELD, INPUT } from './field'
 export { useFullscreen } from './fullscreen'

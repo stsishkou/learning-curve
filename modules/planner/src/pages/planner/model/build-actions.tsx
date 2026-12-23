@@ -22,6 +22,7 @@ import {
   Redo2,
   Search,
   Settings,
+  Share2,
   Trash2,
   Type,
   Undo2,
@@ -51,6 +52,7 @@ export type DialogName =
   | 'sync'
   | 'syncReview'
   | 'export'
+  | 'share'
   | 'countdown'
   | 'settings'
   | 'daysOff'
@@ -72,6 +74,8 @@ interface Context {
    * a problem only the person can fix do
    */
   integrations: { waiting: number; attention: boolean }
+  /** The host can give others an address of the calendar */
+  canShare: boolean
   /** Present where the browser can show notifications: `lead` is how many minutes before a start they come */
   reminders?: { on: boolean; lead: number; toggle: () => void } | undefined
   /** Present where the browser can fill the whole screen */
@@ -387,6 +391,18 @@ export function buildActions(ctx: Context): PlannerAction[] {
       menu: ctx.integrations.waiting || ctx.integrations.attention ? ('always' as const) : settings,
       run: () => ctx.open('integrations'),
     },
+    ...(ctx.canShare
+      ? [
+          {
+            id: 'share',
+            group: plan,
+            label: m.share_calendar(),
+            icon: <Share2 {...ICON} />,
+            menu: settings,
+            run: () => ctx.open('share'),
+          },
+        ]
+      : []),
     ...(ctx.reminders
       ? [
           {

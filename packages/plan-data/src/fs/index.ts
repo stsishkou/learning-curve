@@ -10,6 +10,7 @@ import type {
   PlanLibrary,
   PlanRepository,
   PrivateSettings,
+  ShareStore,
   SyncStateStore,
 } from '@lc/plan-service'
 
@@ -19,6 +20,7 @@ import { createFsLibrary } from './library'
 import { createFsNotes } from './notes'
 import { canWritePlan, createFsPlans } from './plans'
 import { createFsSettings } from './settings'
+import { createFsShares } from './shares'
 import { createFsSyncState } from './sync-state'
 
 export { bundledPlan } from './bundled'
@@ -51,6 +53,8 @@ export interface FsPorts {
   readonly focus: FocusStore
   /** Each person's session notes, kept in `notes.json` */
   readonly notes: NotesStore
+  /** The addresses each person gave to others, kept in `shares.json` */
+  readonly shares: ShareStore
   /** The host's account in each calendar app, kept in `local.json` */
   readonly calendarSignIn: CalendarSignIn
   /**
@@ -75,6 +79,7 @@ export function createFsPorts(options: FsOptions): FsPorts {
     settings: createFsSettings(options.dir, options.busyFeedFromHost),
     focus: createFsFocus(options.dir),
     notes: createFsNotes(options.dir),
+    shares: createFsShares(options.dir),
     calendarSignIn: accounts.signIn,
     calendarTokens: accounts.tokens,
     canWrite: () => canWritePlan(options.dir),

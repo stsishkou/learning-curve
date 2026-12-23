@@ -11,6 +11,7 @@ import {
   Popover,
   ScreenButtons,
   Settings,
+  Share2,
   SlidersHorizontal,
   Type,
   useFullscreen,
@@ -50,6 +51,7 @@ const EXPAND_HINT: Record<string, () => string> = {
 const PLAN_ROWS: { open: PlannerDialog; icon: ReactNode; label: () => string }[] = [
   { open: 'settings', icon: <SlidersHorizontal size={16} />, label: m.settings_plan },
   { open: 'integrations', icon: <CalendarSync size={16} />, label: m.integrations_title },
+  { open: 'share', icon: <Share2 size={16} />, label: m.share_calendar },
   { open: 'planFile', icon: <FileText size={16} />, label: m.open_plan_file },
   { open: 'shortcuts', icon: <Keyboard size={16} />, label: m.shortcuts },
 ]

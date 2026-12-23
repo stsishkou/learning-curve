@@ -8,6 +8,7 @@ import {
   describeCoursePages,
   describeFocusFeed,
   describeFocusStore,
+  describeShareStore,
   describeNotesStore,
   describePlanLibrary,
   describePlanRepository,
@@ -30,6 +31,9 @@ describePrivateSettings('memory PrivateSettings', () =>
   Promise.resolve({ settings: createMemoryPorts().settings, owner: LOCAL_OWNER }),
 )
 
+describeShareStore('memory ShareStore', () =>
+  Promise.resolve({ store: createMemoryPorts().shares, owner: LOCAL_OWNER }),
+)
 describeFocusStore('memory FocusStore', () => Promise.resolve({ store: createMemoryPorts().focus, owner: LOCAL_OWNER }))
 describeFocusFeed('memory FocusFeed', () => createMemoryPorts().focusFeed)
 describeNotesStore('memory NotesStore', () => Promise.resolve({ store: createMemoryPorts().notes, owner: LOCAL_OWNER }))

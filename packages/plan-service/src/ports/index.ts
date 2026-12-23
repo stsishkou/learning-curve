@@ -11,6 +11,7 @@ import type { PlanLibrary } from './library'
 import type { NotesStore } from './notes'
 import type { PlanRepository } from './plans'
 import type { PrivateSettings } from './settings'
+import type { ShareStore } from './shares'
 import type { SyncStateStore } from './sync-state'
 
 export type { BusyFeedReader } from './busy'
@@ -36,6 +37,7 @@ export type { PlanLibrary } from './library'
 export type { NotesStore } from './notes'
 export type { PlanRepository, PlanRevision, PlanSummary, PlanWrite, StoredPlan } from './plans'
 export type { BusyFeedSetting, PrivateSettings } from './settings'
+export type { ShareStore } from './shares'
 export type { SyncStateStore } from './sync-state'
 
 /**
@@ -52,6 +54,8 @@ export interface PlanPorts {
   readonly focusFeed: FocusFeed
   /** Each person's session notes, apart from the plan */
   readonly notes: NotesStore
+  /** The addresses each person gave to others for their calendar */
+  readonly shares: ShareStore
   readonly busy: BusyFeedReader
   /** The pages of course sites, read when the person asks New course to fill a course in */
   readonly coursePages: CoursePages

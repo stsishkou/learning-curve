@@ -7,13 +7,14 @@
     "./messages": "./src/paraglide/messages.js",
     "./runtime": "./src/paraglide/runtime.js",
     "./server": "./src/paraglide/server.js",
-    "./format": "./src/format.ts"
+    "./format": "./src/format.ts",
+    "./share-words": "./src/share-words.ts"
   },
   "scripts": {
     "i18n": "paraglide-js compile --project ./project.inlang",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint -c ../../.oxlintrc.json",
-    "check:i18n": "inlang check --project ./project.inlang --source ./src/format.ts $(find ../../apps/web/src ../../modules -type f \\( -name '*.tsx' -o -name '*.ts' \\) ! -name 'index.ts' ! -name '*.gen.ts' ! -path '*/lib/*' 2>/dev/null)",
+    "check:i18n": "inlang check --project ./project.inlang --source ./src/format.ts ./src/share-words.ts $(find ../../apps/web/src ../../modules -type f \\( -name '*.tsx' -o -name '*.ts' \\) ! -name 'index.ts' ! -name '*.gen.ts' ! -path '*/lib/*' 2>/dev/null)",
     "test": "vitest run"
   },
   "dependencies": {

@@ -13,6 +13,7 @@ import {
 } from '@lc/plan-domain'
 import { fixtureBase, intakePages, type RecordedPage } from '@lc/plan-domain/fixtures'
 import { EMPTY_FOCUS, type FocusState } from '@lc/plan-domain/focus'
+import type { PlanShare } from '@lc/plan-domain/ics'
 import type { NoteVersion, SessionNote } from '@lc/plan-domain/notes'
 import type { Solve } from '@lc/plan-domain/rebalance'
 import { parseAccountRead, parseCalendarSync, type AccountRead, type CalendarSync } from '@lc/plan-domain/sync'
@@ -130,6 +131,7 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
     notes.set(who, mine)
     return mine
   }
+  const shares = new Map<UserId, PlanShare[]>()
   const noteVersions = new Map<UserId, NoteVersion[]>()
   const listeners = new Map<UserId, Set<() => void>>()
   if (options.busyFeed?.url) addresses.set(owner, options.busyFeed.url)
@@ -237,6 +239,21 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
         const next = change(structuredClone(noteVersions.get(who) ?? []))
         if (next) noteVersions.set(who, structuredClone(next))
         return Promise.resolve()
+      },
+    },
+    shares: {
+      list: (who) => Promise.resolve(structuredClone(shares.get(who) ?? [])),
+      find: (key) => {
+        for (const [who, mine] of shares) {
+          const share = mine.find((one) => one.key === key)
+          if (share) return Promise.resolve({ owner: who, share: structuredClone(share) })
+        }
+        return Promise.resolve(null)
+      },
+      change: (who, change) => {
+        const next = change(structuredClone(shares.get(who) ?? []))
+        shares.set(who, structuredClone(next))
+        return Promise.resolve(next)
       },
     },
     focusFeed: {

@@ -1,6 +1,6 @@
 # Calendar views
 
-Reviewed: 2026-12-23 at 60eed122. Source of truth:
+Reviewed: 2026-12-23 at a7a85a0c. Source of truth:
 
 - **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/runway/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
 - **Designs:** `docs/superpowers/specs/2026-12-14-v2-look-design.md`, `docs/superpowers/specs/2026-12-14-v2-phone-design.md`, `docs/superpowers/specs/2026-12-14-v2-placement-design.md` (the runway), `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md`, `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md`, `docs/superpowers/specs/2026-12-09-split-part-in-topic-thread-design.md` `docs/superpowers/specs/2026-12-09-event-multi-select-design.md` and `docs/superpowers/specs/2026-12-15-v2-calendar-list-design.md`.
@@ -79,6 +79,7 @@ What these mean for every build:
   - turning the month at the edge.
 - **Year grid:** twelve months from the month on screen, stepped by twelve (`use-planner-view.ts`), so in December it still shows the plan ahead.
 - **The toolbar is sorted** (23 Dec, `docs/planner-shape-research.md` §6): what is looked at stands before what is done, `⋮` keeps six rows about the plan, the display menu says how the calendar looks (zoom, second time zone and print too), Перепланировать is a button, and the plan's settings open from the gear of the app's bar on every page. The calendar starts at the same height in every view (story `OneBarOnTheGrid`). Rules: `docs/specs/toolbar.md`.
+- **Time outside study stands apart** (23 Dec): «Личное» has its own «Вне учёбы» group in the calendars list, and its hours are a quiet block of its colour with a thin ring and no edge (`EVENT_AWAY`, `isTimeAway`; TA-quiet-block, CL-system-locked). The group leads to what others see of it (SHR).
 - **What comes next is in the app's bar** (23 Dec): one chip on every page and the tab's title (`widgets/next-chip`, `apps/web/src/shell/NextUp.tsx`). Rules: `docs/specs/next-up.md`.
 - **Сегодня folds the parts of one topic** under its name (23 Dec, LOOK-parts-fold): `runsOf` in `widgets/now-next/ui/NowNext.tsx`.
 - **Slide between periods.** The calendar slides the way the period goes (`modules/planner/src/pages/planner/model/slide.ts`).

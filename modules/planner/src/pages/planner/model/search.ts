@@ -5,7 +5,7 @@ import { SIGN_IN_ENDS, type SignInEnd } from '../../../features/calendar-sync'
 export type PlannerView = 'day' | 'week' | 'month' | 'year' | 'list'
 export type PlannerZoom = 'compact' | 'large'
 /** The dialogs another page, or the app's settings, may ask the planner to open */
-export type PlannerDialog = 'catchUp' | 'settings' | 'integrations' | 'planFile' | 'shortcuts'
+export type PlannerDialog = 'catchUp' | 'settings' | 'integrations' | 'share' | 'planFile' | 'shortcuts'
 
 /** What the planner keeps in the URL, so a week, a view or an event can be linked and survives a reload. */
 export interface PlannerSearch {
@@ -52,6 +52,7 @@ const DIALOGS: readonly unknown[] = [
   'catchUp',
   'settings',
   'integrations',
+  'share',
   'planFile',
   'shortcuts',
 ] satisfies PlannerDialog[]

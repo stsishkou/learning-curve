@@ -18,6 +18,8 @@ interface Props {
   onShowAll: () => void
   /** Present when calendars can be added and renamed: the list's last line opens their dialog */
   onManage?: (() => void) | undefined
+  /** Present where the calendar can be shared: the group outside study leads to what others see of it */
+  onShare?: (() => void) | undefined
   /** How many calendars the plan itself hides: they are not in this list, and its last line says so */
   hiddenInPlan?: number
   /** Another app's calendars, a section of the list: the button's count, its ✕ and «Показать все» take them in */
@@ -46,6 +48,7 @@ export function CalendarsButton({
   onOnly,
   onShowAll,
   onManage,
+  onShare,
   hiddenInPlan = 0,
   others,
   children,
@@ -184,6 +187,15 @@ export function CalendarsButton({
                 </li>
               ))}
             </ul>
+            {onShare && (
+              <button
+                type="button"
+                className="rounded-md px-2 py-1 text-[12.5px] font-medium text-focus hover:bg-surface-2 pointer-coarse:min-h-11"
+                onClick={onShare}
+              >
+                {m.share_seen_by_others()}
+              </button>
+            )}
           </section>
         )}
         {children}

@@ -695,10 +695,12 @@ of a series, so undoing one deletes the series and writes it again.
 | `GET /api/plan` | The plan as JSON |
 | `GET /api/ics/:calendarId` | One calendar as `.ics` (`certs`, `hfllm`, `hfagents`, `pypy`, `journey`, `personal`); add `?download=1` for an attachment, `?done=1` to mark finished sessions, `?alarm=10` for a reminder that many minutes before each start |
 | `GET /api/ics/all` | Every calendar's events in one `.ics`; `?calendars=certs,hfllm` narrows it |
+| `GET /api/shared/:secret.ics` | The calendar as an address from **Share the calendar** shows it: by default only when you are busy. Needs no sign-in |
 | `GET /api/ics-zip` | All calendars in one zip |
 
-Once deployed on a public URL, `/api/ics/:calendarId` can be added in Google Calendar or Outlook as a
-subscription ("From URL"). The calendar then updates itself after each deploy, with no re-import and no duplicates.
+Once deployed on a public URL, `/api/ics/:calendarId` can be added in your own Google Calendar or Outlook as a
+subscription ("From URL"). It carries every title, so give others an address from **Share the calendar** (⚙) instead:
+it says only that you are busy until you allow more ([docs/specs/share.md](docs/specs/share.md)). The calendar then updates itself after each deploy, with no re-import and no duplicates.
 Subscribed calendars are read-only; Outlook refreshes them about every 3 hours, Google does not say. Every event
 carries its version (`SEQUENCE`, `LAST-MODIFIED`), counted up with each change in the untracked
 `packages/plan-data/data/sync.json`, and a client that sends back the `ETag` gets `304` while nothing changed.

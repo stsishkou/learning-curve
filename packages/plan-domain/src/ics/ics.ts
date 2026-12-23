@@ -75,6 +75,8 @@ export interface IcsOptions {
   revisions?: Revisions
   /** The plan's switches of each kind of time away, written beside each item of it */
   away?: AwayDefaults | undefined
+  /** The id of a calendar whose events go out without a category or the planner's own marks */
+  unmarked?: string | undefined
 }
 
 /**
@@ -145,7 +147,7 @@ export function buildICS(
     lines.push(`TRANSP:${e.availability === 'free' || finished ? 'TRANSPARENT' : 'OPAQUE'}`, 'STATUS:CONFIRMED')
     // Time away goes out as busy or free with a category any app shows; the planner's switches ride along as X-
     // properties other apps keep and ignore, so a file read back here keeps them.
-    const mark = awayMarkOf(e, options.away)
+    const mark = e.calendar === options.unmarked ? null : awayMarkOf(e, options.away)
     if (mark) {
       lines.push(
         `CATEGORIES:${escapeText(mark.category)}`,

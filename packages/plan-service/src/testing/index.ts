@@ -6,6 +6,7 @@ export {
   type SeededEvent,
 } from './contracts/account-reader'
 export { describeCoursePages } from './contracts/course-pages'
+export { describeShareStore } from './contracts/shares'
 export { describeFocusFeed, describeFocusStore } from './contracts/focus'
 export { describePlanLibrary } from './contracts/library'
 export { describeNotesStore } from './contracts/notes'

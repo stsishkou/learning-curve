@@ -214,6 +214,8 @@ export interface PlannerSlots {
   renderExport?:
     | ((dialog: { plan: Plan; hidden: ReadonlySet<string>; open: boolean; onClose: () => void }) => ReactNode)
     | undefined
+  /** The dialog of the addresses given to others, from the module that writes the files; offered when present */
+  renderShare?: ((dialog: { plan: Plan; open: boolean; onClose: () => void }) => ReactNode) | undefined
   /** What comes next, shown in the calendar's own bar where the app's bar is gone */
   next?: ReactNode
   /** Host actions listed in the command palette, such as the theme */
@@ -266,7 +268,7 @@ const SIDE_COLUMN = '(min-width: 64rem)'
 export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPageProps) {
   const { search, onSearchChange } = url
   const { library, busy, others: othersSource, sync, rebalance, focus: onFocus, notes: notesSource } = abilities ?? {}
-  const { renderActions, renderExport, commands, next: nextUp } = slots ?? {}
+  const { renderActions, renderExport, renderShare, commands, next: nextUp } = slots ?? {}
   const now = useNow()
   const mod = useModKey()
   const { hidden, toggle, solo, showOnly, showAll, reset } = useHiddenCalendars()
@@ -756,6 +758,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     history: { cursor, total: steps.length, ...quiet },
     secondZone: secondZone?.label,
     integrations: { waiting: apps.held.length, attention },
+    canShare: renderShare !== undefined,
     reminders: reminders.supported ? reminders : undefined,
     fullscreen: fullscreen.supported ? fullscreen : undefined,
     panels: expanded ? widePanels : undefined,
@@ -1318,6 +1321,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           onOnly={(ids) => solo(ids, allIds)}
           onShowAll={showEverything}
           onManage={canEdit ? () => showCalendars() : undefined}
+          onShare={renderShare ? () => dialogs.show('share') : undefined}
           hiddenInPlan={wholePlan.calendars.filter((c) => c.hidden).length}
           others={{ shown: otherCalendarsOn, total: others.calendars.length }}
         >
@@ -1821,6 +1825,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         onBusy={() => dialogs.show('busy')}
         onClose={() => closeAsked('integrations')}
       />
+      {renderShare?.({ plan: wholePlan, open: dialogs.isOpen('share'), onClose: () => closeAsked('share') })}
       {renderExport?.({
         plan: wholePlan,
         hidden: exportHidden,

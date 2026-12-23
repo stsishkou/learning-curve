@@ -1,9 +1,9 @@
-import { ExportDialog } from '@lc/calendar-export'
+import { ExportDialog, ShareDialog, type ShareSource } from '@lc/calendar-export'
 import { m } from '@lc/i18n/messages'
 import { locales, setLocale } from '@lc/i18n/runtime'
 import type { Plan } from '@lc/plan-domain'
 import type { RebalanceRequest } from '@lc/plan-domain/rebalance'
-import { PlannerPage, parsePlannerSearch, type PlannerCommand } from '@lc/planner'
+import { PlannerPage, parsePlannerSearch, type PlannerCommand, type PlannerSlots } from '@lc/planner'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 
 import { getBusy, getBusyFeed, saveBusyFeed } from '#/server/busy'
@@ -34,6 +34,7 @@ import {
   travelPlanHistory,
 } from '#/server/plan'
 import { rebalancePlan } from '#/server/reschedule'
+import { getShares, removeShare, renewShare, saveShare } from '#/server/shares'
 import { NextUp } from '#/shell/NextUp'
 import { notesSource } from '#/shell/notes-source'
 import { STAND_URL } from '#/shell/ShellBar'
@@ -74,6 +75,16 @@ const shellCommands = (open: (to: '/dashboard' | '/focus' | '/timeline') => void
 ]
 
 // Outside the component, so the dialog does not ask again each time the route renders.
+const SHARES: ShareSource = {
+  list: () => getShares(),
+  save: (share) => saveShare({ data: share }),
+  renew: (id) => renewShare({ data: id }),
+  remove: (id) => removeShare({ data: id }),
+  addressOf: (key) => new URL(`/api/shared/${key}.ics`, window.location.origin).href,
+}
+
+const renderShare: NonNullable<PlannerSlots['renderShare']> = (dialog) => <ShareDialog {...dialog} source={SHARES} />
+
 const rebalance = async (plan: Plan, request: RebalanceRequest, options = false) =>
   rebalancePlan({ data: { plan, request, options } })
 
@@ -236,6 +247,7 @@ function PlannerRoute() {
       }}
       slots={{
         renderExport: (dialog) => <ExportDialog {...dialog} />,
+        renderShare: view.access === 'owner' ? renderShare : undefined,
         next: <NextUp />,
         commands: shellCommands((to) => void router.navigate({ to })),
       }}
