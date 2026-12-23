@@ -25,6 +25,7 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [calendar-sync.md](calendar-sync.md) | SYNC | Keeping the plan in Google Calendar or Outlook: the calendars on either side, the connections and what each receives, how a sign-in ends, and what the dialogs say |
 | [calendar-sync-from.md](calendar-sync-from.md) | SYNC | Showing a connection's own calendars in the planner, read-only: what is offered, Google's reading access, the reads, the grids, and what they do to placement, the budget and agents |
 | [session-loop.md](session-loop.md) | LOOP | Before and after a session: its brief, a goal for every session (an agent's draft, New course), the tick dialog, where the person really studies, «Лучшие часы», and results apart from what waits for an answer |
+| [sections.md](sections.md) | SEC | The app's pages and their order, the day card of Today, the courses' cushion and the settings page |
 | [share.md](share.md) | SHR | The calendar given to somebody else: what an address says, busy only by default, and how it is taken back |
 | [look.md](look.md) | LOOK | How course colours are drawn in each theme, how a session's outcome (done, skipped, missed) is drawn, and what red means |
 | [change-preview.md](change-preview.md) | PV | A re-plan looked at on the calendar before it is stored: where the preview stands, the list linked to the grid, the weeks with their room, reasons on the grid, and Apply |

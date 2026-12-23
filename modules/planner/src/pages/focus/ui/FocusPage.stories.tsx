@@ -7,9 +7,11 @@ import {
   emptyEdits,
   groupOf,
   hm,
+  HOUR,
   isSession,
   likelyLength,
   parseLocal,
+  toLocalString,
   type BusyBlock,
   type Plan,
   type PlanChange,
@@ -436,7 +438,7 @@ export const NoHeaderOfItsOwn: Story = {
     const page = within(canvasElement)
     stopwatchOf(canvasElement)
     await expect(page.queryByRole('banner')).toBeNull()
-    await expect(page.getByRole('heading', { level: 1, name: m.focus() })).toBeInTheDocument()
+    await expect(page.getByRole('heading', { level: 1, name: m.nav_today() })).toBeInTheDocument()
     await expect(page.queryByRole('button', { name: m.expand() })).toBeNull()
     await expect(page.queryByRole('button', { name: m.fullscreen() })).toBeNull()
   },
@@ -473,7 +475,7 @@ export const ExpandFillsTheWindow: Story = {
     await waitFor(() =>
       expect(window.innerHeight - stopwatchOf(canvasElement).getBoundingClientRect().bottom).toBeLessThan(40),
     )
-    await expect(page.getByRole('heading', { name: m.focus_queue() })).toBeVisible()
+    await expect(page.getByRole('heading', { name: m.focus_later() })).toBeVisible()
     await userEvent.click(page.getByRole('button', { name: m.collapse() }))
     await expect(args.onExpandedChange).toHaveBeenLastCalledWith(false)
     await waitFor(() => expect(page.queryByRole('button', { name: m.collapse() })).toBeNull())
@@ -1512,5 +1514,63 @@ export const DraftDroppedInFocus: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole('button', { name: m.brief_drop() }))
     await expect(args.onChange).toHaveBeenCalledWith({ type: 'goal.decide', keep: [], drop: [open.uid] })
+  },
+}
+
+/** Two sessions left today and the evening free: today by the clock, with one press that makes it lighter. */
+const twoLeft: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.flatMap((e) =>
+    e.uid === open.uid
+      ? [
+          { ...e, start: toLocalString(fixtureNow + 2 * HOUR), end: toLocalString(fixtureNow + 3 * HOUR) },
+          {
+            ...e,
+            uid: 'evening',
+            title: 'Evening',
+            start: toLocalString(fixtureNow + 5 * HOUR),
+            end: toLocalString(fixtureNow + 6 * HOUR),
+          },
+        ]
+      : e.start.slice(0, 10) === toLocalString(fixtureNow).slice(0, 10)
+        ? []
+        : [e],
+  ),
+}
+
+export const TheDayStandsBesideTheStopwatch: Story = {
+  args: { plan: twoLeft },
+  render: function Kept(args) {
+    const [plan, setPlan] = useState(args.plan)
+    const onChange = async (change: PlanChange) => {
+      await args.onChange(change)
+      setPlan((was) => ({
+        ...was,
+        events: was.events.map((e) =>
+          change.type === 'event.patch' && change.patch && e.uid === change.uid
+            ? {
+                ...e,
+                start: change.patch.start ?? e.start,
+                end: change.patch.end ?? e.end,
+                ...(change.patch.done ? { done: true } : {}),
+              }
+            : e,
+        ),
+      }))
+    }
+    return <Host {...args} plan={plan} onChange={onChange} />
+  },
+  play: async ({ canvasElement, args }) => {
+    const day = within(within(canvasElement).getByRole('region', { name: m.today_title() }))
+    await expect(day.getAllByText(asRead(m.day_free({ time: fmtDuration(2 * HOUR) })))[0]).toBeVisible()
+    await userEvent.click(day.getByRole('button', { name: m.day_lighten() }))
+    await waitFor(() => expect(day.queryByRole('button', { name: /Evening/ })).toBeNull())
+    await expect(args.onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'event.patch', uid: 'evening' }),
+    )
+    await userEvent.click(day.getByRole('button', { name: m.undo() }))
+    await expect(await day.findByRole('button', { name: m.tick_done({ title: 'Evening' }) })).toBeVisible()
+    await userEvent.click(day.getByRole('button', { name: m.tick_done({ title: 'Evening' }) }))
+    await expect(args.onChange).toHaveBeenLastCalledWith({ type: 'event.patch', uid: 'evening', patch: { done: true } })
   },
 }

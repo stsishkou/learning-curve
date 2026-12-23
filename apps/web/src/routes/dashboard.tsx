@@ -21,6 +21,7 @@ function DashboardRoute() {
       onFillTimes={() => void navigate({ to: '/', search: { fill: true } })}
       onCatchUp={() => void navigate({ to: '/', search: { open: 'catchUp' } })}
       onStudyTime={() => void navigate({ to: '/', search: { open: 'settings' } })}
+      onReview={(monday) => void navigate({ to: '/', search: { review: ymd(monday), week: ymd(monday) } })}
       // The planner opens on the week Reschedule starts in.
       onReschedule={({ from, calendar }) =>
         void navigate({

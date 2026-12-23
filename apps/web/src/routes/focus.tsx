@@ -21,7 +21,7 @@ export const Route = createFileRoute('/focus')({
     const [view, feed, focus, notes] = await Promise.all([getPlanView(), getBusyFeed(), getFocus(), getNotes()])
     return { view, feed, focus, notes }
   },
-  head: () => ({ meta: [{ title: m.focus() }] }),
+  head: () => ({ meta: [{ title: m.nav_today() }] }),
   component: FocusRoute,
 })
 

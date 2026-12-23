@@ -57,8 +57,8 @@ export const Route = createFileRoute('/')({
 
 /** What the shell owns and offers in the planner's command palette: the theme and the language. */
 const shellCommands = (open: (to: '/dashboard' | '/focus' | '/timeline') => void): PlannerCommand[] => [
-  { id: 'timeline', group: m.nav(), label: m.timeline(), run: () => open('/timeline') },
-  { id: 'focus', group: m.nav(), label: m.focus(), run: () => open('/focus') },
+  { id: 'focus', group: m.nav(), label: m.nav_today(), run: () => open('/focus') },
+  { id: 'timeline', group: m.nav(), label: m.nav_courses(), run: () => open('/timeline') },
   { id: 'dashboard', group: m.nav(), label: m.dashboard(), run: () => open('/dashboard') },
   ...(STAND_URL
     ? [{ id: 'stand', group: m.nav(), label: m.nav_components(), run: () => void window.open(STAND_URL, '_blank') }]

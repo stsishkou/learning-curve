@@ -12,7 +12,7 @@ import { rebalancePlan } from '#/server/reschedule'
 export const Route = createFileRoute('/timeline')({
   validateSearch: parseTimelineSearch,
   loader: () => getPlanView(),
-  head: () => ({ meta: [{ title: m.timeline() }] }),
+  head: () => ({ meta: [{ title: m.nav_courses() }] }),
   component: TimelineRoute,
 })
 

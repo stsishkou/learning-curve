@@ -1,2 +1,2 @@
 export { NowNext } from './ui/NowNext'
-export { closeLine } from './ui/DayClose'
+export { closeLine, DayClose } from './ui/DayClose'

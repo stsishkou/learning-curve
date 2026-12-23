@@ -39,6 +39,8 @@ export interface PlannerSearch {
   signin?: SignInEnd | undefined
   /** A dialog to open on arrival: another page links here to fix what it shows */
   open?: PlannerDialog | undefined
+  /** The review of the week of this Monday opens, YYYY-MM-DD */
+  review?: string | undefined
   /** Reschedule opens from this day, YYYY-MM-DD */
   reschedule?: string | undefined
   /** With `reschedule`: the calendar to re-balance */
@@ -75,6 +77,7 @@ export const parsePlannerSearch = (search: Record<string, unknown>): PlannerSear
   link: isConnectionId(search.link) ? search.link : undefined,
   signin: isSignInEnd(search.signin) ? search.signin : undefined,
   open: isDialog(search.open) ? search.open : undefined,
+  review: typeof search.review === 'string' && DATE.test(search.review) ? search.review : undefined,
   reschedule: typeof search.reschedule === 'string' && DATE.test(search.reschedule) ? search.reschedule : undefined,
   calendar: typeof search.calendar === 'string' && search.calendar ? search.calendar : undefined,
 })

@@ -51,6 +51,8 @@ interface Props {
   onReschedule?: ((target: { from: string; calendar?: string | undefined }) => void) | undefined
   /** Present when the host can open the planner's Settings, where the study time is set */
   onStudyTime?: (() => void) | undefined
+  /** Present when the host can open a week's review, by its Monday */
+  onReview?: ((monday: number) => void) | undefined
 }
 
 // The negative margins take the bar to the edges of the page padding, as the page header does.
@@ -94,6 +96,7 @@ export function DashboardPage({
   onCatchUp,
   onReschedule,
   onStudyTime,
+  onReview,
 }: Props) {
   const clock = useNow()
   const now = fixed ?? clock
@@ -210,7 +213,7 @@ export function DashboardPage({
       <Section title={m.dash_section_habits()}>
         <div className={PAIRS}>
           <StudyStreak plan={plan} now={now} />
-          <WeekOutcomes plan={plan} now={now} />
+          <WeekOutcomes plan={plan} now={now} onReview={onReview} />
         </div>
         <WeeklyLoad
           plan={plan}

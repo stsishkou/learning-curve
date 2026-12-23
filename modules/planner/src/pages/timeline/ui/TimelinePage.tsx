@@ -205,7 +205,7 @@ export function TimelinePage(props: Props) {
       className={`grid grid-cols-[minmax(0,1fr)] gap-4 px-3 md:px-5 ${wide ? 'pt-3 pb-4' : `${PAGE_WIDTH} pt-3.5 pb-32 md:pt-5`}`}
     >
       {/* The app's bar names the page on screen. */}
-      <h1 className="sr-only">{m.timeline()}</h1>
+      <h1 className="sr-only">{m.nav_courses()}</h1>
 
       {!wide && <PageHeading title={<h2 className={PAGE_TITLE}>{plan.meta.title}</h2>} summary={planSummary(plan)} />}
 

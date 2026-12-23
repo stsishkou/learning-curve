@@ -72,5 +72,6 @@ export {
   type RealHours,
   type StudyHoursOffer,
 } from './study-hours'
+export { dayLoad, dayRows, lighterDay, type DayLoad, type DayRow, type LighterDay } from './day-load'
 export { dayClose, type DayAhead, type DayClose, type SessionAhead } from './day-close'
 export { answeredBy, courseFinishes, FINISH_RECENT_DAYS, type CourseFinish } from './finishes'

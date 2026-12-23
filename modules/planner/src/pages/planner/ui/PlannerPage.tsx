@@ -497,7 +497,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   // The take ahead whose offer was let go: the offer is for that step alone.
   const [pullDismissed, setPullDismissed] = useState<string | null>(null)
   // The week the review dialog shows when it is opened for one other than the week on screen.
-  const [reviewMonday, setReviewMonday] = useState<number | null>(null)
+  const [reviewMonday, setReviewMonday] = useState<number | null>(() =>
+    search.review ? mondayOf(parseLocal(`${search.review}T00:00`)) : null,
+  )
   const seenWeeks = useSeenWeeks()
   const finishCards = (home: boolean, className = 'mt-3') => (
     <FinishCards plan={wholePlan} shown={finishes.shown} onClose={finishes.close} home={home} className={className} />
@@ -1693,6 +1695,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         onClose={() => {
           setReviewMonday(null)
           dialogs.hide('review')
+          if (search.review) onSearchChange({ review: undefined })
         }}
       />
       <ResizedDoneDialog resized={resized} onChange={session.change} onClose={() => setResized(null)} />

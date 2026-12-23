@@ -596,7 +596,7 @@ export const NoHeaderOfItsOwn: Story = {
     const page = within(canvasElement)
     const region = await chart(canvasElement)
     await expect(page.queryByRole('banner')).toBeNull()
-    await expect(page.getByRole('heading', { level: 1, name: m.timeline() })).toBeInTheDocument()
+    await expect(page.getByRole('heading', { level: 1, name: m.nav_courses() })).toBeInTheDocument()
     await expect(page.queryByRole('button', { name: m.expand() })).toBeNull()
     await expect(page.queryByRole('button', { name: m.fullscreen() })).toBeNull()
     // 1240 px of page, 20 px of it padding, in the middle of the room the page has: the window less its scrollbar's.

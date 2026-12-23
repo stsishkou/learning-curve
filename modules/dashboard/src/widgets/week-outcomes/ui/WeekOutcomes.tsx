@@ -1,6 +1,7 @@
 import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, weekOutcomes, type Plan, type WeekOutcome } from '@lc/plan-domain'
+import { Button } from '@lc/ui'
 import { useMemo, useRef, useState } from 'react'
 
 import { niceTicks, useWidth } from '../../../shared/lib'
@@ -32,16 +33,33 @@ interface Props {
   plan: Plan
   /** Minsk wall-clock ms; null before the clock is known */
   now: number | null
+  /** Present when the host can open a week's review: called with its Monday */
+  onReview?: ((monday: number) => void) | undefined
 }
 
 /** Each week so far: the hours it planned, the ones done and the time they took, with its misses and review note. */
-export function WeekOutcomes({ plan, now }: Props) {
+export function WeekOutcomes({ plan, now, onReview }: Props) {
   const weeks = useMemo(() => (now === null ? [] : weekOutcomes(plan, now)), [plan, now])
   // The chart mounts with its box, so the box is there when its width is first measured.
-  return now !== null && weeks.length > 0 && <Outcomes weeks={weeks} now={now} />
+  return now !== null && weeks.length > 0 && <Outcomes weeks={weeks} now={now} onReview={onReview} />
 }
 
-function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
+/** A week's dates; where its review can be opened, they open it. */
+function Week({ monday, onReview }: { monday: number; onReview: Props['onReview'] }) {
+  if (!onReview) return span(monday)
+  return (
+    <button
+      type="button"
+      className="text-left text-focus hover:underline"
+      aria-label={m.dash_review_week({ week: span(monday) })}
+      onClick={() => onReview(monday)}
+    >
+      {span(monday)}
+    </button>
+  )
+}
+
+function Outcomes({ weeks, now, onReview }: { weeks: WeekOutcome[]; now: number; onReview: Props['onReview'] }) {
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
   const [hover, setHover] = useState<number | null>(null)
@@ -57,6 +75,7 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
   const y = (hours: number) => PAD.above + plotH - (hours / peak) * plotH
   const center = (i: number) => PAD.left + band * (i + 0.5)
   const every = Math.max(1, Math.ceil(weeks.length / Math.max(1, Math.floor(plotW / 64))))
+  const last = weeks.findLast((week) => week.monday + 7 * DAY <= now)
   const notes = weeks.filter((w) => w.note?.trim()).toReversed()
 
   const hovered = hover === null ? null : weeks[hover]
@@ -148,6 +167,12 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
         <ChartTip tip={tip} width={width} />
       </div>
 
+      {onReview && last && (
+        <Button className="mt-3 text-[13px]" onClick={() => onReview(last.monday)}>
+          {m.dash_review_last()}
+        </Button>
+      )}
+
       {notes.length > 0 && (
         <>
           <h4 className="mt-4 text-[12px] font-semibold tracking-wide text-muted uppercase">
@@ -156,7 +181,9 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
           <ul className="mt-1.5 grid grid-cols-[minmax(0,1fr)] gap-2 text-[13.5px]">
             {notes.map((week) => (
               <li key={week.monday} className="min-w-0">
-                <span className="font-semibold tabular-nums">{span(week.monday)}</span>
+                <span className="font-semibold tabular-nums">
+                  <Week monday={week.monday} onReview={onReview} />
+                </span>
                 <Misses week={week} />
                 <p className="break-words">{week.note}</p>
               </li>
@@ -188,7 +215,7 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
               {weeks.map((week) => (
                 <tr key={week.monday} className="border-b border-line-soft align-top last:border-b-0">
                   <th scope="row" className="py-1.5 pr-3 text-left font-normal whitespace-nowrap">
-                    {span(week.monday)}
+                    <Week monday={week.monday} onReview={onReview} />
                   </th>
                   {SERIES.map((s) => (
                     <td key={s.key} className="py-1.5 pl-3 text-right">

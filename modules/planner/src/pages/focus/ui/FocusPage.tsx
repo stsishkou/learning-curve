@@ -31,7 +31,7 @@ import {
   type FinishAs,
   type LongRun,
 } from '@lc/plan-domain/focus'
-import { answeredBy, coursePace, restRatio, type CoursePace } from '@lc/plan-domain/insights'
+import { answeredBy, coursePace, lighterDay, restRatio, type CoursePace } from '@lc/plan-domain/insights'
 import { fromLastTime } from '@lc/plan-domain/notes'
 import {
   Button,
@@ -55,7 +55,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { BusySource, OthersSource } from '../../../features/busy-overlay'
 import { FinishCards, useCourseFinish } from '../../../features/results/course-finish'
 import { planSummary, useFillHeight, useNow } from '../../../shared/lib'
-import { ScreenButtons, SessionBrief, SittingBar, sittingLabel } from '../../../shared/ui'
+import { ScreenButtons, SessionBrief, SittingBar, sittingLabel, type MoveOutcome } from '../../../shared/ui'
 import { Hourglass, SandStrip } from '../../../widgets/hourglass'
 import {
   FinishNotePrompt,
@@ -68,13 +68,14 @@ import { CountdownRing, MinuteGrid } from '../../../widgets/watch-faces'
 import type { GlassFace } from '../model/blocks'
 import { finishedIn } from '../model/finish'
 import { readoutOf } from '../model/readout'
-import { busyForRest } from '../model/rest-busy'
+import { busyBetween, laterDays, restWindow } from '../model/rest-busy'
 import { useArrival } from '../model/use-arrival'
 import { useGlass } from '../model/use-glass'
 import { useSharedWatch, type FocusSource } from '../model/use-shared-watch'
 import { useStartAsked } from '../model/use-start-asked'
 import { useStopwatch, type StopwatchState } from '../model/use-stopwatch'
 import { useTitleLead } from '../model/use-title-lead'
+import { DayCard } from './DayCard'
 import { LoggedTimeDialog, type TimeQuestion } from './LoggedTimeDialog'
 import { UnfinishedList } from './UnfinishedList'
 import { WatchSettings } from './WatchSettings'
@@ -115,6 +116,8 @@ interface Props {
 }
 
 const MINUTE = 60_000
+/** How many sessions of other days stand under today */
+const LATER = 3
 
 const two = (value: number) => String(value).padStart(2, '0')
 /** A day and an hour, as the Unfinished row and the event dialog write when a sitting is */
@@ -240,12 +243,14 @@ export function FocusPage(props: Props) {
   }, [undo])
 
   const today = now === null ? null : startOfDay(now)
-  const { open, queue } = focusQueue(plan, now)
+  const { open, queue, more } = focusQueue(plan, now)
   const parked = hiddenCalendarIds(plan)
   const byUid = (uid: string | null | undefined) => open.find((e) => e.uid === uid)
   const session = sessionToTime({ open, queue }, { now, picked, timed: watch.timed, running: watch.running })
   // The picked session is listed even when the queue of the day does not reach it.
-  const listed = session && !queue.includes(session) ? [session, ...queue] : queue
+  const isToday = (e: PlanEvent) => today !== null && startOfDay(parseLocal(e.start)) === today
+  const later = [...queue, ...more].filter((e) => !isToday(e)).slice(0, LATER)
+  const listed = session && !isToday(session) && !later.includes(session) ? [session, ...later] : later
 
   const planned = session ? parseLocal(session.end) - parseLocal(session.start) : 0
   const found = session ? groupOf(plan, session.uid) : null
@@ -527,7 +532,7 @@ export function FocusPage(props: Props) {
     const at = fixed ?? nowMinsk()
     setBusy(true)
     setError('')
-    const taken = await busyForRest(ownCalendar, others, group, at)
+    const taken = await busyBetween(ownCalendar, others, restWindow(group, at))
     const ratio = restRatio(afterFinish, at, group)
     const offer = bookRest(afterFinish, group, { now: at, ratio, busy: taken.blocks })
     if (!offer) {
@@ -546,6 +551,35 @@ export function FocusPage(props: Props) {
   function dropRest(done: Logged, group: SessionGroup) {
     const removals = group.sittings.flatMap((e): PlanChange[] => (e.done ? [] : [{ type: 'event.remove', uid: e.uid }]))
     void store(removals, () => setLogged({ ...done, rest: { kind: 'dropped' } }))
+  }
+
+  /** One press from the day's card; a tick or a move is not a finish, so the stopwatch is not touched. */
+  async function press(change: PlanChange): Promise<boolean> {
+    setBusy(true)
+    setError('')
+    try {
+      await onChange(change)
+      return true
+    } catch (err) {
+      setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function lighten(): Promise<{ outcome: MoveOutcome; back: PlanChange | null }> {
+    const at = fixed ?? nowMinsk()
+    setBusy(true)
+    const taken = await busyBetween(ownCalendar, others, laterDays(at))
+    setBusy(false)
+    const lighter = lighterDay(plan, at, taken.blocks)
+    const event = plan.events.find((e) => e.uid === lighter?.uid)
+    if (!lighter || !event) return { outcome: 'none', back: null }
+    if (!(await press(lighter.change))) return { outcome: null, back: null }
+    if (taken.error) setError(m.busy_failed({ reason: taken.error }))
+    const { uid, start, end } = event
+    return { outcome: lighter.slot, back: { type: 'event.patch', uid, patch: { start, end } } }
   }
 
   const start = (uid: string) => {
@@ -696,7 +730,7 @@ export function FocusPage(props: Props) {
       className={`grid grid-cols-[minmax(0,1fr)] gap-4 px-3 md:px-5 ${wide ? 'pt-3 pb-4' : `${PAGE_WIDTH} pt-3.5 pb-10 md:pt-5 md:pb-12`}`}
     >
       {/* The app's bar names the page on screen. */}
-      <h1 className="sr-only">{m.focus()}</h1>
+      <h1 className="sr-only">{m.nav_today()}</h1>
 
       {!wide && <PageHeading title={<h2 className={PAGE_TITLE}>{plan.meta.title}</h2>} summary={planSummary(plan)} />}
 
@@ -1041,7 +1075,22 @@ export function FocusPage(props: Props) {
           className="min-w-0 overflow-y-auto rounded-2xl border border-line bg-surface p-4"
           style={fill === undefined ? undefined : { maxHeight: fill }}
         >
-          <h2 className="text-[12px] font-semibold tracking-wide text-muted uppercase">{m.focus_queue()}</h2>
+          {now !== null && (
+            <DayCard
+              plan={plan}
+              now={now}
+              picked={session?.uid}
+              timed={watch.timed}
+              running={watch.running}
+              busy={busy}
+              onPick={pick}
+              onChange={canEdit ? press : undefined}
+              onLighten={canEdit ? lighten : undefined}
+            />
+          )}
+          {listed.length > 0 && (
+            <h2 className="mt-5 text-[12px] font-semibold tracking-wide text-muted uppercase">{m.focus_later()}</h2>
+          )}
           <ul className="mt-2 grid gap-1">
             {listed.map((e) => (
               <li key={e.uid} style={calendarColor(plan.calendars.find((c) => c.id === e.calendar)?.color)}>

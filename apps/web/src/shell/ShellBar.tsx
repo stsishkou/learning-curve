@@ -127,14 +127,15 @@ export function ShellBar() {
       label={m.nav()}
       nav={
         <>
+          {/* From near to far: the day, the weeks, the courses, what came of it. */}
+          <Link to="/focus" className={TAB}>
+            {m.nav_today()}
+          </Link>
           <Link to="/" className={TAB} activeOptions={{ exact: true, includeSearch: false }}>
             {m.nav_plan()}
           </Link>
           <Link to="/timeline" className={TAB}>
-            {m.timeline()}
-          </Link>
-          <Link to="/focus" className={TAB}>
-            {m.focus()}
+            {m.nav_courses()}
           </Link>
           <Link to="/dashboard" className={TAB}>
             {m.dashboard()}
