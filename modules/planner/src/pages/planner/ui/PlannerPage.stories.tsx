@@ -2968,7 +2968,8 @@ export const TheHomeKeepsTheStoredDayWhileAChangeIsShown: Story = {
 }
 
 /** A course with three sessions from the day after tomorrow on, whatever day the stand is opened. */
-const takenAt = nowMinsk()
+// By eight in the evening at the latest: a session taken later runs past midnight, and an hour later leaves its day.
+const takenAt = Math.min(nowMinsk(), startOfDay(nowMinsk()) + 20 * HOUR)
 const aheadAt = (days: number, hour: number) => toLocalString(startOfDay(takenAt) + days * DAY + hour * HOUR)
 const withAhead: Plan = {
   ...fixturePlan,
