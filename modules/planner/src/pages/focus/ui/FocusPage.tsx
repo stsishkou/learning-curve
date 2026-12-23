@@ -23,6 +23,7 @@ import {
   type SessionGroup,
 } from '@lc/plan-domain'
 import {
+  earlyOffer,
   finishRecord,
   focusQueue,
   lateDay,
@@ -30,6 +31,7 @@ import {
   loggedMinutes,
   reopenedWatch,
   sessionToTime,
+  type EarlyOffer,
   type FinishAs,
   type LongRun,
 } from '@lc/plan-domain/focus'
@@ -257,6 +259,8 @@ export function FocusPage(props: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [logged, setLogged] = useState<Logged | null>(null)
+  // The offer for the time an early finish freed is made once: pressed, it is spent.
+  const [offerSpent, setOfferSpent] = useState(false)
   const [asking, setAsking] = useState<Asking | null>(null)
   const [adjusting, setAdjusting] = useState(false)
   // The stopwatch as Finish found it, while Undo can still give it back.
@@ -304,6 +308,10 @@ export function FocusPage(props: Props) {
   // Read with the session Finish logged done, whether or not the host has read the plan again.
   const afterFinish = logged ? finishedIn(plan, logged.uid, logged.minutes) : plan
   const loggedGroup = logged ? groupOf(afterFinish, logged.uid) : null
+  const early =
+    logged && canEdit && !offerSpent && now !== null && watch.timed === null
+      ? earlyOffer(afterFinish, logged.uid, now)
+      : null
   // One booked sitting at a time: a group with a sitting booked goes on in that one, not in a new one.
   const waiting = openGroups(plan, parked).filter((g) => !g.next)
   const running = watch.running && watch.timed === session?.uid
@@ -397,6 +405,7 @@ export function FocusPage(props: Props) {
       pick(undefined)
       setAsking(null)
       setNote('')
+      setOfferSpent(false)
       setLogged({
         uid: event.uid,
         title: event.title,
@@ -684,6 +693,54 @@ export function FocusPage(props: Props) {
   const when = (e: PlanEvent) => {
     const s = parseLocal(e.start)
     return `${today !== null && startOfDay(s) === today ? m.today() : fmtDay(s)}, ${hm(s)}–${hm(parseLocal(e.end))}`
+  }
+
+  async function takeAhead(offer: Extract<EarlyOffer, { kind: 'ahead' }>) {
+    if (!(await press(offer.change))) return
+    setOfferSpent(true)
+    pick(offer.uid)
+  }
+
+  /** The one quiet offer for the time an early finish freed: nothing moves before its button is pressed */
+  function earlyLine(offer: EarlyOffer) {
+    const action = 'font-semibold text-focus hover:underline disabled:opacity-40'
+    if (offer.kind === 'rest') return m.focus_early_rest({ freed: offer.freed })
+    if (offer.kind === 'next') {
+      return (
+        <>
+          <span className="tabular-nums">
+            {m.focus_early_next({ freed: offer.freed, title: offer.title, time: hm(parseLocal(offer.start)) })}
+          </span>
+          <button
+            type="button"
+            className={action}
+            disabled={busy}
+            onClick={() => {
+              setOfferSpent(true)
+              pick(offer.uid)
+              start(offer.uid)
+            }}
+          >
+            {m.focus_early_next_start()}
+          </button>
+        </>
+      )
+    }
+    const was = plan.events.find((e) => e.uid === offer.uid)
+    return (
+      <>
+        <span className="tabular-nums">
+          {m.focus_early_ahead({
+            freed: offer.freed,
+            title: offer.title,
+            day: was ? fmtDay(parseLocal(was.start)) : '',
+          })}
+        </span>
+        <button type="button" className={action} disabled={busy} onClick={() => void takeAhead(offer)}>
+          {m.focus_early_ahead_do()}
+        </button>
+      </>
+    )
   }
 
   /** What the status line offers for the rest of the session Finish logged, or what became of it. */
@@ -1115,6 +1172,7 @@ export function FocusPage(props: Props) {
                 </span>
               )}
             </p>
+            {early && <p className="flex flex-wrap items-center gap-x-3 text-[13px] text-muted">{earlyLine(early)}</p>}
             <FinishCards plan={plan} shown={finishes.shown} onClose={finishes.close} />
             {notes?.canWrite && logged && prompt === logged.uid && (
               <FinishNotePrompt

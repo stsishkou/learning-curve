@@ -22,6 +22,7 @@ import {
   type Outcome,
   type Plan,
   type PlanEvent,
+  earlyEnd,
   realLength,
   splitCounter,
   startOfDay,
@@ -261,9 +262,12 @@ const lookOf = (outcome: Outcome, o: Occurrence) =>
             : EVENT_BUSY
 const BUSY_FILL = 'bg-[repeating-linear-gradient(135deg,var(--line)_0_2px,var(--surface-2)_2px_7px)]'
 const EVENT_CHECKPOINT = 'shadow-[inset_0_0_0_1.5px_var(--c)]'
-// What a session finished early left of its slot, and what it ran over: the slot itself stays the plan.
+// What a session finished less than 15 minutes early left of its slot, and what it ran over: the slot stays the plan.
 const SLOT_LEFT =
   'pointer-events-none absolute inset-x-0 bottom-0 border-t border-dashed border-[color-mix(in_srgb,var(--c)_60%,var(--surface))] bg-[color-mix(in_srgb,var(--surface)_70%,transparent)]'
+// The slot a session left when it was done early: free time, outlined where the plan had it.
+const FREED =
+  'pointer-events-none absolute rounded-lg border border-dashed border-[color-mix(in_srgb,var(--c)_45%,var(--surface))]'
 const OVERRUN =
   'pointer-events-none absolute z-1 rounded-b-lg border-x-2 border-b-2 border-dashed border-[color-mix(in_srgb,var(--c)_60%,var(--surface))] bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--c)_14%,transparent)_0_4px,transparent_4px_8px)]'
 // A long press picks an event up: it must not select text or open the system menu instead.
@@ -1782,6 +1786,8 @@ export function WeekGrid({
                   const e = dragged?.e ?? o.e
                   const { lane, lanes: count } = lanes.get(o) ?? { lane: 0, lanes: 1 }
                   const real = dragged ? null : realLength(o)
+                  const early = dragged || spansDays(s, e) ? null : earlyEnd(o)
+                  const shownEnd = early ?? e
                   const group = groups.get(groupKey(o))
                   const state = threadState(o)
                   const outcome = outcomeOf(o, now, plan.meta.studyTime)
@@ -1801,7 +1807,7 @@ export function WeekGrid({
                         top: ((s - startOfDay(s)) / HOUR - minH) * hourHeight + 1,
                         height: Math.max(
                           22,
-                          ((Math.min(e, startOfDay(s) + DAY) - s) / HOUR) * hourHeight - (goesOn ? 1 : 3),
+                          ((Math.min(shownEnd, startOfDay(s) + DAY) - s) / HOUR) * hourHeight - (goesOn ? 1 : 3),
                         ),
                         left,
                         width,
@@ -1813,7 +1819,7 @@ export function WeekGrid({
                       {...(outcome === 'missed' && { 'data-red': 'missed' })}
                       {...handlers(o, 'move')}
                     >
-                      {real !== null && real < e - s && (
+                      {real !== null && real < e - s && early === null && (
                         <span aria-hidden className={SLOT_LEFT} style={{ height: `${(1 - real / (e - s)) * 100}%` }} />
                       )}
                       {group && (
@@ -1849,7 +1855,7 @@ export function WeekGrid({
                         {counter && <span className="sr-only"> {counter}</span>}
                       </b>
                       <small className="relative text-muted tabular-nums">
-                        {hm(s)}–{hm(e)}
+                        {hm(s)}–{hm(shownEnd)}
                         {real !== null && real !== e - s && (
                           <span className="ml-1 inline-flex items-center gap-0.5">
                             <Timer aria-hidden size={10} />
@@ -1902,6 +1908,21 @@ export function WeekGrid({
                           {cameFrom(proposed.get(o.uid)?.s ?? s, s, weekStart, dayCount)}
                         </span>
                       </div>
+                    ),
+                    early !== null && (
+                      <div
+                        key={`${keyOf(o)}-freed`}
+                        aria-hidden
+                        data-freed={o.uid}
+                        className={FREED}
+                        style={{
+                          ...calendarColor(colorOf(o.calendar)),
+                          top: ((early - startOfDay(s)) / HOUR - minH) * hourHeight - 1,
+                          height: ((e - early) / HOUR) * hourHeight - 1,
+                          left,
+                          width,
+                        }}
+                      />
                     ),
                     real !== null && real > e - s && (
                       <div

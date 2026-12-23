@@ -5,7 +5,7 @@ Reviewed: 2026-12-24 at a4e3c16d. Prefix: PL. Why and how: the design
 `.claude/skills/planner-scheduling/features/placement/free-slot.md` and `README.md` beside it.
 
 The placers other than re-balance: the free slot (the event card's offers, the one-click move of the Today card and
-the week review, the next sitting of a session) what follows a take ahead and the way back after a missed stretch (Catch-up's other scenarios are not yet
+the week review, the next sitting of a session) what follows a take ahead, what a session done early offers and the way back after a missed stretch (Catch-up's other scenarios are not yet
 ruled here). Re-balance and its room are in
 `docs/specs/rebalance.md` and `docs/specs/rebalance-room.md`; the take ahead itself is MAC-take-ahead in
 `docs/specs/desktop-app.md`.
@@ -133,6 +133,31 @@ ruled here). Re-balance and its room are in
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OfferAfterTakeAhead: Story"
   Why: the owner, 14 Dec (ruling 19): "offer a re-balance of the rest of that course, never automatic". How long it
   stands: the review of W6, 15 Dec.
+
+## When a session ends early
+
+- **PL-early-end** (holds) A done session whose logged time ends 15 minutes or more before its planned end is drawn in
+  the week to its real end, its start plus the time logged, with the slot it left outlined and not filled. Its stored
+  start and end do not change, so the planned length the pace compares with is whole and nothing needs an undo step.
+  Pin: `packages/plan-domain/src/focus/early.test.ts` "its block ends where the time logged does, only when 15 minutes or more are left; the offer follows the day"
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const RealTime: Story"
+  Why: `docs/product-gaps-research.md` (24 Dec 2026), §4 B5 and §9 row 2: the most voted request at Structured is
+  "update end time when completed early". A stored end would lose the planned length that `hoursOf` in the accuracy
+  report reads; the owner's calendar feeds and synced calendars still show the plan.
+- **PL-early-offer** (holds) After Finish on Focus of such a session, one line says how many minutes are free and
+  offers what they can take, in this order: the next open session of today, to start now; else the next open session
+  of a later day, taken ahead as one `session.pull`; else that the day is done. A take ahead is offered only when it
+  fits before what stands in the calendar, inside a study window of the day, within the day limit and the week's
+  budget (the freed hours taken out of both), and on a day its course studies on; failing one, the line only says that
+  the day is done. The take ahead then leaves the offer of a re-balance of its course (PL-pull-offer) as any other.
+  Pin: `packages/plan-domain/src/focus/early.test.ts` "its block ends where the time logged does, only when 15 minutes or more are left; the offer follows the day"
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const FinishedEarlyOffersTheTime: Story"
+  Why: same research, J2 and J7: a person who finishes early is left with a gap and no word on it.
+- **PL-early-quiet** (holds) Nothing moves, starts or is stored before the press; the line has no dismissal and no
+  count, is gone once it is pressed, when something is timed, or when Focus is left, is not read out as it appears, and
+  is not shown to a read-only host.
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const FinishedEarlyOffersTheTime: Story"
+  Why: REW-no-nudge's spirit: an offer that nags is a debt (`docs/specs/rewards.md`).
 
 ## Starting again
 

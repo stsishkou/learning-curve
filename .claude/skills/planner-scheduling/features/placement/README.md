@@ -1,6 +1,6 @@
 # Placers
 
-Reviewed: 2026-12-24 at a4e3c16d. Source of truth: the code of each placer named below.
+Reviewed: 2026-12-24 at 14b1010d. Source of truth: the code of each placer named below.
 
 A **placer** is any code that picks a day or a time for a session. Seven are built and an eighth, Slide, is planned. Each was built for its own feature, so each reads a different part of the [room](../../concepts/time-and-room.md). Fixing a rule in one placer does not fix it in the others.
 
@@ -19,6 +19,10 @@ A **placer** is any code that picks a day or a time for a session. Seven are bui
 
 - **14 Dec, ruling 17:** the one-click move takes the nearest slot within the day limit, even over the week's budget, and says so. **Ruling 18:** the free-slot button stays later-only; Take ahead pulls earlier. **Ruling 19:** after Take ahead, offer a re-balance of the rest of that course, never automatic.
 
+- **24 Dec, B5 of the product-gaps research (approved by the owner, no words of theirs on it yet):** a session done
+  early is drawn to its real end and Focus offers what the freed time can take, quietly (PL-early-end, PL-early-offer,
+  PL-early-quiet).
+
 - **8 Dec:** the reminder mark's Shift later moves "appropriatelly all events in a row to avoid overflow (event1: 13-14, event2: 14-15, event3: 18-19 when event1 shift a bit later for 10 minutes, then event1 is 13.10-14.10, and because even2 overflow, then shift also to 14.10-15.10, but event3 keep same 18-19)". It holds for "all events that has a reminder"; telling events that may move from events that may not "could be presented" in a later update.
 
 ## Now
@@ -35,6 +39,7 @@ Which rules each placer reads. "No" means a session can land where the room forb
 | Shift | `events.shift` in `packages/plan-domain/src/core/changes.ts` | Reschedule → Shift, the timeline | **no** | **no**: the guide says to fix those by hand | **no** | **no** | yes, all move together |
 | Take ahead | `packages/plan-domain/src/focus/pull.ts` (`pullStep`) | Focus, the Mac app; the planner then offers a re-balance of the course, which leaves the session under way in place | to now | n/a | **no** | **no** | takes the next one |
 | Put off, Shift later | `packages/plan-domain/src/focus/postpone.ts` (`postponeSteps`) | the Mac app's reminder mark | **no**: by overlap alone | **no**: runs past midnight into the next day | **no** | **no** | **no**: moves any event with a reminder |
+| Early finish | `earlyOffer` in `packages/plan-domain/src/focus/early.ts`; `earlyEnd` in `core/progress.ts` draws the block | the Focus status line after Finish | to now, and a study window | blocked today: refused | refused over it | refused over it, freed hours out | takes the next one |
 | Slide | `events.slide`, not built | time-off stage D | — | — | — | — | — |
 
 Busy time from outside the plan (the personal calendar, and the account calendars a connection shows) reaches
@@ -67,6 +72,8 @@ Details: [rebalance.md](rebalance.md) and [free-slot.md](free-slot.md).
 - **Free slot, the offer after a take ahead and what every placer in the browser reads** keep the PL rules in
   `docs/specs/placement.md`.
 - **Start again from today** keeps PL-again-stretch, PL-again-gentle, PL-again-where and PL-again-calm in `docs/specs/placement.md`.
+- **A session done early** keeps PL-early-end, PL-early-offer and PL-early-quiet in `docs/specs/placement.md`; its offer
+  ends in the Take ahead row's `session.pull`, so PL-pull-offer follows.
 - **Put off and Shift later** keep MAC-mark-put-off, MAC-mark-shift, MAC-mark-shift-chain, MAC-mark-shift-who, MAC-mark-past-midnight and MAC-mark-shift-step in `docs/specs/desktop-app-mark.md`.
 
 ## Open
@@ -81,6 +88,13 @@ Details: [rebalance.md](rebalance.md) and [free-slot.md](free-slot.md).
 8. **A refused press is silent on the Mac.** The server's reason shows only under Settings → Connection, "Last problem"; the owner took a refused shift for a broken button (8 Dec). The card could say why. Size S.
 
 9. **Start again's threshold and its landing.** Three sessions over two days is a guess to review with real use; the push lands the first missed day on the next planned study day, not on today, and reads no study windows or day limit (item 3). The Progress page's Catch up tile still offers only Catch-up. Size S.
+
+10. **The early-finish offer shows only on Focus, and the shortened block only in the week.** The Mac timer's finish
+    flow has no place for a line after Finish (its card closes), so it would need a "free N min" row in the Today view
+    beside MAC-day-done, reading `earlyOffer` through a new field of the snapshot (a protocol change with the Swift
+    decoder); the day card, agenda and timeline still draw the planned slot. Size S–M.
+11. **Free slot and the unfinished row count the freed time as taken** until the planned end: the stored end is the
+    plan (PL-early-end). Reading `earlyEnd` in `occurrences` for a done session would free it for every placer. Size S.
 
 ## Trajectory
 

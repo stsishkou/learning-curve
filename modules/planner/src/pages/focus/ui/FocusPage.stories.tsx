@@ -18,7 +18,14 @@ import {
   type PlanEvent,
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
-import { focusSnapshot, EMPTY_FOCUS, reduceFocus, type FocusCommand, type FocusState } from '@lc/plan-domain/focus'
+import {
+  earlyOffer,
+  focusSnapshot,
+  EMPTY_FOCUS,
+  reduceFocus,
+  type FocusCommand,
+  type FocusState,
+} from '@lc/plan-domain/focus'
 import { coursePace, forecastAccuracy } from '@lc/plan-domain/insights'
 import { afterFinish, type NoteSection, type SessionNote } from '@lc/plan-domain/notes'
 import { INPUT } from '@lc/ui'
@@ -881,6 +888,34 @@ export const FinishedBookRest: Story = {
     const booked = m.focus_rest_booked({ time: dayTime(parseLocal(change.start)), minutes: 35 })
     await expect(await canvas.findByText(asRead(booked))).toBeVisible()
     await expect(canvas.queryByRole('button', { name: m.focus_unfinished_open() })).toBeNull()
+  },
+}
+
+/**
+ * A session stopped 35 minutes before its end says what the freed time can take, once: the next session of the day,
+ * else one of a later day taken ahead; nothing moves before the press, and the take ahead is one `session.pull`
+ * (PL-early-offer).
+ */
+export const FinishedEarlyOffersTheTime: Story = {
+  args: { session: nextStudy.uid },
+  beforeEach: timingOf(nextStudy.uid, 25 * MINUTE),
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await finishAll(canvasElement, 25 * MINUTE)
+    const done = {
+      ...fixturePlan,
+      events: fixturePlan.events.map((e) => (e.uid === nextStudy.uid ? { ...e, done: true, actual: 25 } : e)),
+    }
+    const offer = earlyOffer(done, nextStudy.uid, fixtureNow)
+    if (offer?.kind === 'rest' || !offer) throw new Error('The fixture day has something to offer')
+    const press = offer.kind === 'next' ? m.focus_early_next_start() : m.focus_early_ahead_do()
+    await userEvent.click(await canvas.findByRole('button', { name: press }))
+    if (offer.kind === 'ahead') {
+      await waitFor(() => expect(changesOf(args.onChange).at(-1)).toEqual(offer.change))
+    } else {
+      await expect(changesOf(args.onChange).map((c) => c.type)).toEqual(['session.finish'])
+    }
+    await waitFor(() => expect(canvas.queryByRole('button', { name: press })).toBeNull())
   },
 }
 
