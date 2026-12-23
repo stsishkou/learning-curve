@@ -15,6 +15,7 @@ on the grids are in `docs/specs/event-selection.md` and `docs/specs/keys.md`; th
 - **derived colour**: the colour a mark is drawn in, made from the stored colour for the theme in use.
 - **outcome**: what became of an event by now: done, skipped, missed, waiting, now or ahead (LOOK-outcome).
 - **missed**: a session neither done nor skipped that has ended, once its study day is over.
+- **text size step**: one of default, large and larger, which set the root font size to 100 %, 112.5 % and 125 % of the browser's own.
 - **waiting**: a session neither done nor skipped that has ended, while its study day lasts.
 
 ## Course colours
@@ -98,3 +99,24 @@ on the grids are in `docs/specs/event-selection.md` and `docs/specs/keys.md`; th
   `theme.css`, and reduced motion changes the tokens: no travel, opacity only.
   Pin: `packages/ui/src/motion.stories.tsx` "export const Tokens"
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const ALandingFromTheFormTravels"
+
+## Text size
+
+- **LOOK-text-rem** (holds) Every text size is in rem, so the browser's own default size and the text size step both reach it; the root font size is a percentage, never px, and a layout that holds text (the side columns, the timeline's names column, the week's hour rows) is in rem or follows the root size.
+  Pin: `packages/ui/src/text-size.stories.tsx` "export const ScalesTextAndIsRemembered"
+  Pin: `packages/ui/src/theme.css` "font-size: 100%;"
+  Why: `docs/product-gaps-research.md` §2 row 9 and §8: text was fixed px, so neither the browser's setting nor a larger default font reached it (owner's B2 request, 2026-12-24).
+- **LOOK-text-floor** (holds) No text is under 12 px at the default step; an element's own size (`small`, a word set in em beside a larger one) never takes it under that, and only a decorative glyph such as a tick may be smaller.
+  Pin: `packages/ui/src/text-size.stories.tsx` "export const ScalesTextAndIsRemembered"
+  Pin: `modules/planner/src/shared/ui/MissedMark.tsx` "text-[max(0.75rem,0.85em)]"
+  Why: `docs/product-gaps-research.md` §8: 49 nodes at 10 or 11 px on Plan and 101 at 11 px on Progress; 2026-12-24.
+- **LOOK-text-size-step** (holds) The text size step is chosen in Settings and in the gear menu, kept per device in this browser, applied from the head before the first paint, and followed by the other tabs; the default step keeps nothing.
+  Pin: `packages/ui/src/text-size.stories.tsx` "export const ScalesTextAndIsRemembered"
+  Pin: `packages/ui/src/text-size.stories.tsx` "export const OpensAtTheRememberedStep"
+  Why: `docs/product-gaps-research.md` §4 row B2 and personas P5 to P9, P11; 2026-12-24.
+- **LOOK-text-no-compact** (holds) Density is the text size step alone: there is no compact mode.
+  Pin: `packages/ui/src/theme.css` "html[data-text-size='larger']"
+  Why: `docs/product-gaps-research.md` Risks row on density: a second density switch would double the states to keep right; 2026-12-24.
+- **LOOK-text-grows-whole** (holds) At the larger step and at the default step with a 20 px browser size, the pages have no sideways scroll at 390 px wide, the app bar keeps its four tabs and the gear at 390 px, and an hour of the week is as tall as its text (the row height is multiplied by the root font size over 16 px) while a drag still snaps in minutes of the drawn row.
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.tsx` "baseHeight * useRootFontScale()"
+  Why: `docs/product-gaps-research.md` §8; checked in a browser on 2026-12-24 (the timeline's names column and its date labels clamp instead of growing).

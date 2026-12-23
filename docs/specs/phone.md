@@ -96,7 +96,7 @@ stopwatch's rules are in the tests of `packages/plan-domain/src/focus/`.
   every page; Expand and Full screen move into the settings, so no page pushes a section out of the row, and at
   375 px the four Russian names fit without scrolling; the row's end fades only while there is more to scroll.
   Pin: `apps/web/src/shell/ShellBar.tsx` "size-9 justify-center p-0! max-md:hidden"
-  Pin: `apps/web/src/shell/ShellBar.tsx` "max-md:px-2 max-md:text-[13px]"
+  Pin: `apps/web/src/shell/ShellBar.tsx` "max-md:px-1.5 max-md:text-[0.78125rem]"
   Pin: `packages/ui/src/app-bar.stories.tsx` "export const PhoneSectionsThatFitDoNotFade"
   Why: on the Focus page Expand and Full screen pushed «План» out of the row (final review, 15 Dec).
 - **PH-safe-area** (holds) The page keeps its content inside the safe area on all four sides.
