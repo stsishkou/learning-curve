@@ -1,6 +1,6 @@
 import { fmtPercent } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import type { PaceBasis, WeekShare } from '@lc/plan-domain/insights'
+import type { PaceBasis, Target, WeekShare } from '@lc/plan-domain/insights'
 
 /**
  * The pool a forecast's date or range took, in the words beside it: every course's records or the plan
@@ -30,4 +30,14 @@ export function noDateLine(week: WeekShare): string {
       ? m.dash_forecast_no_date_share_card()
       : m.dash_forecast_no_date_room_card()
   return week.basis === 'worked' ? `${why} ${m.dash_forecast_no_date_next()}` : why
+}
+
+/**
+ * A gap to a course's target in words. Finishing on the last day before a deadline is on time with nothing to spare
+ * (SC-deadline-day), so it says so.
+ */
+export function gapText(gap: number, target: Target | null): string {
+  if (gap < 0) return m.gap_late({ count: -gap })
+  if (gap > 0) return m.gap_spare({ count: gap })
+  return target?.kind === 'deadline' ? m.gap_no_spare() : m.gap_on_time()
 }

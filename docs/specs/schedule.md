@@ -72,6 +72,10 @@ first where courses compete. How re-balance aims at a deadline is in [rebalance.
   Pin: `packages/plan-domain/src/insights/replan.test.ts` "the deadline margin is план к цели of its course"
   Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const SessionsOnTheDeadlineDay:"
   Why: sessions must end before the deadline day starts. The lanes and Catch-up used to count the same gap a day apart.
+- **SC-no-spare** (holds) Where Progress puts a gap of 0 to a deadline in words, it says «в срок, без запаса»; to a
+  planned finish it says «в срок».
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const OnTimeWithNoSpare: Story"
+  Why: a course with 14 sessions left and no day to spare read as calmly on time (23 Dec).
 - **SC-forecast-vs-target** (holds) Прогноз к цели is the last allowed day minus the day of the forecast finish that
   the screen shows next to it. A course without a target measures against its plan finish instead.
   Pin: `packages/plan-domain/src/insights/schedule.test.ts` "прогноз к цели measures the forecast against the target, else against the plan finish"

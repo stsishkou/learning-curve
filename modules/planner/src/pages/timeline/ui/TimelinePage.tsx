@@ -1,5 +1,5 @@
 import { m } from '@lc/i18n/messages'
-import { awayDays, DAY, hiddenCalendarIds, ymd, type PlanChange, type PlanView } from '@lc/plan-domain'
+import { awayDays, DAY, hiddenCalendarIds, weekBudget, ymd, type PlanChange, type PlanView } from '@lc/plan-domain'
 import {
   calendarLanes,
   clampLaneMove,
@@ -89,6 +89,7 @@ export function TimelinePage(props: Props) {
     () => ({
       weeks: weekLoads(plan, preview?.after ?? null),
       budget: (preview?.after ?? plan).meta.weeklyBudgetHours,
+      budgetOf: (monday: number) => weekBudget(preview?.after ?? plan, monday),
     }),
     [plan, preview],
   )

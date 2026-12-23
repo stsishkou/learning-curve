@@ -323,6 +323,26 @@ export const ForecastAgainstTheTarget: Story = {
   },
 }
 
+/** The certificates' deadline is the day after their forecast */
+const justInTime: Plan = (() => {
+  const finish = paceForecast(targets, fixtureNow, 'certs').finish
+  const start = finish === null ? '' : `${ymd(finish + DAY)}T00:00`
+  return {
+    ...targets,
+    events: targets.events.map((e) =>
+      e.calendar === 'certs' && e.kind === 'milestone' ? { ...e, start, end: start } : e,
+    ),
+  }
+})()
+
+/** Finishing on the last day before a deadline is on time and says there is nothing to spare (SC-no-spare). */
+export const OnTimeWithNoSpare: Story = {
+  args: { plan: justInTime },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(`✓ ${m.gap_no_spare()}`)).toBeVisible()
+  },
+}
+
 /**
  * On a phone the table keeps **По плану** and **Прогноз** in view and never scrolls sideways: each course's pace and
  * what is left fold into a second line under its row, named, so nothing of the row is lost (PRG-forecast-phone).

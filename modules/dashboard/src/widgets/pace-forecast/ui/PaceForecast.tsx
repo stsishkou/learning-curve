@@ -23,12 +23,13 @@ import {
   type NoRange,
   type PaceBasis,
   type ScheduleStatus,
+  type Target,
   type WeekShare,
 } from '@lc/plan-domain/insights'
 import { calendarColor, Dot, Hint } from '@lc/ui'
 import { useMemo, type MouseEvent } from 'react'
 
-import { forecastNote, noDateLine } from '../../../shared/lib'
+import { forecastNote, gapText, noDateLine } from '../../../shared/lib'
 import { Card, DATA_TABLE, CARD_ID } from '../../../shared/ui'
 
 interface Props {
@@ -45,20 +46,14 @@ interface Props {
  * Прогноз к цели (`docs/specs/schedule.md`) for a forecast that ends on `finish`, in words: against the course's
  * deadline or planned finish, else against its own plan.
  */
-function Verdict({ gap, target }: { gap: number; target: boolean }) {
+function Verdict({ gap, target }: { gap: number; target: Target | null }) {
   if (gap < 0) {
-    return (
-      <span className="text-today-ink">
-        ▼ {target ? m.gap_late({ count: -gap }) : m.forecast_late({ count: -gap })}
-      </span>
-    )
+    return <span className="text-today-ink">▼ {target ? gapText(gap, target) : m.forecast_late({ count: -gap })}</span>
   }
   if (gap > 0) {
-    return (
-      <span className="text-done-ink">▲ {target ? m.gap_spare({ count: gap }) : m.forecast_early({ count: gap })}</span>
-    )
+    return <span className="text-done-ink">▲ {target ? gapText(gap, target) : m.forecast_early({ count: gap })}</span>
   }
-  return <span className="text-muted">✓ {target ? m.gap_on_time() : m.forecast_on_time()}</span>
+  return <span className="text-muted">✓ {target ? gapText(0, target) : m.forecast_on_time()}</span>
 }
 
 /**
@@ -321,7 +316,7 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                         {fmtShort(forecast.finish)}
                         {gap !== null && (
                           <span className="block text-[12px]">
-                            <Verdict gap={gap} target={target !== null} />
+                            <Verdict gap={gap} target={target} />
                           </span>
                         )}
                         {range && !range.beyond && (
@@ -375,13 +370,9 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
             name,
             date: fmtDay(deadline),
             verdict:
-              margin === null
+              margin === null || !towards
                 ? m.gap_unknown()
-                : margin < 0
-                  ? m.gap_late({ count: -margin })
-                  : margin > 0
-                    ? m.gap_spare({ count: margin })
-                    : m.gap_on_time(),
+                : gapText(margin, statuses.get(towards.course.calendar.id)?.target ?? null),
           })}
           {towardsNote && ` · ${towardsNote}`}
         </p>

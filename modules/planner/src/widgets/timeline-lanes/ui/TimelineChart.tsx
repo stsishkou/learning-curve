@@ -42,7 +42,7 @@ interface Props {
   /** Courses whose deadline the draft keeps or sets: a drag of the course does not take it along */
   fixedDeadlines?: ReadonlySet<string> | undefined
   /** The study hours of every week and the weekly budget: a row under the axis. Without it there is no such row */
-  load?: { weeks: WeekLoad[]; budget: number } | undefined
+  load?: { weeks: WeekLoad[]; budget: number; budgetOf: (monday: number) => number } | undefined
   /** Pixels the chart fills: its lanes then scroll up and down inside it. Without it the chart is as tall as its lanes */
   height?: number | undefined
   /** Controls the host owns, at the end of the chart's own bar */
@@ -222,7 +222,7 @@ export function TimelineChart({
           {/* Over the names and the days alike while the lanes scroll under them. */}
           <div className="sticky top-0 left-0 z-30 border-b border-line bg-surface" />
           <TimelineAxis ref={axis} scale={scale} ticks={ticks} now={now} pxPerDay={pxPerDay} />
-          {load && <TimelineLoad scale={scale} weeks={load.weeks} budget={load.budget} pxPerDay={pxPerDay} />}
+          {load && <TimelineLoad scale={scale} {...load} pxPerDay={pxPerDay} />}
           {(byLabel && labelled ? groups : [{ label: null, items: lanes }]).map((group) => (
             <Fragment key={group.label ?? ''}>
               {byLabel && labelled && <LaneGroupHeader group={group} today={now === null ? '' : ymd(now)} />}

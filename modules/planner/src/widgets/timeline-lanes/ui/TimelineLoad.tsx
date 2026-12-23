@@ -1,6 +1,6 @@
 import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY } from '@lc/plan-domain'
+import { DAY, mondayOf } from '@lc/plan-domain'
 import type { WeekLoad } from '@lc/plan-domain/insights'
 
 import { dayMs, type Scale } from '../lib/scale'
@@ -12,6 +12,8 @@ interface Props {
   weeks: WeekLoad[]
   /** Hours a week the plan allows */
   budget: number
+  /** Hours the week of a Monday may hold: fewer than `budget` when some of its weekdays are off (RB-budget) */
+  budgetOf: (monday: number) => number
   /** Width of a day on screen; 0 before it is measured */
   pxPerDay: number
 }
@@ -28,11 +30,13 @@ const TOP = 1.5
 const number = (hours: number) => fmtHours(hours).replace(/[^\d.,]+$/, '')
 
 /** A row under the axis: the study hours of every week against the budget, and where a week stood before the draft. */
-export function TimelineLoad({ scale, weeks, budget, pxPerDay }: Props) {
+export function TimelineLoad({ scale, weeks, budget, budgetOf, pxPerDay }: Props) {
   const shown = weeks.flatMap((week) => {
     const from = dayMs(week.week)
-    return from + 7 * DAY > scale.start && from < scale.end ? [{ ...week, from }] : []
+    return from + 7 * DAY > scale.start && from < scale.end ? [{ ...week, from, room: budgetOf(from) }] : []
   })
+  const mondays: number[] = []
+  for (let t = mondayOf(scale.start); t < scale.end; t += 7 * DAY) mondays.push(t)
   const share = (hours: number) => `${Math.min(1, hours / (budget * TOP)) * 100}%`
   const weekPx = pxPerDay * 7
   return (
@@ -50,10 +54,14 @@ export function TimelineLoad({ scale, weeks, budget, pxPerDay }: Props) {
         className="sticky top-12 z-[25] h-12 overflow-hidden border-b border-line bg-surface"
       >
         {shown.map((week) => {
-          const over = week.hours > budget
+          const over = week.hours > week.room
           const cut = week.hours > budget * TOP
           const label = [
-            m.timeline_load_week({ date: fmtShort(week.from), hours: fmtHours(week.hours), budget: fmtHours(budget) }),
+            m.timeline_load_week({
+              date: fmtShort(week.from),
+              hours: fmtHours(week.hours),
+              budget: fmtHours(week.room),
+            }),
             ...(week.was === null ? [] : [m.timeline_load_was({ hours: fmtHours(week.was) })]),
           ].join(' · ')
           return (
@@ -97,11 +105,14 @@ export function TimelineLoad({ scale, weeks, budget, pxPerDay }: Props) {
           )
         })}
         <div className="pointer-events-none absolute inset-x-0 top-4 bottom-0">
-          <i
-            data-budget
-            className="absolute inset-x-0 border-t border-dashed border-muted"
-            style={{ bottom: share(budget) }}
-          />
+          {mondays.map((monday) => (
+            <i
+              key={monday}
+              data-budget={budgetOf(monday)}
+              className="absolute border-t border-dashed border-muted"
+              style={{ ...span(scale, monday, monday + 7 * DAY), bottom: share(budgetOf(monday)) }}
+            />
+          ))}
         </div>
       </div>
     </>

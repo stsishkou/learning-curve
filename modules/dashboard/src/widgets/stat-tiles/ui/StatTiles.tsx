@@ -5,7 +5,7 @@ import { finishRange, forecastGap, paceForecast, scheduleStatus, type PlanStats 
 import { ArrowDown, calendarColor, ProgressRing } from '@lc/ui'
 import { useMemo, type ReactNode } from 'react'
 
-import { noDateText, weekShareText } from '../../../shared/lib'
+import { gapText, noDateText, weekShareText } from '../../../shared/lib'
 import { CARD_ID } from '../../../shared/ui'
 
 interface Props {
@@ -44,10 +44,8 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
   }, [plan, now])
   // A date whose futures do not all end within three years keeps its verdict and says why it has no range (SC-forecast-no-range).
   const noRange = finish !== null && range?.beyond ? ` · ${m.dash_forecast_no_range()}` : ''
-  const gap =
-    now === null || !target || finish === null
-      ? null
-      : forecastGap(scheduleStatus(plan, now, target.calendar), ymd(finish))
+  const course = now === null || !target ? null : scheduleStatus(plan, now, target.calendar)
+  const gap = course === null || finish === null ? null : forecastGap(course, ymd(finish))
   // A date the course's own logged time does not back says so (SC-forecast-pool-named), and so does the share of the
   // week it took (SC-forecast-week-named). The verdict leads, so a narrow tile never cuts it.
   const weekly = weekShareText(forecast?.week)
@@ -112,8 +110,7 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
         note={
           gap !== null && deadline !== null
             ? vsTarget({
-                verdict:
-                  gap < 0 ? m.gap_late({ count: -gap }) : gap > 0 ? m.gap_spare({ count: gap }) : m.gap_on_time(),
+                verdict: gapText(gap, course?.target ?? null),
               }) + noRange
             : forecast !== null && forecast.basis !== null && finish === null
               ? noDateText(forecast.week)

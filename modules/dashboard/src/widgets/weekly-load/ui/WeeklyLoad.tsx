@@ -82,6 +82,11 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
   const center = (i: number) => PAD.left + band * (i + 0.5)
   const every = Math.max(1, Math.ceil(weeks.length / Math.max(1, Math.floor(plotW / 64))))
 
+  const rooms = weeks.map((week) => weekBudget(plan, week.monday))
+  const budgetLine = rooms
+    .map((room, i) => `${i ? 'V' : `M${PAD.left},`}${y(room)}H${PAD.left + band * (i + 1)}`)
+    .join('')
+
   const over = weeks.filter(
     (week) => week.planned > weekBudget(plan, week.monday) && (now === null || week.monday + 7 * DAY > now),
   )
@@ -100,6 +105,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
             }),
             { label: m.dash_planned(), value: fmtHours(hovered.planned) },
             { label: m.dash_done(), value: fmtHours(hovered.done) },
+            { label: m.dash_budget_label(), value: fmtHours(weekBudget(plan, hovered.monday)) },
           ],
         }
 
@@ -179,7 +185,8 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
                 </g>
               )
             })}
-            <line x1={PAD.left} x2={width - PAD.right} y1={y(budget)} y2={y(budget)} stroke="var(--today)" />
+            {/* A week with weekdays off holds less, so the line steps down over it (RB-budget). */}
+            <path data-budget d={budgetLine} fill="none" stroke="var(--today)" />
             <text x={width - PAD.right} y={y(budget) - 5} textAnchor="end" className="fill-muted text-[11px]">
               {m.dash_budget({ hours: fmtHours(budget) })}
             </text>

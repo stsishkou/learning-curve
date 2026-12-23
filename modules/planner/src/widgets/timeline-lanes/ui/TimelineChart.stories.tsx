@@ -7,6 +7,7 @@ import {
   isSession,
   parseLocal,
   toLocalString,
+  weekBudget,
   ymd,
   type Plan,
   type PlanChange,
@@ -705,6 +706,11 @@ const weekLater: PlanChange[] = [{ type: 'events.shift', calendars: ['certs'], f
 const drafted = previewUpdate(fixturePlan, weekLater, fixtureNow).after
 const loads = weekLoads(fixturePlan, drafted)
 const heaviest = loads.toSorted((a, b) => b.hours - a.hours).at(0)
+const planLoad = (plan: Plan) => ({
+  weeks: weekLoads(plan),
+  budget: plan.meta.weeklyBudgetHours,
+  budgetOf: (monday: number) => weekBudget(plan, monday),
+})
 const tightBudget = (heaviest?.hours ?? 1) - 1
 
 /**
@@ -712,7 +718,10 @@ const tightBudget = (heaviest?.hours ?? 1) - 1
  * changes keeps a tick where it stood and says what it had.
  */
 export const WeeklyLoad: Story = {
-  args: { ...chartOf(fixturePlan, fixtureNow, weekLater), load: { weeks: loads, budget: tightBudget } },
+  args: {
+    ...chartOf(fixturePlan, fixtureNow, weekLater),
+    load: { weeks: loads, budget: tightBudget, budgetOf: () => tightBudget },
+  },
   play: async ({ canvasElement }) => {
     const row = within(chart(canvasElement)).getByRole('group', { name: m.timeline_load() })
     const week = (day: string) => row.querySelector<HTMLElement>(`[data-week="${day}"]`)
@@ -739,6 +748,27 @@ export const WeeklyLoad: Story = {
   },
 }
 
+const fullest = weekLoads(fixturePlan)
+  .toSorted((a, b) => b.hours - a.hours)
+  .at(0)
+/** The fullest week just fits the budget, until one of its weekdays is a holiday */
+const holidayWeek: Plan = {
+  ...fixturePlan,
+  meta: { ...fixturePlan.meta, weeklyBudgetHours: fullest?.hours ?? 1, holidays: [fullest?.week ?? ''] },
+}
+
+/** A week with a holiday holds less than the others: it is over its own budget, which its line shows (RB-budget). */
+export const AHolidayWeekHasItsOwnBudget: Story = {
+  args: { ...chartOf(holidayWeek), load: planLoad(holidayWeek) },
+  play: async ({ canvasElement }) => {
+    const row = within(chart(canvasElement)).getByRole('group', { name: m.timeline_load() })
+    await expect(row.querySelector(`[data-week="${fullest?.week ?? ''}"]`)).toHaveAttribute('data-over')
+    await expect(row.querySelectorAll('[data-over]')).toHaveLength(1)
+    const room = weekBudget(holidayWeek, parseLocal(`${fullest?.week ?? ''}T00:00`))
+    await expect(row.querySelector(`[data-budget="${room}"]`)).not.toBeNull()
+  },
+}
+
 /** A host that hands no load gets the lanes as before, without the row. */
 export const NoLoadWithoutIt: Story = {
   play: async ({ canvasElement }) => {
@@ -750,7 +780,7 @@ export const NoLoadWithoutIt: Story = {
 export const LoadNumbersWhereTheyFit: Story = {
   args: {
     ...chartOf(fixturePlan),
-    load: { weeks: weekLoads(fixturePlan), budget: fixturePlan.meta.weeklyBudgetHours },
+    load: planLoad(fixturePlan),
   },
   decorators: [(Story) => <div className="w-[320px]">{Story()}</div>],
   play: async ({ canvasElement }) => {
@@ -770,7 +800,10 @@ const halfBudget = (heaviest?.hours ?? 2) / 2
  * plan too, where the other weeks have none, and the tick of what it had stays inside the bars.
  */
 export const HeavyWeekIsCut: Story = {
-  args: { ...chartOf(fixturePlan, fixtureNow, weekLater), load: { weeks: loads, budget: halfBudget } },
+  args: {
+    ...chartOf(fixturePlan, fixtureNow, weekLater),
+    load: { weeks: loads, budget: halfBudget, budgetOf: () => halfBudget },
+  },
   decorators: [(Story) => <div className="w-[640px]">{Story()}</div>],
   play: async ({ canvasElement }) => {
     const row = within(chart(canvasElement)).getByRole('group', { name: m.timeline_load() })
@@ -792,7 +825,7 @@ export const HeavyWeekIsCut: Story = {
 
 /** The load row is grabbed and dragged to scroll the days, as the axis above it is. */
 export const DragTheLoadToPan: Story = {
-  args: { load: { weeks: weekLoads(fixturePlan), budget: fixturePlan.meta.weeklyBudgetHours } },
+  args: { load: planLoad(fixturePlan) },
   play: async ({ canvasElement }) => {
     const region = within(chart(canvasElement))
     const box = scroller(canvasElement)

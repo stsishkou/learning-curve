@@ -119,6 +119,7 @@ and the rest are in [rebalance.md](rebalance.md), which holds the terms used her
   Pin: `packages/plan-domain/src/core/weekly-hours.test.ts` "a day off at the weekend or in another week leaves the budget whole"
   Pin: `packages/plan-domain/src/core/weekly-hours.test.ts` "a busy whole day switched to a day off lowers the budget"
   Pin: `packages/plan-domain/src/rebalance/model.test.ts` "holds the weeks to their room unless going over the budget is allowed"
+  Pin: `modules/planner/src/widgets/timeline-lanes/ui/TimelineChart.stories.tsx` "export const AHolidayWeekHasItsOwnBudget: Story"
   Pin: `packages/plan-domain/src/rebalance/room.test.ts` "a week's room is the budget less everything else that counts, never below zero"
 - **RB-course-start** (holds) A re-balance never moves a course before its first open session. It changes the course's
   rhythm and its end, not its start.
