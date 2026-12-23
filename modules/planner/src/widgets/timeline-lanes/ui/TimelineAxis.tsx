@@ -68,7 +68,8 @@ export function TimelineAxis({ scale, ticks, now, pxPerDay, ref }: Props) {
         {todayAt !== null && todayAt >= 0 && todayAt <= 100 && (
           <span
             className="absolute z-10 -translate-x-1/2 rounded bg-surface px-1 font-semibold whitespace-nowrap text-ink"
-            style={{ left: `${todayAt}%` }}
+            // Kept inside the axis: at its edge the word would be cut, as «годня» was.
+            style={{ left: `clamp(30px, ${todayAt}%, calc(100% - 30px))` }}
           >
             {m.today()}
           </span>
