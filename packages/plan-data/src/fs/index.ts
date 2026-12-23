@@ -2,6 +2,7 @@
 // never from components. Nothing is read when it loads; `createFsPorts` is given the directory.
 import type { CalendarProvider } from '@lc/plan-domain'
 import type {
+  BackupStore,
   CalendarConnector,
   CalendarSignIn,
   CalendarTokens,
@@ -14,6 +15,7 @@ import type {
   SyncStateStore,
 } from '@lc/plan-service'
 
+import { createFsBackup } from './backup'
 import { createFsCalendarAccounts, type HostClients } from './calendar-accounts'
 import { createFsFocus } from './focus'
 import { createFsLibrary } from './library'
@@ -55,6 +57,8 @@ export interface FsPorts {
   readonly notes: NotesStore
   /** The addresses each person gave to others, kept in `shares.json` */
   readonly shares: ShareStore
+  /** The files of each person's data a backup holds, replaced together */
+  readonly backup: BackupStore
   /** The host's account in each calendar app, kept in `local.json` */
   readonly calendarSignIn: CalendarSignIn
   /**
@@ -80,6 +84,7 @@ export function createFsPorts(options: FsOptions): FsPorts {
     focus: createFsFocus(options.dir),
     notes: createFsNotes(options.dir),
     shares: createFsShares(options.dir),
+    backup: createFsBackup(options.dir),
     calendarSignIn: accounts.signIn,
     calendarTokens: accounts.tokens,
     canWrite: () => canWritePlan(options.dir),

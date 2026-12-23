@@ -31,7 +31,7 @@ const SIZE = {
   compact: 'h-8 bg-surface pr-0.5 pl-2 text-[13px]',
 }
 const SEGMENT =
-  'rounded px-0.5 tabular-nums outline-none data-[placeholder]:text-muted data-[focused]:bg-ink data-[focused]:text-surface data-[type=literal]:px-0'
+  'grid min-h-6 min-w-6 place-items-center rounded px-0.5 tabular-nums outline-none data-[placeholder]:text-muted data-[focused]:bg-ink data-[focused]:text-surface data-[type=literal]:min-h-0 data-[type=literal]:min-w-0 data-[type=literal]:px-0'
 const OPEN =
   'ml-auto grid flex-none place-items-center rounded-md text-muted hover:text-ink data-[focus-visible]:outline-2 data-[focus-visible]:outline-focus data-[disabled]:pointer-events-none'
 // The button's hover takes the colour its box does not have.

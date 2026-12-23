@@ -78,7 +78,7 @@ export function AppliedBar({ count, onUndo, onDismiss }: AppliedProps) {
   return (
     <div className={BAR} role="status">
       <span className="min-w-0 flex-1 truncate">{m.timeline_applied({ count })}</span>
-      <button type="button" className="font-semibold text-focus hover:underline" onClick={onUndo}>
+      <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onUndo}>
         {m.undo()}
       </button>
       <button

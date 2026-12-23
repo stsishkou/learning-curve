@@ -69,6 +69,7 @@ export function localPorts(options: { readonly dir: string; readonly env: Env })
     focusFeed: createProcessFeed(),
     notes: fs.notes,
     shares: fs.shares,
+    backup: fs.backup,
     busy: icalBusyReader,
     coursePages: createCoursePages(),
     solve: solveLp,
@@ -76,6 +77,10 @@ export function localPorts(options: { readonly dir: string; readonly env: Env })
     calendarSignIn: fs.calendarSignIn,
     calendarTokens: fs.calendarTokens,
     clock: { now: Date.now },
-    host: { writable: () => env.PLAN_READONLY !== '1' && fs.canWrite(), publicPlan: null },
+    host: {
+      writable: () => env.PLAN_READONLY !== '1' && fs.canWrite(),
+      publicPlan: null,
+      build: env.APP_COMMIT || null,
+    },
   }
 }

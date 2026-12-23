@@ -36,6 +36,7 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [keys.md](keys.md) | KEY | Page-level keyboard shortcuts: the switch for character keys, kept per browser, and keys in any keyboard layout |
 | [intake.md](intake.md) | IN | New course from a course's web page: the sites read, robots, the fetcher's guards, the draft in the form, packing short lessons and the learned pace |
 | [progress.md](progress.md) | PRG | The Progress page: the three sections its cards stand in, the pairs on a wide window, and its tables at a phone's width |
+| [backup.md](backup.md) | BAK | Taking a person's data out as one zip and putting it back: what it holds and leaves out, the preview, and a restore that fails whole |
 | [rewards.md](rewards.md) | REW | How the plan answers what the person did: the streak of weeks with a spare week, the card of a finished course, and the close of the day |
 
 Specs not written yet, in the order the work is likely to need them:

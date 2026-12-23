@@ -10,6 +10,8 @@ import { announceArrival } from '#/shell/announce-arrival'
 import { FollowPlan } from '#/shell/FollowPlan'
 import { NextUpProvider } from '#/shell/NextUp'
 import { reloadOnStaleBuild } from '#/shell/reload-on-stale-build'
+import { rememberLocale } from '#/shell/remember-locale'
+import { RouteError } from '#/shell/RouteError'
 import { ShellBar } from '#/shell/ShellBar'
 import { THEME_BOOT_SCRIPT } from '#/shell/theme'
 import { TodayIcon, todayIcon } from '#/shell/TodayIcon'
@@ -27,16 +29,19 @@ export const Route = createRootRoute({
       { name: 'color-scheme', content: 'light dark' },
       { title: m.meta_title() },
       { name: 'description', content: m.meta_description() },
+      // The manifest holds one colour; the bar of an installed app follows the theme through these two.
+      { name: 'theme-color', content: '#edf1f6', media: '(prefers-color-scheme: light)' },
+      { name: 'theme-color', content: '#121722', media: '(prefers-color-scheme: dark)' },
+      { name: 'mobile-web-app-capable', content: 'yes' },
+      { name: 'apple-mobile-web-app-capable', content: 'yes' },
+      { name: 'apple-mobile-web-app-title', content: 'Learning curve' },
+      { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
     ],
     links: [
-      { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-      { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
-      {
-        rel: 'stylesheet',
-        href: 'https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;700&display=swap',
-      },
       { rel: 'stylesheet', href: appCss },
       { rel: 'icon', href: todayIcon() },
+      { rel: 'manifest', href: '/manifest.webmanifest' },
+      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
     ],
     scripts: [{ children: THEME_BOOT_SCRIPT }, { children: ICONS_ONLY_BOOT }],
   }),
@@ -48,14 +53,22 @@ export const Route = createRootRoute({
   },
   shellComponent: RootDocument,
   component: Root,
+  // Where the root itself fails there is no shell around the page, so it brings its own landmark.
+  errorComponent: (props) => (
+    <main>
+      <RouteError {...props} />
+    </main>
+  ),
   notFoundComponent: () => (
     <div className={`${PAGE_WIDTH} px-3 pt-3.5 pb-10 md:px-5 md:pt-5 md:pb-12`}>
-      <p className="px-[18px] py-10 text-center text-muted">
-        {m.not_found()}{' '}
-        <a className="text-focus underline" href={localizeHref('/')}>
-          {m.open_plan()}
-        </a>
-      </p>
+      <div className="px-[18px] py-10 text-center">
+        <h1 className="text-[17px] font-semibold text-ink">{m.not_found()}</h1>
+        <p className="mt-2">
+          <a className="text-focus underline" href={localizeHref('/')}>
+            {m.open_plan()}
+          </a>
+        </p>
+      </div>
     </div>
   ),
 })
@@ -63,11 +76,14 @@ export const Route = createRootRoute({
 function Root() {
   useEffect(() => reloadOnStaleBuild(window), [])
   useEffect(() => void announceArrival(window.sessionStorage), [])
+  useEffect(() => rememberLocale(document), [])
   return (
     <NextUpProvider>
       {/* Once for every page, so moving between them never draws it again. */}
       <ShellBar />
-      <Outlet />
+      <main>
+        <Outlet />
+      </main>
       <FollowPlan revision={Route.useLoaderData({ select: (data) => data.revision })} />
     </NextUpProvider>
   )

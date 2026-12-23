@@ -62,7 +62,7 @@ export function DayCard(props: Props) {
         <span className={`min-w-0 flex-1 ${o.done ? 'text-muted' : session ? 'font-semibold' : 'text-muted'}`}>
           {o.title}
         </span>
-        <span className="flex-none text-[12px] text-muted">{mark(o)}</span>
+        <span className="flex-none text-[12px] text-muted-ink">{mark(o)}</span>
       </>
     )
     const line = 'flex min-w-0 flex-1 items-baseline gap-2 rounded-lg px-2 py-1.5 text-left text-[13.5px]/[1.35]'
@@ -143,7 +143,7 @@ export function DayCard(props: Props) {
         {moved?.back && (
           <button
             type="button"
-            className="text-[12.5px] font-semibold text-focus hover:underline disabled:opacity-40"
+            className="hit text-[12.5px] font-semibold text-focus hover:underline disabled:opacity-40"
             disabled={busy}
             onClick={() => {
               if (moved.back) void takeBack(moved.back)

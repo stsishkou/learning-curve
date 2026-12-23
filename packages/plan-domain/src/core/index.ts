@@ -357,3 +357,18 @@ export {
   type PlanVersion,
   type StoredPlanFile,
 } from './library'
+export {
+  BACKUP_FORMAT,
+  backupKind,
+  backupManifest,
+  backupPreview,
+  isBackupPreview,
+  parseBackup,
+  type BackupFiles,
+  type BackupKind,
+  type BackupManifest,
+  type BackupPreview,
+  type BackupRow,
+  type BackupStatus,
+  type ParsedBackup,
+} from './backup'

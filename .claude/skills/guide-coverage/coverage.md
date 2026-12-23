@@ -27,7 +27,7 @@ its paths, the chapters that tell it and the kind of visual those chapters show.
 | Languages | Paraglide | `packages/i18n` | `three-languages`, `packages` | stories |
 | Plan rules | TypeScript | `packages/plan-domain` | `plan-as-code`, `edits-overlay`, `packages`, `history`, `rebalancing`, `language-models`, `calendar-sync` | map |
 | The owner's courses | TypeScript | `packages/plan-content` | `plan-as-code` | none yet |
-| Service layer | TypeScript | `packages/plan-service` | none yet | none yet |
+| Service layer | TypeScript | `packages/plan-service`, `packages/plan-domain/src/core/backup.ts`, `packages/plan-data/src/fs/backup.ts` | none yet | none yet |
 | Stores and adapters | Node | `packages/plan-data` | `packages`, `calendar-sync`, `rebalancing`, `plan-as-code`, `edits-overlay`, `language-models`, `shipping` | map |
 | MCP server | Node | `apps/mcp` | `language-models` | map |
 | The guide and its remote | React, Module Federation | `apps/docs`, `apps/docs-harness`, `packages/docs-contract`, `packages/remote-host` | `module-federation`, `docs-remote` | map, walkthrough |
@@ -39,6 +39,6 @@ its paths, the chapters that tell it and the kind of visual those chapters show.
 | Session notes | TypeScript, Markdown, Swift | `packages/plan-domain/src/notes`, `packages/plan-service/src/ports/notes.ts`, `packages/plan-service/src/services/notes.ts`, `packages/plan-data/src/fs/notes.ts`, `apps/mcp/src/tools.ts`, `apps/web/src/routes/api/notes.ts`, `apps/web/src/routes/api/notes_.session.ts`, `apps/web/src/routes/api/notes_.append.ts`, `apps/web/src/routes/api/notes-export.ts`, `apps/web/src/routes/api/notes-import.ts`, `modules/planner/src/widgets/session-notes`, `apps/apple/FocusKit/Sources/FocusKit/Notes`, `apps/apple/Mac/Notes` | none yet | none yet |
 | Desktop window | Rust, Tauri | `apps/desktop` | none yet | none yet |
 | Course intake | TypeScript, Node | `packages/plan-domain/src/intake`, `packages/plan-domain/src/fixtures/intake.ts`, `packages/plan-domain/src/fixtures/intake-pages.json`, `packages/plan-service/src/ports/course-pages.ts`, `packages/plan-service/src/services/intake.ts`, `packages/plan-service/src/testing/pages.ts`, `packages/plan-service/src/testing/contracts/course-pages.ts`, `packages/plan-data/src/course-pages`, `apps/web/src/server/intake.ts`, `modules/planner/src/features/manage-calendars/ui/CourseRead.tsx` | none yet | none yet |
-| The phone | Tailscale Serve, Node | `docs/phone.md`, `scripts/phone-check.ts`, `scripts/phone-check.test.ts` | none yet | none yet |
+| The phone | Tailscale Serve, Node | `docs/phone.md`, `apps/web/public/manifest.webmanifest`, `scripts/phone-check.ts`, `scripts/phone-check.test.ts` | none yet | none yet |
 | Database store | none yet | none yet | none yet | none yet |
 | API in Python | Python, FastAPI | none yet | none yet | none yet |

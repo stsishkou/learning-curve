@@ -14,6 +14,8 @@
   --surface-2: light-dark(#f5f7fa, #202838);
   --ink: light-dark(#172033, #e5eaf1);
   --muted: light-dark(#5a6578, #9aa5b6);
+  /* Quiet words that sit on a course's tint (a block's fill, its hover): 4.5:1 up to a 16 % tint of the darkest course. */
+  --muted-ink: light-dark(#4d576a, #9aa5b6);
   --line: light-dark(#d4dbe5, #2c3547);
   --line-soft: light-dark(#e6ebf1, #242d3d);
   /* Red is for now, late and missed. As a fill it carries white text at 4.5:1 in light; as a mark it keeps 3:1 on
@@ -92,6 +94,7 @@
   --color-surface-2: var(--surface-2);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
+  --color-muted-ink: var(--muted-ink);
   --color-line: var(--line);
   --color-line-soft: var(--line-soft);
   --color-today: var(--today);
@@ -573,5 +576,37 @@ html:active-view-transition-type(lc-axis-y) {
     width: max(100%, 44px);
     height: max(100%, 44px);
     translate: -50% -50%;
+  }
+}
+
+/*
+ * A control keeps its look and takes at least 24 × 24 px (WCAG 2.5.8) under a mouse and 44 × 44 px under a finger or at a phone's width:
+ * its hit area grows past its box without moving anything. Not for an element that is positioned already.
+ */
+@utility hit {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 24px);
+    height: max(100%, 24px);
+    translate: -50% -50%;
+
+    @media (pointer: coarse), (max-width: 767.98px) {
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+    }
+  }
+}
+
+/* A check box or a radio is at least as big as a finger's smallest allowed target. */
+@layer base {
+  input[type='checkbox'],
+  input[type='radio'] {
+    min-width: 24px;
+    min-height: 24px;
   }
 }

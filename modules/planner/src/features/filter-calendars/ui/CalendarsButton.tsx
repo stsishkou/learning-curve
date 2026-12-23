@@ -219,7 +219,7 @@ export function CalendarsButton({
       {filtered && (
         <button
           type="button"
-          className="grid size-9 place-items-center rounded-[10px] border border-line bg-surface text-muted hover:bg-surface-2 hover:text-ink max-md:hit-44"
+          className="hit grid size-9 place-items-center rounded-[10px] border border-line bg-surface text-muted hover:bg-surface-2 hover:text-ink"
           aria-label={m.calendars_show_all()}
           data-tip={m.calendars_show_all()}
           onClick={() => {

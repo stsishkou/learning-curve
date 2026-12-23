@@ -5,6 +5,7 @@ import { createFileRoute, useRouter } from '@tanstack/react-router'
 
 import { getCalendarStatuses } from '#/server/calendars'
 import { getPlanView, savePlanChanges } from '#/server/plan'
+import { BACKUP } from '#/shell/backup-source'
 import { BrowserChoices, BrowserSwitches } from '#/shell/BrowserSettings'
 import { SHARES } from '#/shell/share-source'
 
@@ -48,6 +49,7 @@ function SettingsRoute() {
       onReview={() => void navigate({ to: '/', search: { open: 'integrations' } })}
       onIntegrations={() => void navigate({ to: '/', search: { open: 'integrations' } })}
       onPlanFile={() => void navigate({ to: '/', search: { open: 'planFile' } })}
+      backup={BACKUP}
     />
   )
 }

@@ -53,6 +53,7 @@ export {
   type PlanWrite,
   type PrivateSettings,
   type Saved,
+  type BackupStore,
   type ShareStore,
   type SignInProblem,
   type StoredPlan,
@@ -60,6 +61,7 @@ export {
 } from './ports'
 export { Superseded, newestOnly } from './queue'
 export { fail, ok, type Result } from './result'
+export type { BackupArchive, BackupInput, BackupService } from './services/backup'
 export type { BusyFeed, BusyService } from './services/busy'
 export type { CalendarStatus, CalendarSyncService, ChoicesInput, SignInFailed } from './services/calendar-sync/service'
 export type { CalendarSignInFailure, SignInAnswer } from './services/calendar-sync/sign-in'

@@ -80,7 +80,7 @@ export function UndoBar({
       <button
         ref={undo}
         type="button"
-        className="font-semibold text-focus hover:underline max-md:hit-44"
+        className="hit font-semibold text-focus hover:underline"
         onClick={onUndo}
         onKeyDown={cancelOnEsc}
       >

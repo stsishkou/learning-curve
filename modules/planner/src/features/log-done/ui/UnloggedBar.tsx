@@ -16,7 +16,7 @@ export function UnloggedBar({ count, onFill, onDismiss }: Props) {
       <span role="status" className="min-w-0 flex-1">
         {m.unlogged_bar({ count })}
       </span>
-      <button type="button" className="font-semibold text-focus hover:underline max-md:hit-44" onClick={onFill}>
+      <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onFill}>
         {m.unlogged_fill()}
       </button>
       <button

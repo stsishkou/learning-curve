@@ -17,7 +17,7 @@ export function Button({ primary = false, icon, label, className = '', children,
   return (
     <button
       type="button"
-      className={`rounded-[10px] border px-3.5 py-2 font-medium whitespace-nowrap shadow-card transition-[background-color,border-color,opacity,transform] duration-150 disabled:opacity-50 motion-safe:active:scale-[0.98] motion-safe:disabled:active:scale-100 ${
+      className={`hit rounded-[10px] border px-3.5 py-2 font-medium whitespace-nowrap shadow-card transition-[background-color,border-color,opacity,transform] duration-150 disabled:opacity-50 motion-safe:active:scale-[0.98] motion-safe:disabled:active:scale-100 ${
         primary ? 'border-ink bg-ink text-bg hover:opacity-90' : 'border-line bg-surface hover:bg-surface-2'
       } ${className}`}
       data-label={icon && label ? label : undefined}

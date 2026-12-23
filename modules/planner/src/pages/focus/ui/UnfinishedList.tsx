@@ -37,7 +37,7 @@ export function UnfinishedList({ plan, groups, disabled, onContinue }: Props) {
                 <span className="text-muted">{sittingLabel(group)}</span>
                 <button
                   type="button"
-                  className="font-semibold text-focus hover:underline disabled:opacity-40"
+                  className="hit font-semibold text-focus hover:underline disabled:opacity-40"
                   disabled={disabled}
                   onClick={() => onContinue(group)}
                 >

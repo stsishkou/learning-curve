@@ -194,6 +194,12 @@ catalogs:
     '@codemirror/view':
       specifier: 6.43.15
       version: 6.43.15
+    '@fontsource/golos-text':
+      specifier: 5.3.1
+      version: 5.3.1
+    '@fontsource/unbounded':
+      specifier: 5.3.1
+      version: 5.3.1
     '@inlang/paraglide-js':
       specifier: 3.2.2
       version: 3.2.2
@@ -587,6 +593,12 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource/golos-text':
+        specifier: 'catalog:'
+        version: 5.3.1
+      '@fontsource/unbounded':
+        specifier: 'catalog:'
+        version: 5.3.1
       '@inlang/paraglide-js':
         specifier: 'catalog:'
         version: 3.2.2(typescript@7.0.2)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
@@ -1410,6 +1422,12 @@ packages:
 
   '@feature-sliced/steiger-plugin@0.8.2':
     resolution: {integrity: sha512-Gmc6b2GhjAT+Y+cQfHaCT+R1PnSuoOFcS6qsYtCnY8WjVH1FyT18FWJnhUjMyw4jN1Oqg0jSj5xeDDLs2InWoA==}
+
+  '@fontsource/golos-text@5.3.1':
+    resolution: {integrity: sha512-/t2EtyLC18NR4LiE2r1vbUbcnJyVVovmIkiNZsc1e8xon1BR76xmHLzGiiclP8EP31Vfw2kfyEUpdtuFPvn7Vg==}
+
+  '@fontsource/unbounded@5.3.1':
+    resolution: {integrity: sha512-X1xvgcIEPHZ3CdsDlp/s7F8LNNg6IzuIuGKqd8QU6MHcrD9J2+AL3kcb/KO8M+4mS4aS9fEnKrEGWDt4sSK0Ew==}
 
   '@hono/node-server@2.1.11':
     resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
@@ -6280,6 +6298,10 @@ snapshots:
       web-tree-sitter: 0.26.13
     transitivePeerDependencies:
       - typescript
+
+  '@fontsource/golos-text@5.3.1': {}
+
+  '@fontsource/unbounded@5.3.1': {}
 
   '@hono/node-server@2.1.11(hono@4.13.19)':
     dependencies:

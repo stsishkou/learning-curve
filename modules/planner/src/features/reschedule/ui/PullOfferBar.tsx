@@ -24,7 +24,7 @@ export function PullOfferBar({ offer, course, onRebalance, onDismiss }: Props) {
       </span>
       <button
         type="button"
-        className="font-semibold text-focus hover:underline max-md:hit-44"
+        className="hit font-semibold text-focus hover:underline"
         aria-label={m.pull_offer_rebalance_course({ course })}
         onClick={onRebalance}
       >

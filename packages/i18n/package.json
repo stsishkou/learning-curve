@@ -11,7 +11,7 @@
     "./share-words": "./src/share-words.ts"
   },
   "scripts": {
-    "i18n": "paraglide-js compile --project ./project.inlang",
+    "i18n": "paraglide-js compile --project ./project.inlang --strategy url cookie preferredLanguage baseLocale",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint -c ../../.oxlintrc.json",
     "check:i18n": "inlang check --project ./project.inlang --source ./src/format.ts ./src/share-words.ts $(find ../../apps/web/src ../../modules -type f \\( -name '*.tsx' -o -name '*.ts' \\) ! -name 'index.ts' ! -name '*.gen.ts' ! -path '*/lib/*' 2>/dev/null)",

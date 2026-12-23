@@ -50,7 +50,7 @@ function Week({ monday, onReview }: { monday: number; onReview: Props['onReview'
   return (
     <button
       type="button"
-      className="text-left text-focus hover:underline"
+      className="hit text-left text-focus hover:underline"
       aria-label={m.dash_review_week({ week: span(monday) })}
       onClick={() => onReview(monday)}
     >

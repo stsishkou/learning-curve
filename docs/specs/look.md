@@ -40,7 +40,7 @@ on the grids are in `docs/specs/event-selection.md` and `docs/specs/keys.md`; th
   Why: the owner, 15 Dec, on the v2 calls, this one named ("go ahead"): a session ended at 23:50 turns red at 00:00 unless a study window crosses midnight.
 - **LOOK-parts-fold** (holds) In the day's list, parts of one topic that follow each other stand under its name, said once, each with its number and its time; events between them break the run, so the list reads by the clock.
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const LongTopicsKeepTheirPart: Story"
-- **LOOK-waiting-neutral** (holds) A waiting session is drawn as ahead, with «ждёт отметки» in grey where the word for missed would stand (for a screen reader alone in a month chip); it has no red, and it is not in the overdue count, the backlog chips, the missed lanes or the «не сделано» counts.
+- **LOOK-waiting-neutral** (holds) A waiting session is drawn as ahead, with «ждёт отметки» in grey (`--muted-ink`, 4.5:1 on a block's tint in both themes) where the word for missed would stand (for a screen reader alone in a month chip); it has no red, and it is not in the overdue count, the backlog chips, the missed lanes or the «не сделано» counts.
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const TodayKeptSkippedAndWaiting"
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AnEndedSessionWaitsUntilItsDayEnds"
   Pin: `packages/plan-domain/src/insights/lanes.test.ts` "a session ended earlier on its own study day waits for its mark: open, not missed"

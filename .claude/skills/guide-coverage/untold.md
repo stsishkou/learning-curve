@@ -53,6 +53,10 @@ then goes into its row of [coverage.md](coverage.md).
 
 Features built after the guide's pinned commit that no chapter tells.
 
+- **A backup that fails whole** (area: Service layer)
+  Source: `docs/specs/backup.md`; a `BackupStore` port with a contract suite, an fs adapter that stages and rolls back,
+  and the round-trip test in `packages/plan-data/src/fs/backup.test.ts` (24 Dec 2026).
+
 - **A course filled in from its web page** (area: Course intake)
   Source: `docs/superpowers/specs/2026-12-14-v2-intake-design.md`, `docs/specs/intake.md`; v2's W12, branch
   `feat/v2-intake`, commits `60c2226`, `a6c01ad`, `3de0e0b`, `b03d22d`, `5983182`, `7f63a05`, `8c52f04`. A port to
@@ -257,3 +261,12 @@ Features built after the guide's pinned commit that no chapter tells.
   week's free windows (`openWindows`; the grid asks its page where, by `onAim`). Visual: the stories
   `ASessionIsDroppedOnAFreeWindow`, `TheDayStandsBesideTheStopwatch`,
   `TheCoursesAreSetUpHere` and `LimitsAreSavedInPlace`.
+- **Fonts come from the app** (area: Web app)
+  Source: 24 Dec 2026, `apps/web/src/styles.css`. Golos Text and Unbounded are `@fontsource` packages from the
+  catalog, imported by weight and subset (cyrillic, cyrillic-ext, latin) with `font-display: swap`; the page asks no
+  third-party host. Part 1's chapters on `__root.tsx` and the theme still say Google Fonts and a `preconnect`, as
+  written at their commit; the component stand's `preview-head.html` and the guide app still load them from Google.
+- **The language of a first visit** (area: Web app)
+  Source: 24 Dec 2026, `packages/i18n/README.md`. The strategy is `url`, `cookie`, `preferredLanguage`, `baseLocale`, set
+  in `apps/web/vite.config.ts` and the `i18n` script alike; a page on a language's address writes the cookie
+  (`remember-locale.ts`). Part 1's chapters on Paraglide still say `['url', 'baseLocale']`, as written at their commit.

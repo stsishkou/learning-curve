@@ -85,7 +85,7 @@ export function BudgetPanel({ plan, weekItems, week, lead, children, onReschedul
           <p data-red="late" className="mt-2 flex flex-wrap items-baseline gap-x-3 text-[13px] text-today-ink">
             <span>{m.budget_over({ hours: fmtHours(total - budget) })}</span>
             {onReschedule && (
-              <button type="button" className="font-semibold text-focus hover:underline" onClick={onReschedule}>
+              <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onReschedule}>
                 {m.reschedule()}
               </button>
             )}

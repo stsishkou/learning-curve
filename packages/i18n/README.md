@@ -2,6 +2,10 @@
 
 Interface translations (ru base, en, es) compiled with Paraglide JS, and locale-aware date and hour text.
 
+- Which language a visit gets, in order: the address (`/ru/…`, `/en/…`, `/es/…`), the cookie `PARAGLIDE_LOCALE`, the
+  browser's language, then ru. The cookie is written by the language switcher and by any page opened on a language's
+  address (`apps/web/src/shell/remember-locale.ts`), so a visitor's own language outlives the browser's. The list is
+  set in `apps/web/vite.config.ts` and in the `i18n` script of this package: change both.
 - `./messages`: `m.key()`, one function per message. `./runtime` and `./server`: the locale and its detection.
 - `./format`: date and hour text in the active locale (`src/format.ts`). Short weekday and month names are messages
   (`date_*`), not `Intl`: ICU builds disagree on them, and the server's text must match the browser's.

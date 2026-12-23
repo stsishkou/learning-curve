@@ -110,7 +110,7 @@ export function StudyHours({ plan, now, onStudyTime }: Props) {
         {onStudyTime && (
           <>
             {' · '}
-            <button type="button" className="font-semibold text-focus hover:underline" onClick={onStudyTime}>
+            <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onStudyTime}>
               {m.dash_hours_set()}
             </button>
           </>

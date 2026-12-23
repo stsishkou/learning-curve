@@ -109,11 +109,11 @@ a course never changes a test.
 ### plan-service: the application layer
 
 - **Ports** (`src/ports/`): the interfaces every store and outside service implements: `PlanRepository`, `PlanLibrary`,
-  `SyncStateStore`, `PrivateSettings`, `BusyFeedReader`, `CoursePages`, the LP solver, `CalendarConnector`, `Clock`,
+  `SyncStateStore`, `PrivateSettings`, `BackupStore`, `BusyFeedReader`, `CoursePages`, the LP solver, `CalendarConnector`, `Clock`,
   `HostRules`. Each says
   what every implementation guarantees. `PlanPorts` is the set a composition root passes in.
 - **Use cases** (`src/services/`): `createPlanServices(ports)` builds the plan, library, busy-time, re-balance,
-  calendar-sync, focus, notes and intake services. A use case takes the `Actor` (who the call is for; today `LOCAL_ACTOR`), resolves the plan,
+  calendar-sync, focus, notes, intake and backup services. A use case takes the `Actor` (who the call is for; today `LOCAL_ACTOR`), resolves the plan,
   asks `accessOf` what the actor may do and writes only when the host is writable.
 - **Failures are values**: a call answers `Result<T, PlanFailure>`, never throws for an expected case. `signed-out` is 401,
   `forbidden` 403, `not-found` 404, `conflict` 409, `stale` 412, `invalid` 422; `apps/web/src/server/respond.ts` is the

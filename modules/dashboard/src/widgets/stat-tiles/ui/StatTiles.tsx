@@ -100,7 +100,7 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
           hours <= -EVEN &&
           !quiet &&
           onCatchUp && (
-            <button type="button" className="font-semibold text-focus hover:underline" onClick={onCatchUp}>
+            <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onCatchUp}>
               {m.catchup()}
             </button>
           )
@@ -162,7 +162,7 @@ function Tile({
       {/* The label is the link, stretched over the tile, so the action under it stays a control of its own. */}
       <a
         href={`#${to}`}
-        className="flex items-center justify-between gap-2 text-[12.5px] text-muted outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-focus"
+        className="flex min-h-6 items-center justify-between gap-2 text-[12.5px] text-muted outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-focus"
       >
         {label}
         <ArrowDown

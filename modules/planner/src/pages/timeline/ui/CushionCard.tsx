@@ -59,7 +59,7 @@ export function CushionCard({ plan, now, busy, onReschedule }: Props) {
                 {onReschedule && cushion.places < 2 && (
                   <button
                     type="button"
-                    className="font-semibold text-focus hover:underline"
+                    className="hit font-semibold text-focus hover:underline"
                     aria-label={m.cushion_reschedule({ name: course.name })}
                     onClick={() => onReschedule(course.id)}
                   >

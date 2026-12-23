@@ -943,6 +943,7 @@ export function FocusPage(props: Props) {
                         type="button"
                         tabIndex={-1}
                         aria-hidden
+                        aria-label={running ? m.focus_pause() : m.focus_start()}
                         className="block flex-none cursor-pointer"
                         onClick={() => {
                           if (running) watch.pause()
@@ -1141,7 +1142,7 @@ export function FocusPage(props: Props) {
               {logged && undo && (
                 <button
                   type="button"
-                  className="font-semibold text-focus hover:underline disabled:opacity-40"
+                  className="hit font-semibold text-focus hover:underline disabled:opacity-40"
                   disabled={busy}
                   onClick={() => void reopen(logged.uid, undo.kept)}
                 >
@@ -1151,7 +1152,7 @@ export function FocusPage(props: Props) {
               {continued && (
                 <button
                   type="button"
-                  className="font-semibold text-focus hover:underline disabled:opacity-40"
+                  className="hit font-semibold text-focus hover:underline disabled:opacity-40"
                   disabled={busy}
                   title={m.focus_continue_done_hint()}
                   onClick={() => reopenDone(continued)}

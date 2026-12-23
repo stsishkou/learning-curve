@@ -20,7 +20,7 @@ const root = getRouteApi('__root__')
 
 // The router marks the link of the page on screen with aria-current.
 const TAB =
-  'rounded-[10px] px-3 py-2 text-[13.5px] max-md:px-2 max-md:text-[13px] font-medium whitespace-nowrap text-muted transition-colors duration-150 hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:text-ink aria-[current=page]:shadow-[0_0_0_1px_var(--line),0_1px_2px_rgb(10_16_30/0.12)]'
+  'hit rounded-[10px] px-3 py-2 text-[13.5px] max-md:px-2 max-md:text-[13px] font-medium whitespace-nowrap text-muted transition-colors duration-150 hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:text-ink aria-[current=page]:shadow-[0_0_0_1px_var(--line),0_1px_2px_rgb(10_16_30/0.12)]'
 
 /** The component stand is a separate app: linked while developing, or wherever `VITE_STAND_URL` says it is hosted. */
 const hosted: unknown = import.meta.env.VITE_STAND_URL

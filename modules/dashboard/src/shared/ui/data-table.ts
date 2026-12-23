@@ -9,7 +9,8 @@ export const DATA_TABLE =
   'w-full border-collapse text-[13px] tabular-nums [&_tr>*:first-child]:pl-2.5 [&_tr>*:last-child]:pr-2.5 [&_tbody_tr]:transition-colors [&_tbody_tr]:duration-100 [&_tbody_tr:hover]:bg-[color-mix(in_srgb,var(--focus)_10%,var(--surface))] [&_tbody_tr:hover>*:first-child]:shadow-[inset_3px_0_0_var(--focus)]'
 
 /** The line that opens a table under a chart: it reads as something to press. */
-export const DISCLOSURE = 'cursor-pointer rounded-md font-semibold transition-colors duration-100 hover:text-focus'
+export const DISCLOSURE =
+  'hit cursor-pointer rounded-md py-[3px] font-semibold transition-colors duration-100 hover:text-focus'
 
 /** The band of a chart under the pointer */
 export const BAND_FILL = 'color-mix(in srgb, var(--focus) 10%, var(--surface))'

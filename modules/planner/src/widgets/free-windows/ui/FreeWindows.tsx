@@ -20,7 +20,7 @@ interface Props {
   carry?: { over: (window: OpenWindow | null) => void; drop: (window: OpenWindow) => void } | undefined
 }
 
-const CHIP = 'min-h-7 rounded-md border px-2 py-0.5 text-[12.5px] tabular-nums'
+const CHIP = 'hit min-h-7 rounded-md border px-2 py-0.5 text-[12.5px] tabular-nums'
 
 /** What is left of the week's study time, by day. A held session dropped on a window goes there. */
 export function FreeWindows({ windows, fits, aimed, tray = false, onPick, carry }: Props) {
@@ -49,7 +49,7 @@ export function FreeWindows({ windows, fits, aimed, tray = false, onPick, carry 
           : 'mt-3.5 border-t border-line-soft pt-3 text-[13px]'
       }
     >
-      <h4 className="text-[12px] font-semibold text-muted">{m.windows_title()}</h4>
+      <h3 className="text-[12px] font-semibold text-muted">{m.windows_title()}</h3>
       {days.length === 0 ? (
         <p className="mt-1 text-muted">{m.windows_none()}</p>
       ) : (

@@ -43,6 +43,23 @@ files through `/@fs/` to whoever reaches it: the plan, the edits and `packages/p
 the Google and Outlook refresh tokens. It answers `localhost` alone (PH-dev-closed), so a phone sent to it gets
 `403 Blocked request`, and `phone:check` fails while the port it checks is the dev server.
 
+## Install it as an app
+
+The planner is an installable web app (PH-installable): a manifest and icons are served by the app, so a browser offers
+to add it and it opens in its own window with no address bar. Only the address bar is gone: it is the same server and the
+same page, and it works where the browser does.
+
+- **iPhone (Safari):** open the `https://<mac>.<tailnet>.ts.net` address, tap Share, then **Add to Home Screen**.
+- **Android (Chrome):** the menu, then **Install app** (or **Add to Home screen**).
+- **Desktop Chrome or Edge:** the install icon at the end of the address bar, or the menu, then **Install**.
+
+There is no service worker yet, so an installed copy needs the server like the tab does: nothing is cached and nothing
+works offline. Offline reading and push reminders belong to a later feature: they would add one worker file served from
+`apps/web/public/` and registered from the root route, and nothing here would change. Its icons are the Mac app's, drawn
+from `apps/apple/Mac/Assets.xcassets/AppIcon.appiconset/icon-512@2x.png`: the rounded square cropped out for the plain
+icons, and set in the middle of a full-bleed square of its own gradient for the maskable and Apple touch icons. The
+desktop window (`apps/desktop`) shows the same page and ignores the manifest.
+
 ## What `phone:check` says
 
 | Line | Meaning | Fix |

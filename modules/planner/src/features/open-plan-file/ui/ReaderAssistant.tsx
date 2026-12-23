@@ -5,7 +5,7 @@ import { PLAN_SCHEMA, UPDATE_SCHEMA, parseUpdate, planBrief, planGuide, previewU
 import { Button, ExternalLink, FIELD, Hint, INPUT, TriangleAlert } from '@lc/ui'
 import { useMemo, useState } from 'react'
 
-import { downloadText } from '../../../shared/lib'
+import { CHATS, downloadText } from '../../../shared/lib'
 import { PlanDiffList, RuleWarningList } from '../../../shared/ui'
 
 interface Props {
@@ -29,13 +29,6 @@ const TEMPLATES = [
   { id: 'lighter', label: m.ai_tpl_lighter, text: m.ai_tpl_lighter_text },
   { id: 'done', label: m.ai_tpl_done, text: m.ai_tpl_done_text },
   { id: 'habit', label: m.ai_tpl_habit, text: m.ai_tpl_habit_text },
-]
-
-// A new, empty conversation of each app: the brief goes in through the clipboard, which works in all of them.
-const CHATS = [
-  { name: 'Claude', href: 'https://claude.ai/new' },
-  { name: 'ChatGPT', href: 'https://chatgpt.com/' },
-  { name: 'Gemini', href: 'https://gemini.google.com/app' },
 ]
 
 const MCP_ENTRY = JSON.stringify(

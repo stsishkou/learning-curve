@@ -375,6 +375,12 @@ the portal, or `az webapp auth`.
 
 The volume holds the plan, the history and the calendar tokens; back it up and keep the copies private.
 
+A person can also take their data out from **Settings, Your data, Download my data**: one zip with the plan, edits,
+history, notes, plan files and the stopwatch, and **Restore from a file…** puts such a zip back, after showing what it
+replaces (rules: [specs/backup.md](specs/backup.md)). That zip leaves out the calendar tokens and the addresses given to
+others, so it moves a person's plan and notes to another host but not their calendar connections; the volume copy below
+holds everything. Set `APP_COMMIT` on the host to have the zip name the app that made it.
+
 ```bash
 # back up the volume into ./plan-data-<date>.tgz
 docker run --rm -v learning-curve_plan-data:/data:ro -v "$PWD":/backup alpine \

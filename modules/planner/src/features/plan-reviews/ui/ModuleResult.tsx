@@ -51,7 +51,7 @@ export function ModuleResult({ offer, numbers, more, onPlan, onDismiss }: Props)
       <span className="min-w-0 flex-1 basis-[calc(100%-2rem)] md:basis-0 md:truncate" data-tip={`${head} · ${dates}`}>
         {head} · <span className="text-muted tabular-nums">{dates}</span>
       </span>
-      <button type="button" className="font-semibold text-focus hover:underline max-md:hit-44" onClick={onPlan}>
+      <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onPlan}>
         {m.reviews_plan()}
       </button>
       <button

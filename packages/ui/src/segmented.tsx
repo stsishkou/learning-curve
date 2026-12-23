@@ -29,7 +29,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, f
           key={o.value}
           type="button"
           lang={o.lang}
-          className={`${fill ? 'min-w-0 flex-auto truncate px-1.5' : 'px-3'} rounded-[7px] py-1 font-medium text-muted transition-colors duration-150 hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-[0_0_0_1px_var(--line),0_1px_2px_rgb(10_16_30/0.12)]`}
+          className={`${fill ? 'min-w-0 flex-auto truncate px-1.5' : 'px-3'} hit rounded-[7px] py-1 font-medium text-muted transition-colors duration-150 hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-[0_0_0_1px_var(--line),0_1px_2px_rgb(10_16_30/0.12)]`}
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
         >

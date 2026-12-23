@@ -19,6 +19,7 @@ import { EMPTY_FOCUS } from '@lc/plan-domain/focus'
 import { parseAccountRead, parseCalendarSync } from '@lc/plan-domain/sync'
 import { CalendarAuthError, DEFAULT_PLAN, LOCAL_OWNER } from '@lc/plan-service'
 import {
+  describeBackupStore,
   describeFocusStore,
   describeNotesStore,
   describePlanLibrary,
@@ -62,6 +63,10 @@ describePlanLibrary('fs library of another owner', () =>
   Promise.resolve({ library: seededPorts().library, owner: parseUserId('someone') }),
 )
 describeSyncStateStore('fs sync state', () => Promise.resolve({ store: seededPorts().syncState, plan: DEFAULT_PLAN }))
+describeBackupStore('fs backup', () => Promise.resolve({ store: portsIn(freshDir()).backup, owner: LOCAL_OWNER }))
+describeBackupStore('fs backup of another owner', () =>
+  Promise.resolve({ store: portsIn(freshDir()).backup, owner: parseUserId('someone') }),
+)
 describeShareStore('fs shares', () => Promise.resolve({ store: seededPorts().shares, owner: LOCAL_OWNER }))
 describePrivateSettings('fs settings', () => Promise.resolve({ settings: seededPorts().settings, owner: LOCAL_OWNER }))
 describeFocusStore('fs focus', () => Promise.resolve({ store: seededPorts().focus, owner: LOCAL_OWNER }))

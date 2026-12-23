@@ -199,6 +199,16 @@ behind the versions, the import and the agents' line are in `docs/superpowers/sp
   Pin: `modules/planner/src/widgets/session-notes/ui/NotesDialog.stories.tsx` "export const ImportChoosesPerFile: Story"
   Why: a line added between the preview and Import (from the Mac) must not be replaced by a stale default.
 
+## Tutor prompt
+
+- **NOTE-tutor-prompt** (holds) A session's note offers Ask a tutor: a prompt in the page's language with the session's
+  course, topic, goal and the note's text, asking to be quizzed one question at a time, with a hint first and the full
+  answer only on request, copied to the clipboard and opened in a chat app (Claude, ChatGPT, Gemini) from the same
+  press. Nothing is sent from the page or the server and no key is held.
+  Pin: `modules/planner/src/widgets/session-notes/ui/SessionNotes.stories.tsx` "export const AskATutor: Story"
+  Why: a tutor that refuses to answer loses its users (`docs/product-gaps-research.md` §4, A9); the learner's own chat
+  keeps the choice of model and the cost.
+
 ## Agents
 
 - **NOTE-agents-append** (holds) An agent reads notes with the MCP tool `get_notes` and adds a line with

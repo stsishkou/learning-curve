@@ -203,7 +203,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
               <button
                 key={week.monday}
                 type="button"
-                className={`rounded-md border border-line px-2 py-0.5 tabular-nums transition-colors duration-100 hover:border-focus ${HOVER_FILL}`}
+                className={`hit rounded-md border border-line px-2 py-0.5 tabular-nums transition-colors duration-100 hover:border-focus ${HOVER_FILL}`}
                 aria-label={m.reschedule_week({ week: span(week.monday) })}
                 data-tip={m.reschedule_week({ week: span(week.monday) })}
                 onClick={() => onReschedule(week.monday)}

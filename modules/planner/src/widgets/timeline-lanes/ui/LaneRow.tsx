@@ -1,6 +1,6 @@
 import { fmtDay, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, startOfDay } from '@lc/plan-domain'
+import { courseShort, DAY, startOfDay } from '@lc/plan-domain'
 import { laneSpare, type CalendarLane, type LaneChange, type LaneSessionState } from '@lc/plan-domain/insights'
 import { calendarColor, Dot } from '@lc/ui'
 import type { CSSProperties } from 'react'
@@ -97,6 +97,7 @@ export function LaneRow(props: Props) {
   const handles = edit && today !== null ? { lane, scale, today } : null
   const { onStart, onFinish, onDeadline, onMove } = edit ?? {}
   const spare = laneSpare(lane)
+  const short = courseShort(calendar)
   const before = change && showBefore ? change.before : null
   const oldDeadline = before?.deadline !== lane.deadline && before?.deadline ? dayMs(before.deadline) : null
   const delta = change ? deltaOf(change) : null
@@ -109,9 +110,21 @@ export function LaneRow(props: Props) {
       >
         <div className="flex min-w-0 items-center gap-2 text-[13px]">
           <Dot className="size-2.5" />
-          <span className="truncate font-medium" data-tip={calendar.name}>
-            {calendar.name}
-          </span>
+          {/* The names column is 136 px under md: the course's short name stands there, where the full one is cut. */}
+          {short === calendar.name ? (
+            <span className="truncate font-medium" data-tip={calendar.name}>
+              {calendar.name}
+            </span>
+          ) : (
+            <>
+              <span className="truncate font-medium md:hidden" data-tip={calendar.name}>
+                {short}
+              </span>
+              <span className="hidden truncate font-medium md:inline" data-tip={calendar.name}>
+                {calendar.name}
+              </span>
+            </>
+          )}
           {change && (
             <span className="size-1.5 flex-none rounded-full bg-focus" data-tip={m.timeline_changed()}>
               <span className="sr-only">{m.timeline_changed()}</span>

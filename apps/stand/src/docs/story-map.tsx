@@ -43,7 +43,7 @@ export function StoryMap() {
                   href={chapterHref(chapter, locale)}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-semibold text-focus hover:underline"
+                  className="hit font-semibold text-focus hover:underline"
                 >
                   {chapter.number}. {chapter.title} ↗
                 </a>

@@ -18,6 +18,7 @@ import type { Notes } from '../model/use-notes'
 import { noteLocale } from '../model/use-notes'
 import { NoteEditor } from './NoteEditor'
 import { NoteHistory } from './NoteHistory'
+import { TutorPrompt } from './TutorPrompt'
 
 const dayOf = (local: string) => fmtDay(parseLocal(local))
 
@@ -125,6 +126,7 @@ export function SessionNotes({ plan, event, notes, expanded }: Props) {
             })}
           </p>
         )}
+        <TutorPrompt plan={plan} event={event} note={note?.markdown ?? ''} />
       </section>
       {others.some((o) => o.key !== key) && (
         <details className="group rounded-[10px] border border-line px-3.5 py-2">

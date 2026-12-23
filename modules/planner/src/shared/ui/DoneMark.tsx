@@ -18,7 +18,9 @@ interface Props {
 export function DoneMark({ unlogged, skipped = false, fresh, className = '' }: Props) {
   const pop = fresh ? 'lc-done-pop' : ''
   if (skipped) {
-    return <span className={`inline-block text-[0.85em] font-medium text-muted ${className}`}>{m.skipped_mark()}</span>
+    return (
+      <span className={`inline-block text-[0.85em] font-medium text-muted-ink ${className}`}>{m.skipped_mark()}</span>
+    )
   }
   if (!unlogged) return <span className={`text-done-ink ${pop} ${className}`}>✓</span>
   return (
