@@ -1154,7 +1154,7 @@
   "dash_section_habits": "Habits",
   "dash_answer": "How the week is going",
   "dash_answer_on_track": "This week is on track",
-  "dash_answer_behind": "You are {hours} behind the plan",
+  "dash_answer_short": "{done} of {planned} done this week; the rest can move on",
   "dash_answer_empty": "Nothing is planned this week",
   "dash_answer_week": "{done} of {planned} done this week",
   "dash_answer_finish": "If things go on like this, the course ends on {date}",

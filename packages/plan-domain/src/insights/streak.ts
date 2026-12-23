@@ -105,6 +105,27 @@ export function weekBar(plan: Plan, monday: number, notDone: (e: PlanEvent) => b
   }
 }
 
+/** This week as it stands now: its bar, what is done, and what its sessions still to come could add (PRG-answer). */
+export interface WeekOutlook extends WeekBar {
+  /** Planned hours of the week's sessions that are open and not over yet */
+  left: number
+  /** The week is met, or what is left could still meet it */
+  onTrack: boolean
+}
+
+export function weekOutlook(plan: Plan, now: number): WeekOutlook {
+  const monday = mondayOf(now)
+  const week = weekBar(plan, monday)
+  const left = plan.events
+    .filter((e) => {
+      if (!isSession(e) || e.done === true || e.skipped === true) return false
+      const start = parseLocal(e.start)
+      return start >= monday && start < monday + WEEK && parseLocal(e.end) > now
+    })
+    .reduce((sum, e) => sum + plannedHours(e), 0)
+  return { ...week, left, onTrack: week.met || (week.bar > 0 && week.done + left >= week.bar) }
+}
+
 /**
  * What became of a week in the run: met; kept by the spare week; short, which ends the run; open, the current week
  * not met yet; empty, nothing asked of it; paused, rested by the person (REW-streak-pause).

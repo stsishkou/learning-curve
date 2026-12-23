@@ -27,6 +27,7 @@ export {
   streakShown,
   studyStreak,
   weekBar,
+  weekOutlook,
   weekPaused,
   weekStreak,
   type StreakState,
@@ -34,6 +35,7 @@ export {
   type StudyDay,
   type StudyStreak,
   type WeekBar,
+  type WeekOutlook,
   type WeekStreak,
 } from './streak'
 export { REVIEW_GAPS, reviewOffers, type ReviewOffer } from './reviews'

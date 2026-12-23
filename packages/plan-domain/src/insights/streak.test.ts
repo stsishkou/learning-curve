@@ -7,7 +7,7 @@ import { isSession } from '../core/progress'
 import type { Plan, PlanEvent, WeekNote } from '../core/types'
 import { fixtureNow, fixturePlan } from '../fixtures'
 import { studyProgress } from './progress'
-import { SPARE_EVERY, streakShown, studyStreak, weekBar, weekStreak } from './streak'
+import { SPARE_EVERY, streakShown, studyStreak, weekBar, weekOutlook, weekStreak } from './streak'
 
 test('every past study day of the fixture is done, so the run is as long as those days', () => {
   const streak = studyStreak(fixturePlan, fixtureNow)
@@ -141,6 +141,15 @@ test('a week of sick leave over its weekdays and a paused week neither count nor
   expect(streakShown(hidden)).toBe(false)
   expect(studyProgress(hidden, saturdayOf(3)).weeks).toBe(0)
   expect(weekStreak(hidden, saturdayOf(3)).current).toBe(2)
+})
+
+test("the answer's week is on track while its sessions still to come could meet its bar, whatever the plan behind it (PRG-answer)", () => {
+  // Week 1 plans 6 h, a bar of 3 h, with 1 h done; weeks before it left a lot undone.
+  const plan = planOf([...week(0, 10, 0), ...week(1, 6, 1)])
+  const wednesday = mondayAt(1) + 2 * DAY + 12 * HOUR
+  expect(weekOutlook(plan, wednesday)).toMatchObject({ done: 1, bar: 3, left: 2, onTrack: true })
+  const friday = mondayAt(1) + 4 * DAY + 12 * HOUR
+  expect(weekOutlook(plan, friday)).toMatchObject({ done: 1, left: 0, onTrack: false })
 })
 
 test('the current week adds to the run once met and never ends it (REW-week-open)', () => {

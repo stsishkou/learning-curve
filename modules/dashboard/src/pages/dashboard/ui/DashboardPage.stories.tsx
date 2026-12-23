@@ -72,6 +72,9 @@ export const OpensOnTheAnswer: Story = {
     const answer = await page.findByRole('group', { name: m.dash_answer() })
     await expect(answer).toBeVisible()
     await expect(answer.querySelectorAll('p').length).toBeGreaterThan(1)
+    // The plan-wide distance is on its tile under Detail, never in the answer.
+    await expect(answer.textContent).not.toMatch(counted(m.gap_late({ count: 77 })))
+    await expect(answer.textContent).not.toContain(m.dash_in_hours({ hours: '' }).trim())
     const detail = page.getByText(m.dash_detail()).closest('details')
     await expect(detail).not.toHaveAttribute('open')
     await expect(page.getByRole('heading', { level: 3, name: m.dash_streak() })).not.toBeVisible()
@@ -91,11 +94,7 @@ export const Quiet: Story = {
     const page = within(canvasElement)
     await expect(await page.findByRole('group', { name: m.dash_answer() })).toHaveTextContent(/\d/)
     const text = canvasElement.textContent
-    for (const phrase of [
-      m.gap_late({ count: 77 }),
-      m.forecast_late({ count: 77 }),
-      m.dash_answer_behind({ hours: '77' }),
-    ]) {
+    for (const phrase of [m.gap_late({ count: 77 }), m.forecast_late({ count: 77 })]) {
       await expect(text).not.toMatch(counted(phrase))
     }
     await expect(text).not.toMatch(/[▲▼]/)

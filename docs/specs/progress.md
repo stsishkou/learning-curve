@@ -10,10 +10,13 @@ where you study in `docs/specs/session-loop.md`, and what red means in `docs/spe
 
 ## Opening
 
-- **PRG-answer** (holds) Progress opens on one statement before any chart: whether the week is on track (the plan
-  standing of Сделано к плану within a quarter hour, else how far behind), the week's done hours of its plan, and the day
-  the target course ends at this pace; a week with nothing planned says so.
+- **PRG-answer** (holds) Progress opens on one statement before any chart, about this week alone: on track while the
+  week is met or its open sessions still to come could meet its bar (`weekOutlook`), otherwise its done hours of its
+  plan with the rest free to move; then the week's done hours of its plan, and the day the target course ends. A week
+  with nothing planned says so. The plan-wide distance (Сделано к плану) and the gap to a target stay on their tiles
+  under **Подробно**.
   Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const OpensOnTheAnswer: Story"
+  Pin: `packages/plan-domain/src/insights/streak.test.ts` "the answer's week is on track while its sessions still to come could meet its bar, whatever the plan behind it (PRG-answer)"
   Why: `docs/product-gaps-research.md` §2 row 15 and B10, 2026-12-24: the page is 4,000 px of analyst charts and reads as
   one to a beginner or an anxious learner (P6, P11); `docs/experience-review.md` X2 proposed the answer first.
 - **PRG-detail** (holds) Every card, the tiles and the table of weeks stand under one disclosure, **Подробно**, closed
@@ -24,7 +27,7 @@ where you study in `docs/specs/session-loop.md`, and what red means in `docs/spe
 ## Quiet mode
 
 - **PRG-quiet** (holds) With quiet mode on in Settings (`meta.quiet`, a plan setting kept by `plan.quiet`), Progress
-  has no lateness word (`gap_late`, `forecast_late`, the answer's «позади плана»), no ▲ or ▼, no red text (a week over
+  has no lateness word (`gap_late`, `forecast_late`), no ▲ or ▼, no red text (a week over
   the budget, a course's not-done count, a late forecast, the budget line) and no Catch up; a forecast against a target
   reads as a distance in days after or before it, the answer states the week's done hours of its plan, and the numbers
   stay under **Подробно**.

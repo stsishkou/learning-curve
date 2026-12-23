@@ -1224,7 +1224,7 @@
   "dash_section_habits": "Hábitos",
   "dash_answer": "Cómo va la semana",
   "dash_answer_on_track": "Esta semana va según el plan",
-  "dash_answer_behind": "Vas {hours} por detrás del plan",
+  "dash_answer_short": "{done} de {planned} hechas esta semana; el resto puede pasar a otra",
   "dash_answer_empty": "Esta semana no hay nada planificado",
   "dash_answer_week": "{done} de {planned} hechas esta semana",
   "dash_answer_finish": "Si todo sigue igual, el curso termina el {date}",

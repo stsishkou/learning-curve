@@ -1228,7 +1228,7 @@
   "dash_section_habits": "Привычки",
   "dash_answer": "Как идёт неделя",
   "dash_answer_on_track": "Эта неделя идёт по плану",
-  "dash_answer_behind": "Вы на {hours} позади плана",
+  "dash_answer_short": "На этой неделе сделано {done} из {planned}; остальное можно перенести",
   "dash_answer_empty": "На этой неделе занятий нет",
   "dash_answer_week": "Сделано {done} из {planned} за неделю",
   "dash_answer_finish": "Если всё пойдёт так же, курс закончится {date}",
