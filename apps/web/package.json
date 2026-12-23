@@ -12,6 +12,8 @@
     "lint": "oxlint -c ../../.oxlintrc.json"
   },
   "dependencies": {
+    "@fontsource/golos-text": "catalog:",
+    "@fontsource/unbounded": "catalog:",
     "@inlang/paraglide-js": "catalog:",
     "@lc/calendar-export": "workspace:*",
     "@lc/dashboard": "workspace:*",

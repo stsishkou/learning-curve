@@ -257,3 +257,8 @@ Features built after the guide's pinned commit that no chapter tells.
   week's free windows (`openWindows`; the grid asks its page where, by `onAim`). Visual: the stories
   `ASessionIsDroppedOnAFreeWindow`, `TheDayStandsBesideTheStopwatch`,
   `TheCoursesAreSetUpHere` and `LimitsAreSavedInPlace`.
+- **Fonts come from the app** (area: Web app)
+  Source: 24 Dec 2026, `apps/web/src/styles.css`. Golos Text and Unbounded are `@fontsource` packages from the
+  catalog, imported by weight and subset (cyrillic, cyrillic-ext, latin) with `font-display: swap`; the page asks no
+  third-party host. Part 1's chapters on `__root.tsx` and the theme still say Google Fonts and a `preconnect`, as
+  written at their commit; the component stand's `preview-head.html` and the guide app still load them from Google.
