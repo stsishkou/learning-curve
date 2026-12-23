@@ -97,7 +97,7 @@ What these mean for every build:
 - **Selecting and moving several events:** `docs/specs/event-selection.md`, SEL-modifier-toggles to SEL-announced.
 - **Course colours, outcomes and red:** `docs/specs/look.md`, LOOK-mark-contrast to LOOK-all-day-colour.
 - **Letter keys:** `docs/specs/keys.md`, KEY-switch-off to KEY-any-layout.
-- **The runway's clicks and its narrow rows:** `docs/specs/runway.md`, RWY-layers-pass to RWY-reserve-phone, and RWY-late-below.
+- **The runway's clicks and its narrow rows:** `docs/specs/runway.md`, RWY-layers-pass to RWY-stage-cut, RWY-late-below and RWY-spare-line.
 - **What a phone opens on:** `docs/specs/phone.md`, PH-home-first to PH-day-done.
 - **From 1024 px the planner's week is whole beside the side column,** a change shown or not: its columns narrow rather than the grid scrolling to today and cutting Monday off (`TheWholeWeekAt1024`, 2f92eb77; with a change shown, PV-beside).
 - **An event that spans days stays whole** in the week, in drags and in a series (6cf0cd7), and **moves whole from any of its parts,** with its own length and the grabbed part under the pointer. Pinned by the `AnOvernightEventMovesBy…` and `ALaterDayChipCarriesTheWholeEvent` stories of `WeekGrid`.

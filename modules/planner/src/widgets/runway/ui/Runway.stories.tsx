@@ -48,7 +48,8 @@ export const NamesItsCourseAndDay: Story = {
   args: { onConfigure: fn() },
   play: async ({ args, canvasElement }) => {
     const bar = within(within(canvasElement).getByRole('region', { name: m.runway_label({ name: 'Gemini Certs' }) }))
-    await expect(bar.getByText(`Gemini Certs · ${fmtDay(parseLocal(`${certsDay}T00:00`))}`)).toBeVisible()
+    await expect(bar.getByText('Gemini Certs')).toBeVisible()
+    await expect(bar.getByText(`· ${fmtDay(parseLocal(`${certsDay}T00:00`))}`)).toBeVisible()
     await userEvent.click(bar.getByRole('button', { name: m.countdown_edit() }))
     await expect(args.onConfigure).toHaveBeenCalled()
   },
@@ -176,33 +177,55 @@ export const NoDeadlineToCountTo: Story = {
   },
 }
 
-const reserveInside = async (canvasElement: HTMLElement) => {
-  const strip = within(canvasElement).getByRole('region')
-  const inner = strip.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(strip).paddingRight)
-  const reserve = within(strip).getByText(m.reserve())
-  await expect(reserve.getBoundingClientRect().right).toBeLessThanOrEqual(inner)
+/** The last session of the certificates' course ends `days` days before the last day it may stand on. */
+const withSpare = (days: number): Plan => {
+  const last = fixturePlan.events
+    .filter((e) => e.calendar === 'certs' && isSession(e))
+    .map((e) => e.start.slice(0, 10))
+    .toSorted()
+    .at(-1)
+  const day = `${ymd(parseLocal(`${last ?? ''}T00:00`) + (days + 1) * DAY)}T00:00`
+  return {
+    ...fixturePlan,
+    events: fixturePlan.events.map((e) =>
+      e.calendar === 'certs' && e.kind === 'milestone' ? { ...e, start: day, end: day } : e,
+    ),
+  }
+}
+const deadlineLine = (plan: Plan, spare: string) =>
+  asRead(`${m.deadline_on({ date: fmtDay(parseLocal(`${deadlineOf(plan, 'certs') ?? ''}T00:00`)) })} · ${spare}`)
+
+const spareInside = async (canvasElement: HTMLElement) => {
+  const card = within(canvasElement).getByRole('region')
+  const inner = card.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(card).paddingRight)
+  const line = within(card).getByText(deadlineLine(withSpare(3), m.timeline_spare({ days: 3 })))
+  await expect(line.getBoundingClientRect().right).toBeLessThanOrEqual(inner + 1)
+  await expect(card.querySelector('[data-spare]')).not.toBeNull()
+  await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
 }
 
-// Three spare days after the last session, as in a plan with little room left.
-const shortReserve: Plan = {
-  ...fixturePlan,
-  events: fixturePlan.events.map((e) =>
-    e.uid === 'certs-041@learning-curve' ? { ...e, start: '2026-12-26T00:00', end: '2026-12-26T00:00' } : e,
-  ),
-}
-
-/** A short reserve sits at the very end of the strip: its label, dates and all, stays inside the card. */
-export const ShortReserveStaysInside: Story = {
+/** The days to spare stand in the deadline's line, which ends with the strip (RWY-spare-line). */
+export const SpareInTheDeadlineLine: Story = {
   globals: { viewport: { value: 'desktop', isRotated: false } },
-  args: { plan: shortReserve },
-  play: async ({ canvasElement }) => reserveInside(canvasElement),
+  args: { plan: withSpare(3) },
+  play: async ({ canvasElement }) => spareInside(canvasElement),
 }
 
-/** On a phone too, where the strip is short and the reserve a sliver at its end. */
-export const ShortReserveStaysInsideOnAPhone: Story = {
+/** On a phone too, where the strip is short. */
+export const SpareInTheDeadlineLineOnAPhone: Story = {
   globals: { viewport: { value: 'mobile2', isRotated: false } },
-  args: { plan: shortReserve },
-  play: async ({ canvasElement }) => reserveInside(canvasElement),
+  args: { plan: withSpare(3) },
+  play: async ({ canvasElement }) => spareInside(canvasElement),
+}
+
+/** The last session on the last day it may stand on: nothing is hatched, and the line says there is no spare. */
+export const NoSpareDays: Story = {
+  args: { plan: withSpare(0) },
+  play: async ({ args, canvasElement }) => {
+    const card = within(canvasElement).getByRole('region')
+    await expect(within(card).getByText(deadlineLine(args.plan, m.runway_no_spare()))).toBeVisible()
+    await expect(card.querySelector('[data-spare]')).toBeNull()
+  },
 }
 
 const certsName = fixturePlan.calendars.find((c) => c.id === 'certs')?.name ?? ''
@@ -215,7 +238,7 @@ export const Line: Story = {
   play: async ({ args, canvasElement }) => {
     const line = runwayOf(canvasElement)
     await expect(line.getBoundingClientRect().height).toBeLessThanOrEqual(48)
-    await expect(within(line).queryByText(m.reserve())).toBeNull()
+    await expect(within(line).queryByText(new RegExp(m.deadline_on({ date: '' }).trim()))).toBeNull()
     await expect(within(line).queryByRole('button', { name: m.countdown_edit() })).toBeNull()
     const more = within(line).getByRole('button', { name: m.runway_expand() })
     await expect(more).toHaveAttribute('aria-expanded', 'false')
@@ -452,20 +475,26 @@ export const OtherDeadlinesReadOnly: Story = {
   },
 }
 
-/** Two days after the course starts, at 375 px: «сегодня» and the start date stand in rows of their own (RWY-today-clear). */
+const todayClear = async (canvasElement: HTMLElement) => {
+  const card = within(runwayOf(canvasElement))
+  const today = card.getByText(m.today()).getBoundingClientRect()
+  const dates = card.getByText(new RegExp(m.deadline_on({ date: '' }).trim())).parentElement
+  if (!dates) throw new Error('no dates row')
+  await expect(today.bottom).toBeLessThanOrEqual(dates.getBoundingClientRect().top)
+}
+
+/** Two days after the course starts, at 375 px: «сегодня» stands in a row over the dates (RWY-today-clear). */
 export const TodayClearOfTheStartOnAPhone: Story = {
   globals: { viewport: { value: 'mobile2', isRotated: false } },
   args: { now: parseLocal(itemAt(certsSessions, 0).start) + 2 * DAY },
-  play: async ({ canvasElement }) => {
-    const card = within(runwayOf(canvasElement))
-    const today = card.getByText(m.today())
-    const start = card.getByText(fmtDay(parseLocal(`${ymd(parseLocal(itemAt(certsSessions, 0).start))}T00:00`)))
-    await expect(start).toBeVisible()
-    const a = today.getBoundingClientRect()
-    const b = start.getBoundingClientRect()
-    const apart = a.bottom <= b.top || b.bottom <= a.top || a.right <= b.left || b.right <= a.left
-    await expect(apart).toBe(true)
-  },
+  play: async ({ canvasElement }) => todayClear(canvasElement),
+}
+
+/** Days before the deadline on a wide screen, where «сегодня» lay on the deadline's date. */
+export const TodayClearOfTheDeadline: Story = {
+  globals: { viewport: { value: 'laptop1024', isRotated: false } },
+  args: { now: parseLocal(`${certsDay}T10:00`) - 3 * DAY },
+  play: async ({ canvasElement }) => todayClear(canvasElement),
 }
 
 const OWNER_NAME = 'Certified Partner Specialist: Gemini Agent Development'
@@ -478,21 +507,29 @@ const oneLongStage: Plan = {
   ),
 }
 
-/** At 375 px a long stage name and «Запас» never meet: the reserve's hatching says it there, and the name is cut. */
-export const ReserveClearOfALongStageOnAPhone: Story = {
+/** On a phone a long stage name is cut at the end of the strip (RWY-stage-cut). */
+export const ALongStageIsCutAtTheEnd: Story = {
   globals: { viewport: { value: 'mobile2', isRotated: false } },
   args: { plan: oneLongStage },
+  decorators: [
+    (Story) => (
+      <div className="md:w-[640px]">
+        <Story />
+      </div>
+    ),
+  ],
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole('region', { name: m.runway_label({ name: OWNER_NAME }) })
     const stage = within(card).getByRole('button', { name: new RegExp(OWNER_NAME.slice(0, 20)) })
-    const reserve = within(card).getByText(m.reserve())
-    const a = stage.getBoundingClientRect()
-    const b = reserve.getBoundingClientRect()
-    const meet = b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
-    await expect(meet).toBe(false)
-    await expect(a.right).toBeLessThanOrEqual(card.getBoundingClientRect().right)
+    await expect(stage.getBoundingClientRect().right).toBeLessThanOrEqual(card.getBoundingClientRect().right)
     await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
   },
+}
+
+/** The same at 640 px beside the count, where nothing cut the name before. */
+export const ALongStageIsCutBesideTheCount: Story = {
+  ...ALongStageIsCutAtTheEnd,
+  globals: { viewport: { value: 'laptop1024', isRotated: false } },
 }
 
 /**

@@ -47,10 +47,22 @@ open card and its closed line. How its colours and today's ink are drawn is in `
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const ALateLineFitsAt1440"
   Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const LineBehindOnAPhone: Story"
   Why: on one row the words ran out of the card and the page scrolled to 1374 px at 1024 (UX re-check, 15 Dec).
-- **RWY-today-clear** (holds) Below 768 px the dates sit one row under «сегодня», so the two never overlap.
+- **RWY-today-clear** (holds) The dates sit one row under «сегодня» at every width, so the two never overlap.
   Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const TodayClearOfTheStartOnAPhone: Story"
-  Why: the owner, 14 Dec (ruling 21): "«сегодня» moves clear of the start date on a phone".
-- **RWY-reserve-phone** (holds) Below 768 px the reserve is said by its hatching alone and a long stage name is cut
-  at the card's edge, so the name and «Запас» never meet.
-  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const ReserveClearOfALongStageOnAPhone: Story"
-  Why: the review of W6, 15 Dec: the owner's course name ran over «Запас» on a phone.
+  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const TodayClearOfTheDeadline: Story"
+  Why: the owner, 14 Dec (ruling 21): "«сегодня» moves clear of the start date on a phone"; at 1440 px and below it
+  lay on the deadline (23 Dec).
+- **RWY-stage-cut** (holds) A stage's name is cut with an ellipsis at the end of the strip, at every width.
+  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const ALongStageIsCutAtTheEnd: Story"
+  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const ALongStageIsCutBesideTheCount: Story"
+
+## Spare days
+
+- **RWY-spare-line** (holds) The open card says the days to spare after the deadline's date, in the line under the
+  strip, and nowhere over it: «запас 3 д», «без запаса» at 0, and nothing when the plan is late.
+  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const SpareInTheDeadlineLine: Story"
+  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const SpareInTheDeadlineLineOnAPhone: Story"
+  Why: the owner, 23 Dec: the "Spare days" label "broke the boundaries".
+- **RWY-spare-true** (holds) The hatching covers the days to spare and never the deadline's own day (SC-deadline-day):
+  at 0 there is none.
+  Pin: `modules/planner/src/widgets/runway/ui/Runway.stories.tsx` "export const NoSpareDays: Story"

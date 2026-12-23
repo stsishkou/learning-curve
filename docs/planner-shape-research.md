@@ -72,7 +72,7 @@ So the recommendation is the second:
    «без запаса».
 3. The phone's rows (dates under «сегодня») apply at every width. The card grows by 12 px.
 4. The course name is cut with an ellipsis at every width. At 800 px it runs 173 to 184 px past the strip by itself.
-5. The story measures the whole line and `scrollWidth`, and RWY-reserve-phone and RWY-today-clear are rewritten.
+5. The story measures the whole line and `scrollWidth`, and the two runway rules on the reserve and on today are rewritten.
 
 Size S.
 
@@ -189,7 +189,7 @@ only what every page has. A press opens the session's card. Its one button start
 ### Where it stands
 
 The rules already make it a system calendar: it cannot be removed, hidden or filtered off, and its whole days tint
-every view (TA-system-\*, TA-layer-\*). What the screen says is different:
+every view (`docs/specs/time-away.md`). What the screen says is different:
 
 - In the calendars list it stands **sixth of seven, between two courses**, as a course row with a lock.
 - A course carries the label **Personal**. The quick pick «Personal» therefore shows a course, and never «Личное».
@@ -251,7 +251,7 @@ What would not work: a Slack status through Google. Slack reads the primary cale
 syncs into calendars of its own.
 
 Sizes: the list and the look S; the levels and the keyed address M. It adds rules to `time-away.md` and
-`calendar-list.md` and breaks none of the TA-system rules.
+`calendar-list.md` and breaks none of the rules for the system calendar.
 
 ## 6. Icons, order and availability
 
