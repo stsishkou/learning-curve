@@ -1235,6 +1235,91 @@ export const Shortfall: Story = {
   },
 }
 
+const nightMoves = moves.map((move) => ({
+  ...move,
+  start: `${move.start.slice(0, 10)}T23:30`,
+  end: `${addDays(move.start.slice(0, 10), 1)}T00:30`,
+}))
+
+const over = report({ finish: '2027-01-25', peakWeek: 15 })
+
+/** An option taken is seen against the answer it was offered for, which is put aside by itself. */
+export const AnOptionTakenIsCompared: Story = {
+  args: {
+    rebalance: fn(async (_plan: unknown, request: RebalanceRequest, options?: boolean) =>
+      request.overBudget
+        ? { moves, report: over }
+        : {
+            ...result(),
+            options: options
+              ? [{ kind: 'over-budget' as const, request: { ...request, overBudget: true }, report: over }]
+              : [],
+          },
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceLlm(canvasElement)
+    await userEvent.click(await body.findByRole('button', { name: m.reschedule_options_ask() }))
+    // The dialog's own Apply has the same name in Russian, so the option is told by its line.
+    const offered = await body.findByText(asRead(m.reschedule_option_over_budget({ hours: 12 })))
+    const option = offered.closest('li')
+    if (!option) throw new Error('No option offered')
+    await userEvent.click(within(option).getByRole('button', { name: m.reschedule_option_use() }))
+    const table = await body.findByRole('table', { name: m.compare_title() })
+    await waitFor(() => expect(table).toHaveTextContent(fmtShort(day('2027-01-25'))))
+    await expect(table).toHaveTextContent(fmtShort(day('2027-02-15')))
+    await expect(table).toHaveTextContent(m.compare_over_budget())
+  },
+}
+
+/**
+ * An answer put aside stands beside the next one and the plan as it is: when it ends, its heaviest week, what is late
+ * and how many nights it takes. One press brings it back, with everything it was asked with, and the other waits.
+ */
+export const TwoAnswersSideBySide: Story = {
+  args: {
+    rebalance: fn(async (_plan: unknown, request: RebalanceRequest) =>
+      request.target.mode === 'rhythm' && request.target.perDay === 2
+        ? { moves: nightMoves, report: report({ finish: '2027-01-18', peakWeek: 14 }) }
+        : result(),
+    ),
+  },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceLlm(canvasElement)
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_rhythm_1() }))
+    await userEvent.click(await body.findByRole('button', { name: m.compare_start() }))
+    await expect(await body.findByText(m.compare_waiting())).toBeVisible()
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_rhythm_2() }))
+    const table = await body.findByRole('table', { name: m.compare_title() })
+    const row = (label: string) =>
+      [...table.querySelectorAll('tbody tr')]
+        .find((tr) => tr.querySelector('th')?.textContent === label)
+        ?.querySelectorAll('td') ?? []
+    const cells = (label: string) => [...row(label)].map((td) => td.textContent)
+    const days = ['2027-02-22', '2027-02-15', '2027-01-18'].map((ymd) => fmtShort(day(ymd)))
+    await waitFor(() => expect(cells(m.compare_finish())).toEqual(days))
+    await expect(cells(m.catchup_peak())).toEqual([12, 12, 14].map((hours) => fmtHours(hours)))
+    await expect(cells(m.compare_nights())).toEqual(['0', '0', '2'])
+    await expect(within(table).getByRole('columnheader', { name: new RegExp(m.compare_aside()) })).toHaveTextContent(
+      m.reschedule_rhythm_1(),
+    )
+
+    await userEvent.click(body.getByRole('button', { name: m.compare_swap() }))
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenLastCalledWith(
+        fixturePlan,
+        expect.objectContaining({ target: { mode: 'rhythm', perDay: 1 } }),
+      ),
+    )
+    await waitFor(() => expect(cells(m.compare_finish())).toEqual([days[0], days[2], days[1]]))
+    // What is applied is the answer on screen, never the one put aside.
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_apply() }))
+    await expect(args.onApply).toHaveBeenCalledWith([expect.objectContaining({ type: 'events.move', moves })])
+  },
+}
+
 /** A slow answer to an older request arrives after the answer to the newer one: the newer answer stays. */
 export const OlderAnswerNeverWins: Story = {
   args: {

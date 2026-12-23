@@ -42,11 +42,13 @@ import {
   studyTimeText,
   type ChangePrice,
 } from '../../../shared/ui'
+import { outcomeNow, outcomeOfAnswer, type Aside, type Settings } from '../model/aside'
 import { arrange, defaultOrder, keepsUp, moveCourse, queueWith, severalRequest } from '../model/courses'
 import { finishByRequest } from '../model/finish-by-request'
 import { useFreeze, type FreezeChoice } from '../model/use-freeze'
 import { useRebalance, type Rebalance } from '../model/use-rebalance'
 import { CalendarPicker } from './CalendarPicker'
+import { Compare } from './Compare'
 import { CourseCards } from './CourseCards'
 import { CourseOrder } from './CourseOrder'
 import { gainText, reasonText } from './report-text'
@@ -248,6 +250,7 @@ function RescheduleForm({
     choose: chooseFreeze,
   } = useFreeze(preset?.mode === 'rebalance' ? preset.freeze : undefined)
   const [sliding, setSliding] = useState(false)
+  const [aside, setAside] = useState<Aside<Rhythm> | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -381,8 +384,73 @@ function RescheduleForm({
     />
   )
 
+  const settings: Settings<Rhythm> = {
+    from,
+    deadline,
+    aim,
+    rhythm,
+    finishBy,
+    finish,
+    windows,
+    keepOutside,
+    overBudget,
+    freeze,
+    sliding,
+    ownOrder,
+    deadlines,
+    paces,
+  }
+  const shownOutcome = result && outcomeOfAnswer(result.report, preview?.after ?? plan, dayOf(from))
+  const putAside = () => {
+    if (request && shownOutcome && !outcome.working) {
+      setAside({ settings, asked: JSON.stringify(request), plan, outcome: shownOutcome })
+    }
+  }
+  function bringBack({ settings: was }: Aside<Rhythm>) {
+    putAside()
+    setFrom(was.from)
+    setDeadline(was.deadline)
+    setAim(was.aim)
+    setRhythm(was.rhythm)
+    setFinishBy(was.finishBy)
+    setWindows(was.windows)
+    setKeepOutside(was.keepOutside)
+    setOverBudget(was.overBudget)
+    setFreeze(was.freeze)
+    setSliding(was.sliding)
+    setOwnOrder(was.ownOrder)
+    setDeadlines(was.deadlines)
+    setPaces(was.paces)
+  }
+  // An answer worked out on another plan says nothing about this one.
+  const besides = aside?.plan === plan ? aside : null
+  const compare =
+    result &&
+    shownOutcome &&
+    request &&
+    (besides ? (
+      <Compare
+        aside={besides}
+        current={besides.asked === JSON.stringify(request) ? null : { settings, outcome: shownOutcome }}
+        now={outcomeNow(result.report, plan, dayOf(from))}
+        working={outcome.working}
+        rhythmLabel={(key) => RHYTHM_OPTIONS.find((p) => p.key === key)?.label() ?? key}
+        onSwap={() => bringBack(besides)}
+        onDrop={() => setAside(null)}
+      />
+    ) : (
+      result.report.moved > 0 &&
+      !outcome.working && (
+        <div>
+          <Button onClick={putAside}>{m.compare_start()}</Button>
+        </div>
+      )
+    ))
+
   /** Takes the room an option adds, for this re-balance: the plan's own study time and budget stay as they are. */
   function use(option: RebalanceOption) {
+    // What it changes is seen against the answer it was offered for.
+    if (!besides) putAside()
     setWindows(option.request.windows)
     setOverBudget(option.request.overBudget)
     setFreeze(option.request.freeze ?? 'none')
@@ -420,6 +488,7 @@ function RescheduleForm({
   function chooseCalendars(next: string[]) {
     const [only] = next.length === 1 ? next : []
     setCalendars(next)
+    setAside(null)
     setDeadline(only ? (deadlineOf(plan, only) ?? '') : '')
     setMoveDeadline(true)
     setRhythm(rhythmNow(plan, only, from))
@@ -648,6 +717,7 @@ function RescheduleForm({
               )}
               {room}
               {request && <Summary {...outcome} />}
+              {compare}
               {held > 0 && <Held count={held} onMove={() => setFreeze('none')} />}
               {request && result && !outcome.working && (
                 <Options
@@ -693,6 +763,7 @@ function RescheduleForm({
               )}
               {room}
               {request && <CourseCards plan={plan} {...outcome} steady={steady} queueSaved={queueStep !== null} />}
+              {compare}
               {held > 0 && <Held count={held} onMove={() => setFreeze('none')} />}
               {request && result && !outcome.working && (
                 <Options

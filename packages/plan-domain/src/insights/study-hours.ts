@@ -88,6 +88,19 @@ export function nightMinutes(t: number): number {
   return minutes < NIGHT_ENDS ? minutes + DAY_MINUTES : minutes
 }
 
+/** The nights an open study session from `from` on runs past midnight in, or starts in before `NIGHT_ENDS`. */
+export function lateNights(plan: Plan, from: number): number {
+  const nights = new Set<number>()
+  for (const e of plan.events) {
+    const [s, end] = [parseLocal(e.start), parseLocal(e.end)]
+    if (!isSession(e) || e.done || s < from) continue
+    const midnight = startOfDay(s) + DAY_MINUTES * MINUTE
+    if (minutesOfDay(s) < NIGHT_ENDS) nights.add(startOfDay(s))
+    else if (end > midnight) nights.add(midnight)
+  }
+  return nights.size
+}
+
 /** One of the day's hours as the measured sittings used it. */
 export interface RealHours {
   from: string

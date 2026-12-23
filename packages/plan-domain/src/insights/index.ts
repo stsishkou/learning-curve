@@ -60,6 +60,7 @@ export { planStats, type PlanStats, type WeekStats } from './stats'
 export {
   BEST_HOURS_AT,
   bestHours,
+  lateNights,
   measuredSittings,
   NIGHT_ENDS,
   nightMinutes,

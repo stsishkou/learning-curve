@@ -101,6 +101,9 @@ Stages so far:
   offers it in `repairs`, the dialog under `How` (RB-slide-offered).
 - **A table of rhythms** (22 Dec, R4): `paces` on a one-course answer, without a solve (`paces.ts`, RB-paces); the
   dialog's `PaceTable` under the rhythms.
+- **What if** (23 Dec): an answer can be put aside and compared with the next one and the plan as it stands
+  (`ui/Compare.tsx`, `model/aside.ts`, `lateNights` in `insights/study-hours.ts`; RB-compare to RB-compare-nights). It
+  asks the solver nothing new. Not built: the comparison on the calendar, where **Показать в календаре** shows one.
 - **Torn topics counted** (22 Dec, R3): a report line says how many topics have parts four days or more apart, now
   and after (RB-torn-topics, `tornTopics` in `report.ts`). Nothing keeps a topic together yet (stage R5).
 

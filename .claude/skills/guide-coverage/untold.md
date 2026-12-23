@@ -252,7 +252,8 @@ Features built after the guide's pinned commit that no chapter tells.
   Today got the day by the clock and, on a late start, the Mac's Shift later (`lateDay` shares its chain; Undo knows the
   step by its moment, since a history at its limit keeps its length), Courses the cushion before each deadline (`courseCushion` puts sessions into the plan
   one by one until the placer finds no room) and the queue, and what is set once moved to `/settings`. Chapters that say
-  the Focus or the Timeline tab hold as written at their commit. On Plan a held session can land outside the grid, in the
+  the Focus or the Timeline tab hold as written at their commit. Reschedule can put one answer aside and show it beside
+  the next (`Compare.tsx`). On Plan a held session can land outside the grid, in the
   week's free windows (`openWindows`; the grid asks its page where, by `onAim`). Visual: the stories
   `ASessionIsDroppedOnAFreeWindow`, `TheDayStandsBesideTheStopwatch`,
   `TheCoursesAreSetUpHere` and `LimitsAreSavedInPlace`.

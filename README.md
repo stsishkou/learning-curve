@@ -509,7 +509,8 @@ server reaching a deployed planner (it edits the local files).
     The study hours, and whether a week may go over the budget, are part of the request.
 
   While the inputs change, the dialog shows when the course ends, its heaviest week and how many sessions move.
-  When it cannot do better, it says why ("the weeks of 11 Jan – 7 Feb are full"). Apply stores the result as one
+  When it cannot do better, it says why ("the weeks of 11 Jan – 7 Feb are full"). `What if it were different?` puts
+  the answer aside: change a setting, and both stand in one table beside the plan as it is. Apply stores the result as one
   history step. Each calendar can have its own deadline, set, moved or cleared in the same dialog and kept as the
   calendar's milestone. Catch up uses the nearest one. How the re-balance chooses, with a worked example:
   [docs/rebalancing.md](docs/rebalancing.md).

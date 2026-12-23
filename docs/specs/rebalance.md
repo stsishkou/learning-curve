@@ -1,6 +1,6 @@
 # Re-balance rules
 
-Reviewed: 2026-12-14 at 4e22203. Prefix: RB. Why and how: `docs/rebalancing.md`. Intent and open items:
+Reviewed: 2026-12-23 at b048883f. Prefix: RB. Why and how: `docs/rebalancing.md`. Intent and open items:
 `.claude/skills/planner-scheduling/features/placement/rebalance.md`.
 
 These rules cover re-balancing one course or several, from the request to the stored change, in the Reschedule
@@ -309,6 +309,23 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   Pin: `packages/plan-domain/src/rebalance/options.test.ts` "an hour longer passes midnight only for a window that already runs past it, and never into the next day"
 - **RB-options-asked** (holds) Options cost one solve each, so they are worked out only when asked for.
   Pin: `packages/plan-service/src/services/rebalance.test.ts` "the options come only when they are asked for"
+
+## Two answers side by side
+
+- **RB-compare** (holds) One answer can be put aside; once a setting is changed, the dialog shows it, the new answer and
+  the plan as it stands in one table: the last session, the heaviest week, the sessions past the deadline or without
+  room when there are any, the nights and the sessions moved. Each answer is named by the settings the other lacks.
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const TwoAnswersSideBySide:"
+  Why: changing a setting replaced the answer, so two could be compared only from memory (`docs/planner-shape-research.md`, §7).
+- **RB-compare-swap** (holds) The answer put aside comes back with every setting it was asked with, and the one on screen
+  takes its place. Apply and Show take the answer on screen only.
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const TwoAnswersSideBySide:"
+- **RB-compare-option** (holds) Taking an option puts the answer it was offered for aside, unless one already is.
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const AnOptionTakenIsCompared:"
+- **RB-compare-same-plan** (holds) An answer put aside is dropped when the courses change, and not shown on another plan.
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.tsx` "const besides = aside?.plan === plan ? aside : null"
+- **RB-compare-nights** (holds) A night is counted when an open study session runs past midnight or starts before 05:00.
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const TwoAnswersSideBySide:"
 
 ## The service and the dialog
 
