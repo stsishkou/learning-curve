@@ -19,7 +19,7 @@ import { labelList } from './labels'
 import { WEEKLY_RULE } from './recurrence'
 import { isReminder, type Reminder } from './reminder'
 import { parseStudyTime } from './study-window'
-import type { Plan, PlanCalendar, PlanEvent, StudyWindow, WeekNote, WeekPlan } from './types'
+import type { Plan, PlanCalendar, PlanEvent, StreakSettings, StudyWindow, WeekNote, WeekPlan } from './types'
 
 /** Fields of an event that can be changed in the viewer. Times are Europe/Minsk wall-clock strings. */
 export type EventPatch = Partial<
@@ -144,6 +144,10 @@ export interface PlanEdits {
   away?: AwayDefaults
   /** The days each course is paused, by calendar id */
   pauses?: Record<string, CoursePause[]>
+  /** Progress says facts and no verdicts, when set in Settings */
+  quiet?: true
+  /** The week streak, when hidden or paused for some weeks */
+  streak?: StreakSettings
 }
 
 export const emptyEdits = (): PlanEdits => ({
@@ -395,6 +399,22 @@ export function parseEdits(value: unknown): PlanEdits {
   if (studyTime) edits.studyTime = studyTime
   const away = parseAwayDefaults(value.away)
   if (away) edits.away = away
+  if (value.quiet === true) edits.quiet = true
+  if (isRecord(value.streak)) {
+    const paused = Array.isArray(value.streak.paused)
+      ? [
+          ...new Set(
+            value.streak.paused.filter((day): day is string => typeof day === 'string' && calendarDay(day) !== null),
+          ),
+        ]
+      : []
+    if (value.streak.off === true || paused.length) {
+      edits.streak = {
+        ...(value.streak.off === true ? { off: true } : {}),
+        ...(paused.length ? { paused: paused.toSorted() } : {}),
+      }
+    }
+  }
   if (isRecord(value.pauses)) {
     const pauses = Object.fromEntries(
       Object.entries(value.pauses).flatMap(([id, raw]): [string, CoursePause[]][] => {
@@ -619,6 +639,8 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     ...(edits.queue ? { queue: edits.queue } : {}),
     ...(edits.dayLimit ? { dayLimit: edits.dayLimit } : {}),
     ...(edits.studyTime ? { studyTime: edits.studyTime } : {}),
+    ...(edits.quiet ? { quiet: true as const } : {}),
+    ...(edits.streak ? { streak: edits.streak } : {}),
   }
   const weekNotes = edits.weekNotes?.length ? { weekNotes: edits.weekNotes } : {}
   const weekPlans = edits.weekPlans ? { weekPlans: { ...plan.weekPlans, ...edits.weekPlans } } : {}

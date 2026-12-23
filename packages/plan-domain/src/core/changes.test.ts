@@ -155,6 +155,9 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
   'plan.dayLimit': { type: 'plan.dayLimit', hours: 3 },
   'plan.studyTime': { type: 'plan.studyTime', windows: [{ day: 1, from: '19:00', to: '22:00' }] },
   'plan.away': { type: 'plan.away', kind: 'busy', switches: { dayOff: true, study: false } },
+  'plan.quiet': { type: 'plan.quiet', on: true },
+  'plan.streak': { type: 'plan.streak', shown: false },
+  'streak.pause': { type: 'streak.pause', week: '2026-11-23', paused: true },
   'reviews.plan': { type: 'reviews.plan', reviews: [session({ title: 'Review' })] },
   'course.add': { type: 'course.add', name: 'New course', color: '#0A7F5A', sessions: [courseSession] },
   'events.add': { type: 'events.add', events: [session(), session({ title: 'Extra 2' })] },
@@ -1549,6 +1552,29 @@ describe('settings', () => {
     expect(back.budget).toBeUndefined()
     expect(planOf(back).meta.dayLimit).toBeUndefined()
     expect(parseEdits(structuredClone(set))).toEqual(set)
+  })
+
+  test('the quiet switch, the streak shown and a paused week go into the meta, and back out', () => {
+    const set = apply([
+      { type: 'plan.quiet', on: true },
+      { type: 'plan.streak', shown: false },
+      { type: 'streak.pause', week: '2026-12-07', paused: true },
+      { type: 'streak.pause', week: '2026-11-30', paused: true },
+    ])
+    expect(planOf(set).meta).toMatchObject({ quiet: true, streak: { off: true, paused: ['2026-11-30', '2026-12-07'] } })
+    expect(parseEdits(structuredClone(set))).toEqual(set)
+    const back = apply(
+      [
+        { type: 'plan.quiet', on: false },
+        { type: 'plan.streak', shown: true },
+        { type: 'streak.pause', week: '2026-12-07', paused: false },
+        { type: 'streak.pause', week: '2026-11-30', paused: false },
+      ],
+      set,
+    )
+    expect(back.quiet).toBeUndefined()
+    expect(back.streak).toBeUndefined()
+    expect(() => parseChange({ type: 'streak.pause', week: '2026-12-08', paused: true })).toThrow(/Monday/)
   })
 
   test('hours are kept to the half hour inside their range, and an update cannot carry them', () => {

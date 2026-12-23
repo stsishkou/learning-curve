@@ -58,6 +58,8 @@ export function SettingsForm({ id, plan, onApply, reminder, now, onBusy, onSaved
   const [mine, setMine] = useState(kept)
   const kindsOf = () => new Map(AWAY_KINDS.map((kind) => [kind, switchesOf({ kind }, plan.meta.away)]))
   const [away, setAway] = useState<ReadonlyMap<AwayKind, AwaySwitches>>(kindsOf)
+  const [quiet, setQuiet] = useState(plan.meta.quiet === true)
+  const [streakShown, setStreakShown] = useState(plan.meta.streak?.off !== true)
   const [lead, setLead] = useState(reminder?.lead ?? 0)
   const [reminding, setReminding] = useState(reminder?.on ?? false)
   const [error, setError] = useState<string | null>(null)
@@ -87,6 +89,10 @@ export function SettingsForm({ id, plan, onApply, reminder, now, onBusy, onSaved
       const usual = AWAY_DEFAULTS[kind]
       const same = usual.dayOff === set.dayOff && usual.study === set.study
       changes.push({ type: 'plan.away', kind, switches: same ? null : set })
+    }
+    if (onApply && quiet !== (plan.meta.quiet === true)) changes.push({ type: 'plan.quiet', on: quiet })
+    if (onApply && streakShown !== (plan.meta.streak?.off !== true)) {
+      changes.push({ type: 'plan.streak', shown: streakShown })
     }
     if (!onApply || !changes.length) {
       onSaved()
@@ -217,6 +223,20 @@ export function SettingsForm({ id, plan, onApply, reminder, now, onBusy, onSaved
               </tbody>
             </table>
             <p id={`${ids}-away-hint`}>{m.settings_away_hint()}</p>
+          </fieldset>
+          <fieldset className={FIELD} aria-describedby={`${ids}-progress-hint`} data-progress>
+            <legend>{m.settings_progress()}</legend>
+            <label className="flex items-center gap-2 text-[13.5px] text-ink max-md:min-h-11">
+              <input type="checkbox" checked={quiet} onChange={(e) => setQuiet(e.target.checked)} />
+              {m.settings_quiet()}
+            </label>
+            <label className="flex items-center gap-2 text-[13.5px] text-ink max-md:min-h-11">
+              <input type="checkbox" checked={streakShown} onChange={(e) => setStreakShown(e.target.checked)} />
+              {m.settings_streak_shown()}
+            </label>
+            <p id={`${ids}-progress-hint`}>
+              {m.settings_quiet_hint()} {m.settings_streak_hint()}
+            </p>
           </fieldset>
         </>
       )}

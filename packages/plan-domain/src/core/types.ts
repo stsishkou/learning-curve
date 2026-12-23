@@ -142,6 +142,15 @@ export interface PlanMeta {
   studyTime?: StudyWindow[]
   /** The switches of each kind of time away, as changed in Settings */
   away?: AwayDefaults
+  /** Progress says facts and no verdicts: no lateness, no forecast against a target (`docs/specs/progress.md`) */
+  quiet?: true
+  /** The week streak as the person set it: `off` hides it, `paused` are the Mondays `YYYY-MM-DD` of weeks it rests */
+  streak?: StreakSettings
+}
+
+export interface StreakSettings {
+  off?: true
+  paused?: string[]
 }
 
 /** A week as the person reviewed it: their note, and the week's numbers when the review was saved. */

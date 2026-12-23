@@ -95,6 +95,14 @@ export function describeStep(step: HistoryStep): string {
       return m.history_budget({ hours: fmtHours(change.hours) })
     case 'plan.dayLimit':
       return change.hours === null ? m.history_day_limit_off() : m.history_day_limit({ hours: fmtHours(change.hours) })
+    case 'plan.quiet':
+      return change.on ? m.history_quiet_on() : m.history_quiet_off()
+    case 'plan.streak':
+      return change.shown ? m.history_streak_shown() : m.history_streak_hidden()
+    case 'streak.pause': {
+      const week = fmtShort(parseLocal(`${change.week}T00:00`))
+      return change.paused ? m.history_streak_paused({ week }) : m.history_streak_resumed({ week })
+    }
     case 'plan.studyTime':
       return change.windows === null
         ? m.history_study_time_off()

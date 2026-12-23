@@ -280,6 +280,12 @@ export type PlanChange =
   | { type: 'plan.budget'; hours: number }
   /** The most hours of study in one day; null: no limit */
   | { type: 'plan.dayLimit'; hours: number | null }
+  /** Whether Progress says facts only, with no lateness and no forecast against a target (PRG-quiet) */
+  | { type: 'plan.quiet'; on: boolean }
+  /** Whether the week streak is shown (REW-streak-off) */
+  | { type: 'plan.streak'; shown: boolean }
+  /** Rests the week starting on Monday `week`, or lets it count again: a paused week neither counts nor breaks the run */
+  | { type: 'streak.pause'; week: string; paused: boolean }
   /** The weekdays and hours kept for study; null: Monday to Friday at the hours the sessions keep */
   | { type: 'plan.studyTime'; windows: StudyWindow[] | null }
   /** Whether a kind of time away counts as a day off and whether study may happen there; null: the defaults */
@@ -660,6 +666,19 @@ export function parseChange(input: unknown): PlanChange {
       if (hours === null) return fail(`hours must be ${DAY_LIMIT_RANGE.min} to ${DAY_LIMIT_RANGE.max}, or null`)
       return { type: 'plan.dayLimit', hours }
     }
+    case 'plan.quiet':
+      return typeof input.on === 'boolean' ? { type: 'plan.quiet', on: input.on } : fail('on must be true or false')
+    case 'plan.streak':
+      return typeof input.shown === 'boolean'
+        ? { type: 'plan.streak', shown: input.shown }
+        : fail('shown must be true or false')
+    case 'streak.pause': {
+      const week = mondayDay(input.week)
+      if (!week) return fail('week must be a Monday, YYYY-MM-DD')
+      return typeof input.paused === 'boolean'
+        ? { type: 'streak.pause', week, paused: input.paused }
+        : fail('paused must be true or false')
+    }
     case 'plan.away': {
       const kind = AWAY_KINDS.find((k) => k === input.kind) ?? fail(`kind must be one of ${AWAY_KINDS.join(', ')}`)
       if (input.switches === null) return { type: 'plan.away', kind, switches: null, ...parseFollow(input) }
@@ -939,6 +958,12 @@ const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.ra
 
 const PAUSE_NOT_DAY = 'A day set apart holds for every calendar: to pause one course, use calendar.pause'
 
+/** The streak settings of `edits`, with nothing kept when the streak is shown and no week rests */
+function setStreak(edits: PlanEdits, off: boolean, paused: string[]): void {
+  if (!off && !paused.length) delete edits.streak
+  else edits.streak = { ...(off ? { off: true as const } : {}), ...(paused.length ? { paused } : {}) }
+}
+
 /**
  * The edits after one change. `base` is the plan without any edits: the generated schedule, or an opened file.
  * Throws `PlanChangeError` when the change does not fit the plan. `now` is an instant.
@@ -976,6 +1001,10 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
     ...(edits.budget ? { budget: edits.budget } : {}),
     ...(edits.dayLimit ? { dayLimit: edits.dayLimit } : {}),
     ...(edits.studyTime ? { studyTime: [...edits.studyTime] } : {}),
+    ...(edits.quiet ? { quiet: true as const } : {}),
+    ...(edits.streak
+      ? { streak: { ...edits.streak, ...(edits.streak.paused ? { paused: [...edits.streak.paused] } : {}) } }
+      : {}),
     ...(edits.days ? { days: { ...edits.days } } : {}),
     ...(edits.away ? { away: { ...edits.away } } : {}),
     ...(edits.pauses ? { pauses: { ...edits.pauses } } : {}),
@@ -1406,6 +1435,18 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
       if (change.hours === null) delete next.dayLimit
       else next.dayLimit = change.hours
       break
+    case 'plan.quiet':
+      if (change.on) next.quiet = true
+      else delete next.quiet
+      break
+    case 'plan.streak':
+      setStreak(next, !change.shown, next.streak?.paused ?? [])
+      break
+    case 'streak.pause': {
+      const kept = (next.streak?.paused ?? []).filter((week) => week !== change.week)
+      setStreak(next, next.streak?.off === true, change.paused ? [...kept, change.week].toSorted() : kept)
+      break
+    }
     case 'plan.studyTime':
       if (change.windows === null) delete next.studyTime
       else next.studyTime = change.windows

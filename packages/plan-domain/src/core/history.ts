@@ -159,7 +159,11 @@ function subjectOf(plan: Plan, change: PlanChange): string {
       return change.hours === null ? '' : String(change.hours)
     case 'plan.studyTime':
     case 'plan.away':
+    case 'plan.quiet':
+    case 'plan.streak':
       return ''
+    case 'streak.pause':
+      return change.week
     case 'day.save':
       return change.entry.name ?? ''
     case 'day.remove':
