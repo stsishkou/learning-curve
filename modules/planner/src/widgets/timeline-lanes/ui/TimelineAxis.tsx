@@ -1,6 +1,7 @@
 import { fmtMonthName, fmtMonthShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, ymd } from '@lc/plan-domain'
+import { useRootFontScale } from '@lc/ui'
 import type { Ref } from 'react'
 
 import type { Scale, Ticks } from '../lib/scale'
@@ -19,15 +20,32 @@ const LONG_MONTH_PX = 80
 const MONDAY_PX = 26
 // The first month is named at the left edge only when this much of it shows: less would leave a stub of its name.
 const EDGE_PX = 64
+// Half the word for today, and the width of a Monday number, in px.
+const TODAY_PX = 30
+// What a month's name and its year take at the default text size, in px.
+const NAME_AND_YEAR_PX = 120
+const SHORT_AND_YEAR_PX = 80
+const TICK_PX = 22
 
 /** Months and Mondays over the lanes, and where today is. */
 export function TimelineAxis({ scale, ticks, now, pxPerDay, ref }: Props) {
-  const monthName = pxPerDay * 30 >= LONG_MONTH_PX ? fmtMonthName : fmtMonthShort
+  const rem = useRootFontScale()
+  const longName = pxPerDay * 30 >= LONG_MONTH_PX
+  const monthName = longName ? fmtMonthName : fmtMonthShort
+  // The year follows the name only where the month is wide enough for both: a year cut in half is a wrong year.
+  const yearPx = (longName ? NAME_AND_YEAR_PX : SHORT_AND_YEAR_PX) * rem
   const step = [1, 2, 4].find((k) => pxPerDay * 7 * k >= MONDAY_PX)
   const [next] = ticks.months
   const edge = next === undefined ? Infinity : ((next - scale.start) / DAY) * pxPerDay
   const months = edge < EDGE_PX ? ticks.months : [scale.start, ...ticks.months]
   const todayAt = now === null ? null : scale.at(now)
+  // The word for today stands over the ticks near it: a Monday number it would cover is left out, not hidden.
+  const underToday = (t: number) => {
+    if (now === null) return false
+    // The number starts a little right of its tick.
+    const from = ((t - now) / DAY) * pxPerDay + 4
+    return from > -TODAY_PX - TICK_PX && from < TODAY_PX
+  }
   return (
     <div
       ref={ref}
@@ -51,7 +69,9 @@ export function TimelineAxis({ scale, ticks, now, pxPerDay, ref }: Props) {
               style={{ left: `${scale.at(t)}%`, maxWidth: `${(to === undefined ? 100 : scale.at(to)) - scale.at(t)}%` }}
             >
               {monthName(t)}
-              {(i === 0 || month === '01') && <span className="ml-1 font-normal text-muted">{year}</span>}
+              {(i === 0 || month === '01') && (to === undefined || ((to - t) / DAY) * pxPerDay >= yearPx) && (
+                <span className="ml-1 font-normal text-muted">{year}</span>
+              )}
             </span>
           )
         })}
@@ -59,7 +79,7 @@ export function TimelineAxis({ scale, ticks, now, pxPerDay, ref }: Props) {
       <div className="absolute inset-x-0 bottom-1.5 h-4 tabular-nums">
         {step !== undefined &&
           ticks.mondays
-            .filter((_, i) => i % step === 0)
+            .filter((t, i) => i % step === 0 && !underToday(t))
             .map((t) => (
               <span key={t} className="absolute pl-1" style={{ left: `${scale.at(t)}%` }}>
                 {Number(ymd(t).slice(8))}

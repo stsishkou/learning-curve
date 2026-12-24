@@ -76,7 +76,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = useId()
   return (
     <section aria-labelledby={id} className="grid grid-cols-[minmax(0,1fr)] gap-4">
-      <h2 id={id} className="mt-2 px-1 text-[0.78125rem] font-semibold tracking-wide text-muted uppercase">
+      <h2 id={id} className="mt-2 text-[0.78125rem] font-semibold tracking-wide text-muted uppercase">
         {title}
       </h2>
       {children}

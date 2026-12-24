@@ -265,7 +265,7 @@ const BUSY_FILL = 'bg-[repeating-linear-gradient(135deg,var(--line)_0_2px,var(--
 const EVENT_CHECKPOINT = 'shadow-[inset_0_0_0_1.5px_var(--c)]'
 // What a session finished less than 15 minutes early left of its slot, and what it ran over: the slot stays the plan.
 const SLOT_LEFT =
-  'pointer-events-none absolute inset-x-0 bottom-0 border-t border-dashed border-[color-mix(in_srgb,var(--c)_60%,var(--surface))] bg-[color-mix(in_srgb,var(--surface)_70%,transparent)]'
+  'pointer-events-none absolute inset-x-0 bottom-0 bg-[color-mix(in_srgb,var(--surface)_70%,transparent)]'
 // The slot a session left when it was done early: free time, outlined where the plan had it.
 const FREED =
   'pointer-events-none absolute rounded-lg border border-dashed border-[color-mix(in_srgb,var(--c)_45%,var(--surface))]'
@@ -1850,7 +1850,7 @@ export function WeekGrid({
                         <span
                           aria-hidden
                           data-part
-                          className="relative float-right ml-1 text-[0.75rem]/[1.5] font-medium whitespace-nowrap text-muted tabular-nums"
+                          className="relative float-right ml-1 text-[0.75rem]/[1.5] font-medium whitespace-nowrap text-muted-ink tabular-nums"
                         >
                           {counter.slice(1, -1)}
                         </span>
@@ -1861,7 +1861,7 @@ export function WeekGrid({
                         {topic}
                         {counter && <span className="sr-only"> {counter}</span>}
                       </b>
-                      <small className="relative text-muted tabular-nums">
+                      <small className="relative text-muted-ink tabular-nums">
                         {hm(s)}–{hm(shownEnd)}
                         {real !== null && real !== e - s && (
                           <span className="ml-1 inline-flex items-center gap-0.5">

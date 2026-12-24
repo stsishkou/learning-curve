@@ -133,7 +133,7 @@ export function Menu({ label, items, icon, className = '', dot = false }: Props)
         ref={panel}
         id={id}
         popover="auto"
-        className="lc-layer m-0 max-h-(--room) min-w-[220px] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface p-1.5 text-ink shadow-[0_16px_40px_rgb(10_16_30/0.25)]"
+        className="lc-layer m-0 max-h-(--room) min-w-[220px] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface p-1.5 text-ink shadow-[0_16px_40px_rgb(10_16_30/0.25)] max-md:ml-2"
         style={{
           positionAnchor: anchor,
           inset: 'auto',

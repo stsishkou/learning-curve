@@ -205,7 +205,7 @@ export function PlannerToolbar({
           {/* The search takes what the actions leave of their line, as a field; short of room it is its icon. */}
           <div className="@container mr-auto hidden max-w-[420px] min-w-10 flex-[1_1_40px] md:block">
             <Button
-              className="flex w-full items-center gap-2 px-3! text-muted @max-[150px]:[&>.lc-label]:sr-only [&>kbd]:ml-auto @max-[150px]:[&>kbd]:hidden"
+              className="flex w-full items-center gap-2 px-3! text-muted @max-[6rem]:[&>.lc-label]:sr-only [&>kbd]:ml-auto @max-[9.5rem]:[&>kbd]:hidden"
               icon={<Search size={15} aria-hidden className="flex-none" />}
               label={m.search()}
               data-tip={`${m.palette_title()} · ${mod} K`}
