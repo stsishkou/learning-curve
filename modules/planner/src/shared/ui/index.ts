@@ -1,4 +1,5 @@
 export { AWAY_OFF, AWAY_TINT, awayColor, awayRuns, awayStyle, useAwayDays, type AwayRun } from './away-layer'
+export { CopyToChat } from './CopyToChat'
 export { DateField, MonthPicker, TimeField } from './DateTimeFields'
 export { awayKindName, awayName, dayKindName } from './day-kind'
 export { AwaySwitchFields, ownSwitches } from './AwaySwitchFields'

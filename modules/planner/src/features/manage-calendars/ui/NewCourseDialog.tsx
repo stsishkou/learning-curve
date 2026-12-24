@@ -38,6 +38,7 @@ import { PACE_MAX, PACE_MIN, PACE_STEP, paceOf, paceValue, roundPace } from '../
 import { freeColor } from '../model/palette'
 import { CourseReadStatus, type ReadState } from './CourseRead'
 import { ModuleGoals, type ModuleAim } from './ModuleGoals'
+import { PasteSyllabus } from './PasteSyllabus'
 
 interface Props {
   /** The whole plan, hidden calendars included: their sessions are still planned, so the course keeps clear of them */
@@ -144,6 +145,7 @@ function CourseForm({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [read, setRead] = useState<ReadState>({ kind: 'idle' })
+  const [pasting, setPasting] = useState(false)
   // A press of Cancel, or a newer read, leaves the answer of an older one unused.
   const readCount = useRef(0)
   const [hoursEach, setHoursEach] = useState('')
@@ -214,6 +216,8 @@ function CourseForm({
   const unknown = modules.filter((module) => module.kind !== 'lab' && statedMinutes(module) === null).length
   const reading = read.kind === 'reading'
   const rate = read.kind === 'done' ? read.draft.rate : null
+  // What the paste path answered shows under it; a read of the link shows under the link.
+  const pasted = (read.kind === 'ask' || read.kind === 'done') && read.draft.provider === 'pasted'
   const each = numberIn(hoursEach)
   const placed = !placing.reading && !further
   const ready =
@@ -279,6 +283,12 @@ function CourseForm({
     } catch {
       if (mine === readCount.current) setRead({ kind: 'error' })
     }
+  }
+
+  function pasteDraft(draft: CourseDraft) {
+    readCount.current += 1
+    if (modulesField.current?.value.trim()) setRead({ kind: 'ask', draft })
+    else fill(draft)
   }
 
   function cancelRead() {
@@ -414,7 +424,14 @@ function CourseForm({
               )}
             </div>
             <p id={`${ids}-link-hint`}>{intake ? m.course_link_read_hint() : m.course_link_hint()}</p>
-            {intake && <CourseReadStatus state={read} onReplace={fill} onKeep={() => setRead({ kind: 'idle' })} />}
+            {!pasted && (
+              <CourseReadStatus
+                state={read}
+                onReplace={fill}
+                onKeep={() => setRead({ kind: 'idle' })}
+                onPaste={() => setPasting(true)}
+              />
+            )}
           </div>
           <fieldset className={FIELD}>
             <legend className="mb-1">{m.labels()}</legend>
@@ -443,6 +460,9 @@ function CourseForm({
             </div>
           </fieldset>
         </div>
+
+        <PasteSyllabus open={pasting} onOpenChange={setPasting} link={link} onDraft={pasteDraft} />
+        {pasted && <CourseReadStatus state={read} onReplace={fill} onKeep={() => setRead({ kind: 'idle' })} />}
 
         <div className={FIELD}>
           <label htmlFor={`${ids}-modules`}>{m.course_modules()}</label>

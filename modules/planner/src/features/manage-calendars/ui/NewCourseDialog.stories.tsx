@@ -1,7 +1,7 @@
 import { fmtDuration, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, HOUR, parseLocal, startOfDay, weekday, type BusyBlock, type Plan, type PlanChange } from '@lc/plan-domain'
-import { fixtureNow, fixturePlan, intakeCourses, recordedRead } from '@lc/plan-domain/fixtures'
+import { fixtureNow, fixturePlan, intakeCourses, pastedSyllabi, recordedRead } from '@lc/plan-domain/fixtures'
 import { newCoursePace } from '@lc/plan-domain/insights'
 import type { IntakeAnswer } from '@lc/plan-domain/intake'
 import { defaultStudyHours } from '@lc/plan-domain/rebalance'
@@ -357,5 +357,47 @@ export const GoesAroundTheBusyTime: Story = {
       meetings.some((b) => b.s < parseLocal(session.end) && parseLocal(session.start) < b.e),
     )
     await expect(onMeeting).toEqual([])
+  },
+}
+
+/**
+ * A refused address offers the paste beside its reason and keeps the link; a pasted syllabus becomes the module list
+ * and the name through the same review as a read page, the lines with no length take the default and are counted, and
+ * the course adds as one `course.add`. A photo or a PDF goes through the person's own chat: the request is copied
+ * and nothing is sent from here (IN-paste-dialog, IN-paste-refused, IN-paste-chat).
+ */
+export const PasteASyllabus: Story = {
+  args: { intake: fn(readRecorded) },
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await typeLink(canvasElement, 'https://www.coursera.org/learn/machine-learning')
+    await userEvent.click(body.getByRole('button', { name: m.course_read() }))
+    await expect(
+      await body.findByText(asRead(m.course_read_terms({ site: 'Coursera' })), { exact: false }),
+    ).toBeInTheDocument()
+    await userEvent.click(body.getByRole('button', { name: m.course_paste_here() }))
+    const text = await body.findByLabelText(m.course_paste_label())
+    await userEvent.click(text)
+    await userEvent.paste(pastedSyllabi.school)
+    await userEvent.click(body.getByRole('button', { name: m.course_paste_make() }))
+    const area = await textareaOf(canvasElement)
+    await expect(area.value).toContain('Клетка — основа жизни — 2 ч')
+    await expect(area.value).toContain('Эволюция — 1 ч')
+    await expect(body.getByLabelText(m.course_name())).toHaveValue('Биология, 9 класс — программа')
+    await expect(body.getByLabelText(m.course_link())).toHaveValue('https://www.coursera.org/learn/machine-learning')
+    await expect(body.getByText(asRead(m.course_paste_guessed({ count: 2 })), { exact: false })).toBeInTheDocument()
+
+    const written = fn(async (_text: string) => Promise.resolve())
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: written }, configurable: true })
+    await userEvent.click(body.getByRole('button', { name: m.course_scan_open() }))
+    await userEvent.click(body.getByRole('button', { name: m.course_scan_copy() }))
+    await waitFor(() => expect(written).toHaveBeenCalledWith(m.course_scan_prompt()))
+    await expect(body.getByRole('link', { name: /Claude/ })).toHaveAttribute('target', '_blank')
+
+    await waitFor(() => expect(body.getByRole('button', { name: m.course_add() })).toBeEnabled())
+    await userEvent.click(body.getByRole('button', { name: m.course_add() }))
+    await expect(args.onApply).toHaveBeenCalledWith([
+      expect.objectContaining({ type: 'course.add', name: 'Биология, 9 класс — программа' }),
+    ])
   },
 }
