@@ -221,7 +221,7 @@
   "exam_kind_finish": "Finish by",
   "exam_kind_exam": "Exam on",
   "exam_margin": "Days kept for recall before it",
-  "exam_hint": "New material ends before {date}. In the days after it three short reviews are planned, 7, 3 and 1\u00a0days before the exam, and they move with it.",
+  "exam_hint": "New material ends before {date}. In the days after it three short reviews are planned: a week, three days and a day before the exam; they move with it.",
   "exam_on": "Exam: {date}",
   "exam_material_by": "Material by {date}",
   "exam_material_row": "Material by",
@@ -2264,6 +2264,7 @@
     }
   ],
   "cushion_dates": "last session {finish} · deadline {deadline}",
+  "cushion_dates_exam": "last session {finish} · material by {deadline}",
   "cushion_reschedule": "Reschedule {name}",
   "timeline_now": "Now",
   "timeline_draft": "Draft",

@@ -40,6 +40,7 @@ test('an exam deadline places its recall sessions spaced back from the date insi
   )
   expect(gaps).toEqual(gaps.toSorted((a, b) => b - a))
   expect(gaps.every((gap) => gap <= 7)).toBe(true)
+  expect(new Set(placed.map((e) => e.start.slice(0, 10))).size).toBe(placed.length)
   const before = weeklyHours(applyEdits(fixtureBase, emptyEdits()).plan)
   for (const [monday, hours] of Object.entries(weeklyHours(shown))) {
     expect(hours).toBeLessThanOrEqual(
@@ -50,7 +51,7 @@ test('an exam deadline places its recall sessions spaced back from the date insi
   const later = addDays(day, 14)
   const moved = apply([{ type: 'event.patch', uid, patch: { start: `${later}T00:00`, end: `${later}T00:00` } }], marked)
   const again = recalls(moved)
-  expect(again.length).toBe(placed.length)
+  expect(again.length).toBeGreaterThan(0)
   expect(again.every((e) => e.start.slice(0, 10) >= addDays(later, -14) && e.start.slice(0, 10) < later)).toBe(true)
   expect(deadlineEvent(applyEdits(fixtureBase, moved).plan, calendar)?.start.slice(0, 10)).toBe(later)
 

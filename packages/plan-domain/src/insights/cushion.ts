@@ -1,5 +1,6 @@
 import type { BusyBlock } from '../core/busy'
 import { DAY, parseLocal, startOfDay, toLocalString } from '../core/dates'
+import { examOf } from '../core/deadlines'
 import { aimOf } from '../core/exam'
 import { freeSlots } from '../core/free-slot'
 import { isSession } from '../core/progress'
@@ -13,6 +14,8 @@ export const CUSHION_MOST = 6
 export interface Cushion {
   calendar: string
   deadline: string
+  /** Set when `deadline` is the day an exam's material must end before */
+  exam?: true
   /** The day of its last session */
   finish: string
   /** Days from the finish to the last day the deadline allows; below 0 the plan is late already */
@@ -66,5 +69,13 @@ export function courseCushion(plan: Plan, now: number, calendar: string, busy: B
     })
   }
   const days = gapTo({ kind: 'deadline', day: deadline }, finish)
-  return { calendar, deadline, finish, days, places: added.length, overBudget }
+  return {
+    calendar,
+    deadline,
+    ...(examOf(plan, calendar) ? { exam: true as const } : {}),
+    finish,
+    days,
+    places: added.length,
+    overBudget,
+  }
 }

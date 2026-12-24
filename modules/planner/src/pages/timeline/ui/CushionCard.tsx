@@ -55,7 +55,10 @@ export function CushionCard({ plan, now, busy, onReschedule }: Props) {
                 {verdict(cushion)}
               </p>
               <p className="flex flex-wrap gap-x-3 pl-[18px] text-[0.78125rem] text-muted tabular-nums">
-                {m.cushion_dates({ finish: day(cushion.finish), deadline: day(cushion.deadline) })}
+                {(cushion.exam ? m.cushion_dates_exam : m.cushion_dates)({
+                  finish: day(cushion.finish),
+                  deadline: day(cushion.deadline),
+                })}
                 {onReschedule && cushion.places < 2 && (
                   <button
                     type="button"

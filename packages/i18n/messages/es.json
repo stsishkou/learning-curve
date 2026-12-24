@@ -221,7 +221,7 @@
   "exam_kind_finish": "Terminar antes de",
   "exam_kind_exam": "Examen el",
   "exam_margin": "Días reservados para repasar antes",
-  "exam_hint": "El material nuevo termina antes del {date}. En los días siguientes se planean tres repasos cortos, 7, 3 y 1\u00a0días antes del examen, y se mueven con él.",
+  "exam_hint": "El material nuevo termina antes del {date}. En los días siguientes se planean tres repasos cortos: una semana, tres días y un día antes del examen; se mueven con él.",
   "exam_on": "Examen: {date}",
   "exam_material_by": "Material hasta el {date}",
   "exam_material_row": "Material hasta",
@@ -2334,6 +2334,7 @@
     }
   ],
   "cushion_dates": "última sesión {finish} · fecha límite {deadline}",
+  "cushion_dates_exam": "última sesión {finish} · material hasta el {deadline}",
   "cushion_reschedule": "Reprogramar {name}",
   "timeline_now": "Ahora",
   "timeline_draft": "Borrador",

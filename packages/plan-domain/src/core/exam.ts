@@ -1,5 +1,5 @@
 import { sessionBrief } from './brief'
-import { DAY, HOUR, parseLocal, startOfDay, toLocalString } from './dates'
+import { DAY, HOUR, parseLocal, startOfDay, toLocalString, ymd } from './dates'
 import { deadlineOf, examOf } from './deadlines'
 import { applyEdits, type PlanEdits } from './edits'
 import { freeSlots } from './free-slot'
@@ -55,7 +55,7 @@ export const reviewPrefix = (module: string): string => module.replace(/^([^—]
 /**
  * The recall sessions an exam asks for: 30 minutes each, on the first, the middle and the last module of the course,
  * 7, 3 and 1 days before the exam (only the gaps that fit the margin, the nearest ones when the course has fewer
- * modules). Each looks for room on its day, then on the days before, never before the material-by day or tomorrow,
+ * modules). Each looks for room on its day, then on the days before (never one that already has a recall session), never before the material-by day or tomorrow,
  * in a week with the hours to spare: one with no room is left out, not squeezed in (CAP rules hold).
  */
 export function recallSessions(plan: Plan, calendar: string, now: number): PlanEvent[] {
@@ -80,6 +80,8 @@ export function recallSessions(plan: Plan, calendar: string, now: number): PlanE
     const source = sessions.findLast((e) => topicOf(e) === module)
     if (module === undefined || gap === undefined || !source) continue
     for (let day = parseLocal(`${exam.day}T00:00`) - gap * DAY; day >= lowest; day -= DAY) {
+      // Two recall sessions on one day are no spacing: a day that has one is passed over.
+      if (made.some((e) => e.start.startsWith(ymd(day)))) continue
       const shown: Plan = {
         ...plan,
         events: [...plan.events, ...made],

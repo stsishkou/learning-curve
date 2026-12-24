@@ -51,7 +51,7 @@ in `docs/specs/session-loop.md` (LOOP-recall-review).
   that fit the margin), on the first, the middle and the last module of the course, earliest module first; each is a
   `review` titled `Повтор: <module> (i/n)`, so LOOP-recall-review brings back the questions written in that module's notes.
   Pin: `packages/plan-domain/src/core/exam.test.ts` "an exam deadline places its recall sessions spaced back from the date inside each week’s capacity, moves them with the date and removes them when it stops being an exam; material aims at the margin"
-- **EXAM-capacity** (holds) A recall session looks for room on its day, then on the days before it, never before the
+- **EXAM-capacity** (holds) A recall session looks for room on its day, then on the days before it, never on a day that already has a recall session and never before the
   material-by day or tomorrow; in a week with no hours to spare it is left out, not squeezed in, and a lowered week stays lowered.
   Pin: `packages/plan-domain/src/core/exam.test.ts` "an exam deadline places its recall sessions spaced back from the date inside each week’s capacity, moves them with the date and removes them when it stops being an exam; material aims at the margin"
   Why: CAP rules; the owner, 2026-12-22: no debt.
