@@ -29,6 +29,7 @@ test('the tools it serves', async () => {
     'get_guide',
     'get_plan',
     'get_accuracy',
+    'get_forecast',
     'read_course',
     'get_notes',
     'add_to_note',
@@ -116,6 +117,18 @@ test('get_accuracy names no pace for a course with nothing left to forecast (SC-
   const report: unknown = JSON.parse(text)
   const course: unknown = isRecord(report) && Array.isArray(report.courses) ? report.courses.at(0) : undefined
   expect(course).toMatchObject({ calendar: 'certs', forecastFinish: null, forecastBasis: null, range: null })
+})
+
+test('get_forecast names no chance while the history is thin, and no course without a deadline (FO-thin)', async () => {
+  const client = await connected()
+  const answer = await client.callTool({ name: 'get_forecast', arguments: {} })
+  const text = Array.isArray(answer.content)
+    ? answer.content.map((c: unknown) => (isRecord(c) && typeof c.text === 'string' ? c.text : '')).join('')
+    : ''
+  const report: unknown = JSON.parse(text)
+  expect(report).toMatchObject({ minWeeks: 4 })
+  const courses = isRecord(report) && Array.isArray(report.courses) ? report.courses : []
+  for (const course of courses) expect(course).toMatchObject({ percent: null, advice: null })
 })
 
 test('get_notes reads the notes, of every session, of a calendar or of one session', async () => {

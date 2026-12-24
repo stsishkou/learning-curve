@@ -57,6 +57,20 @@ export const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
+    name: 'get_forecast',
+    title: 'Read the chance of making each deadline',
+    description:
+      "For each course with a deadline (an exam's own day is not it: its material must end before the day `target.day`) the chance of finishing by it, worked out from the weeks the person really worked and how long their sessions really took, not from the assumption that every planned session happens. `percent` is whole percent in steps of 5, within 5 and 95, rounded down so it never claims more than it knows; it is null, with no `likely` and no `advice`, while fewer than `minWeeks` full weeks are counted (`weeks`) or no session has a logged time: say plainly that there is not enough history yet, and give no number. `likely` is the range of days the middle 60 in 100 simulated futures finish in. Below 90 `advice` names the single cheapest change that takes it to 90 or more, tried in this order: `hours` (that many more hours a week until the deadline), `date` (a later deadline, the day given; never for an exam), `aside` (set another course aside); `reaches` false means none gets there and this is the best one. The tool changes nothing: show the advice to the person and, if they agree, make it with preview_update and apply_update or rebalance_calendar. Same plan and day give the same answer.",
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        calendar: { type: 'string', description: 'Only the course of the calendar with this `id`.' },
+      },
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
     name: 'read_course',
     title: 'Read a course page into a draft',
     description:

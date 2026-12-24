@@ -72,6 +72,7 @@ export type { CalendarStatus, CalendarSyncService, ChoicesInput, SignInFailed } 
 export type { CalendarSignInFailure, SignInAnswer } from './services/calendar-sync/sign-in'
 export { createPlanServices, type PlanServices } from './services/create'
 export type { FocusReply, FocusService } from './services/focus'
+export type { ForecastService } from './services/forecast'
 export { MAX_PAGES, MAX_REDIRECTS, type IntakeService } from './services/intake'
 export type { LibraryService, PlanFileSave } from './services/library'
 export type { AppendOptions, NotesService, NotesView } from './services/notes'

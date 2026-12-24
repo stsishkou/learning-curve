@@ -3,6 +3,7 @@ import { createBackupService, type BackupService } from './backup'
 import { createBusyService, type BusyService } from './busy'
 import { createCalendarSyncService, type CalendarSyncService } from './calendar-sync/service'
 import { createFocusService, type FocusService } from './focus'
+import { createForecastService, type ForecastService } from './forecast'
 import { createIntakeService, type IntakeService } from './intake'
 import { createLibraryService, type LibraryService } from './library'
 import { createNotesService, type NotesService } from './notes'
@@ -20,6 +21,7 @@ export interface PlanServices {
   readonly rebalance: RebalanceService
   readonly calendars: CalendarSyncService
   readonly focus: FocusService
+  readonly forecast: ForecastService
   readonly notes: NotesService
   readonly intake: IntakeService
   readonly others: OtherCalendarsService
@@ -47,6 +49,7 @@ export function createPlanServices(ports: PlanPorts): PlanServices {
     rebalance: createRebalanceService(ports),
     calendars,
     focus: createFocusService(ports, plans),
+    forecast: createForecastService(plans),
     notes: createNotesService(ports, plans),
     intake: createIntakeService(ports),
     others: createOtherCalendarsService(ports),

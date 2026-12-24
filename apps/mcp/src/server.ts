@@ -1,5 +1,5 @@
 import { moduleHours, nowMinsk, parseModules, type Plan } from '@lc/plan-domain'
-import { accuracyReport, newCoursePace } from '@lc/plan-domain/insights'
+import { MIN_WEEKS, accuracyReport, newCoursePace } from '@lc/plan-domain/insights'
 import { draftLinks, draftText, type IntakeAnswer } from '@lc/plan-domain/intake'
 import { parseNoteAppend, sessionOfKey, type SessionNote } from '@lc/plan-domain/notes'
 import {
@@ -107,6 +107,13 @@ export function createMcpServer(services: PlanServices, actor: Actor): Server {
           return json(narrowed(plan, args))
         case 'get_accuracy':
           return json(accuracyReport(plan, nowMinsk(), typeof args.calendar === 'string' ? args.calendar : undefined))
+        case 'get_forecast': {
+          const calendar = typeof args.calendar === 'string' ? args.calendar : undefined
+          return json({
+            minWeeks: MIN_WEEKS,
+            courses: unwrap(await services.forecast.odds(actor, nowMinsk(), calendar)),
+          })
+        }
         case 'read_course': {
           if (typeof args.url !== 'string') return refused('url is required')
           return json(courseRead(plan, unwrap(await services.intake.read(actor, args.url))))
