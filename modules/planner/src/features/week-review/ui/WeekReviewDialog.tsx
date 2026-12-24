@@ -15,11 +15,13 @@ import {
   type PlanChange,
   type PlanEvent,
 } from '@lc/plan-domain'
+import { weekDraft, type SessionNote, type WeekDraft } from '@lc/plan-domain/notes'
 import { ArrowRight, Button, calendarColor, Dot, INPUT, Menu, Modal } from '@lc/ui'
 import { useId, useState, type ReactNode } from 'react'
 
 import { useKept, type SessionActions } from '../../../shared/lib'
-import { MoveResult, type MoveOutcome } from '../../../shared/ui'
+import { CopyToChat, MoveResult, type MoveOutcome } from '../../../shared/ui'
+import { draftFacts, draftNote } from '../model/draft-text'
 
 interface Props {
   plan: Plan
@@ -33,6 +35,8 @@ interface Props {
   onNextWeek: () => void
   /** Present where the plan can be changed: what can be done to each missed session */
   actions?: SessionActions | undefined
+  /** The person's notes on their sessions, by key: the draft of a review takes the Key notes of the week's sessions */
+  notes?: ReadonlyMap<string, SessionNote> | undefined
   /** Present where the plan can be changed: keeps the review with its note. Rejects with the reason */
   onChange?: ((change: PlanChange) => Promise<void>) | undefined
   onClose: () => void
@@ -100,7 +104,16 @@ function Goals({ plan, goals }: { plan: Plan; goals: ModuleGoal[] }) {
   )
 }
 
-function Review({ plan, monday, now, onCatchUp, actions, onChange, onClose }: Props & { monday: number; now: number }) {
+function Review({
+  plan,
+  monday,
+  now,
+  notes,
+  onCatchUp,
+  actions,
+  onChange,
+  onClose,
+}: Props & { monday: number; now: number }) {
   const review = weekReview(plan, monday, now)
   const missed = plan.events
     .filter((e) => {
@@ -174,7 +187,9 @@ function Review({ plan, monday, now, onCatchUp, actions, onChange, onClose }: Pr
         </>
       )}
 
-      {onChange && <Note plan={plan} week={ymd(monday)} onChange={onChange} />}
+      {onChange && (
+        <Note plan={plan} monday={monday} draft={weekDraft(plan, notes ?? NO_NOTES, monday, now)} onChange={onChange} />
+      )}
     </>
   )
 }
@@ -232,11 +247,28 @@ function Missed({
   )
 }
 
-/** One line on how the week went, kept with the week's numbers; saving again replaces it. */
-function Note({ plan, week, onChange }: { plan: Plan; week: string; onChange: (change: PlanChange) => Promise<void> }) {
+const NO_NOTES: ReadonlyMap<string, SessionNote> = new Map()
+
+/**
+ * A few lines on how the week went, kept with the week's numbers; saving again replaces it. A week without a kept
+ * review starts from the draft the rules make of it (WKR-start), which is stored only when kept.
+ */
+function Note({
+  plan,
+  monday,
+  draft,
+  onChange,
+}: {
+  plan: Plan
+  monday: number
+  draft: WeekDraft
+  onChange: (change: PlanChange) => Promise<void>
+}) {
   const id = useId()
+  const week = ymd(monday)
   const saved = plan.weekNotes?.find((note) => note.week === week)
-  const [text, setText] = useState(saved?.note ?? '')
+  const [text, setText] = useState(saved?.note ?? draftNote(draft))
+  const [edited, setEdited] = useState(false)
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -264,16 +296,16 @@ function Note({ plan, week, onChange }: { plan: Plan; week: string; onChange: (c
         {m.review_note()}
       </label>
       <div className="flex flex-wrap gap-2">
-        <input
+        <textarea
           id={id}
-          className={`${INPUT} min-w-0 flex-1 basis-60`}
+          className={`${INPUT} min-w-0 flex-1 basis-60 resize-y`}
+          rows={4}
           value={text}
           maxLength={NOTE_MAX}
           placeholder={m.review_note_hint()}
-          autoComplete="off"
-          enterKeyHint="done"
           onChange={(e) => {
             setText(e.target.value)
+            setEdited(true)
             setStatus('')
           }}
         />
@@ -282,8 +314,12 @@ function Note({ plan, week, onChange }: { plan: Plan; week: string; onChange: (c
         </Button>
       </div>
       <p className="min-h-[1lh] text-[0.78125rem] text-muted" role="status">
-        {status}
+        {status || (saved || edited ? '' : m.review_draft_hint())}
       </p>
+      <CopyToChat
+        label={m.review_draft_ask()}
+        text={m.review_draft_prompt({ week: fmtShort(monday), facts: draftFacts(draft) })}
+      />
     </form>
   )
 }

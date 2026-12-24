@@ -45,6 +45,7 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [course-life.md](course-life.md) | LIFE | A course's life: upcoming, active, done or set aside, read from its sessions where it can be; setting aside and picking up; the courses that count; the lists that fold the courses that are over; the logbook of finished ones |
 | [exam.md](exam.md) | EXAM | A deadline that is an exam: its kind and margin, the material-by day every forecast and re-balance aims at, and the recall sessions placed in the days before it |
 | [conflicts.md](conflicts.md) | CF | A meeting of another calendar on an open study session: how it is found, the place offered, the question on the notices, Keep, how fresh it is and the push with its Accept |
+| [week-review.md](week-review.md) | WKR | The note of a week's review: what its box starts with, the draft the rules make of the week, quiet mode, and the chat prompt beside it |
 
 Specs not written yet, in the order the work is likely to need them:
 

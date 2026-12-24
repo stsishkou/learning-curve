@@ -190,7 +190,7 @@ function Outcomes({ weeks, now, onReview }: { weeks: WeekOutcome[]; now: number;
                   <Week monday={week.monday} onReview={onReview} />
                 </span>
                 <Misses week={week} />
-                <p className="break-words">{week.note}</p>
+                <p className="break-words whitespace-pre-line">{week.note}</p>
               </li>
             ))}
           </ul>
@@ -229,7 +229,7 @@ function Outcomes({ weeks, now, onReview }: { weeks: WeekOutcome[]; now: number;
                   ))}
                   <td className="py-1.5 pl-3 text-right">{week.missed}</td>
                   <td className="py-1.5 pl-3 text-right">{week.skipped}</td>
-                  <td className="py-1.5 pl-3">{week.note}</td>
+                  <td className="py-1.5 pl-3 whitespace-pre-line">{week.note}</td>
                 </tr>
               ))}
             </tbody>

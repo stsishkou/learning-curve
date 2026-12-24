@@ -174,7 +174,7 @@ export interface StreakSettings {
 export interface WeekNote {
   /** Monday of the week, YYYY-MM-DD */
   week: string
-  /** One line in the person's words; may be empty */
+  /** A few lines in the person's words, at most `NOTE_MAX` characters; may be empty */
   note: string
   /** Study hours planned, done as planned, and really spent on the done sessions */
   planned: number

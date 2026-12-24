@@ -1892,6 +1892,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         plan={plan}
         monday={reviewMonday ?? (dialogs.isOpen('review') ? weekStart : null)}
         now={now}
+        notes={notes?.byKey}
         onCatchUp={canEdit ? () => dialogs.show('catchUp') : undefined}
         onNextWeek={() => nav.showWeek((reviewMonday ?? weekStart) + 7 * DAY)}
         actions={sessionActions}
