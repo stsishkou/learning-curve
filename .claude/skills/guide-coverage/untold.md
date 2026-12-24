@@ -325,3 +325,9 @@ Features built after the guide's pinned commit that no chapter tells.
   Source: 24 Dec 2026, `docs/specs/course-life.md`. `calendar.aside` joins the update protocol, `edits.aside` the stored
   edits, and `queueOrder` is the one list of the courses that count. The chapters on the update protocol and the edits
   file list the changes and keys as written at their commit.
+- **A week has one vocabulary** (area: Plan rules)
+  Source: 24 Dec 2026, `docs/specs/week-figures.md`. `weekFigures` in `plan-domain/src/core` is the one place that says
+  a week's done, planned, capacity and Monday plan, with why capacity is lower; the streak's bar, the week review, Progress
+  and the charts read it. Switches on Settings apply at once with Undo (`docs/specs/sections.md`), a tick on Today goes
+  through the tick dialog (`LOOP-tick-today`), and a session finished under ten minutes leaves the pace alone
+  (`SC-pace-floor`). The chapters on the dashboard and Settings say what they said at their commit.

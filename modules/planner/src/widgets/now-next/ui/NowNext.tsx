@@ -74,7 +74,7 @@ const SIZES: Record<'panel' | 'home', Sizes> = {
     control: 'size-7',
     tick: 'size-4',
     menu: 'size-7! rounded-md! border-0! bg-transparent! text-[0.9375rem]! shadow-none!',
-    parts: 'grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))]',
+    parts: 'grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))]',
     note: 'text-[0.78125rem]',
   },
   home: {
