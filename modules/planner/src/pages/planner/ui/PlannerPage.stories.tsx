@@ -624,7 +624,14 @@ export const TheMenusAreSorted: Story = {
     await userEvent.click(await page.findByRole('button', { name: m.more_actions() }))
     const more = await page.findByRole('menu', { name: m.more_actions() })
     await waitFor(() =>
-      expect(visibleRows(more)).toEqual([m.catchup(), m.days_off(), m.new_course(), m.history(), m.trash()]),
+      expect(visibleRows(more)).toEqual([
+        m.catchup(),
+        m.days_off(),
+        m.new_course(),
+        m.routine_new(),
+        m.history(),
+        m.trash(),
+      ]),
     )
     await userEvent.keyboard('{Escape}')
     await userEvent.click(page.getByRole('button', { name: m.calendar_display() }))

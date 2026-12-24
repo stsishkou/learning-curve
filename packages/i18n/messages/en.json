@@ -132,7 +132,7 @@
     }
   ],
   "no_study_events": "No study events",
-  "budget_note": "The Saturday buffer and the gym do not count toward the budget. Time zone {timezone}, plan updated {date}.",
+  "budget_note": "The Saturday buffer, the gym and a routine that does not count stay outside the budget. Time zone {timezone}, plan updated {date}.",
   "event_recurring": "{rule} · {from}–{to}, from {date}",
   "event_all_day": "{date}, all day",
   "event_free": "does not block time",

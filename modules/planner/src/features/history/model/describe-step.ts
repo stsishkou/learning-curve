@@ -65,6 +65,7 @@ export function describeStep(step: HistoryStep): string {
     case 'events.slide':
       return m.history_slid({ name: subject || m.shift_all() })
     case 'event.detach':
+      if (change.fields?.done !== undefined) return m.history_done({ name: subject })
       return m.history_moved({ name: subject })
     case 'event.following':
       return change.patch ? m.history_following({ name: subject }) : m.history_following_stopped({ name: subject })

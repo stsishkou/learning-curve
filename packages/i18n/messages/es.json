@@ -132,7 +132,7 @@
     }
   ],
   "no_study_events": "No hay eventos de estudio",
-  "budget_note": "El margen de los sábados y el gimnasio no cuentan para el presupuesto. Zona horaria {timezone}, plan actualizado el {date}.",
+  "budget_note": "El margen de los sábados, el gimnasio y una rutina que no cuenta quedan fuera del presupuesto. Zona horaria {timezone}, plan actualizado el {date}.",
   "event_recurring": "{rule} · {from}–{to}, desde el {date}",
   "event_all_day": "{date}, todo el día",
   "event_free": "no bloquea tiempo",
