@@ -6,6 +6,7 @@ import { aimOf } from '../core/exam'
 import { FREE_SLOT_DAYS, freeSlots, type FreeSlot } from '../core/free-slot'
 import { isStudy } from '../core/kinds'
 import type { Plan, PlanEvent } from '../core/types'
+import { withMoves } from './replan'
 
 /** An event of the person's calendars outside the plan, as a read of an account found it. */
 export interface OutsideEvent {
@@ -164,17 +165,26 @@ export interface ConflictOffer extends Conflict {
   slots: FreeSlot[]
 }
 
-/** Every conflict of `plan` with its places. */
+/**
+ * Every conflict of `plan` with its places. Each is offered places around the ones the conflicts before it were
+ * offered, so two sessions of one meeting are never offered the same hour.
+ */
 export function conflictOffers(
   plan: Plan,
   outside: readonly OutsideEvent[],
   now: number,
   options: DetectOptions = {},
 ): ConflictOffer[] {
-  return detectConflicts(plan, outside, now, options).map((c) => ({
-    ...c,
-    slots: conflictSlots(plan, c, outside, now),
-  }))
+  let standing = plan
+  return detectConflicts(plan, outside, now, options).map((conflict) => {
+    const slots = conflictSlots(standing, conflict, outside, now)
+    const [first] = slots
+    if (first) {
+      const move = { uid: conflict.session.uid, start: toLocalString(first.s), end: toLocalString(first.e) }
+      standing = withMoves(standing, [move])
+    }
+    return { ...conflict, slots }
+  })
 }
 
 /** What a conflict says to a worker, which shows it in the language kept with the device. */

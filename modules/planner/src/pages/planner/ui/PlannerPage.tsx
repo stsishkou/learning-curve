@@ -1073,7 +1073,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                 offers={conflicts.offers}
                 onAccept={(asked, at) => {
                   const slot = asked.slots[at]
-                  if (slot) quiet.changeAll(conflictMove(asked, slot))
+                  if (!slot) return
+                  conflicts.hide(asked.key)
+                  quiet.changeAll(conflictMove(asked, slot))
                 }}
                 onKeep={(key) => void conflicts.keep(key)}
                 onReschedule={rebalance ? rescheduleCourse : undefined}

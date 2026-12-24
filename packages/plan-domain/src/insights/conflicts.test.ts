@@ -49,6 +49,17 @@ test('a meeting on an open session is offered the nearest slot of the week, in o
   expect(detectConflicts(moved, [sync], now)).toEqual([])
 })
 
+test('two sessions on one meeting are offered different places', () => {
+  const other: PlanEvent = { ...session(9, '2026-12-09', 15), uid: 'other-1', calendar: 'certs', title: 'Other' }
+  const both: Plan = { ...week, events: [...week.events, other] }
+  const offers = conflictOffers(both, [meeting('2026-12-09T14:30', '2026-12-09T15:30')], now)
+  expect(offers.map((o) => o.session.uid)).toEqual(['adk-2', 'other-1'])
+  const firsts = offers.map((o) => o.slots[0]?.s)
+  expect(firsts[0]).toBeDefined()
+  expect(firsts[1]).toBeDefined()
+  expect(firsts[0]).not.toBe(firsts[1])
+})
+
 test('what is not a conflict: a brush, a free or whole-day event, a done, running or kept session, a quiz', () => {
   const brush = meeting('2026-12-09T14:55', '2026-12-09T16:00')
   expect(brush.e - brush.s).toBeGreaterThan(MIN_OVERLAP)

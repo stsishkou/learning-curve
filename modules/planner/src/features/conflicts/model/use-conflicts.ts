@@ -19,6 +19,7 @@ const NONE: readonly ConflictOffer[] = []
 export function useConflicts(source: ConflictsSource | undefined, readKey: string) {
   const [found, setFound] = useState<readonly ConflictOffer[]>(NONE)
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set())
+  const [moved, setMoved] = useState<ReadonlySet<string>>(new Set())
   const present = source !== undefined
   // The host passes a new function on every render; only another read is a reason to ask again.
   const held = useRef(source)
@@ -34,7 +35,9 @@ export function useConflicts(source: ConflictsSource | undefined, readKey: strin
     const read = async () => {
       try {
         const next = (await held.current?.load()) ?? NONE
-        if (!stale) setFound(next)
+        if (stale) return
+        setFound(next)
+        setMoved(new Set())
       } catch {
         // What was offered stays; the sync dialog says why reading failed.
       }
@@ -52,5 +55,7 @@ export function useConflicts(source: ConflictsSource | undefined, readKey: strin
       setKept((was) => new Set([...was].filter((one) => one !== key)))
     }
   }
-  return { offers: found.filter((offer) => !kept.has(offer.key)), keep }
+  /** An offer just accepted leaves at once; the next read confirms it, or brings it back if the move was not stored */
+  const hide = (key: string) => setMoved((was) => new Set([...was, key]))
+  return { offers: found.filter((offer) => !kept.has(offer.key) && !moved.has(offer.key)), keep, hide }
 }
