@@ -158,6 +158,11 @@ Features built after the guide's pinned commit that no chapter tells.
   Its third part (`docs/specs/session-notes-questions.md`, `docs/specs/session-loop.md` LOOP-recall-review,
   branch `feat/b-features`): a question written in a note returns in the module's own reviews, its mark kept with
   the note and no scheduler of its own, under the ruling that reviews are calendar sessions and never a queue.
+  Its fourth part (`docs/specs/session-loop.md` LOOP-prep-*, `docs/specs/session-notes.md` NOTE-debrief-*, branch
+  `feat/forecast-heal-brief`): a prep before a session (`prepFor`: links, goal, the course's last note, at most three
+  questions) and one question after it chosen by rule (`debriefFor`), both pure in `plan-domain/src/notes`, shown
+  in Focus, Today's card and the session card, and handed to a chat by `get_brief`; the memory of an answered or
+  skipped question is the browser's.
 - **A deadline that is an exam** (area: Planning rules)
   Source: `docs/specs/exam.md`; `calendar.exam`, `examOf`, `aimOf` and `keepRecall` in `plan-domain/src/core`, the post-step
   that places recall sessions beside `keepWeekPlans` (24 Dec 2026, branch `feat/b-features`).

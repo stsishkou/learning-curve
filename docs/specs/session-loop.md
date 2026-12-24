@@ -1,18 +1,20 @@
 # Session loop rules
 
-Reviewed: 2026-12-24 at db9e8057. Prefix: LOOP. Why and how: `docs/session-loop-research.md`. Intent and open items:
+Reviewed: 2026-12-24 at f75a1408. Prefix: LOOP. Why and how: `docs/session-loop-research.md`. Intent and open items:
 `docs/superpowers/specs/2026-12-14-v2-session-loop-design.md`.
 
 These rules cover what a session says before it starts (its brief), how a session gets a goal (an agent's draft the
 person answers, New course), how the tick dialog marks it done with its time, where the person really studies and when
 it goes best, the attention row with the results that stand apart in it, and the room the planner keeps for the
-calendar and the day card. The note after a session is in `session-notes.md` (NOTE-after-finish); the study windows
+calendar and the day card. The question after a session is in `session-notes.md` (NOTE-debrief-one); the study windows
 themselves are in `rebalance-room.md`; the attention row on a phone is PH-notice-touch in `phone.md`.
 
 ## Terms
 
 - **brief**: what a session's stored text says before it starts: its goal, its free lines, its part and module
   length, its module link and its course link.
+- **prep**: the brief with the owner's last note of the course and at most three of their own questions, which Focus,
+  Today's card and the session's card show before the session starts and `get_brief` gives a chat.
 - **goal**: the text of a session's `Done:` line.
 - **draft**: a goal written for a session and not kept yet, `PlanEvent.goalDraft`.
 - **measured sitting**: a done session, not skipped, whose time the stopwatch measured, with its real start (`began`).
@@ -49,10 +51,35 @@ themselves are in `rebalance-room.md`; the attention row on a phone is PH-notice
 - **LOOP-brief-now** (holds) Now/Next shows the goal of the session it shows, in at most two lines.
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const TheSessionShowsItsGoal"
 
+## The prep
+
+- **LOOP-prep-parts** (holds) Before a session starts, its prep shows its module and course links, its goal and free lines,
+  the owner's last note of the course and up to three questions, each part leaving when it has nothing to say.
+  Pin: `packages/plan-service/src/services/notes.test.ts` "a brief brings the module’s last note and three questions, and the answer to its debrief lands in the note"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TodayBriefsThenAsksOnce"
+- **LOOP-prep-last-note** (holds) The last note is the newest note of the session's calendar written by a session before it,
+  the session's module first, shown as its Next, else its Key notes, else its Done, else its text, in at most five
+  lines; the session's own note is never it.
+  Pin: `packages/plan-domain/src/notes/brief.test.ts` "the last note is the module’s own before a newer one, its Next before its other sections, and never the session’s own"
+- **LOOP-prep-three** (holds) The prep shows at most three questions, oldest first; it holds no count, badge or list of the rest,
+  takes no time from the plan, and passing it by costs nothing.
+  Pin: `packages/plan-service/src/services/notes.test.ts` "a brief brings the module’s last note and three questions, and the answer to its debrief lands in the note"
+  Why: the owner, 22 Dec 2026: reviews are budgeted calendar sessions, never a queue (LOOP-recall-review). A question
+  past the third does not wait for another place: it shows again only where its own rule brings it back.
+- **LOOP-prep-bare** (holds) A session whose text holds only a link has a prep of that one line; one with nothing has none, and no
+  frame stands empty.
+  Pin: `modules/planner/src/shared/ui/SessionBrief.stories.tsx` "export const Collapsed"
+- **LOOP-prep-start** (holds) On Today the next or current session's prep stands above its Start and Mark done buttons.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TodayBriefsThenAsksOnce"
+- **LOOP-prep-agent** (holds) MCP `get_brief` answers a session's prep and the question its end asks, the next open session's when
+  none is named, from the same functions as the screens; it writes nothing.
+  Pin: `apps/mcp/src/server.test.ts` "get_brief answers the brief of a session and the question its end asks, and writes nothing"
+
 ## Questions that come back
 
 - **LOOP-recall-review** (holds) The brief of a module's review lists the open questions of the module's notes written
-  before it, oldest first, in the card and in Focus; a review nobody opened loses none, they show in the next.
+  before it, oldest first, at most three (LOOP-prep-three), in the card and in Focus; a review nobody opened loses
+  none, they show in the next.
   Pin: `packages/plan-domain/src/notes/recall.test.ts` "a question in a note shows in the module’s next review, rests after got it, returns after again, and retires after the last review"
   Why: spacing is the calendar's own 1, 3 and 7 day reviews; the owner, 22 Dec 2026: reviews are budgeted calendar
   sessions, never a queue (`docs/product-gaps-research.md` §4, B8; ruling 2026-12-24).
