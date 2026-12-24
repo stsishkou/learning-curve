@@ -41,7 +41,7 @@ where you study in `docs/specs/session-loop.md`, and what red means in `docs/spe
 ## Sections
 
 - **PRG-sections** (holds) Under **Подробно** Progress shows its cards under three headings, in this order: **Сейчас** (the tiles),
-  **Темп и сроки** (the forecast, the burn-up, the courses, the module overruns, each session against the plan and
+  **Темп и сроки** (the chance of each deadline, `docs/specs/forecast.md`, the forecast, the burn-up, the courses, the module overruns, each session against the plan and
   the typical session over time) and **Привычки** (the streak, the weeks, the weekly load, where you study and the
   table of weeks); each heading is a level-2 heading that names its region, and each card's title a level-3 one.
   Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const ThreeSectionsUnderHeadings"

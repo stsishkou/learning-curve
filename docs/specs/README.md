@@ -37,6 +37,7 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [keys.md](keys.md) | KEY | Page-level keyboard shortcuts: the switch for character keys, kept per browser, and keys in any keyboard layout |
 | [intake.md](intake.md) | IN | New course from a course's web page or a pasted syllabus: the sites read, robots, the fetcher's guards, the draft in the form, packing short lessons and the learned pace |
 | [progress.md](progress.md) | PRG | The Progress page: the three sections its cards stand in, the pairs on a wide window, and its tables at a phone's width |
+| [forecast.md](forecast.md) | FO | The chance of finishing each deadline from the weeks actually worked: which courses, thin history, the method, the cheapest change, and where it shows |
 | [backup.md](backup.md) | BAK | Taking a person's data out as one zip and putting it back: what it holds and leaves out, the preview, and a restore that fails whole |
 | [routines.md](routines.md) | RTN | Routines: a repeating block that is not a course, its one switch for counting toward the week, marking an occurrence done and the count of the week, and what the placers do with it |
 | [rewards.md](rewards.md) | REW | How the plan answers what the person did: the streak of weeks with a spare week, the card of a finished course, and the close of the day |

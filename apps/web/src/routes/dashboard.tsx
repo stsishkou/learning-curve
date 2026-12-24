@@ -30,6 +30,7 @@ function DashboardRoute() {
       onExpandedChange={(next) => void navigate({ search: { expanded: next || undefined }, resetScroll: false })}
       onFillTimes={() => void navigate({ to: '/', search: { fill: true } })}
       onCatchUp={() => void navigate({ to: '/', search: { open: 'catchUp' } })}
+      onCourses={() => void navigate({ to: '/timeline' })}
       onStudyTime={() => void navigate({ to: '/settings' })}
       onReview={(monday) => void navigate({ to: '/', search: { review: ymd(monday), week: ymd(monday) } })}
       // The planner opens on the week Reschedule starts in.

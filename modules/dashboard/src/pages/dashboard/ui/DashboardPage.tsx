@@ -27,6 +27,7 @@ import { Answer } from '../../../widgets/answer'
 import { BiasTrend } from '../../../widgets/bias-trend'
 import { BurnUp } from '../../../widgets/burn-up'
 import { CourseBars } from '../../../widgets/course-bars'
+import { FinishOdds } from '../../../widgets/finish-odds'
 import { ModuleOverruns } from '../../../widgets/module-overruns'
 import { PaceForecast } from '../../../widgets/pace-forecast'
 import { RatioStrip } from '../../../widgets/ratio-strip'
@@ -52,6 +53,8 @@ interface Props {
   onCatchUp?: (() => void) | undefined
   /** Present when the host can open Reschedule from a day, `YYYY-MM-DD`, with the calendar to re-balance */
   onReschedule?: ((target: { from: string; calendar?: string | undefined }) => void) | undefined
+  /** Present when the host can open Courses, where a deadline is moved and a course set aside */
+  onCourses?: (() => void) | undefined
   /** Present when the host can open the planner's Settings, where the study time is set */
   onStudyTime?: (() => void) | undefined
   /** Present when the host can open a week's review, by its Monday */
@@ -100,6 +103,7 @@ export function DashboardPage({
   onFillTimes,
   onCatchUp,
   onReschedule,
+  onCourses,
   onStudyTime,
   onReview,
   onApply,
@@ -206,6 +210,14 @@ export function DashboardPage({
             </Section>
 
             <Section title={m.dash_section_pace()}>
+              <FinishOdds
+                plan={plan}
+                now={now}
+                onReschedule={
+                  onReschedule && now !== null ? (calendar) => onReschedule({ from: ymd(now), calendar }) : undefined
+                }
+                onCourses={onCourses}
+              />
               <div className={PAIRS}>
                 <PaceForecast
                   plan={plan}

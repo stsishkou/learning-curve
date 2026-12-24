@@ -72,6 +72,12 @@ Features built after the guide's pinned commit that no chapter tells.
   worker `apps/web/public/sw.js` (24 Dec 2026).
   Visual: a sequence of a due session from the clock through the use case and the push service to the worker.
 
+- **An honest finish forecast** (area: Planning rules)
+  Source: `docs/specs/forecast.md`; `finishOdds` in `packages/plan-domain/src/insights/odds.ts` reads the seeded futures
+  of `forecast.ts` (`simulatedFinishes`) against each deadline, names the cheapest of three levers (more hours a week,
+  a later date, another course aside), and the `ForecastService` and MCP `get_forecast` expose it (24 Dec 2026).
+  Visual: a sequence of one course from the logged weeks through the futures and the levers to the card's line.
+
 - **A backup that fails whole** (area: Service layer)
   Source: `docs/specs/backup.md`; a `BackupStore` port with a contract suite, an fs adapter that stages and rolls back,
   and the round-trip test in `packages/plan-data/src/fs/backup.test.ts` (24 Dec 2026).

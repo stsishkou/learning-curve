@@ -151,6 +151,7 @@ export const ThreeSectionsUnderHeadings: Story = {
     await expect(region(m.dash_section_now()).getByText(m.dash_progress())).toBeVisible()
     const cards = {
       [m.dash_section_pace()]: [
+        m.dash_odds_title(),
         m.dash_forecast_title(),
         m.dash_burnup(),
         m.dash_courses(),
