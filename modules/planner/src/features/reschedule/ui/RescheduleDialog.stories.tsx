@@ -866,7 +866,7 @@ export const ThisWeekStays: Story = {
     await waitFor(() =>
       expect(args.rebalance).toHaveBeenLastCalledWith(fixturePlan, expect.objectContaining({ freeze: 'week' })),
     )
-    await expect(await body.findByText(m.reschedule_freeze_kept({ count: 2 }))).toBeVisible()
+    await waitFor(() => expect(body.getByText(m.reschedule_freeze_kept({ count: 2 }))).toBeVisible())
     await userEvent.click(body.getByRole('button', { name: m.reschedule_freeze_none() }))
     await waitFor(() =>
       expect(args.rebalance).toHaveBeenLastCalledWith(fixturePlan, expect.not.objectContaining({ freeze: 'week' })),
