@@ -222,7 +222,8 @@ export function createConflictService(ports: PlanPorts, plans: PlanService, busy
       const place = await ownPlace(ports, actor)
       if (!place.ok) return place
       const { owner } = place.value
-      const held = (await ports.conflicts.read(owner)).offers.find((offer) => offer.id === id)
+      const stored = await ports.conflicts.read(owner)
+      const held = stored.offers.find((offer) => offer.id === id)
       if (!held) return ok({ moved: false })
       // Taken out first: a second press, or the same one twice, finds nothing.
       await ports.conflicts.change(owner, (kept) => ({

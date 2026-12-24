@@ -3491,5 +3491,15 @@
   "routine_days_error": "Choose at least one day.",
   "routines_heading": "Routines",
   "routine_week": "{done} of {planned} this week",
-  "routine_mark": "Mark done: {name}"
+  "routine_mark": "Mark done: {name}",
+  "conflict_label": "Meetings on sessions",
+  "conflict_title_one": "A meeting landed on “{session}”",
+  "conflict_title_many": "Meetings landed on {count} sessions",
+  "conflict_move": "Meeting “{meeting}” landed on “{session}”. Move it to {when}?",
+  "conflict_full": "Meeting “{meeting}” landed on “{session}”, and this week has no free place for it.",
+  "conflict_untitled": "A meeting",
+  "conflict_accept": "Accept",
+  "conflict_other": "Another time",
+  "conflict_keep": "Keep",
+  "conflict_reschedule": "Reschedule…"
 }

@@ -51,7 +51,7 @@ import {
 } from '@lc/plan-domain'
 import { fixtureEdited, fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
 import { pullStep } from '@lc/plan-domain/focus'
-import { restRatio } from '@lc/plan-domain/insights'
+import { conflictOffers, restRatio } from '@lc/plan-domain/insights'
 import { travelOutcome } from '@lc/plan-domain/protocol'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
 import type { OtherCalendar } from '@lc/plan-domain/sync'
@@ -3481,3 +3481,84 @@ const lateLineAt = (viewport: string): Story => ({
 export const ALateLineFitsAt1024: Story = lateLineAt('laptop1024')
 
 export const ALateLineFitsAt1440: Story = lateLineAt('laptop1440')
+
+const conflictDay = (n: number) => `2026-12-${String(7 + n).padStart(2, '0')}`
+const conflictSession = (n: number): PlanEvent => ({
+  ...openSession,
+  uid: `adk-${n}@learning-curve`,
+  title: `ADK: tools (${n}/3)`,
+  calendar: 'certs',
+  start: `${conflictDay(n)}T14:00`,
+  end: `${conflictDay(n)}T15:00`,
+  kind: 'study',
+  availability: 'busy',
+})
+/** Monday ten in the morning, three sessions of one course on Tuesday to Thursday, a week with room to spare */
+const CONFLICT_NOW = parseLocal('2026-12-07T10:00')
+const conflictPlan: Plan = {
+  ...fixturePlan,
+  meta: { ...fixturePlan.meta, weeklyBudgetHours: 12, holidays: [] },
+  events: [conflictSession(1), conflictSession(2), conflictSession(3)],
+}
+const landedMeeting = { title: 'Budget review', s: parseLocal('2026-12-09T14:30'), e: parseLocal('2026-12-09T15:30') }
+const conflictsAccepted = fn(async (_changes: readonly PlanChange[]) => {})
+const conflictsKept = fn(async (_key: string) => {})
+
+/**
+ * A meeting of another calendar landed on an open session: the notices say so in one line, and opened they hold one
+ * calm question with the nearest place. Another time steps to the next place, and Accept stores an ordinary edit of
+ * the session, so the question is gone and Undo has a step to take back (CF-offer, CF-accept).
+ */
+export const AMeetingLandedOnASession: Story = {
+  globals: DESKTOP,
+  beforeEach: () => {
+    conflictsAccepted.mockClear()
+    return clockAt(CONFLICT_NOW)()
+  },
+  args: {
+    plan: { ...keepingIn(conflictsAccepted), view: { ...viewOf('owner', fixtureEdited), plan: conflictPlan } },
+    abilities: {
+      conflicts: {
+        load: async () =>
+          conflictsAccepted.mock.calls.length > 0 ? [] : conflictOffers(conflictPlan, [landedMeeting], CONFLICT_NOW),
+        keep: conflictsKept,
+      },
+    },
+    url: urlAt({ week: '2026-12-07', view: 'week' }),
+  },
+  render: (args) => <Host {...args} keeps />,
+  play: async ({ canvasElement }) => {
+    const notices = region(canvasElement, 'notices')
+    if (!notices) throw new Error('no notices')
+    const [first, second] = conflictOffers(conflictPlan, [landedMeeting], CONFLICT_NOW).flatMap((o) => o.slots)
+    if (!first || !second) throw new Error('the plan offers fewer than two places')
+    const fold = await within(notices).findByRole('button', { expanded: false })
+    await expect(fold).toHaveTextContent(m.conflict_title_one({ session: 'ADK: tools (2/3)' }))
+    await userEvent.click(fold)
+    const row = await waitFor(() => {
+      const found = notices.querySelector<HTMLElement>('[data-conflict]')
+      if (!found) throw new Error('no question')
+      return found
+    })
+    const asks = (slot: { s: number }) =>
+      m.conflict_move({
+        meeting: landedMeeting.title,
+        session: 'ADK: tools (2/3)',
+        when: `${fmtDay(slot.s)} ${hm(slot.s)}`,
+      })
+    await expect(row).toHaveTextContent(asks(first))
+    await userEvent.click(within(row).getByRole('button', { name: m.conflict_other() }))
+    await expect(row).toHaveTextContent(asks(second))
+    await userEvent.click(within(row).getByRole('button', { name: m.conflict_accept() }))
+    await waitFor(() =>
+      expect(conflictsAccepted).toHaveBeenCalledWith([
+        {
+          type: 'event.patch',
+          uid: 'adk-2@learning-curve',
+          patch: { start: toLocalString(second.s), end: toLocalString(second.e) },
+        },
+      ]),
+    )
+    await waitFor(() => expect(notices.querySelector('[data-conflict]')).toBeNull())
+  },
+}

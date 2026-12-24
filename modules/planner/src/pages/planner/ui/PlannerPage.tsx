@@ -47,6 +47,7 @@ import {
 import { planFileName } from '@lc/plan-domain/ics'
 import {
   answeredBy,
+  conflictMove,
   courseFinishes,
   dayClose,
   easeWeeks,
@@ -87,6 +88,7 @@ import {
 } from '../../../features/calendar-sync'
 import { CatchUpDialog } from '../../../features/catch-up'
 import { CommandPalette, type Command } from '../../../features/command-palette'
+import { ConflictBar, useConflicts, type ConflictsSource } from '../../../features/conflicts'
 import { EventDialog } from '../../../features/edit-event'
 import { CalendarsButton, useHiddenCalendars } from '../../../features/filter-calendars'
 import { GoalDraftsBar, GoalDraftsDialog, draftedSessions, draftsText } from '../../../features/goals/drafts'
@@ -202,6 +204,11 @@ export interface PlannerAbilities {
    * placed around their busy time. Absent where the plan is read-only
    */
   others?: OthersSource | undefined
+  /**
+   * Present where the owner can show account calendars: the sessions an event of theirs sits on are offered a new place,
+   * moved only when the person accepts. Absent where the plan is read-only
+   */
+  conflicts?: ConflictsSource | undefined
   /** The calendar apps the host can keep the plan in and read edits made there back from; absent where it cannot */
   sync?: readonly CalendarSyncSource[] | undefined
   /** Present when the host can work out a re-balance of a calendar: the Reschedule dialog then offers it */
@@ -281,7 +288,16 @@ const SIDE_COLUMN = '(min-width: 64rem)'
  */
 export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPageProps) {
   const { search, onSearchChange } = url
-  const { library, busy, others: othersSource, sync, rebalance, focus: onFocus, notes: notesSource } = abilities ?? {}
+  const {
+    library,
+    busy,
+    others: othersSource,
+    conflicts: conflictsSource,
+    sync,
+    rebalance,
+    focus: onFocus,
+    notes: notesSource,
+  } = abilities ?? {}
   const { renderActions, renderExport, renderShare, commands, next: nextUp } = slots ?? {}
   const now = useNow()
   const mod = useModKey()
@@ -404,6 +420,11 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   // A server read changes some connection's read time: the other calendars are read again then.
   const readKey = apps.statuses.map((status) => `${status.connection}:${status.readAt ?? ''}`).join(' ')
   const others = useOthers(othersSource, shownFrom, shownTo, readKey)
+  // A meeting that landed, or a session moved, is a new read: the plan's steps and the calendars' reads name it.
+  const conflicts = useConflicts(
+    canEdit ? conflictsSource : undefined,
+    `${session.history.cursor} ${session.history.steps.length} ${readKey}`,
+  )
   // The placers look ahead from today whatever is on screen: what they go around, the own calendar's busy time and
   // the other calendars' busy events, is read for their own stretch.
   const placeBusy = placeBusyOf(busy, othersSource)
@@ -1037,8 +1058,30 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const sickName = sick.entry ? (sick.entry.name ?? dayKindName(sick.entry.kind)) : ''
 
   const elsewhere = useAwayElsewhere(wholePlan, noticing ? session.changeAll : undefined)
+  const oneConflict = conflicts.offers.length === 1 ? conflicts.offers[0] : undefined
   const drafts = useMemo(() => (canEdit ? draftedSessions(wholePlan) : []), [canEdit, wholePlan])
   const asks: Notice[] = [
+    ...(noticing && conflicts.offers.length > 0
+      ? [
+          {
+            key: 'conflicts',
+            title: oneConflict
+              ? m.conflict_title_one({ session: oneConflict.session.title })
+              : m.conflict_title_many({ count: conflicts.offers.length }),
+            bar: (
+              <ConflictBar
+                offers={conflicts.offers}
+                onAccept={(asked, at) => {
+                  const slot = asked.slots[at]
+                  if (slot) quiet.changeAll(conflictMove(asked, slot))
+                }}
+                onKeep={(key) => void conflicts.keep(key)}
+                onReschedule={rebalance ? rescheduleCourse : undefined}
+              />
+            ),
+          },
+        ]
+      : []),
     ...(elsewhere.events.length
       ? [
           {
@@ -1347,7 +1390,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         {/* What the change just made broke is said at once, not folded away. */}
         <RuleWarningBar warnings={session.lastWarnings} onDismiss={session.dismissWarnings} />
         <div data-notices inert={proposedPlan !== null}>
-          <AttentionRow asks={asks} warnings={warnings} results={results} />
+          <AttentionRow asks={asks} warnings={warnings} results={results} opened={search.conflict !== undefined} />
         </div>
         {/* With Next on screen they are a section of it; this row is for when it is not. Work in hand, so never folded. */}
         {timeGrid && !side.next && (

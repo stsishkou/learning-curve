@@ -74,7 +74,7 @@ async function world(events: AccountEvent[]) {
   await read(events)
   const services = createPlanServices(ports)
   expect((await services.push.save(LOCAL_ACTOR, device)).ok).toBe(true)
-  return { services, ports, pusher, read }
+  return { services, ports, pusher, read, clock }
 }
 
 const start = (services: ReturnType<typeof createPlanServices>, uid: string) =>
@@ -86,7 +86,7 @@ test('a meeting that lands on a session is told once and offered a place; Accept
   const [seen, landed, , moved] = sessions
   if (!seen || !landed || !moved) throw new Error('the plan has too few sessions')
   const before = onTop(seen.uid, 'Planning')
-  const { services, ports, pusher, read } = await world([before])
+  const { services, ports, pusher, read, clock } = await world([before])
 
   // The conflict that was there before the first pass is marked, not told.
   expect(await services.conflicts.notify(LOCAL_ACTOR)).toEqual({ ok: true, value: 0 })
@@ -100,6 +100,11 @@ test('a meeting that lands on a session is told once and offered a place; Accept
   const place = offer?.slots[0]
   if (!offer || !place) throw new Error('no place offered')
 
+  // Not at night: the notice is held until the morning, and nothing has moved by itself.
+  clock.wall = parseLocal('2026-12-07T23:00')
+  expect(await services.conflicts.notify(LOCAL_ACTOR)).toEqual({ ok: true, value: 0 })
+  expect(await start(services, landed.uid)).toBe(landed.start)
+  clock.wall = parseLocal('2026-12-07T10:00')
   expect(await services.conflicts.notify(LOCAL_ACTOR)).toEqual({ ok: true, value: 1 })
   expect(await services.conflicts.notify(LOCAL_ACTOR)).toEqual({ ok: true, value: 0 })
   const [message] = pusher.sent

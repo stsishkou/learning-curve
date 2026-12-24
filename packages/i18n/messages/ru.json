@@ -3633,5 +3633,15 @@
   "routine_days_error": "Выберите хотя бы один день.",
   "routines_heading": "Рутины",
   "routine_week": "{done} из {planned} на этой неделе",
-  "routine_mark": "Отметить: {name}"
+  "routine_mark": "Отметить: {name}",
+  "conflict_label": "Встречи на занятиях",
+  "conflict_title_one": "Встреча пришлась на «{session}»",
+  "conflict_title_many": "Встречи пришлись на занятия: {count}",
+  "conflict_move": "Встреча «{meeting}» пришлась на «{session}». Перенести на {when}?",
+  "conflict_full": "Встреча «{meeting}» пришлась на «{session}», а на этой неделе для неё нет свободного места.",
+  "conflict_untitled": "Встреча",
+  "conflict_accept": "Принять",
+  "conflict_other": "Другое время",
+  "conflict_keep": "Оставить",
+  "conflict_reschedule": "Перепланировать…"
 }

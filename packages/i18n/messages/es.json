@@ -3561,5 +3561,15 @@
   "routine_days_error": "Elige al menos un día.",
   "routines_heading": "Rutinas",
   "routine_week": "{done} de {planned} esta semana",
-  "routine_mark": "Marcar hecho: {name}"
+  "routine_mark": "Marcar hecho: {name}",
+  "conflict_label": "Reuniones sobre sesiones",
+  "conflict_title_one": "Una reunión cayó sobre «{session}»",
+  "conflict_title_many": "Reuniones sobre {count} sesiones",
+  "conflict_move": "La reunión «{meeting}» cayó sobre «{session}». ¿La pasamos a {when}?",
+  "conflict_full": "La reunión «{meeting}» cayó sobre «{session}» y esta semana no queda un hueco libre.",
+  "conflict_untitled": "Una reunión",
+  "conflict_accept": "Aceptar",
+  "conflict_other": "Otra hora",
+  "conflict_keep": "Dejar",
+  "conflict_reschedule": "Replanificar…"
 }

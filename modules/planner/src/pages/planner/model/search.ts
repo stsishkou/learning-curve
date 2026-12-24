@@ -31,6 +31,8 @@ export interface PlannerSearch {
   threads?: false | undefined
   /** uid of the event whose dialog is open */
   event?: string | undefined
+  /** A notification of a meeting on a session opened the planner: the row of what waits shows its offer */
+  conflict?: string | undefined
   /** The done sessions without a time open in a list, to fill in how long each took */
   fill?: true | undefined
   /** The calendar connection a sign-in just came back for (`isConnectionId`); its dialog opens to say how it went */
@@ -80,6 +82,7 @@ export const parsePlannerSearch = (search: Record<string, unknown>): PlannerSear
   hideDone: search.hideDone === true ? true : undefined,
   threads: search.threads === false ? false : undefined,
   event: typeof search.event === 'string' && search.event ? search.event : undefined,
+  conflict: typeof search.conflict === 'string' && search.conflict ? search.conflict : undefined,
   fill: search.fill === true ? true : undefined,
   link: isConnectionId(search.link) ? search.link : undefined,
   signin: isSignInEnd(search.signin) ? search.signin : undefined,
