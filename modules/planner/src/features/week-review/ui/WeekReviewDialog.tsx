@@ -1,4 +1,4 @@
-import { fmtDay, fmtHours, fmtRatio, fmtShort } from '@lc/i18n/format'
+import { fmtCapacity, fmtDay, fmtHours, fmtRatio, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
@@ -8,6 +8,7 @@ import {
   MIN_LOGGED,
   NOTE_MAX,
   parseLocal,
+  weekFigures,
   weekReview,
   ymd,
   type ModuleGoal,
@@ -115,6 +116,7 @@ function Review({
   onClose,
 }: Props & { monday: number; now: number }) {
   const review = weekReview(plan, monday, now)
+  const figures = weekFigures(plan, monday)
   const missed = plan.events
     .filter((e) => {
       const start = parseLocal(e.start)
@@ -136,8 +138,14 @@ function Review({
   return (
     <>
       <div className="mt-3.5 grid grid-cols-2 gap-2 md:grid-cols-4">
-        <Tile label={m.review_hours()} note={m.dash_of({ total: fmtHours(review.planned) })}>
-          {fmtHours(review.done)}
+        <Tile
+          label={m.review_hours()}
+          note={m.review_hours_note({
+            planned: fmtHours(figures.planned),
+            capacity: fmtCapacity(figures.capacity, figures.reasons),
+          })}
+        >
+          {fmtHours(figures.done)}
         </Tile>
         <Tile label={m.review_spent()} note={paceNote}>
           {fmtHours(review.spent)}

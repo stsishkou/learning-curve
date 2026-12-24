@@ -1,6 +1,6 @@
-import { fmtHours, fmtShort } from '@lc/i18n/format'
+import { fmtCapacity, fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, weekBudget, type Plan, type PlanCalendar } from '@lc/plan-domain'
+import { DAY, weekBudget, weekFigures, type Plan, type PlanCalendar } from '@lc/plan-domain'
 import type { PlanStats } from '@lc/plan-domain/insights'
 import { calendarColor, Hint } from '@lc/ui'
 import { useRef, useState } from 'react'
@@ -92,6 +92,11 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
     (week) => week.planned > weekBudget(plan, week.monday) && (now === null || week.monday + 7 * DAY > now),
   )
 
+  const overText = (week: { monday: number; planned: number }) => {
+    const { capacity, reasons } = weekFigures(plan, week.monday)
+    return `${span(week.monday)} · ${m.dash_over_week({ hours: fmtHours(week.planned), capacity: fmtCapacity(capacity, reasons) })}`
+  }
+
   const hovered = hover === null ? null : weeks[hover]
   const tip: Tip | null =
     hover === null || !hovered
@@ -106,7 +111,10 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
             }),
             { label: m.dash_planned(), value: fmtHours(hovered.planned) },
             { label: m.dash_done(), value: fmtHours(hovered.done) },
-            { label: m.dash_budget_label(), value: fmtHours(weekBudget(plan, hovered.monday)) },
+            {
+              label: m.dash_budget_label(),
+              value: fmtCapacity(weekBudget(plan, hovered.monday), weekFigures(plan, hovered.monday).reasons),
+            },
           ],
         }
 
@@ -213,11 +221,11 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
                 data-tip={m.reschedule_week({ week: span(week.monday) })}
                 onClick={() => onReschedule(week.monday)}
               >
-                {span(week.monday)} · {fmtHours(week.planned)}
+                {overText(week)}
               </button>
             ) : (
               <span key={week.monday} className="tabular-nums">
-                {span(week.monday)} · {fmtHours(week.planned)}
+                {overText(week)}
               </span>
             ),
           )}

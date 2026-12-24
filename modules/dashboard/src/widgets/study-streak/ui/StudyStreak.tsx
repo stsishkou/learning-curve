@@ -72,7 +72,16 @@ function ThisWeek({ streak }: { streak: WeekStreak }) {
   if (week.state === 'empty') return <span>{m.streak_this_week_empty()}</span>
   if (week.state === 'paused') return <span>{m.streak_this_week_paused()}</span>
   if (week.state === 'met') return <span>{m.streak_this_week_met({ done: fmtHours(week.done) })}</span>
-  return <span>{m.streak_this_week({ done: fmtHours(week.done), bar: fmtHours(week.bar) })}</span>
+  return (
+    <span>
+      {m.streak_this_week({
+        done: fmtHours(week.done),
+        bar: fmtHours(week.bar),
+        plan: fmtHours(week.plan),
+        capacity: fmtHours(week.budget),
+      })}
+    </span>
+  )
 }
 
 function Spare({ spare }: { spare: WeekStreak['spare'] }) {

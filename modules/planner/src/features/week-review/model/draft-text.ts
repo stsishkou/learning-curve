@@ -1,4 +1,4 @@
-import { fmtHours } from '@lc/i18n/format'
+import { fmtCapacity, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { NOTE_MAX } from '@lc/plan-domain'
 import type { WeekDraft } from '@lc/plan-domain/notes'
@@ -14,9 +14,9 @@ const named = (titles: readonly string[]): string => {
 export function draftLines(draft: WeekDraft): string[] {
   if (draft.empty) return [m.review_draft_empty()]
   const lines: string[] = [
-    draft.capacity === null
+    draft.capacity === null || draft.reasons === null
       ? m.review_draft_hours_only({ done: fmtHours(draft.done) })
-      : m.review_draft_hours({ done: fmtHours(draft.done), capacity: fmtHours(draft.capacity) }),
+      : m.review_draft_hours({ done: fmtHours(draft.done), capacity: fmtCapacity(draft.capacity, draft.reasons) }),
   ]
   if (draft.finished.length) lines.push(m.review_draft_finished({ titles: named(draft.finished) }))
   if (draft.keyLines.length) lines.push(m.review_draft_key({ lines: draft.keyLines.join('; ') }))

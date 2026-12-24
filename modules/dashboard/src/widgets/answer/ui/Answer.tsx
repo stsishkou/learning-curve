@@ -1,6 +1,6 @@
-import { fmtDay, fmtHours } from '@lc/i18n/format'
+import { fmtCapacity, fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { countdown, type Plan } from '@lc/plan-domain'
+import { countdown, mondayOf, weekFigures, type Plan } from '@lc/plan-domain'
 import { paceForecast, weekOutlook } from '@lc/plan-domain/insights'
 import { useMemo } from 'react'
 
@@ -21,18 +21,22 @@ export function Answer({ plan, now }: Props) {
   const facts = useMemo(() => {
     if (now === null) return null
     const target = countdown(plan, now)
-    return { week: weekOutlook(plan, now), finish: paceForecast(plan, now, target?.calendar).finish }
+    return {
+      week: weekOutlook(plan, now),
+      figures: weekFigures(plan, mondayOf(now)),
+      finish: paceForecast(plan, now, target?.calendar).finish,
+    }
   }, [plan, now])
   if (facts === null) return null
-  const { week, finish } = facts
+  const { week, figures, finish } = facts
   const title =
     week.plan === 0
       ? m.dash_answer_empty()
       : quiet
-        ? m.dash_answer_quiet({ done: fmtHours(week.done), planned: fmtHours(week.plan) })
+        ? m.dash_answer_quiet({ done: fmtHours(figures.done), planned: fmtHours(figures.planned) })
         : week.onTrack
           ? m.dash_answer_on_track()
-          : m.dash_answer_short({ done: fmtHours(week.done), planned: fmtHours(week.plan) })
+          : m.dash_answer_short({ done: fmtHours(figures.done) })
   return (
     <div
       data-answer
@@ -41,9 +45,13 @@ export function Answer({ plan, now }: Props) {
       aria-label={m.dash_answer()}
     >
       <p className="font-display text-[1.375rem]/[1.25] font-semibold md:text-[1.625rem]/[1.2]">{title}</p>
-      {week.plan > 0 && !quiet && week.onTrack && (
+      {week.plan > 0 && !quiet && (
         <p className="text-[0.875rem] text-muted">
-          {m.dash_answer_week({ done: fmtHours(week.done), planned: fmtHours(week.plan) })}
+          {m.dash_answer_week({
+            done: fmtHours(figures.done),
+            planned: fmtHours(figures.planned),
+            capacity: fmtCapacity(figures.capacity, figures.reasons),
+          })}
         </p>
       )}
       {finish !== null && (

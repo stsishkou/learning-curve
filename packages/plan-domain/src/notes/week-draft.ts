@@ -1,4 +1,15 @@
-import { DAY, goalsBetween, isMissed, isSession, parseLocal, topicOf, weekBudget, weekReview, type Plan } from '../core'
+import {
+  DAY,
+  goalsBetween,
+  isMissed,
+  isSession,
+  parseLocal,
+  topicOf,
+  weekFigures,
+  weekReview,
+  type CapacityReasons,
+  type Plan,
+} from '../core'
 import { noteKeyOf, type SessionNote } from './note'
 import { sectionOf } from './sections'
 
@@ -15,6 +26,8 @@ export interface WeekDraft {
   done: number
   /** Null in quiet mode */
   capacity: number | null
+  /** What lowered the capacity below the budget; null in quiet mode */
+  reasons: CapacityReasons | null
   /** Modules whose every session is done and whose last session is in the week, as the plan writes them */
   finished: string[]
   /** Sessions of the week that are over and not done, each by its topic; empty in quiet mode */
@@ -40,6 +53,7 @@ export function weekDraft(plan: Plan, notes: ReadonlyMap<string, SessionNote>, m
     .toSorted((a, b) => a.start.localeCompare(b.start))
   const quiet = plan.meta.quiet === true
   const review = weekReview(plan, monday, now)
+  const figures = weekFigures(plan, monday)
 
   const keyLines: string[] = []
   for (const e of week.toReversed()) {
@@ -63,7 +77,8 @@ export function weekDraft(plan: Plan, notes: ReadonlyMap<string, SessionNote>, m
     empty: week.length === 0,
     quiet,
     done: review.done,
-    capacity: quiet ? null : weekBudget(plan, monday),
+    capacity: quiet ? null : figures.capacity,
+    reasons: quiet ? null : figures.reasons,
     finished: review.goals.filter((goal) => goal.done === goal.sessions).map((goal) => goal.title),
     open: [...new Set(open)],
     skipped: quiet ? null : review.skipped,

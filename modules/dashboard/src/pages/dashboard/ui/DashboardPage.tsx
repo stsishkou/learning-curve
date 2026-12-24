@@ -286,7 +286,13 @@ export function DashboardPage({
                         <th scope="col" className="py-1.5 pr-3 font-medium">
                           {m.dash_week()}
                         </th>
-                        {[m.dash_planned(), m.dash_done(), m.dash_total_planned(), m.dash_total_done()].map((label) => (
+                        {[
+                          m.dash_planned(),
+                          m.dash_capacity(),
+                          m.dash_done(),
+                          m.dash_total_planned(),
+                          m.dash_total_done(),
+                        ].map((label) => (
                           <th key={label} scope="col" className="py-1.5 pl-3 text-right font-medium">
                             {label}
                           </th>
@@ -320,6 +326,7 @@ export function DashboardPage({
                             >
                               {fmtHours(planned)}
                             </td>
+                            <td className="py-1.5 pl-3 text-right">{fmtHours(weekBudget(plan, week.monday))}</td>
                             <td className="py-1.5 pl-3 text-right">
                               {/* A week that has not come has nothing done yet, which is not a zero to read. */}
                               {ahead && !done ? <span className="text-muted">—</span> : fmtHours(done)}

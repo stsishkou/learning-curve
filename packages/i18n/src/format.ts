@@ -55,6 +55,38 @@ export const fmtMonthShort = (t: number) => format('monthShort', t)
 export const fmtHours = (h: number) =>
   m.hours_short({ value: new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 }).format(h) })
 
+/** A bare number as the language writes it: `0,5` in ru and es, `0.5` in en (for text that has a number in it). */
+export const fmtNumber = (value: number, maximumFractionDigits = 1) =>
+  new Intl.NumberFormat(getLocale(), { maximumFractionDigits }).format(value)
+
+/** What lowers a week's capacity below the weekly budget: its weekdays off, and the person's own lowering. */
+export interface CapacityWhy {
+  /** Start of each weekday off, UTC-naive wall-clock ms */
+  daysOff: readonly number[]
+  /** The person's own lowering of the week, if there is one */
+  lowered: object | null
+}
+
+/** The reason in a few words: `выходной 7 янв`, `выходные 22 дек, 23 дек`; empty when the week holds the budget. */
+export function fmtCapacityWhy({ daysOff, lowered }: CapacityWhy): string {
+  const days = daysOff.map(fmtShort).join(', ')
+  const parts = [
+    ...(daysOff.length === 1
+      ? [m.week_why_day_off({ days })]
+      : daysOff.length > 1
+        ? [m.week_why_days_off({ days })]
+        : []),
+    ...(lowered !== null ? [m.week_why_lowered()] : []),
+  ]
+  return parts.join('; ')
+}
+
+/** A week's capacity with its reason where it is below the budget: `9,5 ч (выходной 7 янв)`. */
+export function fmtCapacity(capacity: number, why: CapacityWhy): string {
+  const text = fmtCapacityWhy(why)
+  return text ? `${fmtHours(capacity)} (${text})` : fmtHours(capacity)
+}
+
 const MINUTE = 60_000
 
 /** A span of time in the largest sensible units: `25 min`, `2 h 10 min`, `3 d`. */

@@ -171,7 +171,7 @@ export function WeekCapacityEditor({ plan, week, now, onApply }: Props) {
         </>
       )}
       <p className="sr-only">
-        {fmtHours(weeklyHours(plan)[ymd(week)] ?? 0)} / {fmtHours(usual)}
+        {fmtHours(weeklyHours(plan)[ymd(week)] ?? 0)} {m.budget_of({ budget: fmtHours(usual) })}
       </p>
     </section>
   )

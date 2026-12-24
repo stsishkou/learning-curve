@@ -34,6 +34,7 @@ test('a week draft carries the week as facts: hours against capacity, what finis
     quiet: false,
     done: 2,
     capacity: 12,
+    reasons: { daysOff: [], lowered: null },
     finished: ['Tools'],
     open: ['Agents'],
     skipped: 1,

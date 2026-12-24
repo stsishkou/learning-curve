@@ -1,6 +1,6 @@
 import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, weekOutcomes, type Plan, type WeekOutcome } from '@lc/plan-domain'
+import { DAY, weekFigures, weekOutcomes, type Plan, type WeekOutcome } from '@lc/plan-domain'
 import { Button } from '@lc/ui'
 import { useMemo, useRef, useState } from 'react'
 
@@ -41,7 +41,7 @@ interface Props {
 export function WeekOutcomes({ plan, now, onReview }: Props) {
   const weeks = useMemo(() => (now === null ? [] : weekOutcomes(plan, now)), [plan, now])
   // The chart mounts with its box, so the box is there when its width is first measured.
-  return now !== null && weeks.length > 0 && <Outcomes weeks={weeks} now={now} onReview={onReview} />
+  return now !== null && weeks.length > 0 && <Outcomes plan={plan} weeks={weeks} now={now} onReview={onReview} />
 }
 
 /** A week's dates; where its review can be opened, they open it. */
@@ -59,7 +59,17 @@ function Week({ monday, onReview }: { monday: number; onReview: Props['onReview'
   )
 }
 
-function Outcomes({ weeks, now, onReview }: { weeks: WeekOutcome[]; now: number; onReview: Props['onReview'] }) {
+function Outcomes({
+  plan,
+  weeks,
+  now,
+  onReview,
+}: {
+  plan: Plan
+  weeks: WeekOutcome[]
+  now: number
+  onReview: Props['onReview']
+}) {
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
   const [hover, setHover] = useState<number | null>(null)
@@ -206,7 +216,14 @@ function Outcomes({ weeks, now, onReview }: { weeks: WeekOutcome[]; now: number;
                 <th scope="col" className="py-1.5 pr-3 font-medium">
                   {m.dash_week()}
                 </th>
-                {[...SERIES.map((s) => s.label()), m.dash_missed(), m.dash_skipped()].map((label) => (
+                {[
+                  m.dash_planned(),
+                  m.dash_capacity(),
+                  m.dash_done(),
+                  m.review_spent(),
+                  m.dash_missed(),
+                  m.dash_skipped(),
+                ].map((label) => (
                   <th key={label} scope="col" className="py-1.5 pl-3 text-right font-medium">
                     {label}
                   </th>
@@ -222,11 +239,10 @@ function Outcomes({ weeks, now, onReview }: { weeks: WeekOutcome[]; now: number;
                   <th scope="row" className="py-1.5 pr-3 text-left font-normal whitespace-nowrap">
                     <Week monday={week.monday} onReview={onReview} />
                   </th>
-                  {SERIES.map((s) => (
-                    <td key={s.key} className="py-1.5 pl-3 text-right">
-                      {fmtHours(week[s.key])}
-                    </td>
-                  ))}
+                  <td className="py-1.5 pl-3 text-right">{fmtHours(week.planned)}</td>
+                  <td className="py-1.5 pl-3 text-right">{fmtHours(weekFigures(plan, week.monday).capacity)}</td>
+                  <td className="py-1.5 pl-3 text-right">{fmtHours(week.done)}</td>
+                  <td className="py-1.5 pl-3 text-right">{fmtHours(week.spent)}</td>
                   <td className="py-1.5 pl-3 text-right">{week.missed}</td>
                   <td className="py-1.5 pl-3 text-right">{week.skipped}</td>
                   <td className="py-1.5 pl-3 whitespace-pre-line">{week.note}</td>

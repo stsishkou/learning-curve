@@ -2,7 +2,7 @@ import { DAY, mondayOf, parseLocal, startOfDay, ymd } from '../core/dates'
 import { planStart } from '../core/occurrences'
 import { isDone, isSession, plannedHours } from '../core/progress'
 import type { Plan, PlanEvent } from '../core/types'
-import { weekBudget } from '../core/weekly-hours'
+import { weekFigures } from '../core/week-figures'
 
 export interface StudyDay {
   /** Start of the day, Minsk wall-clock ms */
@@ -76,24 +76,20 @@ export interface WeekBar {
  * so counts as planned but not done: the close of the day asks how the week stood before today's work.
  */
 export function weekBar(plan: Plan, monday: number, notDone: (e: PlanEvent) => boolean = () => false): WeekBar {
-  let planned = 0
   let done = 0
   for (const event of plan.events) {
     if (!isSession(event)) continue
     const start = parseLocal(event.start)
     if (start < monday || start >= monday + WEEK) continue
-    planned += plannedHours(event)
     if (!isDone(event) || notDone(event)) continue
     done += plannedHours(event)
   }
   const review = plan.weekNotes?.find((note) => note.week === ymd(monday))
-  const kept = plan.weekPlans?.[ymd(monday)]
-  const shown = new Set(plan.calendars.map((c) => c.id))
+  const figures = weekFigures(plan, monday)
   // A week no change has altered since its Monday, or one before such weeks were kept, has the plan its sessions have.
-  const frozen = kept && Object.entries(kept).reduce((sum, [id, hours]) => (shown.has(id) ? sum + hours : sum), 0)
-  const weekPlan = frozen ?? review?.planned ?? planned
+  const weekPlan = figures.mondayPlan ?? figures.planned
   const weekDone = Math.max(done, review?.done ?? 0)
-  const budget = weekBudget(plan, monday)
+  const budget = figures.capacity
   const bar = Math.min(weekPlan, budget) / 2
   return {
     plan: weekPlan,

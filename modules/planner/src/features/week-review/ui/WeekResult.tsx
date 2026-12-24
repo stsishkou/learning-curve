@@ -1,6 +1,6 @@
 import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, weekReview, type Plan } from '@lc/plan-domain'
+import { DAY, weekFigures, weekReview, type Plan } from '@lc/plan-domain'
 import { streakShown, weekStreak } from '@lc/plan-domain/insights'
 import { Check, X } from '@lc/ui'
 
@@ -27,7 +27,9 @@ function runClause(plan: Plan, monday: number, now: number): string | null {
   const run = streak.current - (streak.thisWeek?.state === 'met' ? 1 : 0)
   if (run < 2 || (last?.state !== 'met' && last?.state !== 'spare')) return null
   const weeks = m.dash_weeks({ count: run })
-  return last.state === 'spare' ? m.week_result_spare({ weeks }) : m.week_result_streak({ weeks })
+  return last.state === 'spare'
+    ? m.week_result_spare({ weeks, bar: fmtHours(last.bar) })
+    : m.week_result_streak({ weeks })
 }
 
 /**
@@ -35,7 +37,8 @@ function runClause(plan: Plan, monday: number, now: number): string | null {
  * press away.
  */
 export function WeekResult({ plan, monday, now, onReview, onSeen }: Props) {
-  const { done, planned, goals } = weekReview(plan, monday, now)
+  const { goals } = weekReview(plan, monday, now)
+  const { done, planned } = weekFigures(plan, monday)
   const met = goals.filter((goal) => goal.done === goal.sessions).length
   const run = runClause(plan, monday, now)
   const text = [

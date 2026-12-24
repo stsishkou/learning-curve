@@ -131,7 +131,7 @@ export const DataTableMarksThisWeek: Story = {
     const current = table?.querySelectorAll('tr[aria-current="date"]') ?? []
     await expect(current).toHaveLength(1)
     await expect(current[0]).toHaveTextContent(m.dash_today())
-    const last = table?.querySelector('tbody tr:last-child td:nth-of-type(2)')
+    const last = table?.querySelector('tbody tr:last-child td:nth-of-type(3)')
     await expect(last).toHaveTextContent('—')
   },
 }

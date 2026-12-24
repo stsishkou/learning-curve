@@ -339,6 +339,7 @@ export {
   type SessionGroup,
 } from './sittings'
 export { weeklyHours } from './weekly-hours'
+export { weekFigures, type CapacityReasons, type WeekFigures } from './week-figures'
 export { markRoutine, routineOccurrences, routinesWeek, type RoutineWeek } from './routines'
 export { changeWeeks, type ChangeWeek } from './change-weeks'
 export { feedAddress } from './feed-address'

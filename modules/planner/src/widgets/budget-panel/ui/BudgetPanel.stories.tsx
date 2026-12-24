@@ -1,4 +1,4 @@
-import { fmtHours } from '@lc/i18n/format'
+import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, mondayOf, occurrences, parseLocal, ymd, type Plan } from '@lc/plan-domain'
 import { fixturePlan, fixtureWeek } from '@lc/plan-domain/fixtures'
@@ -49,6 +49,9 @@ export const DaysOffLowerTheBudget: Story = {
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('small')?.textContent).toContain(fmtHours(6))
     await expect(canvasElement.querySelector('[data-budget-lowered]')?.textContent).toContain(fmtHours(10))
+    await expect(canvasElement.querySelector('[data-budget-lowered]')?.textContent).toContain(
+      fmtShort(fixtureWeek + DAY),
+    )
   },
 }
 
@@ -101,6 +104,7 @@ export const OverBudget: Story = {
   play: async ({ canvasElement }) => {
     const parts = barParts(canvasElement)
     await expect(parts).toHaveLength(2)
+    await expect(canvasElement.querySelector('p[data-red="late"]')?.textContent).toContain(fmtHours(2))
     const [within, over] = parts
     if (!within || !over) throw new Error('the bar has no parts')
     await expect(getComputedStyle(within).backgroundColor).toBe(tokenColor(canvasElement, '--muted'))

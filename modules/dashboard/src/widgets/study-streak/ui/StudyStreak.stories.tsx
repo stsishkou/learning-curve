@@ -1,3 +1,4 @@
+import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { isSession, mondayOf, parseLocal, ymd, type Plan } from '@lc/plan-domain'
 import { fixtureBase, fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
@@ -82,6 +83,19 @@ export const Default: Story = {
     const streak = weekStreak(args.plan, fixtureNow)
     await expect(canvas.getByText(asRead(m.dash_weeks({ count: streak.current })))).toBeVisible()
     await expect(canvas.getByText(asRead(m.streak_spare_ready()))).toBeVisible()
+    const week = streak.thisWeek
+    if (week?.state === 'open') {
+      await expect(asRead(canvasElement.querySelector('[data-streak="lines"]')?.textContent ?? '')).toContain(
+        asRead(
+          m.streak_this_week({
+            done: fmtHours(week.done),
+            bar: fmtHours(week.bar),
+            plan: fmtHours(week.plan),
+            capacity: fmtHours(week.budget),
+          }),
+        ),
+      )
+    }
     const met = streak.weeks.filter((w) => w.state === 'met').length
     await expect(canvasElement.querySelectorAll('[data-week="met"]')).toHaveLength(met)
     // The legend names every mark a week can have: in the run, kept by the spare, under way

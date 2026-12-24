@@ -14,7 +14,7 @@ in `docs/specs/session-loop.md`.
 - **week's plan**: the hours of the week's sessions; for a week with a review kept, the hours its review kept as planned.
 - **done hours**: the planned hours of the week's sessions that are done and not skipped; for a week with a review kept,
   never fewer than its review's.
-- **bar**: half of the smaller of the week's plan and its budget (`weekBudget`).
+- **bar**: half of the smaller of the week's plan and its capacity (`weekBudget`, WF-three).
 - **met**: a week whose done hours reach its bar with at least one of its sessions done.
 - **run**: the weeks met in a row, skipping weeks with nothing planned and paused weeks; the current week once it is met.
 - **paused week**: a week whose Monday the person put in `meta.streak.paused` (the change `streak.pause`); it is neither

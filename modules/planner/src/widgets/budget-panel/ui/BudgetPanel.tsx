@@ -1,4 +1,4 @@
-import { fmtDay, fmtHours } from '@lc/i18n/format'
+import { fmtCapacityWhy, fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   countsToBudget,
@@ -10,6 +10,7 @@ import {
   type Plan,
   type PlanChange,
   weekBudget,
+  weekFigures,
   ymd,
 } from '@lc/plan-domain'
 import { calendarColor, Dot, Tag } from '@lc/ui'
@@ -60,6 +61,7 @@ export function BudgetPanel({
   const whole = plan.meta.weeklyBudgetHours
   const budget = week === undefined ? whole : weekBudget(plan, week)
   const lowered = week === undefined ? undefined : plan.meta.weekCapacity?.[ymd(week)]
+  const why = week === undefined ? '' : fmtCapacityWhy(weekFigures(plan, week).reasons)
   const rows = plan.calendars.flatMap((calendar) => {
     const hours = perCalendar[calendar.id]
     return hours ? [{ calendar, hours }] : []
@@ -101,12 +103,12 @@ export function BudgetPanel({
           <p className="mt-2 text-[0.8125rem] text-muted" data-budget-lowered>
             {lowered
               ? m.budget_lowered_by_you({ capacity: capacityText(lowered) })
-              : m.budget_lowered({ whole: fmtHours(whole) })}
+              : m.budget_lowered({ whole: fmtHours(whole), why })}
           </p>
         )}
         {total > budget && (
           <p data-red="late" className="mt-2 flex flex-wrap items-baseline gap-x-3 text-[0.8125rem] text-today-ink">
-            <span>{m.budget_over({ hours: fmtHours(total - budget) })}</span>
+            <span>{m.budget_over({ hours: fmtHours(total - budget), capacity: fmtHours(budget) })}</span>
             {onReschedule && (
               <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onReschedule}>
                 {m.reschedule()}
