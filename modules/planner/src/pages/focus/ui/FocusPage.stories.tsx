@@ -1619,8 +1619,41 @@ export const TheDayStandsBesideTheStopwatch: Story = {
     )
     await userEvent.click(day.getByRole('button', { name: m.undo() }))
     await expect(await day.findByRole('button', { name: m.tick_done({ title: 'Evening' }) })).toBeVisible()
-    await userEvent.click(day.getByRole('button', { name: m.tick_done({ title: 'Evening' }) }))
-    await expect(args.onChange).toHaveBeenLastCalledWith({ type: 'event.patch', uid: 'evening', patch: { done: true } })
+  },
+}
+
+/**
+ * A tick on the day's list goes the way a tick does on the Plan page: the time dialog with the planned length chosen,
+ * then a bar with Undo that takes the step back (LOOP-tick-today).
+ */
+export const ATickOnTheDayAsksTheTime: Story = {
+  args: { plan: twoLeft, onTravel: fn(async () => {}) },
+  render: function Kept(args) {
+    return (
+      <Host
+        {...args}
+        history={{
+          cursor: 3,
+          steps: ['one', 'two', 'three'].map((at) => ({ at, change: { type: 'plan.budget', hours: 12 }, subject: '' })),
+        }}
+      />
+    )
+  },
+  play: async ({ canvasElement, args }) => {
+    const page = within(canvasElement)
+    const day = within(page.getByRole('region', { name: m.today_title() }))
+    await userEvent.click(await day.findByRole('button', { name: m.tick_done({ title: 'Evening' }) }))
+    await expect(args.onChange).not.toHaveBeenCalled()
+    const dialog = within(await within(document.body).findByRole('dialog'))
+    await userEvent.click(dialog.getByRole('button', { name: m.mark_done() }))
+    await waitFor(() =>
+      expect(args.onChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ type: 'events.done', uids: ['evening'], done: true, actual: expect.anything() }),
+      ),
+    )
+    await expect(await within(document.body).findByText(m.tick_marked({ title: 'Evening' }))).toBeVisible()
+    await userEvent.click(within(document.body).getByRole('button', { name: m.undo() }))
+    await expect(args.onTravel).toHaveBeenCalledWith(2)
   },
 }
 

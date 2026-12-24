@@ -35,6 +35,8 @@ interface Props {
   onPick: (uid: string) => void
   /** Present where the plan can be changed; false when it was refused */
   onChange?: ((change: PlanChange) => Promise<boolean>) | undefined
+  /** A tick was pressed: marking done goes the way every tick does, through the time dialog (FOC-tick-same-path) */
+  onTick?: ((uid: string) => void) | undefined
   /** Moves today's last session to a later day, clear of the person's calendars; null when nothing is free */
   onLighten?: (() => Promise<{ outcome: MoveOutcome; back: PlanChange | null }>) | undefined
   /** What easing today in one way would move (CAP-light-step); present where the plan can be changed */
@@ -49,8 +51,22 @@ interface Props {
 
 /** Today by the clock: what is done, what is left and until when, the free time between, and the close of the day. */
 export function DayCard(props: Props) {
-  const { plan, now, picked, timed, running, busy, onPick, onChange, onLighten, onEase, late, lastStep, onMoveBack } =
-    props
+  const {
+    plan,
+    now,
+    picked,
+    timed,
+    running,
+    busy,
+    onPick,
+    onChange,
+    onTick,
+    onLighten,
+    onEase,
+    late,
+    lastStep,
+    onMoveBack,
+  } = props
   const [moved, setMoved] = useState<{ outcome: MoveOutcome; back: PlanChange | null } | null>(null)
   const rows = dayRows(plan, now)
   const load = dayLoad(plan, now)
@@ -96,14 +112,15 @@ export function DayCard(props: Props) {
         ) : (
           <span className={line}>{text}</span>
         )}
-        {onChange && session && !o.done && o.uid !== timed && (
+        {onTick && session && !o.done && o.uid !== timed && (
           <button
             type="button"
             className="grid size-8 flex-none place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-done-ink disabled:opacity-40 pointer-coarse:size-11"
             aria-label={m.tick_done({ title: o.title })}
             data-tip={m.tick_done({ title: o.title })}
             disabled={busy}
-            onClick={() => void onChange({ type: 'event.patch', uid: o.uid, patch: { done: true } })}
+            data-tick
+            onClick={() => onTick(o.uid)}
           >
             <Check size={15} aria-hidden />
           </button>

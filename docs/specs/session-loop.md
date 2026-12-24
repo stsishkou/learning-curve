@@ -161,6 +161,11 @@ themselves are in `rebalance-room.md`; the attention row on a phone is PH-notice
   Pin: `modules/planner/src/features/log-done/ui/LogDoneDialog.stories.tsx` "export const ATimeTakenBackLeavesTheSessionWithoutOne"
   Why: the owner, 2026-12-15 (R4): "The tick dialog chooses the planned length by default, so a quick tick records a
   time."
+- **LOOP-tick-today** (holds) A tick on the day's list in Today opens the same tick dialog, then says «Отмечено
+  выполненным» in a bar with Undo, which takes the step back, and asks the one question the end of a session asks
+  (NOTE-debrief-one); it never marks a session done without a time in one silent press.
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const ATickOnTheDayAsksTheTime"
+  Why: the owner's review, 24 Dec 2026: the round tick on Today gave no dialog, no Undo and no time.
 - **LOOP-tick-focus-back** (holds) When the tick dialog closes, the focus goes back to the control that opened it;
   when that control is gone, as a tick is once its session is done, to the next tick of its card, else the one
   before, else the card's **Сегодня** heading, else the nearest control after where it stood, never to the page.

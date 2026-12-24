@@ -3717,5 +3717,6 @@
   "settings_switch_now": "Los interruptores actúan al momento.",
   "settings_unsaved": "Cambios sin guardar",
   "settings_leave_title": "¿Salir sin guardar los ajustes?",
-  "settings_leave_text": "Algunos campos no están guardados: si sales, se restablecen."
+  "settings_leave_text": "Algunos campos no están guardados: si sales, se restablecen.",
+  "tick_marked": "Marcada como hecha: {title}"
 }

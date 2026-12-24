@@ -3647,5 +3647,6 @@
   "settings_switch_now": "Switches apply at once.",
   "settings_unsaved": "Unsaved changes",
   "settings_leave_title": "Leave without saving the settings?",
-  "settings_leave_text": "Some fields are not saved: leaving resets them."
+  "settings_leave_text": "Some fields are not saved: leaving resets them.",
+  "tick_marked": "Marked done: {title}"
 }

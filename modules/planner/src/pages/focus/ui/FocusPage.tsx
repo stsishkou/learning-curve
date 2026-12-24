@@ -67,6 +67,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { BusySource, OthersSource } from '../../../features/busy-overlay'
+import { LogDoneDialog } from '../../../features/log-done'
 import { FinishCards, useCourseFinish } from '../../../features/results/course-finish'
 import { planSummary, useAnswered, useFillHeight, useNow } from '../../../shared/lib'
 import {
@@ -75,6 +76,7 @@ import {
   sittingLabel,
   ReturnCard,
   StartAgainCard,
+  UndoBar,
   type MoveOutcome,
 } from '../../../shared/ui'
 import { Hourglass, SandStrip } from '../../../widgets/hourglass'
@@ -282,6 +284,11 @@ export function FocusPage(props: Props) {
   const notes = useNotes(props.notes)
   // The session Finish logged, while its one line is asked for.
   const [prompt, setPrompt] = useState<string | null>(null)
+  // A tick on the day list goes the way a tick does on the Plan page: the time dialog, then the bar with Undo and the
+  // one question the end of a session asks (FOC-tick-same-path).
+  const [ticking, setTicking] = useState<string[]>([])
+  const [ticked, setTicked] = useState<{ uid: string; title: string } | null>(null)
+  const [tickAsk, setTickAsk] = useState<string | null>(null)
   useEffect(() => {
     if (!undo) return undefined
     const timer = setTimeout(() => setUndo(null), UNDO_MS)
@@ -1201,6 +1208,9 @@ export function FocusPage(props: Props) {
               <p className="flex flex-wrap items-center gap-x-3 text-[0.8125rem] text-muted">{earlyLine(early)}</p>
             )}
             <FinishCards plan={plan} shown={finishes.shown} onClose={finishes.close} />
+            {notes?.canWrite && tickAsk && (
+              <DebriefPrompt key={tickAsk} notes={notes} plan={plan} uid={tickAsk} onClose={() => setTickAsk(null)} />
+            )}
             {notes?.canWrite && logged && prompt === logged.uid && (
               <DebriefPrompt
                 key={logged.uid}
@@ -1227,6 +1237,7 @@ export function FocusPage(props: Props) {
               busy={busy}
               onPick={pick}
               onChange={canEdit ? press : undefined}
+              onTick={canEdit ? (uid) => setTicking([uid]) : undefined}
               onLighten={canEdit ? lighten : undefined}
               onEase={canEdit ? ease : undefined}
               late={late}
@@ -1269,6 +1280,31 @@ export function FocusPage(props: Props) {
           )}
         </aside>
       </div>
+      <LogDoneDialog
+        plan={plan}
+        uids={ticking}
+        onChange={async (change) => {
+          await onChange(change)
+        }}
+        onDone={(uids) => {
+          const [uid] = uids
+          const event = plan.events.find((e) => e.uid === uid)
+          setTicked(uids.length === 1 && uid && event ? { uid, title: event.title } : null)
+          setTickAsk(uids.length === 1 && uid ? uid : null)
+        }}
+        onClose={() => setTicking([])}
+      />
+      {ticked && (
+        <UndoBar
+          label={m.tick_marked({ title: ticked.title })}
+          onUndo={() => {
+            setTicked(null)
+            setTickAsk(null)
+            void moveBack()
+          }}
+          onDismiss={() => setTicked(null)}
+        />
+      )}
       <LoggedTimeDialog
         question={question}
         busy={busy}
