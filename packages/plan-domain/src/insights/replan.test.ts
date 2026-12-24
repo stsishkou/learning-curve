@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest'
 
-import { DAY, parseLocal } from '../core/dates'
+import { DAY, mondayOf, parseLocal, ymd } from '../core/dates'
 import { nextDeadline } from '../core/deadlines'
 import { isMissed } from '../core/outcome'
 import { isSession } from '../core/progress'
+import { weekBudget, weeklyHours } from '../core/weekly-hours'
 import { fixtureBase, fixtureNow, fixturePlan, itemAt } from '../fixtures'
 import { previewUpdate } from '../protocol/update'
 import { catchUpScenarios, planOutlook, startAgainOffer } from './replan'
@@ -79,4 +80,43 @@ test('a missed stretch gets one move to the next study days that keeps the weeks
   const after = planOutlook(previewUpdate(stretch, offer.changes, now).after, now)
   expect(after.missed).toBe(0)
   expect(after.peakWeek).toBeLessThanOrEqual(Math.max(before.peakWeek, stretch.meta.weeklyBudgetHours))
+})
+
+test('start again and the slide give a week it would overload its excess, which moves on to the next week with room, not left behind (CAP-return-catch-up)', () => {
+  const sessions = plan.events.filter(isSession).toSorted((a, b) => a.start.localeCompare(b.start))
+  const days = [...new Set(sessions.map((e) => e.start.slice(0, 10)))]
+  const now = dayAfter(days[4] ?? '')
+  const weekOf = (e: { start: string }) => ymd(mondayOf(parseLocal(e.start)))
+  // A week the plain slide loads more: the person lowers it to the hours it holds now.
+  const plain = startAgainOffer(plan, now)
+  const slid = previewUpdate(plan, plain?.changes ?? [], now).after
+  const held = weeklyHours(plan)
+  const grown = Object.entries(weeklyHours(slid)).find(([week, h]) => h > (held[week] ?? 0) + 1)?.[0]
+  if (!grown) throw new Error('the slide loads some week more')
+  const nextWeek = grown
+  const lowered: typeof plan = {
+    ...plan,
+    meta: { ...plan.meta, weekCapacity: { [nextWeek]: { hours: Math.floor((held[nextWeek] ?? 0) * 2) / 2 } } },
+  }
+  const offer = startAgainOffer(lowered, now)
+  if (!offer) throw new Error('five days missed offer a fresh start')
+  const stored = previewUpdate(lowered, offer.changes, now).after
+  const open = stored.events.filter((e) => isSession(e) && !e.done)
+  const hours = weeklyHours(stored)
+  const before = weeklyHours(lowered)
+
+  // Nothing is left behind: no session is still missed, and no week the slide touched holds more than it may.
+  expect(open.filter((e) => isMissed(e, now, stored.meta.studyTime))).toEqual([])
+  expect(hours[nextWeek] ?? 0).toBeLessThanOrEqual(
+    Math.max(before[nextWeek] ?? 0, weekBudget(stored, mondayOf(parseLocal(`${nextWeek}T00:00`)))),
+  )
+  for (const [week, h] of Object.entries(hours)) {
+    expect(h).toBeLessThanOrEqual(Math.max(before[week] ?? 0, weekBudget(stored, parseLocal(`${week}T00:00`))) + 1e-9)
+  }
+  // The same sessions, every hour of them, only later.
+  expect(open).toHaveLength(lowered.events.filter((e) => isSession(e) && !e.done).length)
+  expect(Math.max(...open.map((e) => parseLocal(e.start)))).toBeGreaterThanOrEqual(
+    Math.max(...lowered.events.filter((e) => isSession(e) && !e.done).map((e) => parseLocal(e.start))),
+  )
+  expect(open.some((e) => weekOf(e) > nextWeek)).toBe(true)
 })

@@ -122,7 +122,28 @@ function push(plan: Plan, now: number): CatchUpScenario {
     const start = parseLocal(e.start)
     moves.push(moveTo(e, parseLocal(`${to}T00:00`) + (start - startOfDay(start))))
   }
-  return { id: 'push', moves, unplaced: [] }
+  return fitToCapacity(plan, { id: 'push', moves, unplaced: [] }, now)
+}
+
+/**
+ * The slide, with every week it would load past its capacity (a lowered week above all) giving up sessions: the
+ * latest first, each moving on to the nearest free slot of the next week with room, so the plan ends later and
+ * nothing stays on a week it does not fit (CAP-return-catch-up). The result is one list of moves.
+ */
+function fitToCapacity(plan: Plan, slide: CatchUpScenario, now: number): CatchUpScenario {
+  if (!slide.moves.length) return slide
+  const slid = withMoves(plan, slide.moves)
+  const before = weeklyHours(plan)
+  const worse = Object.entries(weeklyHours(slid))
+    .filter(
+      ([week, hours]) => hours > weekBudget(slid, parseLocal(`${week}T00:00`)) + 1e-9 && hours > (before[week] ?? 0),
+    )
+    .map(([week]) => parseLocal(`${week}T00:00`))
+  if (!worse.length) return slide
+  const fit = fitWeeks(slid, worse, now)
+  const merged = new Map(slide.moves.map((move) => [move.uid, move]))
+  for (const move of fit.sessionMoves) merged.set(move.uid, move)
+  return { ...slide, moves: [...merged.values()], unplaced: fit.unplaced.map((o) => o.uid) }
 }
 
 /** The missed sessions go into the free time of the coming days: the Saturday buffers, and one more hour after a day's sessions. */
@@ -223,23 +244,10 @@ export function startAgainOffer(plan: Plan, now: number): StartAgainOffer | null
   if (missed.length < STRETCH_SESSIONS || days < STRETCH_DAYS) return null
   const { moves } = push(plan, now)
   if (!moves.length) return null
-  // A week the slide would load past its capacity, a lowered one above all, gives up what does not fit (CAP-week-hard).
-  const slid = withMoves(plan, moves)
-  const before = weeklyHours(plan)
-  const worse = Object.entries(weeklyHours(slid))
-    .filter(
-      ([week, hours]) => hours > weekBudget(slid, parseLocal(`${week}T00:00`)) + 1e-9 && hours > (before[week] ?? 0),
-    )
-    .map(([week]) => parseLocal(`${week}T00:00`))
-  const fit = worse.length ? fitWeeks(slid, worse, now) : null
-  const eased = fit ? withMoves(slid, fit.sessionMoves) : slid
   return {
-    changes: [
-      { type: 'events.move', moves },
-      ...(fit?.sessionMoves.length ? [{ type: 'events.move' as const, moves: fit.sessionMoves }] : []),
-    ],
+    changes: [{ type: 'events.move', moves }],
     missed: missed.length,
     days,
-    finish: planOutlook(eased, now).finish,
+    finish: planOutlook(withMoves(plan, moves), now).finish,
   }
 }

@@ -92,8 +92,10 @@ Now it fills a week only up to that week's capacity, and a week lowered by the p
   Why: `docs/product-gaps-research.md` 2026-12-24: refilling after a crash is what the research warns against.
   Only the person's own choice to go over a week that is not lowered (re-balance's «allow weeks over the budget», a
   squeeze, a shift by hand) is left outside it.
-- **CAP-return-catch-up** (holds) Start again and Catch-up's slide give up, to the nearest free slots, the sessions
-  that would load a week past its capacity.
-  Pin: `packages/plan-domain/src/insights/replan.ts` "A week the slide would load past its capacity"
+- **CAP-return-catch-up** (holds) When Start again or Catch-up's slide would load a week past its capacity, the
+  latest open sessions of that week move on to the nearest free slots of the next weeks with room, so the plan ends
+  later and no session is left on the week it does not fit or still unmarked. A session no slot within 120 days
+  takes stays in its slid place and the option says how many.
+  Pin: `packages/plan-domain/src/insights/replan.test.ts` "start again and the slide give a week it would overload its excess, which moves on to the next week with room, not left behind (CAP-return-catch-up)"
 - **CAP-return-today** (planned) The offer is made on Plan only; Today does not show it.
   Open: the Today card would hand over to Plan as Start again does (`?startAgain`), with the shares chosen there.
