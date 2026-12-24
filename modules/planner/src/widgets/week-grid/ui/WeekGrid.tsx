@@ -1482,7 +1482,7 @@ export function WeekGrid({
                     <button
                       type="button"
                       data-day-off-add
-                      className="absolute right-1 bottom-1 hidden size-6 place-items-center rounded-md text-muted group-hover/day:grid hover:bg-surface-2 hover:text-ink focus-visible:grid focus-visible:outline-2 focus-visible:outline-focus max-md:after:absolute max-md:after:top-1/2 max-md:after:left-1/2 max-md:after:size-11 max-md:after:-translate-1/2 max-md:after:content-[''] pointer-coarse:grid"
+                      className="absolute right-1 bottom-1 hidden size-6 place-items-center rounded-md text-muted group-hover/day:grid hover:bg-surface-2 hover:text-ink focus-visible:grid focus-visible:outline-2 focus-visible:outline-focus max-md:after:absolute max-md:after:right-[-0.25rem] max-md:after:bottom-[-0.25rem] max-md:after:size-11 max-md:after:content-[''] pointer-coarse:grid"
                       aria-label={m.days_off_mark_day({ day: fmtDay(d) })}
                       data-tip={m.days_off_new()}
                       onClick={() => onDayOff(ymd(d))}
