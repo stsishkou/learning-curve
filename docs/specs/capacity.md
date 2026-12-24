@@ -67,3 +67,33 @@ in [rebalance-room.md](rebalance-room.md).
 - **CAP-light-calm** (holds) What an eased day moved is no longer on the day, so nothing of it is missed or overdue,
   and the page says so in plain words: «Сегодня не считается пропущенным».
   Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const ALighterDayMovesItsRest"
+
+## After sick leave
+
+What re-balance did after time away before this section: it refilled the weeks that followed to the weekly budget (and,
+with «allow weeks over the budget» ticked, past it), so a sick week's work came back on top of the first weeks back.
+Now it fills a week only up to that week's capacity, and a week lowered by the person is never filled past it.
+
+- **CAP-return-offer** (holds) The first time Plan is open within 14 days after a sick leave ended, one card offers
+  the next two weeks at a lowered share, and Set shows the plan in the change preview before anything is stored: the
+  two `week.capacity` changes and the sessions that no longer fit, one step. Nothing is stored by the card itself.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const BackFromSickLeaveOffersALighterStart"
+  Why: `docs/product-gaps-research.md` (2026-12-24, §4 B3): a person back from illness is not asked to make the lost
+  weeks up. The medical guidance behind it was read from summaries, as the note says, not from the studies.
+- **CAP-return-default** (holds) The shares offered are visible and the person changes each (25, 50, 75 % or the
+  usual hours), or keeps the usual hours and the offer is not made again for that leave: the first week back is
+  offered at 50 %, the next at 75 %, the usual after.
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "after sick leave nothing lands above a week’s capacity: the offered ramp applies, and a re-balance after it fills no lowered week (CAP-return-offer, CAP-return-hard)"
+  Why: the numbers are a starting point the research does not fix; they are not a rule about a person's health.
+- **CAP-return-hard** (holds) Work missed during sick leave is never added on top of a later week's budget: what a
+  lowered week cannot hold goes to the nearest free slots after it, so the plan ends later, and a re-balance fills
+  none of the lowered weeks past their capacity, whether it may go over the budget or not.
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "after sick leave nothing lands above a week’s capacity: the offered ramp applies, and a re-balance after it fills no lowered week (CAP-return-offer, CAP-return-hard)"
+  Why: `docs/product-gaps-research.md` 2026-12-24: refilling after a crash is what the research warns against.
+  Only the person's own choice to go over a week that is not lowered (re-balance's «allow weeks over the budget», a
+  squeeze, a shift by hand) is left outside it.
+- **CAP-return-catch-up** (holds) Start again and Catch-up's slide give up, to the nearest free slots, the sessions
+  that would load a week past its capacity.
+  Pin: `packages/plan-domain/src/insights/replan.ts` "A week the slide would load past its capacity"
+- **CAP-return-today** (planned) The offer is made on Plan only; Today does not show it.
+  Open: the Today card would hand over to Plan as Start again does (`?startAgain`), with the shares chosen there.

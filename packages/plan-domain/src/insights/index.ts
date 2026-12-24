@@ -21,7 +21,15 @@ export {
   type LaneSession,
   type LaneSessionState,
 } from './lanes'
-export { easeWeek, type EasedWeek } from './capacity'
+export {
+  RETURN_SHARES,
+  easeWeek,
+  easeWeeks,
+  returnOffer,
+  type EasedWeek,
+  type Lowering,
+  type ReturnOffer,
+} from './capacity'
 export { weekLoads, type WeekLoad } from './week-load'
 export {
   SPARE_EVERY,

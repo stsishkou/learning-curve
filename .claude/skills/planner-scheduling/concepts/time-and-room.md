@@ -1,6 +1,6 @@
 # Time and room
 
-Reviewed: 2026-12-15 at 227bd703. Source of truth:
+Reviewed: 2026-12-24 at 4033d032. Source of truth:
 
 - `packages/plan-domain/src/core/study-time.ts`, `packages/plan-domain/src/core/study-window.ts`, `packages/plan-domain/src/core/blocked-days.ts`, `packages/plan-domain/src/core/rules.ts`;
 - `docs/rebalancing.md`, sections "What moves" and "Step 1: room".
@@ -32,7 +32,8 @@ Reviewed: 2026-12-15 at 227bd703. Source of truth:
 - **Blocked days** come from `blockedDays(plan)`: `meta.holidays` plus all-day events with "Count as busy time" on.
 - **Busy time** is the timed busy events of the plan's other calendars, plus the connected personal calendar's busy time and the busy events of the account calendars a connection shows (SYNC-from-blocks). The personal calendar is read through the busy use case in `plan-service`, the account calendars through `others` and `otherBlocks`; neither is ever written to. A whole busy day of either is a blocked day for re-balance. On the server they reach placement untitled (SYNC-from-no-titles), and none counts toward the budget (SYNC-from-no-budget).
 - **Day limit** is `meta.dayLimit`, stored by `plan.dayLimit`. `studyHoursOn` counts a day's study across all calendars. Re-balance, New course and free slot (since ruling 17, PL-slot-day-limit) hold a study session to it; free slot counts a move inside the session's own study day as adding nothing.
-- **Weekly budget** is `meta.weeklyBudgetHours`, stored by `plan.budget`. Free events do not count toward it. A week with days off holds less: read `weekBudget(plan, monday)`, never the flat number, when judging a week (RB-budget).
+- **Weekly budget** is `meta.weeklyBudgetHours`, stored by `plan.budget`. Free events do not count toward it. A week with days off holds less: read `weekBudget(plan, monday)`, never the flat number, when judging a week (RB-budget). A week the person lowered (`meta.weekCapacity`, a share or hours) holds less again, through the same `weekBudget`: that is a week's **capacity**, and no placer takes a lowered week past it (CAP-week-one-place, CAP-week-hard in `docs/specs/capacity.md`).
+- **Capacity that varies** (`docs/specs/capacity.md`): a light day or day off in one press (`focus/light.ts`), a week at a fraction (`week.capacity`; `insights/capacity.ts` `easeWeeks`, `fitWeeks`), and the weeks after sick leave (`returnOffer`, the card on Plan). The offer is not shown on Today yet (CAP-return-today).
 
 ## Rules that hold
 
@@ -44,7 +45,7 @@ Reviewed: 2026-12-15 at 227bd703. Source of truth:
 ## Open
 
 1. **Study time is still a guess for this owner.** Settings now offers the measured real hours (D8), but nothing points to it the first time a placer leans on the default (489f4c9b, "Not done"). Size S.
-2. **Catch-up, the timeline and the Progress chart still read the flat budget.** Catch-up compares its peak week with it; the chart draws one line. Source: 6 Dec, stage E of [Time off](../features/time-off.md). Size S.
+2. **The Progress chart draws one flat budget line** (Catch-up reads `weekBudget` now, lowered weeks included). Source: 6 Dec, stage E of [Time off](../features/time-off.md). Size S.
 3. **Placers read the room differently.** See [Placers](../features/placement/README.md).
 4. **The default guess cannot wrap a session that starts after midnight.** `defaultStudyHours` follows sessions that start before midnight and end after it; a session from 00:30 to 01:30 is read as a morning one on its own date. Source: 3 Dec, overnight sessions. Size S.
 5. **Focus and the Mac app count a day by the date, not the study day.** `insights/progress.ts` puts a session on the date it starts on, and "today" turns at midnight, so a session from 00:00 inside a night window counts toward the new date. Source: 3 Dec, overnight sessions. Size S.
@@ -56,5 +57,6 @@ Reviewed: 2026-12-15 at 227bd703. Source of truth:
 
 ## Lessons
 
+- **A lowered week must be read from the edits you are applying, not from the plan.** `easeWeeks` starts its edits from the weeks already lowered; an edit set built from nothing replaces them and a re-balance then fills the week back up.
 - **`24:00` is a valid end for a window,** but a time input cannot show it. The editor shows and takes midnight as `00:00` and keeps `24:00` (`typed` and `untypedEnd` in `StudyTimeEditor.tsx`); until 3 Dec it showed 23:30, which read as a different end.
 - **Build per-weekday structures from a set of weekdays.** Iterating over windows lists a weekday once per window. Once, that built overlapping windows, which the parser refused, and re-balance quietly fell back to the plan's windows.

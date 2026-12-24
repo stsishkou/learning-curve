@@ -76,7 +76,7 @@ export const AWeekAtAFractionIsSetAndCleared: Story = {
         { type: 'week.capacity', week: ymd(mondayOf(nowMinsk()) + 7 * DAY), capacity: null },
       ]),
     )
-    await userEvent.click(section.getByRole('button', { name: '50 %' }))
+    await userEvent.click(section.getByRole('button', { name: m.week_cap_share({ percent: 50 }) }))
     await userEvent.click(await section.findByRole('button', { name: m.week_cap_set() }))
     await waitFor(() =>
       expect(args.onApply).toHaveBeenLastCalledWith(

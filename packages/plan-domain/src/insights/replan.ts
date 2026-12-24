@@ -5,7 +5,8 @@ import { nextDeadline } from '../core/deadlines'
 import { isMissed } from '../core/outcome'
 import { courseProgress, isSession, plannedHours } from '../core/progress'
 import type { Plan, PlanEvent, SessionMove } from '../core/types'
-import { weekBudget } from '../core/weekly-hours'
+import { weekBudget, weeklyHours } from '../core/weekly-hours'
+import { fitWeeks } from './capacity'
 import { finishOf, gapTo } from './schedule'
 
 export interface CatchUpScenario {
@@ -222,10 +223,23 @@ export function startAgainOffer(plan: Plan, now: number): StartAgainOffer | null
   if (missed.length < STRETCH_SESSIONS || days < STRETCH_DAYS) return null
   const { moves } = push(plan, now)
   if (!moves.length) return null
+  // A week the slide would load past its capacity, a lowered one above all, gives up what does not fit (CAP-week-hard).
+  const slid = withMoves(plan, moves)
+  const before = weeklyHours(plan)
+  const worse = Object.entries(weeklyHours(slid))
+    .filter(
+      ([week, hours]) => hours > weekBudget(slid, parseLocal(`${week}T00:00`)) + 1e-9 && hours > (before[week] ?? 0),
+    )
+    .map(([week]) => parseLocal(`${week}T00:00`))
+  const fit = worse.length ? fitWeeks(slid, worse, now) : null
+  const eased = fit ? withMoves(slid, fit.sessionMoves) : slid
   return {
-    changes: [{ type: 'events.move', moves }],
+    changes: [
+      { type: 'events.move', moves },
+      ...(fit?.sessionMoves.length ? [{ type: 'events.move' as const, moves: fit.sessionMoves }] : []),
+    ],
     missed: missed.length,
     days,
-    finish: planOutlook(withMoves(plan, moves), now).finish,
+    finish: planOutlook(eased, now).finish,
   }
 }

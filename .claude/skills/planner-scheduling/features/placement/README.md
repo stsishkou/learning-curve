@@ -1,6 +1,6 @@
 # Placers
 
-Reviewed: 2026-12-24 at 14b1010d. Source of truth: the code of each placer named below.
+Reviewed: 2026-12-24 at 4033d032. Source of truth: the code of each placer named below.
 
 A **placer** is any code that picks a day or a time for a session. Seven are built and an eighth, Slide, is planned. Each was built for its own feature, so each reads a different part of the [room](../../concepts/time-and-room.md). Fixing a rule in one placer does not fix it in the others.
 

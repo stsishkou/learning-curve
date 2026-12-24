@@ -53,6 +53,12 @@ then goes into its row of [coverage.md](coverage.md).
 
 Features built after the guide's pinned commit that no chapter tells.
 
+- **Capacity that varies** (area: Planning rules)
+  Source: `docs/specs/capacity.md`; a `week.capacity` change stored as `weekCapacity` in the edits beside the budget,
+  read through the one `weekBudget`; `placeOnward` and `fitWeeks` that hold a lowered week; a light day on Today;
+  the offer after sick leave (24 Dec 2026).
+  Visual: a sequence of a lowered week from the preview through `applyChange` to a re-balance that stops at it.
+
 - **A reminder with the app closed** (area: The phone)
   Source: `docs/specs/phone.md` (PH-push-keys to PH-push-worker), `docs/phone.md`; the `PushStore` and `PushSender` ports with contract suites,
   `reminderAt` shared by the tab and the server, the server's thirty-second tick, `web-push` over VAPID and the one

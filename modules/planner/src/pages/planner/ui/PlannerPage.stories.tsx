@@ -2066,6 +2066,65 @@ export const AsksAboutASickLeaveThatEnded: Story = {
   },
 }
 
+/**
+ * Three days after a sick leave ended, one calm card offers the next two weeks at a lowered share; Set shows the plan
+ * first, and keeping it stores the two lowered weeks with what moves out of them in one step (CAP-return-offer).
+ */
+export const BackFromSickLeaveOffersALighterStart: Story = {
+  globals: DESKTOP,
+  beforeEach: () => {
+    const restore = clockAt(fixtureNow)()
+    try {
+      localStorage.removeItem('learning-curve:return-offer')
+    } catch {
+      // storage unavailable: the card is shown anyway
+    }
+    return restore
+  },
+  args: {
+    plan: {
+      view: {
+        ...viewOf('owner', []),
+        plan: planWithDay(fixturePlan, {
+          id: 'day-flu',
+          kind: 'sick',
+          from: ymd(fixtureNow - 5 * DAY),
+          to: ymd(fixtureNow - 3 * DAY),
+          name: 'Flu',
+        }),
+      },
+      change: fn(async () => {}),
+      changeAll: fn(async () => {}),
+      travel: fn(async () => 'stored' as const),
+      ...historyCalls(),
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const notices = region(canvasElement, 'notices')
+    if (!notices) throw new Error('no notices')
+    const folded = within(notices).queryByRole('button', { expanded: false })
+    if (folded) await userEvent.click(folded)
+    const card = notices.querySelector<HTMLElement>('[data-return]')
+    if (!card) throw new Error('no card')
+    await expect(elementsPainting(card, ['var(--today)', 'var(--today-ink)'])).toEqual([])
+    await userEvent.click(within(card).getByRole('button', { name: m.return_set() }))
+    const side = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+      if (!found) throw new Error('no preview')
+      return found
+    })
+    await expect(args.plan.changeAll).not.toHaveBeenCalled()
+    await userEvent.click(within(side).getByRole('button', { name: m.reschedule_apply() }))
+    await waitFor(() => expect(args.plan.changeAll).toHaveBeenCalledTimes(1))
+    await expect(args.plan.changeAll).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({ type: 'week.capacity', capacity: { share: 0.5 } }),
+        expect.objectContaining({ type: 'week.capacity', capacity: { share: 0.75 } }),
+      ]),
+    )
+  },
+}
+
 const fixtureDays = occurrences(fixturePlan, fixtureWeek, fixtureWeek + 7 * DAY, new Set())
 const sessionAt = (uid: string) => itemAt(fixtureDays.filter((o) => o.uid === uid))
 /** Monday's and Tuesday's first session, 12:00–13:00: the group the stories below pick */

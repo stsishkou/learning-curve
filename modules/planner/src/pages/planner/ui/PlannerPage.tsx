@@ -44,7 +44,15 @@ import {
   type DayKind,
 } from '@lc/plan-domain'
 import { planFileName } from '@lc/plan-domain/ics'
-import { answeredBy, courseFinishes, dayClose, reviewOffers, startAgainOffer } from '@lc/plan-domain/insights'
+import {
+  answeredBy,
+  courseFinishes,
+  dayClose,
+  easeWeeks,
+  returnOffer,
+  reviewOffers,
+  startAgainOffer,
+} from '@lc/plan-domain/insights'
 import type { IntakeAnswer } from '@lc/plan-domain/intake'
 import { previewUpdate, type UpdatePreview } from '@lc/plan-domain/protocol'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
@@ -108,6 +116,7 @@ import {
   useModKey,
   useNow,
   usePlaceBusy,
+  useAnswered,
 } from '../../../shared/lib'
 import {
   daysText,
@@ -122,6 +131,7 @@ import {
   type ChangePrice,
   type ChangeRow,
   type ShownSource,
+  ReturnCard,
   StartAgainCard,
 } from '../../../shared/ui'
 import { AgendaList } from '../../../widgets/agenda-list'
@@ -644,6 +654,12 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     () => (now === null || !noticing || !canEdit ? null : startAgainOffer(wholePlan, now)),
     [wholePlan, now, noticing, canEdit],
   )
+  // Back from sick leave: the first weeks at a lowered share, offered once and never stored unseen (CAP-return-offer).
+  const backFromLeave = useAnswered('learning-curve:return-offer')
+  const comeBack = useMemo(
+    () => (now === null || !noticing || !canEdit ? null : returnOffer(wholePlan, now)),
+    [wholePlan, now, noticing, canEdit],
+  )
   // Last week, while it had sessions and has no review kept yet.
   const lastMonday = today === null ? null : mondayOf(today) - 7 * DAY
   const lastWeekOpen = useMemo(
@@ -969,6 +985,16 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   function startAgain() {
     if (again) showChange(again.changes, null, 'start-again')
   }
+  function easeBack(weeks: { monday: number; share: number }[]) {
+    if (!comeBack || now === null) return
+    backFromLeave.add(comeBack.key)
+    const eased = easeWeeks(
+      wholePlan,
+      weeks.map(({ monday, share }) => ({ monday, capacity: { share } })),
+      now,
+    )
+    showChange(eased.changes, null, 'return')
+  }
   // The Today page asks for the new plan to be shown on arrival, once.
   useEffect(() => {
     if (!search.startAgain || now === null) return
@@ -1026,6 +1052,15 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             bar: (
               <SickBar name={sickName} busy={sick.busy} error={sick.error} onStill={sick.still} onBack={sick.back} />
             ),
+          },
+        ]
+      : []),
+    ...(comeBack && !backFromLeave.has(comeBack.key)
+      ? [
+          {
+            key: 'return',
+            title: m.return_title(),
+            bar: <ReturnCard offer={comeBack} onSet={easeBack} onDismiss={() => backFromLeave.add(comeBack.key)} />,
           },
         ]
       : []),

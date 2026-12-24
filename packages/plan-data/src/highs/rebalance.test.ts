@@ -26,7 +26,7 @@ import {
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import { pullStep } from '@lc/plan-domain/focus'
-import { planOutlook } from '@lc/plan-domain/insights'
+import { easeWeeks, planOutlook, returnOffer } from '@lc/plan-domain/insights'
 import {
   RHYTHMS,
   frozenUntil,
@@ -453,6 +453,8 @@ const rhythmRequest = (calendar: string, from: string, perDay: number): Rebalanc
   windows: windowsOn(WORK_DAYS, { from: '11:00', to: '14:00' }),
 })
 
+const totalHours = (p: Plan) => Object.values(weeklyHours(p)).reduce((sum, h) => sum + h, 0)
+
 describe('a re-balance never makes up for lost days with a crunch', () => {
   test('from a day already past, the missed sessions start again today, one a day', async () => {
     // One a weekday from Monday 7 December; it is now Wednesday 16 December, so seven of them were missed.
@@ -499,6 +501,57 @@ describe('a re-balance never makes up for lost days with a crunch', () => {
       const hours = weeklyHours(withMoves(lowered, result.moves))
       expect(hours[week]).toBeLessThanOrEqual(6)
       expect(hours['2026-12-14']).toBeLessThanOrEqual(12)
+      expect(result.report.unplaced).toBe(0)
+    }
+  })
+
+  test('after sick leave nothing lands above a week’s capacity: the offered ramp applies, and a re-balance after it fills no lowered week (CAP-return-offer, CAP-return-hard)', async () => {
+    const now = parseLocal('2026-12-14T08:00')
+    const request = rhythmRequest('c0', '2026-12-07', 2)
+    const sessions = course(30, () => 0.5)
+    const twice = sessions.map((e) => ({
+      ...e,
+      uid: `${e.uid}b`,
+      start: toLocalString(parseLocal(e.start) + 2 * HOUR),
+      end: toLocalString(parseLocal(e.end) + 2 * HOUR),
+    }))
+    const base = planOf([...sessions, ...twice])
+    const plan: Plan = {
+      ...base,
+      meta: { ...base.meta, days: [{ id: 'sick-1', kind: 'sick', from: '2026-12-07', to: '2026-12-11' }] },
+    }
+    // Before this rule the weeks after the leave were refilled to the pace the course asked for, 10 h of 12.
+    const first = await rebalance(plan, request, now)
+    const refilled = withMoves(plan, first.moves)
+    expect(weeklyHours(refilled)['2026-12-14']).toBe(10)
+
+    const offer = returnOffer(plan, now)
+    expect(offer?.weeks.map((w) => [ymd(w.monday), w.share])).toEqual([
+      ['2026-12-14', 0.5],
+      ['2026-12-21', 0.75],
+    ])
+    const eased = easeWeeks(
+      plan,
+      (offer?.weeks ?? []).map(({ monday, share }) => ({ monday, capacity: { share } })),
+      now,
+    )
+    const stored = eased.changes.reduce((edits, change) => applyChange(plan, edits, change, now), emptyEdits())
+    const ramped = applyEdits(plan, stored).plan
+    expect(weeklyHours(ramped)['2026-12-14']).toBeLessThanOrEqual(6)
+    expect(weeklyHours(ramped)['2026-12-21']).toBeLessThanOrEqual(9)
+    // What leaves the two weeks goes on to the room of the weeks after them: no hour is lost, none is stacked.
+    expect(totalHours(ramped)).toBe(totalHours(plan))
+    expect(Math.max(...Object.values(weeklyHours(ramped)))).toBeLessThanOrEqual(12)
+    expect(eased.unplaced).toEqual([])
+    expect(returnOffer(ramped, now)).toBeNull()
+
+    // The missed week's sessions come back by re-balance, overs allowed or not: the lowered weeks hold.
+    for (const overBudget of [false, true]) {
+      const result = await rebalance(ramped, { ...request, overBudget }, now)
+      const hours = weeklyHours(withMoves(ramped, result.moves))
+      expect(hours['2026-12-14']).toBeLessThanOrEqual(6)
+      expect(hours['2026-12-21']).toBeLessThanOrEqual(9)
+      expect(Math.max(...Object.values(hours))).toBeLessThanOrEqual(12)
       expect(result.report.unplaced).toBe(0)
     }
   })
