@@ -43,6 +43,8 @@ test('the day reads by the clock, with the free time ahead between its events an
     'b',
   ])
   expect(dayLoad(plan, WED + 12 * HOUR)).toMatchObject({ sessions: 2, hours: 2, end: WED + 19 * HOUR })
+  // A session under way counts what is left of it, not its whole hour (finding 26).
+  expect(dayLoad(plan, WED + 18.5 * HOUR)).toMatchObject({ sessions: 1, hours: 0.5 })
   expect(dayLoad(plan, WED + 20 * HOUR)).toBeNull()
 })
 

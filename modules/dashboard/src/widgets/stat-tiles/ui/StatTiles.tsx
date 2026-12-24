@@ -115,7 +115,9 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
         note={
           Math.abs(hours) < EVEN
             ? m.dash_on_track()
-            : m.dash_in_hours({ hours: `${signed(hours)}${fmtHours(Math.abs(hours))}` })
+            : status?.days === 0
+              ? m.dash_days_even()
+              : m.dash_in_hours({ hours: `${signed(hours)}${fmtHours(Math.abs(hours))}` })
         }
         action={
           hours <= -EVEN &&
@@ -131,7 +133,14 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
         {status === null ? (
           '—'
         ) : status.days === 0 ? (
-          '✓'
+          // Even by the days is not a tick while the hours are short: the tile's figure and its note must agree.
+          Math.abs(hours) < EVEN ? (
+            '✓'
+          ) : (
+            <span className={quiet ? '' : hours > 0 ? 'text-done-ink' : 'text-today-ink'}>
+              {`${quiet ? '' : `${hours > 0 ? '▲' : '▼'}\u00a0`}${signed(hours)}${fmtHours(Math.abs(hours))}`}
+            </span>
+          )
         ) : (
           <span className={quiet ? '' : status.days > 0 ? 'text-done-ink' : 'text-today-ink'}>
             {`${quiet ? '' : `${status.days > 0 ? '▲' : '▼'}\u00a0`}${signed(status.days)}${m.dash_days({ count: Math.abs(status.days) })}`}

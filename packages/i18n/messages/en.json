@@ -2253,7 +2253,7 @@
   "timeline_pick": "Pick a course on the timeline: its dates, deadline and spare days show here, with ways to change them.",
   "courses_manage": "Courses and labels",
   "cushion_title": "Room before the deadline",
-  "cushion_hint": "How many more sessions fit before the deadline, within your study time and weekly budget, if you skip some.",
+  "cushion_hint": "How many more sessions fit before the deadline, within your study time and weekly budget, if you skip some. It is not a course's “N d spare”: that counts the days between the last session and the deadline, and this counts sessions.",
   "cushion_empty": "No course has a deadline ahead. Pick a course on the timeline to set one.",
   "cushion_none": "No room: skip one session and the course misses its deadline.",
   "cushion_over_budget": "No room within the budget: a skipped session fits only past the week’s hours.",
@@ -3320,7 +3320,7 @@
   "dash_hours_inside": "in study time",
   "dash_hours_outside_place": "outside study time",
   "dash_hours_list": "Measured sessions in order ({count})",
-  "dash_best_title": "Best hours: shown only, the plan is not built on them",
+  "dash_best_title": "Speed by part of the day: shown only",
   "dash_best_morning": "before 12:00",
   "dash_best_day": "12:00–18:00",
   "dash_best_evening": "evening and night",
@@ -3443,7 +3443,7 @@
   "help_finish_title": "About a course's finish",
   "help_finish": "The card shows once a course's last session is marked: how many weeks it ran, its sessions and hours, the hours logged and how the finish fell against the deadline: before it, on its day or after. It stays among the results until you close it with ✕.",
   "help_best_title": "About best hours",
-  "help_best": "The sessions timed with the stopwatch, by part of the day: how many there were, how much longer or quicker than planned they usually go, how many pauses fall in an hour and how many were left unfinished. With enough of them it shows which part of the day suits you best. It is shown only: the plan is not built on it.",
+  "help_best": "The sessions timed with the stopwatch, by part of the day: how many there were, how much longer or quicker than planned they usually go, how many pauses fall in an hour and how many were left unfinished. With enough of them it shows which part of the day suits you best. It shows speed only and nothing is placed by it. Where the plan moves sessions by the hours in which they hold or slip is the other card, “Your hours”, and the switch “Prefer my good hours” in Settings.",
   "focus_continue_done": "Continue",
   "focus_continue_done_hint": "Not finished: opens the session again with its logged time on the stopwatch",
   "start_again_title": "Start again from today",
@@ -3653,7 +3653,9 @@
   "exam_recall_2": "In the days after it two short reviews are planned: three days and a day before the exam; they move with it.",
   "exam_recall_1": "In the days after it one short review is planned: a day before the exam; it moves with it.",
   "exam_recall_0": "No reviews will be planned: too few days are left before the exam.",
-  "exam_margin_cut": "Kept {margin} d: there are no more days before the exam.",
+  "exam_margin_cut": "Kept {margin}\u00a0d: there are no more days before the exam.",
   "whatif_hours_now": "now {hours}",
-  "aside_done": "“{name}” is set aside: it is in the “Set aside” list at the bottom of the page."
+  "aside_done": "“{name}” is set aside: it is in the “Set aside” list at the bottom of the page.",
+  "dash_days_even": "even with the plan by days",
+  "spent_will_log": "will log {time}"
 }

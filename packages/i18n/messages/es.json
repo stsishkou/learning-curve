@@ -2323,7 +2323,7 @@
   "timeline_pick": "Elige un curso en el cronograma: aquí aparecen sus fechas, su fecha límite y su margen, con formas de cambiarlos.",
   "courses_manage": "Cursos y etiquetas",
   "cushion_title": "Margen antes de la fecha límite",
-  "cushion_hint": "Cuántas sesiones más caben antes de la fecha límite, en tus horas de estudio y presupuesto semanal, si te saltas alguna.",
+  "cushion_hint": "Cuántas sesiones más caben antes de la fecha límite, en tus horas de estudio y presupuesto semanal, si te saltas alguna. No es el «N d de margen» de un curso: ese cuenta los días entre la última sesión y la fecha límite, y esto cuenta sesiones.",
   "cushion_empty": "Ningún curso tiene una fecha límite por delante. Elige un curso en el cronograma para fijarla.",
   "cushion_none": "Sin margen: si te saltas una sesión, el curso no llega a la fecha límite.",
   "cushion_over_budget": "Sin margen en el presupuesto: una sesión que te saltes solo cabe por encima de las horas de la semana.",
@@ -2870,12 +2870,12 @@
   ],
   "course_pace_own": "Ha fijado el factor usted.",
   "course_modules": "Módulos",
-  "course_modules_hint": "Pega una ruta de Google Skills copiada de su página, o un módulo por línea: «Título — 2h 30m». Una palabra delante marca un punto de control: «Laboratorio:» o «Skill badge» un laboratorio de dos horas, «Cuestionario:» un cuestionario, «Examen:» un examen. Los botones de arriba la ponen en la línea del cursor.",
+  "course_modules_hint": "Pega una ruta de Google Skills copiada de su página, o un módulo por línea: «Título — 2\u00a0h 30\u00a0min». Una palabra delante marca un punto de control: «Laboratorio:» o «Skill badge» un laboratorio de dos horas, «Cuestionario:» un cuestionario, «Examen:» un examen. Los botones de arriba la ponen en la línea del cursor.",
   "course_mark_line": "Marcar la línea",
   "course_keyword_lab": "Laboratorio",
   "course_keyword_quiz": "Cuestionario",
   "course_keyword_exam": "Examen",
-  "course_modules_placeholder": "Introducción a los agentes — 2h 30m\nLab: Desplegar un agente — 1h 30m",
+  "course_modules_placeholder": "Introducción a los agentes — 2\u00a0h 30\u00a0min\nLab: Desplegar un agente — 1\u00a0h 30\u00a0min",
   "course_modules_count": [
     {
       "declarations": [
@@ -3390,7 +3390,7 @@
   "dash_hours_inside": "en horario de estudio",
   "dash_hours_outside_place": "fuera del horario de estudio",
   "dash_hours_list": "Sesiones medidas por orden ({count})",
-  "dash_best_title": "Mejores horas: solo se muestran, el plan no se basa en ellas",
+  "dash_best_title": "Velocidad por parte del día: solo se muestra",
   "dash_best_morning": "antes de las 12:00",
   "dash_best_day": "12:00–18:00",
   "dash_best_evening": "tarde y noche",
@@ -3513,7 +3513,7 @@
   "help_finish_title": "Sobre el fin de un curso",
   "help_finish": "La tarjeta aparece cuando se marca la última sesión de un curso: cuántas semanas duró, sus sesiones y horas, las horas registradas y cómo quedó el final frente a la fecha límite: antes, ese mismo día o después. Queda entre los resultados hasta que la cierres con ✕.",
   "help_best_title": "Sobre las mejores horas",
-  "help_best": "Las sesiones cronometradas, por parte del día: cuántas hubo, cuánto más largas o más rápidas que lo planeado suelen ir, cuántas pausas hay por hora y cuántas quedaron sin terminar. Con suficientes, muestra qué parte del día te va mejor. Solo se muestra: el plan no se construye con ello.",
+  "help_best": "Las sesiones cronometradas, por parte del día: cuántas hubo, cuánto más largas o más rápidas que lo planeado suelen ir, cuántas pausas hay por hora y cuántas quedaron sin terminar. Con suficientes, muestra qué parte del día te va mejor. Muestra la velocidad y no coloca nada. Dónde mueve el plan las sesiones según las horas en que salen o fallan es la otra tarjeta, «Tus horas», y el interruptor «Preferir mis buenas horas» en Ajustes.",
   "focus_continue_done": "Continuar",
   "focus_continue_done_hint": "Sin terminar: abre la sesión otra vez con su tiempo en el cronómetro",
   "start_again_title": "Empezar de nuevo desde hoy",
@@ -3723,7 +3723,9 @@
   "exam_recall_2": "En los días siguientes se planean dos repasos cortos: tres días y un día antes del examen; se mueven con él.",
   "exam_recall_1": "En los días siguientes se planea un repaso corto: un día antes del examen; se mueve con él.",
   "exam_recall_0": "No habrá repasos: quedan muy pocos días antes del examen.",
-  "exam_margin_cut": "Se dejan {margin} d: no quedan más días antes del examen.",
+  "exam_margin_cut": "Se dejan {margin}\u00a0d: no quedan más días antes del examen.",
   "whatif_hours_now": "ahora {hours}",
-  "aside_done": "«{name}» queda aparcado: está en la lista «Aparcados», al final de la página."
+  "aside_done": "«{name}» queda aparcado: está en la lista «Aparcados», al final de la página.",
+  "dash_days_even": "al día con el plan por fechas",
+  "spent_will_log": "se registrará {time}"
 }

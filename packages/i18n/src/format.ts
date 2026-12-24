@@ -131,9 +131,12 @@ export const fmtPercent = (share: number) => new Intl.NumberFormat(getLocale(), 
 export const fmtDirection = (ratio: number) =>
   Math.round(Math.abs(ratio - 1) * 100) === 0 ? '' : ratio > 1 ? '▲' : '▼'
 
-/** The factor alone, `×1.25`, where the words of `fmtRatio` stand next to it already. */
+/**
+ * The factor alone, `×1.25`, where the words of `fmtRatio` stand next to it already. Always two decimals, so `×0.80`
+ * and `×3.02` are one kind of number and the factor agrees with the whole percent beside it (`×1.25`, 25 % longer).
+ */
 export const fmtFactor = (ratio: number) =>
-  `×${new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2 }).format(ratio)}`
+  `×${new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(ratio)}`
 
 /** How far a clock is from the plan's own, as a signed number of hours: `+2 ч`, `−5,5 ч`; empty for no difference. */
 export const fmtShift = (ms: number) => (ms ? `${ms > 0 ? '+' : '−'}${fmtHours(Math.abs(ms) / 3_600_000)}` : '')

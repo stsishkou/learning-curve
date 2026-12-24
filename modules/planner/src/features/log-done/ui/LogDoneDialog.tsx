@@ -157,7 +157,7 @@ function Rows({ plan, uids, open, onChange, onClose, onDone }: Props & { open: b
               </span>
               <span className="text-[0.78125rem] text-muted tabular-nums">
                 {fmtDay(s)} {hm(s)} · {m.spent_planned({ time: fmtDuration(planned * MINUTE) })} ·{' '}
-                {chosen === undefined ? m.spent_not_logged() : fmtDuration(chosen * MINUTE)}
+                {chosen === undefined ? m.spent_not_logged() : m.spent_will_log({ time: fmtDuration(chosen * MINUTE) })}
               </span>
               <TimeChoices
                 planned={planned}

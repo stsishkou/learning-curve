@@ -1,3 +1,4 @@
+import { fmtNumber } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   AWAY_DEFAULTS,
@@ -182,7 +183,9 @@ export function SettingsForm({
               aria-describedby={`${ids}-budget-hint`}
               onChange={(e) => setBudget(e.target.value)}
             />
-            <p id={`${ids}-budget-hint`}>{m.settings_budget_hint({ min: BUDGET_RANGE.min, max: BUDGET_RANGE.max })}</p>
+            <p id={`${ids}-budget-hint`}>
+              {m.settings_budget_hint({ min: fmtNumber(BUDGET_RANGE.min), max: fmtNumber(BUDGET_RANGE.max) })}
+            </p>
           </div>
           <div className={FIELD}>
             <label htmlFor={`${ids}-limit`}>{m.settings_day_limit()}</label>
@@ -201,7 +204,7 @@ export function SettingsForm({
               onChange={(e) => setLimit(e.target.value)}
             />
             <p id={`${ids}-limit-hint`}>
-              {m.settings_day_limit_hint({ min: DAY_LIMIT_RANGE.min, max: DAY_LIMIT_RANGE.max })}
+              {m.settings_day_limit_hint({ min: fmtNumber(DAY_LIMIT_RANGE.min), max: fmtNumber(DAY_LIMIT_RANGE.max) })}
             </p>
           </div>
           <fieldset className={FIELD} aria-describedby={`${ids}-study-hint`}>

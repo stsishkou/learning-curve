@@ -9,6 +9,15 @@ import type { PlanEvent } from './types'
  */
 export const MIN_LOGGED = 6
 
+/**
+ * Minutes a finished session must have run before its time says anything about the plan's lengths. A press of Finish
+ * after a minute or two is a test or a slip, not a session that went at ×0.05: counted, it would pull a course's pace
+ * and every forecast with it, so the session stays done and its time stays recorded, and the pace leaves it out (SC-pace-floor).
+ */
+export const MIN_PACE_MINUTES = 10
+
+const counts = (e: PlanEvent) => e.actual !== undefined && e.actual >= MIN_PACE_MINUTES
+
 /** A ratio of real to planned time with its 95% interval. */
 export interface RatioSummary {
   ratio: number
@@ -110,7 +119,7 @@ export interface TypicalAt {
  */
 export function runningTypical(sessions: readonly PlanEvent[], all: readonly PlanEvent[] = sessions): TypicalAt[] {
   const ratios = paceSessions(sessions, all)
-    .filter((e) => e.done && e.actual !== undefined && hoursOf(e) > 0)
+    .filter((e) => e.done && counts(e) && hoursOf(e) > 0)
     .toSorted((a, b) => (a.began ?? a.start).localeCompare(b.began ?? b.start))
     .map((e) => (e.actual ?? 0) / 60 / hoursOf(e))
   return ratios.slice(MIN_LOGGED - 1).map((_, i) => ({
@@ -125,11 +134,11 @@ export function runningTypical(sessions: readonly PlanEvent[], all: readonly Pla
  */
 export function accuracyOf(sessions: readonly PlanEvent[], all: readonly PlanEvent[] = sessions): Accuracy {
   const done = paceSessions(sessions, all).filter((e) => e.done && !e.skipped)
-  const logged = done.filter((e) => e.actual !== undefined)
+  const logged = done.filter(counts)
   const loggedPlanned = logged.reduce((sum, e) => sum + hoursOf(e), 0)
   const loggedSpent = logged.reduce((sum, e) => sum + (e.actual ?? 0) / 60, 0)
   const enough = logged.length >= MIN_LOGGED && loggedPlanned > 0
-  const unloggedPlanned = done.reduce((sum, e) => sum + (e.actual === undefined ? hoursOf(e) : 0), 0)
+  const unloggedPlanned = done.reduce((sum, e) => sum + (counts(e) ? 0 : hoursOf(e)), 0)
   return {
     done: done.length,
     logged: logged.length,

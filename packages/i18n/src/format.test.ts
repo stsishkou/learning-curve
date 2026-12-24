@@ -168,11 +168,11 @@ describe('fmtRatio', () => {
 
   test('reads a ratio as the factor and how much longer or shorter that is', () => {
     expect(fmtRatio(1.25)).toBe('×1.25 · 25% longer')
-    expect(fmtRatio(0.8)).toBe('×0.8 · 20% shorter')
+    expect(fmtRatio(0.8)).toBe('×0.80 · 20% shorter')
   })
 
   test('says "as planned" once the difference rounds to none', () => {
-    expect(fmtRatio(1.004)).toBe('×1 · as planned')
+    expect(fmtRatio(1.004)).toBe('×1.00 · as planned')
   })
 
   test('gives the factor two decimals at most', () => {
