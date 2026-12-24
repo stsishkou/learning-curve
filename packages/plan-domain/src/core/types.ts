@@ -39,7 +39,7 @@ export interface PlanCalendar {
 }
 
 /** `review` is a short session that goes back to a finished module; it is planned in the viewer, not generated. */
-export type EventKind = 'study' | 'lab' | 'quiz' | 'exam' | 'buffer' | 'personal' | 'milestone' | 'review'
+export type EventKind = 'study' | 'lab' | 'quiz' | 'exam' | 'buffer' | 'personal' | 'milestone' | 'review' | 'routine'
 
 /** A single event. Times are Europe/Minsk wall-clock strings: `YYYY-MM-DDTHH:MM`. */
 export interface PlanEvent {
@@ -60,6 +60,8 @@ export interface PlanEvent {
   skip?: string[]
   /** The session is finished: set by hand in the viewer */
   done?: boolean
+  /** A routine only: its hours count toward the week's planned hours (`counts` is false or absent for the gym) */
+  counts?: boolean
   /** The session's length was already set to the real pace of its course: forecasts take it as it is */
   paced?: boolean
   /**

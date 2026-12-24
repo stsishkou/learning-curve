@@ -687,7 +687,9 @@ describe('repeats', () => {
     const edits = apply([{ ...EXAMPLES['event.detach'], fields: { title: 'Бассейн' } }])
     expect(added(edits)).toMatchObject({ title: 'Бассейн', series: GYM, seriesDay: '2026-11-26' })
     expect(parseEdits(structuredClone(edits)).added.at(-1)).toMatchObject({ series: GYM })
-    expect(() => parseChange({ ...EXAMPLES['event.detach'], fields: { done: true } })).toThrow(/fields may carry/)
+    expect(() => parseChange({ ...EXAMPLES['event.detach'], fields: { rrule: 'FREQ=WEEKLY;BYDAY=MO' } })).toThrow(
+      /fields may carry/,
+    )
   })
 
   test('removing a series takes the repeats moved alone with it', () => {

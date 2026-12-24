@@ -47,7 +47,7 @@ import {
   type PlanEdits,
 } from './edits'
 import { weekReview } from './goals'
-import { isKindChoice, isSystemCalendar, PERSONAL_CALENDAR, takesKind, type KindChoice } from './kinds'
+import { isKindChoice, isRoutine, isSystemCalendar, PERSONAL_CALENDAR, takesKind, type KindChoice } from './kinds'
 import { cleanLabel, hasLabel, labelList, sameLabel } from './labels'
 import type { Occurrence } from './occurrences'
 import { placeOnward } from './place-onward'
@@ -85,7 +85,12 @@ export interface NewEvent {
    * few hours of work. Anything added to «Личное» is `personal`. `milestone` is the calendar's deadline: all day and
    * free, with `start` and `end` both at 00:00 of its day
    */
-  kind?: KindChoice | 'milestone'
+  kind?: KindChoice | 'milestone' | 'routine'
+  /**
+   * A routine only (`kind: 'routine'`): its hours count toward the week's planned hours and its budget. Left out or
+   * false, it is the gym's kind: a block next to the plan that takes room and counts for nothing
+   */
+  counts?: boolean | undefined
   /**
    * Makes the event repeat every week on the named days, e.g. `FREQ=WEEKLY;BYDAY=TU,TH`, through a last day when
    * the rule ends with one (`;UNTIL=20261210T205959Z`). `start` is the first repeat and must fall on one of those
@@ -119,7 +124,7 @@ export interface GoalLine {
 
 /** One change a person makes to the plan in the viewer. The same value is applied in the browser and stored by the server. */
 /** What one repeat may have of its own once it leaves its series */
-export const REPEAT_FIELDS = ['title', 'description', 'calendar'] as const
+export const REPEAT_FIELDS = ['title', 'description', 'calendar', 'done'] as const
 export type RepeatFields = Partial<Pick<PlanEvent, (typeof REPEAT_FIELDS)[number]>>
 
 /** What a series may change from one repeat on */
@@ -526,6 +531,19 @@ function parseNewSession(raw: unknown): NewSession {
     availability: raw.availability === 'free' ? 'free' : 'busy',
   }
   if (isKindChoice(raw.kind) && raw.kind !== 'study') event.kind = raw.kind
+  if (raw.kind === 'routine') {
+    if (typeof raw.rrule !== 'string') return fail(`"${patch.title}": a routine repeats: give it an rrule`)
+    if (raw.allDay === true || raw.availability === 'free') {
+      return fail(`"${patch.title}": a routine is a timed, busy block`)
+    }
+    if (raw.counts !== undefined && typeof raw.counts !== 'boolean') {
+      return fail(`"${patch.title}": counts is true or false`)
+    }
+    event.kind = 'routine'
+    if (raw.counts === true) event.counts = true
+  } else if (raw.counts !== undefined) {
+    return fail(`"${patch.title}": counts belongs to a routine`)
+  }
   if (raw.kind === 'milestone') {
     if (patch.start !== patch.end || !patch.start.endsWith('T00:00')) {
       return fail(`"${patch.title}": a milestone starts and ends at 00:00 of its day`)
@@ -1049,9 +1067,13 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
   ) => {
     if (!calendarExists(event.calendar)) fail(`Unknown calendar "${event.calendar}"`)
     if (!LOCAL_TIME.test(event.start) || !LOCAL_TIME.test(event.end)) fail('Times must look like 2026-11-23T12:00')
-    const { allDay, reminder, paced, stated, ...fields } = event
+    if (kind === 'routine' && event.calendar !== PERSONAL_CALENDAR) {
+      fail(`A routine lives in «Личное»: it is not a course, and no course takes it`)
+    }
+    const { allDay, reminder, paced, stated, counts, ...fields } = event
     const created: PlanEvent = {
       ...fields,
+      ...(kind === 'routine' && counts === true ? { counts } : {}),
       ...(reminder === undefined ? {} : { reminder }),
       ...(paced ? { paced } : {}),
       ...(stated === undefined ? {} : { stated }),
@@ -1184,7 +1206,10 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
       const id = newId('cal')
       next.calendars[id] = { name: change.name, color: change.color, ...(change.short ? { short: change.short } : {}) }
       if (change.labels?.length) setLabels(id, change.labels)
-      for (const session of change.sessions) add({ ...session, calendar: id })
+      for (const session of change.sessions) {
+        if (session.kind === 'routine') fail(`"${session.title}": a routine is not a session of a course`)
+        add({ ...session, calendar: id })
+      }
       const last = next.added
         .filter((e) => e.calendar === id && isSession(e))
         .map((e) => e.start)
@@ -1200,6 +1225,9 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
     case 'event.detach': {
       const series = applyEdits(base, next).plan.events.find((e) => e.uid === change.uid && e.rrule)
       if (!series) return fail(`Unknown repeating event "${change.uid}"`)
+      if (change.fields?.done !== undefined && !isRoutine(series)) {
+        fail(`"${series.title}" is not a routine: only a routine's repeat can be marked done`)
+      }
       if (change.fields?.calendar && !calendarExists(change.fields.calendar)) {
         fail(`Unknown calendar "${change.fields.calendar}"`)
       }

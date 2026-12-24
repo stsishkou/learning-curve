@@ -111,6 +111,12 @@ const FINISH: Schema = {
     'The planned finish: the day the course is meant to be done by. It is not a deadline: no warning comes from it, and moving sessions leaves it as it is, so the slip a re-plan absorbs stays in view.',
 }
 
+const COUNTS: Schema = {
+  type: 'boolean',
+  description:
+    "A routine only: true when its hours are part of the week's planned hours against the weekly budget (reading that is study), false or left out for a block that takes room and counts for nothing (the gym). Set it only as the person says.",
+}
+
 const RRULE: Schema = {
   type: 'string',
   pattern:
@@ -174,13 +180,14 @@ const EVENT: Schema = {
     },
     description: DESCRIPTION,
     kind: {
-      enum: ['study', 'lab', 'quiz', 'exam', 'buffer', 'personal', 'milestone', 'review'],
+      enum: ['study', 'lab', 'quiz', 'exam', 'buffer', 'personal', 'milestone', 'review', 'routine'],
       description:
-        '"study": an ordinary session of a course. "lab": a hands-on session with a timer that cannot be paused, so it is never split. "quiz" and "exam": a session that ends in a test; with labs they are the checkpoints of a course. "buffer": spare time to catch up. "personal": not study at all. "milestone": a deadline, usually an all-day event. "review": a short repetition of a finished module.',
+        '"study": an ordinary session of a course. "lab": a hands-on session with a timer that cannot be paused, so it is never split. "quiz" and "exam": a session that ends in a test; with labs they are the checkpoints of a course. "buffer": spare time to catch up. "personal": not study at all. "milestone": a deadline, usually an all-day event. "review": a short repetition of a finished module. "routine": a repeating block next to the plan (reading, a drill, the gym) that is never a course session; `counts` says whether its hours are part of the week.',
     },
     availability: AVAILABILITY,
     allDay: { type: 'boolean', description: 'true for an event that takes a day and has no time, such as a deadline.' },
     rrule: RRULE,
+    counts: COUNTS,
     skip: {
       type: 'array',
       items: DAY,
@@ -454,11 +461,12 @@ const NEW_SESSION_PROPERTIES: Schema = {
       'All day: `start` at 00:00 of the first day, `end` at 00:00 after the last. A busy all-day event means no study on those days (a trip, a day off, sick leave); it does not lower the weekly budget unless its `dayOff` or its kind in `meta.away` says so. With "availability": "free" it is only a marker.',
   },
   kind: {
-    enum: ['study', 'lab', 'quiz', 'exam', 'personal', 'milestone'],
+    enum: ['study', 'lab', 'quiz', 'exam', 'personal', 'milestone', 'routine'],
     default: 'study',
     description:
-      '"lab" for a hands-on session that cannot be paused: give it one whole block. "quiz" or "exam" for a session that ends in a test. "personal" for busy time away that is never study: an appointment, a few hours of work. An event in the calendar `personal` is "personal" without saying so. "milestone" for the deadline of its calendar: all day, with `start` and `end` both at 00:00 of the day, and never a repeat. Leave out for an ordinary session.',
+      '"lab" for a hands-on session that cannot be paused: give it one whole block. "quiz" or "exam" for a session that ends in a test. "personal" for busy time away that is never study: an appointment, a few hours of work. An event in the calendar `personal` is "personal" without saying so. "milestone" for the deadline of its calendar: all day, with `start` and `end` both at 00:00 of the day, and never a repeat. "routine" for a repeating block that is not a course (reading, language practice, the gym): it needs an `rrule`, lives in the calendar `personal`, is busy and timed, and is never a session, in the queue or late. Leave out for an ordinary session.',
   },
+  counts: COUNTS,
   reminder: {
     anyOf: [{ type: 'integer', minimum: 0, maximum: 10080 }, { enum: ['off'] }],
     description:
@@ -634,8 +642,10 @@ const CHANGES: Schema[] = [
             },
             done: {
               type: 'boolean',
-              description: 'Marks a session finished or not. Only when the person said so.',
+              description:
+                'Marks a session or an occurrence of a routine finished or not. Only when the person said so.',
             },
+            counts: { ...COUNTS, description: 'Turns a routine\'s "counts toward my weekly hours" on or off.' },
             actual: {
               type: 'integer',
               minimum: 5,

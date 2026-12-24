@@ -732,7 +732,7 @@ function CoursePreview({ outcome, plan, input }: { outcome: Outcome; plan: Plan;
               </span>
               <span className="w-full min-w-0 break-words md:w-auto">
                 {s.title}
-                {s.kind && s.kind !== 'study' && s.kind !== 'milestone' && (
+                {s.kind && s.kind !== 'study' && s.kind !== 'milestone' && s.kind !== 'routine' && (
                   <em className="ml-1.5 rounded-md bg-surface-2 px-1.5 py-px text-[0.75rem] text-muted not-italic">
                     {KIND_NAMES[s.kind]()}
                   </em>

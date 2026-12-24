@@ -40,6 +40,7 @@ export type EventPatch = Partial<
     | 'end'
     | 'calendar'
     | 'done'
+    | 'counts'
     | 'actual'
     | 'measured'
     | 'began'
@@ -245,7 +246,7 @@ export function parsePatch(value: unknown): EventPatch | null {
     if (value.paced !== true) return null
     patch.paced = true
   }
-  for (const key of ['dayOff', 'study'] as const) {
+  for (const key of ['dayOff', 'study', 'counts'] as const) {
     const field = value[key]
     if (field === undefined) continue
     if (typeof field !== 'boolean') return null
@@ -351,7 +352,7 @@ export function parseAddedEvent(value: unknown): PlanEvent | null {
     kind:
       value.availability === 'free' || value.kind === 'personal'
         ? 'personal'
-        : value.kind === 'review' || isSessionKind(value.kind)
+        : value.kind === 'review' || value.kind === 'routine' || isSessionKind(value.kind)
           ? value.kind
           : 'study',
     availability: value.availability === 'free' ? 'free' : 'busy',
@@ -379,6 +380,7 @@ export function parseAddedEvent(value: unknown): PlanEvent | null {
   if (patch.reminder !== undefined && patch.reminder !== 'usual') event.reminder = patch.reminder
   if (value.allDay === true) event.allDay = true
   if (patch.dayOff !== undefined) event.dayOff = patch.dayOff
+  if (event.kind === 'routine' && patch.counts === true) event.counts = true
   if (patch.study !== undefined) event.study = patch.study
   if (patch.rrule) event.rrule = patch.rrule
   if (patch.rrule && patch.skip?.length) event.skip = patch.skip

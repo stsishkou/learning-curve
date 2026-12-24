@@ -293,6 +293,8 @@ export {
   isCheckpoint,
   isKindChoice,
   isSessionKind,
+  isCountedRoutine,
+  isRoutine,
   isStudy,
   isSystemCalendar,
   isTimeAway,
@@ -333,6 +335,7 @@ export {
   type SessionGroup,
 } from './sittings'
 export { weeklyHours } from './weekly-hours'
+export { markRoutine, routineOccurrences, routinesWeek, type RoutineWeek } from './routines'
 export { changeWeeks, type ChangeWeek } from './change-weeks'
 export { feedAddress } from './feed-address'
 export {

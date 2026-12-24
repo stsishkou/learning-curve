@@ -118,6 +118,20 @@ export function planGuide(plan: Plan, now: number): string {
       },
     ],
   }
+  const routine = {
+    type: 'events.add',
+    events: [
+      {
+        calendar: 'personal',
+        title: 'Чтение',
+        start: `${wednesday}T07:00`,
+        end: `${wednesday}T08:00`,
+        kind: 'routine',
+        counts: true,
+        rrule: 'FREQ=WEEKLY;BYDAY=MO,WE,FR',
+      },
+    ],
+  }
   const habit = {
     type: 'events.add',
     events: [
@@ -178,8 +192,8 @@ ${weekLines(plan, now).join('\n')}
 ## Rules of the plan
 
 1. **Budget.** A week holds at most ${meta.weeklyBudgetHours} h of study, a fifth less for each of its Monday-to-Friday
-   days in \`meta.holidays\` (the weeks listed above say what each holds). Busy, timed events that do not repeat count; \`free\`
-   events, repeats (the gym) and time away do not. Time away is an event of kind \`personal\`, or any event in the
+   days in \`meta.holidays\` (the weeks listed above say what each holds). Busy, timed events that do not repeat count, and so do
+   the occurrences of a routine whose \`counts\` is true; \`free\` events, other repeats (the gym) and time away do not. Time away is an event of kind \`personal\`, or any event in the
    calendar \`personal\`. Do not fill a week past the budget unless the person asks for it, and say
    so in \`summary\` when you do.${meta.dayLimit ? ` A day holds at most ${meta.dayLimit} h of study, counted the same way (\`meta.dayLimit\`); a longer day comes back as a \`day\` warning.` : ''}
 2. **Days off.** No sessions on \`meta.holidays\`${meta.holidays.length ? ` (${meta.holidays.join(', ')})` : ''}. Study only on the person's study
@@ -343,7 +357,7 @@ ${code(habit)}
   entry (\`day.save\`) or on a whole-day event of \`personal\` (\`event.patch\`).
 - \`start\` and \`end\` are the first repeat; it must fall on one of the named days.
 - Use \`"availability": "free"\` when it should not block study time; leave it out when it does.
-- **A course session is never a repeat.** A repeat cannot be marked done and does not count toward progress.
+- **A course session is never a repeat.** A repeat cannot be marked done (a routine's can) and does not count toward progress.
   "Every Tuesday for six weeks" is six events with their own dates and \`(1/6)\`…\`(6/6)\` in the titles.
 - Ask which repeats a change is for, when the person has not said: this one, this and the following ones, or all.
 - This one: \`event.detach\` moves it to another day or hour, and \`fields\` gives it a title of its own; it stays
@@ -353,6 +367,21 @@ ${code(habit)}
   before it stay as they were. "No gym from March": \`event.following\` with \`patch: null\`.
 - All: \`event.patch\` with the new fields or a new \`rrule\`. To remove a series: \`event.remove\`.
 - An event that does not repeat cannot be turned into a repeat: remove it and add a repeating one.
+
+## Routines
+
+A routine is a repeating block that is not a course: reading, a language drill, exercise. Add it with \`events.add\`
+in the calendar \`personal\` with \`"kind": "routine"\`, an \`rrule\`, busy and timed:
+
+${code(routine)}
+
+- \`counts: true\` puts its hours into the week's planned hours against the budget, so over-budget marking and
+  re-balance see them as taken; false or left out takes room and counts for nothing, as the gym does. Turn it on only
+  when the person says the block is study; change it later with \`event.patch\` and \`counts\`.
+- A routine has no modules, no deadline and no forecast, is never in the queue or a course's list and is never late:
+  an occurrence not marked done simply passed. Mark one done with \`event.detach\` and \`fields: {"done": true}\` on its
+  \`day\`, and take it back with \`event.patch\` and \`done: false\` on the uid that came of it.
+- No placer moves a routine, and its blocks keep sessions out of their time.
 
 ## How to give other updates
 
