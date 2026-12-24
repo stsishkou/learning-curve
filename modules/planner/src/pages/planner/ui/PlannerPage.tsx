@@ -19,6 +19,7 @@ import {
   nearestFreeSlot,
   nowMinsk,
   occurrences,
+  overCourseIds,
   offerChange,
   parseLocal,
   planLabels,
@@ -1424,6 +1425,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           onShowAll={showEverything}
           onManage={canEdit ? () => showCalendars() : undefined}
           onShare={renderShare ? () => dialogs.show('share') : undefined}
+          over={overCourseIds(plan)}
           hiddenInPlan={wholePlan.calendars.filter((c) => c.hidden).length}
           others={{ shown: otherCalendarsOn, total: others.calendars.length }}
         >

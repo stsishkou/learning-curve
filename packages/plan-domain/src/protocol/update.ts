@@ -2,7 +2,7 @@ import { doneLines } from '../core/brief'
 import { PlanChangeError, applyChange, parseChange, type PlanChange } from '../core/changes'
 import { parseLocal } from '../core/dates'
 import { diffPlans, type PlanDiff } from '../core/diff'
-import { applyEdits, emptyEdits, isRecord } from '../core/edits'
+import { applyEdits, emptyEdits, isRecord, type PlanEdits } from '../core/edits'
 import { isSession } from '../core/progress'
 import { ruleWarnings, warningText, type RuleWarning } from '../core/rules'
 import type { Plan, PlanCalendar, PlanEvent } from '../core/types'
@@ -155,18 +155,24 @@ export function reportPreview(preview: UpdatePreview) {
  * Applies the changes of an update to `plan` in memory. An update is all or nothing: with a `problem` it must not
  * be stored, and `after` then shows the plan up to the change at fault.
  */
-export function previewUpdate(plan: Plan, changes: PlanChange[], now = Date.now()): UpdatePreview {
-  let edits = emptyEdits()
+export function previewUpdate(
+  plan: Plan,
+  changes: PlanChange[],
+  now = Date.now(),
+  /** The generated plan and the edits `plan` was made of, for a change that needs what the edits leave out (`calendar.aside`) */
+  from?: { base: Plan; edits: PlanEdits },
+): UpdatePreview {
+  let edits = from?.edits ?? emptyEdits()
   let problem: UpdatePreview['problem'] = null
   for (const [index, change] of changes.entries()) {
     try {
-      edits = applyChange(plan, edits, change, now)
+      edits = applyChange(from?.base ?? plan, edits, change, now)
     } catch (err) {
       problem = { index, message: err instanceof Error ? err.message : String(err) }
       break
     }
   }
-  return updateOutcome(plan, applyEdits(plan, edits).plan, problem)
+  return updateOutcome(plan, applyEdits(from?.base ?? plan, edits).plan, problem)
 }
 
 /** What changed between the plan before an update and the plan after it, in the shape of a preview. */

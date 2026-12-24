@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react
 
 import type { BusySource, OthersSource } from '../../../features/busy-overlay'
 import { describeWhole } from '../../../features/history'
-import { CalendarsDialog, CourseQueue, NewCourseDialog } from '../../../features/manage-calendars'
+import { CalendarsDialog, CourseLife, CourseQueue, NewCourseDialog } from '../../../features/manage-calendars'
 import { RescheduleDialog, type Rebalance } from '../../../features/reschedule'
 import { planSummary, useFillHeight, useNow } from '../../../shared/lib'
 import { awayColor, awayRuns, ScreenButtons } from '../../../shared/ui'
@@ -48,6 +48,8 @@ interface Props {
   onDraftChange?: ((dirty: boolean) => void) | undefined
   /** A navigation the host holds for the draft: the page asks whether to stay or drop the draft and go */
   leaving?: { onStay: () => void; onLeave: () => void } | undefined
+  /** Opens the session notes, which the logbook of finished courses points at */
+  onOpenNotes?: (() => void) | undefined
   /** The timeline takes the whole window, and the course panel shows only while a course is picked */
   expanded?: boolean | undefined
   /** Present when the host keeps `expanded`: the page then offers Expand */
@@ -224,6 +226,10 @@ export function TimelinePage(props: Props) {
     }
   }
 
+  async function setAside(calendar: string) {
+    if (await store({ type: 'calendar.aside', id: calendar, aside: true })) setSelected(null)
+  }
+
   const step = view.history.steps[view.history.cursor - 1]
   const lane = laneOf(selected)
   const course = selected === null ? undefined : draft.courses.get(selected)
@@ -315,6 +321,7 @@ export function TimelinePage(props: Props) {
                 onStartOn={editable && selected !== null ? (day) => startOn(selected, day) : undefined}
                 canRebalance={rebalance !== undefined}
                 onMore={editable && selected !== null ? () => setMore(selected) : undefined}
+                onAside={editable && !dirty && selected !== null ? () => void setAside(selected) : undefined}
                 onClose={() => setSelected(null)}
               />
             </div>
@@ -341,6 +348,8 @@ export function TimelinePage(props: Props) {
           )}
         </div>
       )}
+
+      {!wide && <CourseLife plan={plan} onChange={canEdit ? store : undefined} onOpenNotes={props.onOpenNotes} />}
 
       {dirty ? (
         <DraftBar

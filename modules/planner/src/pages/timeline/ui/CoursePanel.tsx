@@ -32,6 +32,8 @@ interface Props {
   canRebalance: boolean
   /** Opens Reschedule for the course, with every option it has */
   onMore?: (() => void) | undefined
+  /** Sets the course aside: present where the plan can be changed and no draft stands over it */
+  onAside?: (() => void) | undefined
   /** Present where the panel can be put away: the course is no longer picked */
   onClose?: (() => void) | undefined
 }
@@ -87,7 +89,7 @@ function Fact({ label, now, draft }: FactProps) {
 /** The picked course: its dates, deadline and spare days now and in the draft, and the ways to change them. */
 export function CoursePanel(props: Props) {
   const { lane, change, edit, warnings, working, failed, today, bounds, onEdit, canRebalance, onMore, onClose } = props
-  const { onStartOn } = props
+  const { onStartOn, onAside } = props
   const after = change?.after
   // What the draft makes of the deadline: the day it sets, none when it removes it, else where a move takes it.
   const deadline = edit?.deadline === undefined ? (after ?? lane).deadline : edit.deadline
@@ -243,6 +245,12 @@ export function CoursePanel(props: Props) {
             {edit && <Button onClick={() => onEdit(null)}>{m.timeline_reset_course()}</Button>}
             {onMore && <Button onClick={onMore}>{m.timeline_more()}</Button>}
           </div>
+          {onAside && (
+            <div className="grid gap-1">
+              <Button onClick={onAside}>{m.aside_course()}</Button>
+              <p className="text-[0.75rem] text-muted">{m.aside_course_hint()}</p>
+            </div>
+          )}
         </div>
       )}
       {/* After the controls: a long list of clashes would push them out of sight. */}

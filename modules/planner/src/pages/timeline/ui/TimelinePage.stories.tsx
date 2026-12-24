@@ -532,6 +532,45 @@ export const ReadOnly: Story = {
   },
 }
 
+/**
+ * A course over has its place on the page (LIFE-logbook, LIFE-fold): the finished one is written in the logbook with
+ * the time it took against its estimate, a course set aside goes under a disclosure that is shut, and picking it up
+ * puts it back on its lane.
+ */
+export const TheLogbookAndTheSetAside: Story = {
+  args: {
+    view: viewOf(
+      {
+        ...plan,
+        events: plan.events.map((e) =>
+          e.calendar === 'hfagents' && isSession(e)
+            ? { ...e, done: true, actual: (parseLocal(e.end) - parseLocal(e.start)) / 60_000 + 15 }
+            : e,
+        ),
+      },
+      'owner',
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const book = within(await canvas.findByRole('region', { name: m.logbook_title() }))
+    await expect(book.getByText(/AI Agents/)).toBeVisible()
+    await expect(book.queryByText(m.logbook_empty())).toBeNull()
+    await expect(canvas.queryByText(m.aside_note())).toBeNull()
+
+    await select(canvasElement, LLM)
+    await userEvent.click(panel(canvasElement).getByRole('button', { name: m.aside_course() }))
+    const folded = await canvas.findByText(m.aside_title({ count: 1 }))
+    await expect(folded.closest('details')?.open).toBe(false)
+    await userEvent.click(folded)
+    await userEvent.click(
+      canvas.getByRole('button', { name: m.aside_pick_up_for({ name: 'Hugging Face: LLM Course' }) }),
+    )
+    await waitFor(() => expect(canvas.queryByText(m.aside_title({ count: 1 }))).toBeNull())
+    await expect(within(await chart(canvasElement)).getByRole('button', { name: LLM })).toBeVisible()
+  },
+}
+
 /** With nothing ahead in any course the page says so instead of an empty chart. */
 export const NoCourses: Story = {
   args: { view: viewOf({ ...plan, events: [] }, 'owner') },

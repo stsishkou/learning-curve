@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import { fixtureBase } from '../fixtures'
 import { courseLogbook } from '../insights'
+import { previewUpdate } from '../protocol'
 import { applyChange, type PlanChange } from './changes'
 import { courseSessions, courseState, courseStates } from './course-life'
 import { parseLocal } from './dates'
@@ -37,7 +38,12 @@ describe('a course has a life (LIFE-state, LIFE-aside, LIFE-counts, LIFE-logbook
     expect(hoursOf(aside)).toBeLessThan(before)
     expect(() => apply(aside, { type: 'calendar.aside', id: 'certs', aside: true })).toThrow(/already/)
 
-    const back = apply(aside, { type: 'calendar.aside', id: 'certs', aside: false })
+    const pickUp: PlanChange = { type: 'calendar.aside', id: 'certs', aside: false }
+    const preview = previewUpdate(shown(aside), [pickUp], NOW, { base: fixtureBase, edits: aside })
+    expect(preview.problem).toBeNull()
+    expect(preview.diff.added.length).toBeGreaterThan(0)
+
+    const back = apply(aside, pickUp)
     expect(back.aside).toBeUndefined()
     const placed = courseSessions(shown(back), 'certs').filter((e) => !e.done)
     expect(placed.length).toBeGreaterThan(0)

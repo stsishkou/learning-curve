@@ -64,6 +64,7 @@ function TimelineRoute() {
         await router.invalidate()
       }}
       rebalance={rebalance}
+      onOpenNotes={() => void navigate({ to: '/', search: { open: 'notes' } })}
       onDraftChange={setDirty}
       expanded={expanded === true}
       onExpandedChange={(next) => void navigate({ search: { expanded: next || undefined }, resetScroll: false })}

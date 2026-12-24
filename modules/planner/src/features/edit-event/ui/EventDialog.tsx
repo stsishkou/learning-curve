@@ -347,7 +347,7 @@ export function EventDialog({
   const group = found?.linked ? found : null
   const calendar = plan.calendars.find((c) => c.id === event?.calendar)
   // A hidden calendar stays offered to the event already in it, so its form keeps a value.
-  const offered = plan.calendars.filter((c) => !c.hidden || c.id === event?.calendar)
+  const offered = plan.calendars.filter((c) => (!c.hidden && c.aside === undefined) || c.id === event?.calendar)
   let when = ''
   if (event) {
     const s = parseLocal(event.start)

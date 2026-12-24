@@ -282,3 +282,7 @@ Features built after the guide's pinned commit that no chapter tells.
   Source: 24 Dec 2026, `packages/i18n/README.md`. The strategy is `url`, `cookie`, `preferredLanguage`, `baseLocale`, set
   in `apps/web/vite.config.ts` and the `i18n` script alike; a page on a language's address writes the cookie
   (`remember-locale.ts`). Part 1's chapters on Paraglide still say `['url', 'baseLocale']`, as written at their commit.
+- **A course has a life** (area: Planner, protocol)
+  Source: 24 Dec 2026, `docs/specs/course-life.md`. `calendar.aside` joins the update protocol, `edits.aside` the stored
+  edits, and `queueOrder` is the one list of the courses that count. The chapters on the update protocol and the edits
+  file list the changes and keys as written at their commit.

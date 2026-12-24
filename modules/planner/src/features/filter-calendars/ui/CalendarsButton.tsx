@@ -22,6 +22,8 @@ interface Props {
   onShare?: (() => void) | undefined
   /** How many calendars the plan itself hides: they are not in this list, and its last line says so */
   hiddenInPlan?: number
+  /** The courses that are over, finished or set aside: they sit folded under the ones that count (LIFE-fold) */
+  over?: ReadonlySet<string> | undefined
   /** Another app's calendars, a section of the list: the button's count, its ✕ and «Показать все» take them in */
   others?: { shown: number; total: number } | undefined
   /** More sections of the list, such as the calendars of a connected app */
@@ -50,6 +52,7 @@ export function CalendarsButton({
   onManage,
   onShare,
   hiddenInPlan = 0,
+  over,
   others,
   children,
 }: Props) {
@@ -78,6 +81,30 @@ export function CalendarsButton({
       ? [{ key: '', text: m.label_none(), tip: m.label_none_only(), ids: unlabelled }]
       : []),
   ]
+  const row = (c: PlanCalendar) => (
+    <CalendarRow
+      key={c.id}
+      name={c.name}
+      style={calendarColor(c.color)}
+      shown={!hidden.has(c.id)}
+      onToggle={() => onToggle(c.id)}
+      onSolo={() => onSolo(c.id)}
+      action={
+        <button
+          type="button"
+          className={ONLY}
+          aria-label={m.calendar_only({ name: c.name })}
+          aria-pressed={planFiltered && onlyThese([c.id])}
+          data-tip={m.calendar_only({ name: c.name })}
+          onClick={() => onSolo(c.id)}
+        >
+          {m.calendar_only_short()}
+        </button>
+      }
+    />
+  )
+  const counting = switchable.filter((c) => !over?.has(c.id))
+  const finished = switchable.filter((c) => over?.has(c.id))
   const box = useRef<HTMLDivElement>(null)
 
   const face = (
@@ -147,29 +174,18 @@ export function CalendarsButton({
           </div>
         )}
         <ul className="grid gap-px border-t border-line-soft pt-1.5" aria-label={m.calendars()}>
-          {switchable.map((c) => (
-            <CalendarRow
-              key={c.id}
-              name={c.name}
-              style={calendarColor(c.color)}
-              shown={!hidden.has(c.id)}
-              onToggle={() => onToggle(c.id)}
-              onSolo={() => onSolo(c.id)}
-              action={
-                <button
-                  type="button"
-                  className={ONLY}
-                  aria-label={m.calendar_only({ name: c.name })}
-                  aria-pressed={planFiltered && onlyThese([c.id])}
-                  data-tip={m.calendar_only({ name: c.name })}
-                  onClick={() => onSolo(c.id)}
-                >
-                  {m.calendar_only_short()}
-                </button>
-              }
-            />
-          ))}
+          {counting.map(row)}
         </ul>
+        {finished.length > 0 && (
+          <details className="mt-1.5 border-t border-line-soft pt-1.5" data-over>
+            <summary className="hit cursor-pointer px-2 text-[0.75rem] font-semibold text-muted">
+              {m.calendars_over({ count: finished.length })}
+            </summary>
+            <ul className="grid gap-px" aria-label={m.calendars_over({ count: finished.length })}>
+              {finished.map(row)}
+            </ul>
+          </details>
+        )}
         {system.length > 0 && (
           <section className="mt-1.5 border-t border-line-soft pt-1.5" aria-label={m.calendars_outside()}>
             <h4 className="px-2 text-[0.75rem] font-semibold text-muted">{m.calendars_outside()}</h4>

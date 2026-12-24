@@ -244,7 +244,8 @@ first where courses compete. How re-balance aims at a deadline is in [rebalance.
   Pin: `packages/plan-domain/src/core/queue.test.ts` "a move of the queue is one step of the history, and the queue survives the edits file (SC-queue-order)"
   Why: the owner, 14 Dec (D12): "a queue order apart from the Calendars list".
 - **SC-queue-default** (holds) A plan that never set a queue order has the Calendars order as its queue order. The
-  first change of the Calendars list's order stores the queue order as it was, in the same step.
+  first change of the Calendars list's order stores the queue order as it was, in the same step. A finished course and a
+  course set aside are not in it (LIFE-counts).
   Pin: `packages/plan-domain/src/core/queue.test.ts` "a plan that never set one has the Calendars order, without «Личное» (SC-queue-default)"
   Pin: `packages/plan-domain/src/core/queue.test.ts` "moving the Calendars list never reorders the queue: the first move keeps it as it was (SC-queue-order)"
 - **SC-queue-change** (holds) `queue.order` puts the courses it names first, in its order, and the others after
