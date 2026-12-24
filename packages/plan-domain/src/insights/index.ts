@@ -108,3 +108,18 @@ export { dayLoad, dayRows, lighterDay, type DayLoad, type DayRow, type LighterDa
 export { dayClose, type DayAhead, type DayClose, type SessionAhead } from './day-close'
 export { answeredBy, courseFinishes, FINISH_RECENT_DAYS, type CourseFinish } from './finishes'
 export { courseLogbook, type LogbookEntry } from './logbook'
+export {
+  conflictKey,
+  conflictMove,
+  conflictOffers,
+  conflictSlots,
+  conflictStart,
+  detectConflicts,
+  MIN_OVERLAP,
+  OFFER_SLOTS,
+  type Conflict,
+  type ConflictOffer,
+  type ConflictPush,
+  type DetectOptions,
+  type OutsideEvent,
+} from './conflicts'
