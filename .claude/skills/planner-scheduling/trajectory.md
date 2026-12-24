@@ -40,7 +40,7 @@ Inside a rank, take the smaller item first when it unblocks a bigger one.
 - **Lengths from reality:** real pace in re-balance. The forecast takes the pace (SC-forecast-one-pool) and, from four worked weeks, the share of its plan a week gets done, stretching the budget's dates over the forecast days so a share of 1 leaves them as they are (SC-forecast-worked-hours, built 15 Dec, reworked after its review the same day; SC-forecast-plan-last, SC-forecast-no-date). After the third review the share stretches the work, not the days: the hours a share leaves undone are paid by the days after the budget's date, so no day off brings a date earlier; a date without a range or without a date says why once (SC-forecast-no-range). After the fourth, the courses catch up in one pass, in the queue order, and the plan ends with its last course (SC-forecast-plan-last).
 - **Sittings in the other placers.** Re-balance splits a session as a last resort (14 Dec); free slot, New course and
   catch-up still never do.
-- **Explain and coach:** the room shown per week, and what-ifs compared side by side.
+- **Explain and coach:** the room shown per week. What-ifs side by side are built as one scenario against now ([what-if](features/placement/what-if.md)); two scenarios against each other are not.
 - **Public holidays from a source;** sync and export of days off; overrides for single repeats.
 
 The 7-day carousel is off the list: the owner ruled against it on 14 Dec (ruling 22).

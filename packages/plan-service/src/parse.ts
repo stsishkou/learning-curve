@@ -12,6 +12,7 @@ import {
   type TidyRecipe,
 } from '@lc/plan-domain'
 import { isShareLevel } from '@lc/plan-domain/ics'
+import { parseLevers, type WhatIfLever } from '@lc/plan-domain/insights'
 import { parseRebalanceRequest, type RebalanceRequest } from '@lc/plan-domain/rebalance'
 import type { CalendarChoice } from '@lc/plan-domain/sync'
 
@@ -96,6 +97,17 @@ export function parseStepName(input: unknown): { index: number; name: string; ov
   const { index, name, over } = fields(input)
   if (typeof name !== 'string') throw new Error('A name is required')
   return { index: parseCursor(index), name, over: revision(over) }
+}
+
+/** The levers of a what-if to work out. */
+export function parseWhatIf(input: unknown): WhatIfLever[] {
+  return parseLevers(fields(input).levers)
+}
+
+/** The levers of a what-if to keep, the name of the step they make and the revision they were worked out on. */
+export function parseWhatIfKeep(input: unknown): { levers: WhatIfLever[]; name: string; over: string | undefined } {
+  const { levers, name, over } = fields(input)
+  return { levers: parseLevers(levers), name: text(name, 'A name'), over: revision(over) }
 }
 
 /** A road not taken, by its id. */

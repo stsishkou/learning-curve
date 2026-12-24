@@ -84,6 +84,18 @@ export {
   type PlanOutlook,
   type StartAgainOffer,
 } from './replan'
+export {
+  parseLevers,
+  whatIfReport,
+  whatIfScenario,
+  WHAT_IF_LEVERS_MOST,
+  type LeftOut,
+  type Scenario,
+  type WhatIfLever,
+  type WhatIfReport,
+  type WhatIfRow,
+  type WhatIfSide,
+} from './what-if'
 export { courseTarget, forecastGap, gapTo, scheduleStatus, type ScheduleStatus, type Target } from './schedule'
 export { PROGRESS_DAYS, studyProgress } from './progress'
 export { planStats, type PlanStats, type WeekStats } from './stats'

@@ -46,6 +46,7 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [exam.md](exam.md) | EXAM | A deadline that is an exam: its kind and margin, the material-by day every forecast and re-balance aims at, and the recall sessions placed in the days before it |
 | [conflicts.md](conflicts.md) | CF | A meeting of another calendar on an open study session: how it is found, the place offered, the question on the notices, Keep, how fresh it is and the push with its Accept |
 | [week-review.md](week-review.md) | WKR | The note of a week's review: what its box starts with, the draft the rules make of the week, quiet mode, and the chat prompt beside it |
+| [what-if.md](what-if.md) | WIF | Asking "what if" before changing anything: levers stacked on the plan, every course's finish and chance now and then, and keeping the lot as one step or leaving with nothing stored |
 
 Specs not written yet, in the order the work is likely to need them:
 

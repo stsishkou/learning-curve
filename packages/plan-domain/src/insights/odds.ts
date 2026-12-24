@@ -111,6 +111,8 @@ interface Options {
   runs?: number | undefined
   /** Limits the answer to one course */
   calendar?: string | undefined
+  /** Works out the cheapest change for a course below the goal; false leaves it null, which is much faster */
+  advice?: boolean | undefined
 }
 
 /**
@@ -191,7 +193,11 @@ function adviceFor(
  * (FO-thin). A course set aside or finished, one with nothing left, one whose deadline has come, and one with no
  * deadline are left out (FO-which).
  */
-export function finishOdds(plan: Plan, now: number, { seed = 1, runs = 1000, calendar }: Options = {}): FinishOdds[] {
+export function finishOdds(
+  plan: Plan,
+  now: number,
+  { seed = 1, runs = 1000, calendar, advice = true }: Options = {},
+): FinishOdds[] {
   const over = overCourseIds(plan)
   const week = weekShare(plan, now)
   const pools = forecastPools(plan, now)
@@ -219,7 +225,7 @@ export function finishOdds(plan: Plan, now: number, { seed = 1, runs = 1000, cal
       percent: shownPercent(chance),
       likely: Number.isFinite(to) ? { from: ymd(from), to: ymd(to) } : null,
       scope: pools.basis([id]) === 'course' ? 'course' : 'all',
-      advice: chance >= ODDS_GOAL ? null : adviceFor(plan, now, id, target, seed, runs),
+      advice: chance >= ODDS_GOAL || !advice ? null : adviceFor(plan, now, id, target, seed, runs),
     }
   })
 }

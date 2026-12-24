@@ -26,6 +26,8 @@ export {
   parseShareId,
   parseShareInput,
   parseStepName,
+  parseWhatIf,
+  parseWhatIfKeep,
   parseTidyRecipes,
 } from './parse'
 export {
@@ -77,6 +79,7 @@ export { createPlanServices, type PlanServices } from './services/create'
 export type { Accepted, ConflictService } from './services/conflicts'
 export type { FocusReply, FocusService } from './services/focus'
 export type { ForecastService } from './services/forecast'
+export type { WhatIfAnswer, WhatIfService } from './services/what-if'
 export { MAX_PAGES, MAX_REDIRECTS, type IntakeService } from './services/intake'
 export type { LibraryService, PlanFileSave } from './services/library'
 export type { AppendOptions, BriefView, NotesService, NotesView } from './services/notes'

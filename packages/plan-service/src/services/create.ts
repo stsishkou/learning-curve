@@ -13,6 +13,7 @@ import { createPlanService, type PlanService } from './plans'
 import { createPushService, type PushService } from './push'
 import { createRebalanceService, type RebalanceService } from './rebalance'
 import { createShareService, type ShareService } from './shares'
+import { createWhatIfService, type WhatIfService } from './what-if'
 
 /** Every use case on the plan, built over one set of ports. */
 export interface PlanServices {
@@ -30,6 +31,7 @@ export interface PlanServices {
   readonly backup: BackupService
   readonly push: PushService
   readonly conflicts: ConflictService
+  readonly whatIf: WhatIfService
 }
 
 /** Builds the services from their ports. Called once by each composition root: the web app, the MCP server, a script. */
@@ -60,5 +62,6 @@ export function createPlanServices(ports: PlanPorts): PlanServices {
     backup: createBackupService(ports),
     push: createPushService(ports, plans),
     conflicts: createConflictService(ports, plans, busy),
+    whatIf: createWhatIfService(ports, plans),
   }
 }

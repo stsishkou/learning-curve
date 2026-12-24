@@ -1,0 +1,333 @@
+import type { PlanChange } from '../core/changes'
+import { applyChange } from '../core/changes'
+import { addDays, DAY, mondayOf, parseLocal, ymd } from '../core/dates'
+import { deadlineChange, examOf } from '../core/deadlines'
+import { diffPlans } from '../core/diff'
+import { applyEdits, emptyEdits, hiddenCalendarIds, isRecord, type PlanEdits } from '../core/edits'
+import { isSession } from '../core/progress'
+import type { Plan } from '../core/types'
+import { weekBudget, weeklyHours } from '../core/weekly-hours'
+import { fitWeeks } from './capacity'
+import { calendarLanes, type CalendarLane } from './lanes'
+import { finishOdds } from './odds'
+import { courseTarget, gapTo } from './schedule'
+
+/**
+ * One thing a person asks "what if" about. Each is a small value, and `leverChanges` turns it into ordinary changes
+ * of the plan (WIF-levers).
+ */
+export type WhatIfLever =
+  /** `perWeek` hours of study a week, from the day `from` (the day it is asked when left out) */
+  | { kind: 'hours'; perWeek: number; from?: string | undefined }
+  /** Days off study from `from` to `to`, both included */
+  | { kind: 'off'; from: string; to: string }
+  /** The weeks from `from` to `to` at `share` (0.05 to 1) of their hours */
+  | { kind: 'lighter'; from: string; to: string; share: number }
+  /** The course `calendar` set aside */
+  | { kind: 'aside'; calendar: string }
+  /** The deadline of the course `calendar` on the day `day` */
+  | { kind: 'deadline'; calendar: string; day: string }
+
+/** The most levers one scenario stacks */
+export const WHAT_IF_LEVERS_MOST = 4
+
+/** The weeks a lowered week or a lighter stretch reaches past the last open session */
+const SLACK_WEEKS = 12
+const WEEKS_MOST = 52
+const SHARE_STEP = 0.05
+const HOURS_STEP = 0.5
+
+const isDay = (value: unknown): value is string =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && ymd(parseLocal(`${value}T00:00`)) === value
+
+/** A lever that cannot be made of what the plan has, with why, in the words a person reads */
+export interface LeftOut {
+  /** The lever's place in the list, from 0 */
+  index: number
+  reason: 'more-hours' | 'in-the-past' | 'unknown-course' | 'no-change' | 'exam' | 'already-aside'
+}
+
+export interface Scenario {
+  /** The changes that make the levers real, in order: `previewUpdate` or storing them gives `after` */
+  changes: PlanChange[]
+  after: Plan
+  left: LeftOut[]
+}
+
+/** Levers from untrusted input; throws the reason. Several of one kind are allowed. */
+export function parseLevers(input: unknown): WhatIfLever[] {
+  if (!Array.isArray(input) || input.length === 0) throw new Error('A scenario needs at least one lever')
+  if (input.length > WHAT_IF_LEVERS_MOST) throw new Error(`A scenario has at most ${WHAT_IF_LEVERS_MOST} levers`)
+  return input.map((raw: unknown, index): WhatIfLever => {
+    const where = `Lever ${index + 1}`
+    if (!isRecord(raw)) throw new Error(`${where} must be an object`)
+    const { kind } = raw
+    const day = (key: string): string => {
+      const value = raw[key]
+      if (!isDay(value)) throw new Error(`${where}: ${key} must look like 2026-11-23`)
+      return value
+    }
+    const course = (): string => {
+      if (typeof raw.calendar !== 'string' || !raw.calendar) throw new Error(`${where}: a course is required`)
+      return raw.calendar
+    }
+    switch (kind) {
+      case 'hours': {
+        const { perWeek } = raw
+        if (typeof perWeek !== 'number' || !(perWeek >= 0.5 && perWeek <= 80) || perWeek % HOURS_STEP !== 0) {
+          throw new Error(`${where}: perWeek is hours from 0.5 to 80, in halves`)
+        }
+        return raw.from === undefined ? { kind, perWeek } : { kind, perWeek, from: day('from') }
+      }
+      case 'off': {
+        const [from, to] = [day('from'), day('to')]
+        if (to < from) throw new Error(`${where}: to is before from`)
+        if (parseLocal(`${to}T00:00`) - parseLocal(`${from}T00:00`) > 120 * DAY) {
+          throw new Error(`${where}: time off is at most 120 days`)
+        }
+        return { kind, from, to }
+      }
+      case 'lighter': {
+        const [from, to] = [day('from'), day('to')]
+        const { share } = raw
+        if (to < from) throw new Error(`${where}: to is before from`)
+        if (typeof share !== 'number' || !(share >= SHARE_STEP - 1e-9 && share <= 1 + 1e-9)) {
+          throw new Error(`${where}: share is 0.05 to 1`)
+        }
+        return { kind, from, to, share: Math.round(share / SHARE_STEP) * SHARE_STEP }
+      }
+      case 'aside':
+        return { kind, calendar: course() }
+      case 'deadline':
+        return { kind, calendar: course(), day: day('day') }
+      default:
+        throw new Error(`${where}: kind is hours, off, lighter, aside or deadline`)
+    }
+  })
+}
+
+const mondays = (from: string, to: string): number[] => {
+  const out: number[] = []
+  for (let monday = mondayOf(parseLocal(`${from}T00:00`)); monday <= parseLocal(`${to}T00:00`); monday += 7 * DAY) {
+    out.push(monday)
+  }
+  return out
+}
+
+/** The last day an open session of the plan stands on, plus room for what the levers push later. */
+const horizon = (plan: Plan, from: string): string => {
+  const last = plan.events
+    .filter((e) => isSession(e) && !e.done)
+    .reduce((day, e) => (e.start > day ? e.start : day), '')
+  const end = addDays(last ? last.slice(0, 10) : from, SLACK_WEEKS * 7)
+  const cap = addDays(from, WEEKS_MOST * 7)
+  return end < cap ? end : cap
+}
+
+/**
+ * Sessions of the weeks a lever made hold more than they may (a lowered capacity, or days it moved work into) go
+ * on to the nearest free slots, as the free-slot placer finds them (CAP-week-hard). A week that was over already and
+ * got no worse is left as the person had it.
+ */
+function settle(before: Plan, after: Plan, now: number): PlanChange[] {
+  const was = weeklyHours(before)
+  const weeks = Object.entries(weeklyHours(after)).flatMap(([week, hours]) => {
+    const monday = parseLocal(`${week}T00:00`)
+    if (monday + 7 * DAY <= now) return []
+    const room = weekBudget(after, monday)
+    const worse = room < weekBudget(before, monday) - 1e-9 || hours > (was[week] ?? 0) + 1e-9
+    return hours > room + 1e-9 && worse ? [monday] : []
+  })
+  if (!weeks.length) return []
+  const { sessionMoves } = fitWeeks(after, weeks, now)
+  return sessionMoves.length ? [{ type: 'events.move', moves: sessionMoves }] : []
+}
+
+/**
+ * The changes that make `lever` real on `plan`, using what the plan has: the weekly budget, a week's capacity, days
+ * off, a course set aside, a deadline, and the free-slot placer for the sessions a lower week or a day off pushes
+ * out. A lever it cannot make says why in `left`.
+ */
+function leverChanges(plan: Plan, lever: WhatIfLever, now: number): PlanChange[] | LeftOut['reason'] {
+  const today = ymd(now)
+  switch (lever.kind) {
+    case 'hours': {
+      // More hours moves no session by itself: nothing here pulls work ahead, so the dates would not change.
+      if (lever.perWeek >= plan.meta.weeklyBudgetHours) return 'more-hours'
+      const from = lever.from ?? today
+      if (from <= ymd(mondayOf(now) + 6 * DAY)) return [{ type: 'plan.budget', hours: lever.perWeek }]
+      return mondays(from, horizon(plan, from)).map((monday): PlanChange => ({
+        type: 'week.capacity',
+        week: ymd(monday),
+        capacity: { hours: lever.perWeek },
+      }))
+    }
+    case 'off': {
+      if (lever.to < today) return 'in-the-past'
+      const from = lever.from < today ? today : lever.from
+      return [
+        {
+          type: 'day.save',
+          entry: { id: `what-if-${from}-${lever.to}`, kind: 'vacation', from, to: lever.to },
+          slide: true,
+        },
+      ]
+    }
+    case 'lighter': {
+      if (lever.to < today) return 'in-the-past'
+      if (lever.share >= 1 - 1e-9) return 'no-change'
+      return mondays(lever.from < today ? today : lever.from, lever.to).map((monday): PlanChange => ({
+        type: 'week.capacity',
+        week: ymd(monday),
+        capacity: { share: lever.share },
+      }))
+    }
+    case 'aside': {
+      const known = plan.calendars.some((c) => c.id === lever.calendar)
+      if (!known) return 'unknown-course'
+      const open = plan.events.some((e) => e.calendar === lever.calendar && isSession(e) && !e.done)
+      return open ? [{ type: 'calendar.aside', id: lever.calendar, aside: true }] : 'already-aside'
+    }
+    case 'deadline': {
+      if (!plan.calendars.some((c) => c.id === lever.calendar)) return 'unknown-course'
+      // An exam's day is not the person's to move (FO-levers).
+      if (examOf(plan, lever.calendar)) return 'exam'
+      const change = deadlineChange(plan, lever.calendar, lever.day)
+      return change ? [change] : 'no-change'
+    }
+    default:
+      return lever satisfies never
+  }
+}
+
+/**
+ * The scenario the levers make on `plan`: each lever's changes in turn, over the plan the ones before it left, then the
+ * sessions its lower weeks or days off push out moved on by the free-slot placer. No placing rule is new. `from` is
+ * the generated plan and the edits `plan` was made of, as `previewUpdate` takes them. Levers that cannot be made are
+ * named in `left` and change nothing (WIF-left-out); nothing is stored.
+ */
+export function whatIfScenario(
+  plan: Plan,
+  levers: readonly WhatIfLever[],
+  now: number,
+  from?: { base: Plan; edits: PlanEdits },
+): Scenario {
+  const base = from?.base ?? plan
+  let edits = from?.edits ?? emptyEdits()
+  let standing = plan
+  const changes: PlanChange[] = []
+  const left: LeftOut[] = []
+  for (const [index, lever] of levers.entries()) {
+    const made = leverChanges(standing, lever, now)
+    if (typeof made === 'string') {
+      left.push({ index, reason: made })
+      continue
+    }
+    let step = edits
+    const own: PlanChange[] = []
+    try {
+      for (const change of made) {
+        step = applyChange(base, step, change, now)
+        own.push(change)
+      }
+    } catch {
+      left.push({ index, reason: 'no-change' })
+      continue
+    }
+    const moved = applyEdits(base, step).plan
+    const settled = settle(standing, moved, now)
+    for (const change of settled) step = applyChange(base, step, change, now)
+    edits = step
+    changes.push(...own, ...settled)
+    standing = applyEdits(base, edits).plan
+  }
+  return { changes, after: standing, left }
+}
+
+/** A course's finish and chance in one plan */
+export interface WhatIfSide {
+  /** The day of its last session that is not skipped; null when it has nothing left, or is set aside */
+  finish: string | null
+  /** The deadline, else the planned finish, `YYYY-MM-DD` */
+  target: string | null
+  /** Days to spare before the target, below 0 after it; null without a target or a finish */
+  spare: number | null
+  /** The chance in whole percent (`FinishOdds.percent`); null with thin history or no deadline */
+  percent: number | null
+}
+
+export interface WhatIfRow {
+  calendar: string
+  name: string
+  now: WhatIfSide
+  after: WhatIfSide
+  /** Days the finish moves, later above 0; null when either finish is missing */
+  days: number | null
+  /** The course is set aside in the scenario */
+  aside: boolean
+  /** The deadline is not the same day in the two plans */
+  deadlineMoved: boolean
+}
+
+export interface WhatIfReport {
+  rows: WhatIfRow[]
+  /** Sessions the scenario puts in another slot or removes from the plan */
+  moved: number
+  /** Whole percent are shown only from enough worked weeks (`FinishOdds.percent`) */
+  chances: boolean
+}
+
+const percentOf = (odds: ReturnType<typeof finishOdds>, id: string) =>
+  odds.find((o) => o.calendar === id)?.percent ?? null
+
+const side = (plan: Plan, lane: CalendarLane | undefined, percent: number | null): WhatIfSide => {
+  const target = lane ? courseTarget(plan, lane.calendar.id) : null
+  const finish = lane?.finish ?? null
+  return {
+    finish,
+    target: target?.day ?? null,
+    spare: target && finish ? gapTo(target, finish) : null,
+    percent,
+  }
+}
+
+/**
+ * What the scenario does to each course that still has work ahead: its finish and chance now and then, and the days
+ * between (WIF-dates, WIF-chance). The chances come from one seed, as the forecast's (FO-method), without the advice.
+ */
+export function whatIfReport(plan: Plan, after: Plan, levers: readonly WhatIfLever[], now: number): WhatIfReport {
+  const lanesNow = calendarLanes(plan, now, hiddenCalendarIds(plan))
+  const lanesThen = calendarLanes(after, now, hiddenCalendarIds(after))
+  const oddsNow = finishOdds(plan, now, { advice: false })
+  const oddsThen = finishOdds(after, now, { advice: false })
+  const asides = new Set(levers.flatMap((lever) => (lever.kind === 'aside' ? [lever.calendar] : [])))
+  const rows = lanesNow
+    .filter((lane) => lane.openFrom !== null)
+    .map((lane): WhatIfRow => {
+      const id = lane.calendar.id
+      const aside = asides.has(id)
+      const there = lanesThen.find((l) => l.calendar.id === id)
+      const was = side(plan, lane, percentOf(oddsNow, id))
+      const will = aside
+        ? { finish: null, target: was.target, spare: null, percent: null }
+        : side(after, there, percentOf(oddsThen, id))
+      return {
+        calendar: id,
+        name: lane.calendar.name,
+        now: was,
+        after: will,
+        days:
+          was.finish && will.finish
+            ? Math.round((parseLocal(`${will.finish}T00:00`) - parseLocal(`${was.finish}T00:00`)) / DAY)
+            : null,
+        aside,
+        deadlineMoved: was.target !== will.target,
+      }
+    })
+  const diff = diffPlans(plan, after)
+  return {
+    rows,
+    moved: diff.changed.length + diff.removed.length,
+    chances: rows.some((row) => row.now.percent !== null || row.after.percent !== null),
+  }
+}
