@@ -32,8 +32,8 @@ import { calendarLanes, lanesRange, whatIfReport, whatIfScenario, type WhatIfLev
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import { rebalanceChange, type RebalanceRequest, type RebalanceResult } from '@lc/plan-domain/rebalance'
 import { AppBar } from '@lc/ui'
-import { asRead } from '@lc/ui/testing'
 import {
+  asRead,
   changedInThisTheme,
   clearIconsOnly,
   dateTimeField,

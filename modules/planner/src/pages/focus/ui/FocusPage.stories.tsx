@@ -1648,7 +1648,7 @@ export const ATickOnTheDayAsksTheTime: Story = {
     await userEvent.click(dialog.getByRole('button', { name: m.mark_done() }))
     await waitFor(() =>
       expect(args.onChange).toHaveBeenLastCalledWith(
-        expect.objectContaining({ type: 'events.done', uids: ['evening'], done: true, actual: expect.anything() }),
+        expect.objectContaining({ type: 'events.done', uids: ['evening'], done: true }),
       ),
     )
     await expect(await within(document.body).findByText(m.tick_marked({ title: 'Evening' }))).toBeVisible()

@@ -341,9 +341,9 @@ export function TimelinePage(props: Props) {
           initial={levers}
           onLevers={changeLevers}
           autoShow={autoShow}
-          onKept={(changes) => {
+          onKept={(count) => {
             changeLevers(null)
-            setApplied({ count: changes, steps: 1 })
+            setApplied({ count, steps: 1 })
           }}
           onLeave={() => changeLevers(null)}
         />
