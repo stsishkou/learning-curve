@@ -60,7 +60,7 @@ export const AtRiskNamesTheCheapestChange: Story = {
       await expect(args.onReschedule).toHaveBeenCalledWith('certs')
     } else {
       await userEvent.click(card.getByRole('button', { name: m.dash_odds_open_courses() }))
-      await expect(args.onCourses).toHaveBeenCalled()
+      await expect(args.onCourses).toHaveBeenCalledWith(expect.stringMatching(/^(deadline|aside):/))
     }
   },
 }

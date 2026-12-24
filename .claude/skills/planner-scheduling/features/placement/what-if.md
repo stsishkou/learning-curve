@@ -1,7 +1,8 @@
 # What-if
 
 Reviewed: 2026-12-24 at 44a3184d. Source of truth: `docs/specs/what-if.md` (WIF);
-`packages/plan-domain/src/insights/what-if.ts`, `packages/plan-service/src/services/what-if.ts`.
+`packages/plan-domain/src/insights/what-if.ts`, `packages/plan-service/src/services/what-if.ts`, the panel
+`modules/planner/src/pages/timeline/ui/WhatIfPanel.tsx`.
 
 ## Intent
 
@@ -22,10 +23,15 @@ Reviewed: 2026-12-24 at 44a3184d. Source of truth: `docs/specs/what-if.md` (WIF)
   names it (WIF-keep). No MCP tool: a chat has `preview_update` and cannot stack levers it does not know; the service
   is ready for one.
 
+- **The panel** (`WhatIfPanel`, on Courses beside Replay): one line per lever with its own controls, **Показать** to
+  work it out, the table of finishes, the chart flipped between now and if-this, **Оставить** and **Отказаться**.
+  Quiet mode leaves out the date and chance columns (WIF-quiet). The forecast's date and aside advice open it filled in
+  (`?whatIf=`, WIF-advice).
+
 ## Rules that hold
 
-WIF-levers, WIF-left-out, WIF-hours-from, WIF-nothing-stored, WIF-dates, WIF-chance, WIF-leave, WIF-keep in
-`docs/specs/what-if.md`.
+WIF-levers, WIF-left-out, WIF-hours-from, WIF-nothing-stored, WIF-dates, WIF-chance, WIF-cost, WIF-chart, WIF-quiet,
+WIF-leave, WIF-keep, WIF-session, WIF-advice in `docs/specs/what-if.md`; WIF-busy is a question for the owner.
 
 ## Open
 

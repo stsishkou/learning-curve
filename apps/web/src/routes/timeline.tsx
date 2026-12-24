@@ -1,5 +1,6 @@
 import { m } from '@lc/i18n/messages'
 import type { Plan } from '@lc/plan-domain'
+import { leverOfHandOver } from '@lc/plan-domain/insights'
 import type { RebalanceRequest } from '@lc/plan-domain/rebalance'
 import { parseTimelineSearch, TimelinePage } from '@lc/planner'
 import { createFileRoute, useBlocker, useRouter } from '@tanstack/react-router'
@@ -10,6 +11,7 @@ import { getOtherCalendars } from '#/server/calendars'
 import { readCourse } from '#/server/intake'
 import { getPlanView, previewPlanHistory, savePlanChanges, travelPlanHistory } from '#/server/plan'
 import { rebalancePlan } from '#/server/reschedule'
+import { exploreWhatIf, keepWhatIf } from '#/server/what-if'
 
 /** The timeline page of the planner module at `/timeline`: every course on its lane, changed as a draft. */
 export const Route = createFileRoute('/timeline')({
@@ -35,7 +37,7 @@ function TimelineRoute() {
   const router = useRouter()
   const navigate = Route.useNavigate()
   const { view, feed } = Route.useLoaderData()
-  const { expanded } = Route.useSearch()
+  const { expanded, whatIf } = Route.useSearch()
   const [dirty, setDirty] = useState(false)
   // The page asks itself before the browser leaves it; this holds a move to another section of the app, not a change
   // of this page's own state such as Expand.
@@ -69,6 +71,20 @@ function TimelineRoute() {
         await router.invalidate()
       }}
       planAt={planAt}
+      whatIf={
+        view.access === 'owner'
+          ? {
+              explore: async (levers) => await exploreWhatIf({ data: { levers } }),
+              keep: async (levers, name, over) => {
+                const kept = await keepWhatIf({ data: { levers, name, over } })
+                if (kept === 'stale') throw new Error(m.whatif_stale())
+                await router.invalidate()
+              },
+            }
+          : undefined
+      }
+      whatIfHandOver={whatIf === undefined ? undefined : (leverOfHandOver(whatIf) ?? undefined)}
+      onWhatIfHandOverTaken={() => void navigate({ search: (prev) => ({ ...prev, whatIf: undefined }), replace: true })}
       rebalance={rebalance}
       onOpenNotes={() => void navigate({ to: '/', search: { open: 'notes' } })}
       onDraftChange={setDirty}

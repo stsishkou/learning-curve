@@ -85,6 +85,8 @@ export {
   type StartAgainOffer,
 } from './replan'
 export {
+  leverHandOver,
+  leverOfHandOver,
   parseLevers,
   whatIfReport,
   whatIfScenario,

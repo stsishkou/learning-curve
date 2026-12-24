@@ -10,6 +10,7 @@ import {
   emptyHistory,
   emptyTrash,
   entryOfUid,
+  foldTo,
   historyEdits,
   historyView,
   isSession,
@@ -27,7 +28,7 @@ import {
   type PlanView,
 } from '@lc/plan-domain'
 import { fixturePlan, fixtureWeek } from '@lc/plan-domain/fixtures'
-import { calendarLanes, lanesRange } from '@lc/plan-domain/insights'
+import { calendarLanes, lanesRange, whatIfReport, whatIfScenario, type WhatIfLever } from '@lc/plan-domain/insights'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import { rebalanceChange, type RebalanceRequest, type RebalanceResult } from '@lc/plan-domain/rebalance'
 import { AppBar } from '@lc/ui'
@@ -165,6 +166,32 @@ function Host(props: ComponentProps<typeof TimelinePage>) {
       {...props}
       view={view}
       planAt={async (point) => applyEdits(base, historyEdits(travel(history, point))).plan}
+      whatIf={
+        props.whatIf && {
+          explore: async (levers) => {
+            const scenario = whatIfScenario(view.plan, levers, now)
+            return {
+              report: whatIfReport(view.plan, scenario.after, levers, now),
+              left: scenario.left,
+              changes: scenario.changes,
+              after: scenario.after,
+              over: String(history.cursor),
+            }
+          },
+          // As the server keeps one: the changes in order, folded into one step.
+          keep: async (levers, name, over) => {
+            await props.whatIf?.keep(levers, name, over)
+            const { changes } = whatIfScenario(view.plan, levers, now)
+            setHistory((prev) => {
+              const stored = changes.reduce((steps, change) => {
+                const before = historyEdits(steps)
+                return recordChange(steps, applyEdits(base, before).plan, change, applyChange(base, before, change))
+              }, prev)
+              return foldTo(stored, prev.cursor)
+            })
+          },
+        }
+      }
       expanded={expanded}
       onExpandedChange={(next) => {
         props.onExpandedChange?.(next)
@@ -196,11 +223,15 @@ const meta = {
     onChangeAll: fn(async () => {}),
     onTravel: fn(async () => {}),
     onExpandedChange: fn(),
+    whatIf: { explore: fn(), keep: fn() },
     rebalance: fn(async (_plan: Plan, request: RebalanceRequest) => resultFor(request.calendar, 1)),
   },
   argTypes: { view: { control: false } },
   // The zoom is remembered per browser: every story starts from the whole plan.
-  beforeEach: () => localStorage.removeItem('learning-curve:timeline-zoom'),
+  beforeEach: () => {
+    localStorage.removeItem('learning-curve:timeline-zoom')
+    sessionStorage.removeItem('learning-curve:what-if')
+  },
   render: (args) => <Host {...args} />,
 } satisfies Meta<typeof TimelinePage>
 
@@ -1078,5 +1109,106 @@ export const ReplayOfAShortHistory: Story = {
     await userEvent.click(await canvas.findByRole('button', { name: m.replay_open() }))
     await expect(await canvas.findByText(m.replay_short())).toBeVisible()
     await expect(canvas.queryByRole('slider')).toBeNull()
+  },
+}
+
+/** A press of the add list puts a lever of that kind in the panel: its default, one line of its own controls. */
+async function addLever(region: HTMLElement, kind: WhatIfLever['kind']) {
+  await userEvent.selectOptions(within(region).getByRole('combobox', { name: m.whatif_add() }), kind)
+}
+
+/**
+ * What if reads every course's finish now and if the levers were kept, on a press of Show and never while typing; Leave
+ * stores nothing, and Keep stores the whole as one step that one Undo takes back (WIF-dates, WIF-cost, WIF-leave,
+ * WIF-keep, WIF-chart).
+ */
+export const WhatIfShowsDatesThenKeepsOneStep: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    const stored = bars(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: m.whatif_open() }))
+    const region = await canvas.findByRole('region', { name: m.whatif_title() })
+    const what = within(region)
+    // The panel opens with one lever; a second is added from the list, and nothing is worked out yet.
+    await addLever(region, 'off')
+    await expect(within(what.getByRole('list', { name: m.whatif_levers() })).getAllByRole('listitem')).toHaveLength(2)
+    // The levers wait in this tab's session storage, and only there (WIF-session).
+    await expect(sessionStorage.getItem('learning-curve:what-if')).toContain('"off"')
+    await expect(what.queryByRole('table')).toBeNull()
+    await expect(args.whatIf?.explore).not.toHaveBeenCalled()
+
+    await userEvent.click(what.getByRole('button', { name: m.whatif_show() }))
+    const table = await what.findByRole('table', { name: m.whatif_table() })
+    const rows = within(table).getAllByRole('row').slice(1)
+    await expect(rows.length).toBeGreaterThan(0)
+    // Some course ends later, and the days between are told in words.
+    await expect(table).toHaveTextContent(/\d/)
+    await expect(what.getByRole('button', { name: m.whatif_keep() })).toBeEnabled()
+    // The chart draws the scenario's plan, and the switch flips it back to the plan as it is, on the same scale.
+    const then = bars(canvasElement)
+    await userEvent.click(what.getByRole('button', { name: m.whatif_flip_now() }))
+    await waitFor(() => expect(bars(canvasElement)).not.toBe(then))
+    await userEvent.click(what.getByRole('button', { name: m.whatif_flip_then() }))
+    await waitFor(() => expect(bars(canvasElement)).toBe(then))
+
+    // Editing a lever marks the table old and holds Keep until the next press of Show.
+    const hours = what.getByRole('spinbutton', { name: m.whatif_hours() })
+    await userEvent.clear(hours)
+    await userEvent.type(hours, '6')
+    await expect(await what.findByText(m.whatif_old())).toBeVisible()
+    await expect(what.getByRole('button', { name: m.whatif_keep() })).toBeDisabled()
+
+    // Leave stores nothing and brings the page back as it was.
+    await userEvent.click(what.getByRole('button', { name: m.whatif_leave() }))
+    await expect(canvas.queryByRole('region', { name: m.whatif_title() })).toBeNull()
+    await expect(sessionStorage.getItem('learning-curve:what-if')).toBeNull()
+    await expect(args.onChangeAll).not.toHaveBeenCalled()
+    await expect(args.whatIf?.keep).not.toHaveBeenCalled()
+    await expect(bars(canvasElement)).toBe(stored)
+
+    // Open again, show, keep: one step, named, and one Undo takes it back.
+    await userEvent.click(canvas.getByRole('button', { name: m.whatif_open() }))
+    const again = within(await canvas.findByRole('region', { name: m.whatif_title() }))
+    await userEvent.click(again.getByRole('button', { name: m.whatif_show() }))
+    await again.findByRole('table', { name: m.whatif_table() })
+    await userEvent.click(again.getByRole('button', { name: m.whatif_keep() }))
+    await waitFor(() => expect(args.whatIf?.keep).toHaveBeenCalledTimes(1))
+    await expect(args.whatIf?.keep).toHaveBeenCalledWith(
+      [expect.objectContaining({ kind: 'hours' })],
+      expect.stringContaining(m.whatif_name({ changes: '' })),
+      expect.any(String),
+    )
+    await expect(canvas.queryByRole('region', { name: m.whatif_title() })).toBeNull()
+    await userEvent.click(await canvas.findByRole('button', { name: m.undo() }))
+    await waitFor(() => expect(args.onTravel).toHaveBeenCalledWith(0))
+  },
+}
+
+/** With quiet mode on the table keeps the finish dates and the days between, and has no column about dates or chances. */
+export const WhatIfInQuietModeShowsDatesOnly: Story = {
+  args: { view: viewOf({ ...plan, meta: { ...plan.meta, quiet: true } }, 'owner') },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: m.whatif_open() }))
+    const region = await canvas.findByRole('region', { name: m.whatif_title() })
+    const what = within(region)
+    await userEvent.click(what.getByRole('button', { name: m.whatif_show() }))
+    const table = await what.findByRole('table', { name: m.whatif_table() })
+    await expect(within(table).getByRole('columnheader', { name: m.whatif_col_shift() })).toBeVisible()
+    await expect(within(table).queryByRole('columnheader', { name: m.whatif_col_date() })).toBeNull()
+    await expect(within(table).queryByRole('columnheader', { name: m.whatif_col_chance() })).toBeNull()
+  },
+}
+
+/** Levers a link hands over (the forecast's advice) open the panel and are worked out at once; a lever kept in the tab comes back after a reload (WIF-advice, WIF-session). */
+export const WhatIfOpensFromAHandOver: Story = {
+  args: { whatIfHandOver: { kind: 'aside', calendar: 'hfllm' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const region = await canvas.findByRole('region', { name: m.whatif_title() })
+    const what = within(region)
+    await expect(what.getByRole('combobox', { name: m.whatif_course() })).toHaveValue('hfllm')
+    const table = await what.findByRole('table', { name: m.whatif_table() })
+    await expect(within(table).getByText(m.whatif_aside_row())).toBeVisible()
   },
 }

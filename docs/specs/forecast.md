@@ -49,10 +49,10 @@ this spec reads the same simulated futures against a deadline. Where the chance 
   with most work left, tried in turn). When none reaches the goal the one with the highest chance is named, and says it
   falls short.
   Pin: `packages/plan-domain/src/insights/odds.test.ts` "more hours a week is advised when they reach 90, a later date when only that does, and the best one when none does (FO-levers)"
-- **FO-advice-only** (holds) The advice changes nothing: its button opens Reschedule for the course (hours), or Courses
-  (date, aside), and the person makes the change there.
+- **FO-advice-only** (holds) The advice changes nothing: its button opens Reschedule for the course (hours), or What if
+  on Courses with that lever filled in (date, aside, WIF-advice), and the person makes the change there.
   Pin: `modules/dashboard/src/widgets/finish-odds/ui/FinishOdds.stories.tsx` "export const AtRiskNamesTheCheapestChange"
-  Why: Reschedule takes a `?reschedule&calendar` hand-over; no flow takes a date or an aside course as a hand-over yet.
+  Why: Reschedule takes a `?reschedule&calendar` hand-over, and What if takes a `?whatIf=` one.
 
 ## Where it shows
 

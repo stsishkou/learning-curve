@@ -5,6 +5,7 @@ import {
   MIN_WEEKS,
   ODDS_GOAL,
   finishOdds,
+  leverHandOver,
   type FinishOdds as Odds,
   type Recommendation,
 } from '@lc/plan-domain/insights'
@@ -20,8 +21,8 @@ interface Props {
   now: number | null
   /** Present when the host can open Reschedule for a course: the way to add hours */
   onReschedule?: ((calendar: string) => void) | undefined
-  /** Present when the host can open Courses: where a date is moved and a course set aside */
-  onCourses?: (() => void) | undefined
+  /** Present when the host can open Courses with What if filled in: `whatIf` is the lever's hand-over (WIF-advice) */
+  onCourses?: ((whatIf: string | null) => void) | undefined
 }
 
 const day = (value: string) => fmtShort(parseLocal(`${value}T00:00`))
@@ -35,9 +36,17 @@ function changeText(advice: Recommendation, plan: Plan, target: Odds['target']):
   return m.dash_odds_change_aside({ name })
 }
 
+/** The advice's date or aside as the lever of What if that makes it; null for hours, which Reschedule makes. */
+function handOver({ advice, calendar }: Odds): string | null {
+  const lever = advice?.lever
+  if (lever?.kind === 'date') return leverHandOver({ kind: 'deadline', calendar, day: lever.day })
+  return lever?.kind === 'aside' ? leverHandOver({ kind: 'aside', calendar: lever.calendar }) : null
+}
+
 /**
  * The chance of finishing each course by its deadline, from the weeks really worked, and below 90 the one cheapest
- * change that gets it there, with a button that opens the flow that makes it. It applies nothing (FO-advice-only). With
+ * change that gets it there, with a button that opens the flow that makes it: Reschedule for hours, What if with the lever filled in for a date or a course
+ * set aside. It applies nothing (FO-advice-only). With
  * quiet mode on the card is not drawn (FO-quiet); while the history is thin it shows no percent (FO-thin).
  */
 export function FinishOdds({ plan, now, onReschedule, onCourses }: Props) {
@@ -97,7 +106,7 @@ export function FinishOdds({ plan, now, onReschedule, onCourses }: Props) {
                         <button
                           type="button"
                           className="hit font-semibold text-focus hover:underline"
-                          onClick={onCourses}
+                          onClick={() => onCourses(handOver(o))}
                         >
                           {m.dash_odds_open_courses()}
                         </button>

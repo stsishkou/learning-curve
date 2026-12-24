@@ -1,6 +1,6 @@
 # What-if rules
 
-Reviewed: 2026-12-24 at 44a3184d. Prefix: WIF. Why and how: the placers are `.claude/skills/planner-scheduling/features/placement/README.md`;
+Reviewed: 2026-12-24 at 5e320019. Prefix: WIF. Why and how: the placers are `.claude/skills/planner-scheduling/features/placement/README.md`;
 the chance is `docs/estimate-accuracy-research.md`. Intent and open items: `.claude/skills/planner-scheduling/features/placement/what-if.md`.
 
 Asking "what if" before changing anything: a few levers stacked on the plan, every course's finish date and chance now
@@ -46,14 +46,18 @@ and then, and either keeping the lot as one step or leaving with nothing changed
 - **WIF-chance** (holds) The chance now and then is `finishOdds` of the two plans, with its rounding (FO-shown) and
   without the advice, and is shown only when a course has one: with thin history (FO-thin) the table shows dates only.
   Pin: `packages/plan-domain/src/insights/what-if.test.ts` "levers become ordinary changes, finishes and chances move with them, and a lever the plan cannot make is left out (WIF-levers, WIF-chance, WIF-left-out)"
-- **WIF-cost** (planned) A scenario is worked out on a press of **Показать**, never as a lever is typed; changing a lever
-  marks the table as old until the next press.
-  Open: the build of this commit's successor
-- **WIF-chart** (planned) The timeline's chart draws the scenario's plan, and a switch flips it between now and then.
-  Open: the build of this commit's successor
-- **WIF-quiet** (planned) With quiet mode on the panel shows finish dates and the days between, and no chance and no
-  word about a deadline.
-  Open: the build of this commit's successor
+- **WIF-cost** (holds) A scenario is worked out on a press of **Показать**, never as a lever is typed; changing a lever
+  marks the table as old and holds **Оставить** until the next press.
+  Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const WhatIfShowsDatesThenKeepsOneStep"
+  Why: a recompute is the placers and a thousand futures per course; on the owner's copied plan it is measured in
+  `.claude/skills/planner-scheduling/features/placement/what-if.md`.
+- **WIF-chart** (holds) The timeline's chart in the panel draws the scenario's plan, over the plan as it is, and a
+  switch flips it between now and then on one scale.
+  Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const WhatIfShowsDatesThenKeepsOneStep"
+- **WIF-quiet** (holds) With quiet mode on the panel shows finish dates and the days between, and no chance and no
+  column about a deadline.
+  Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const WhatIfInQuietModeShowsDatesOnly"
+  Why: the forecast card is not drawn in quiet mode (FO-quiet); a chance of missing a date is what it leaves out.
 
 ## Keeping and leaving
 
@@ -64,9 +68,11 @@ and then, and either keeping the lot as one step or leaving with nothing changed
   whole scenario back; a plan written since is refused as stale, storing nothing.
   Pin: `packages/plan-service/src/services/what-if.test.ts` "a what-if moves the finishes and stores nothing; kept, it is one named step that undo takes back (WIF-dates, WIF-leave, WIF-keep)"
   Why: each change is a step of the history (HIS-road-walk), so the run is folded into one (HIS-fold-here).
-- **WIF-session** (planned) The levers stand in the browser tab's session storage, so a reload keeps them but not the
-  table; nothing of a scenario goes to the server until Keep.
-  Open: the build of this commit's successor
-- **WIF-advice** (planned) The forecast card's advice for a later date or another course set aside opens the sandbox
-  with that lever filled in; its advice of more hours opens Reschedule as before (FO-advice-only).
-  Open: the build of this commit's successor
+- **WIF-session** (holds) The levers stand in the browser tab's session storage, so a reload brings them back but not
+  the table; Leave and Keep forget them, and nothing of a scenario goes to the server until Keep.
+  Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const WhatIfShowsDatesThenKeepsOneStep"
+- **WIF-advice** (holds) The forecast card's advice for a later date or another course set aside opens Courses with
+  What if open, that lever filled in and worked out once (`?whatIf=`, dropped from the address when taken); its advice
+  of more hours opens Reschedule as before.
+  Pin: `modules/dashboard/src/widgets/finish-odds/ui/FinishOdds.stories.tsx` "export const AtRiskNamesTheCheapestChange"
+  Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const WhatIfOpensFromAHandOver"

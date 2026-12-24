@@ -53,8 +53,8 @@ interface Props {
   onCatchUp?: (() => void) | undefined
   /** Present when the host can open Reschedule from a day, `YYYY-MM-DD`, with the calendar to re-balance */
   onReschedule?: ((target: { from: string; calendar?: string | undefined }) => void) | undefined
-  /** Present when the host can open Courses, where a deadline is moved and a course set aside */
-  onCourses?: (() => void) | undefined
+  /** Present when the host can open Courses, with What if filled in from `whatIf` (a lever's hand-over) when there is one */
+  onCourses?: ((whatIf: string | null) => void) | undefined
   /** Present when the host can open the planner's Settings, where the study time is set */
   onStudyTime?: (() => void) | undefined
   /** Present when the host can open a week's review, by its Monday */

@@ -331,3 +331,22 @@ export function whatIfReport(plan: Plan, after: Plan, levers: readonly WhatIfLev
     chances: rows.some((row) => row.now.percent !== null || row.after.percent !== null),
   }
 }
+
+/**
+ * A lever as the one word a link carries to open the sandbox with it filled in (`?whatIf=`): only the two the forecast's
+ * advice makes, a later date and a course set aside (WIF-advice).
+ */
+export function leverHandOver(lever: WhatIfLever): string | null {
+  if (lever.kind === 'aside') return `aside:${lever.calendar}`
+  return lever.kind === 'deadline' ? `deadline:${lever.calendar}:${lever.day}` : null
+}
+
+/** The lever a hand-over names; null for any other text, which a link must not be able to make into more. */
+export function leverOfHandOver(text: string): WhatIfLever | null {
+  const deadline = /^deadline:(.+):(\d{4}-\d{2}-\d{2})$/.exec(text)
+  if (deadline?.[1] !== undefined && deadline[2] !== undefined && isDay(deadline[2])) {
+    return { kind: 'deadline', calendar: deadline[1], day: deadline[2] }
+  }
+  const aside = /^aside:(.+)$/.exec(text)
+  return aside?.[1] === undefined ? null : { kind: 'aside', calendar: aside[1] }
+}

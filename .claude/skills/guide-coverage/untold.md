@@ -84,6 +84,13 @@ Features built after the guide's pinned commit that no chapter tells.
   a later date, another course aside), and the `ForecastService` and MCP `get_forecast` expose it (24 Dec 2026).
   Visual: a sequence of one course from the logged weeks through the futures and the levers to the card's line.
 
+- **A what-if before anything is kept** (area: Planning rules)
+  Source: `docs/specs/what-if.md`; `whatIfScenario` and `whatIfReport` in `packages/plan-domain/src/insights/what-if.ts`
+  turn levers into the changes the plan already has and read each course's finish and chance twice, `WhatIfService`
+  (`explore` stores nothing, `keep` stores over a revision, folds the run into one step and names it), and the panel on
+  Courses (24 Dec 2026).
+  Visual: a sequence of two levers from the panel through `explore` and the placers to Keep and its folded step.
+
 - **A backup that fails whole** (area: Service layer)
   Source: `docs/specs/backup.md`; a `BackupStore` port with a contract suite, an fs adapter that stages and rolls back,
   and the round-trip test in `packages/plan-data/src/fs/backup.test.ts` (24 Dec 2026).

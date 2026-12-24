@@ -19,9 +19,11 @@ import {
   lanesRange,
   weekLoads,
   movedSessions,
+  WHAT_IF_LEVERS_MOST,
+  type WhatIfLever,
 } from '@lc/plan-domain/insights'
 import { Button, Hint, PAGE_TITLE, PAGE_WIDTH, PageHeading, Plus, useFullscreen, useShortcuts } from '@lc/ui'
-import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps } from 'react'
 
 import type { BusySource, OthersSource } from '../../../features/busy-overlay'
 import { describeWhole } from '../../../features/history'
@@ -33,12 +35,14 @@ import { TimelineChart, type LaneEditing } from '../../../widgets/timeline-lanes
 import { deadlineEdit, fixedDeadlines, type CourseEdit } from '../model/course-steps'
 import { useDeadlineBusy } from '../model/use-deadline-busy'
 import { useTimelineDraft } from '../model/use-timeline-draft'
+import { newLever, saveLevers, savedLevers, type WhatIfSource } from '../model/what-if'
 import { CoursePanel } from './CoursePanel'
 import { CushionCard } from './CushionCard'
 import { AppliedBar, DraftBar } from './DraftBar'
 import { DraftReview } from './DraftReview'
 import { LeaveDraftDialog } from './LeaveDraftDialog'
 import { ReplayPanel } from './ReplayPanel'
+import { WhatIfPanel } from './WhatIfPanel'
 
 interface Props {
   /** The plan as the host holds it. Editing controls show only to its owner: courses can otherwise be picked and read */
@@ -54,6 +58,11 @@ interface Props {
   onTravel: (cursor: number) => Promise<void>
   /** The plan at a point of the history, worked out without storing anything: present, the page offers Replay */
   planAt?: ((point: number) => Promise<Plan>) | undefined
+  /** Present when the host can work a what-if out and keep one: the page then offers What if */
+  whatIf?: WhatIfSource | undefined
+  /** A lever a link asks What if to open with (the forecast's advice), and told once the page has taken it */
+  whatIfHandOver?: WhatIfLever | undefined
+  onWhatIfHandOverTaken?: (() => void) | undefined
   /** Present when the host can work out a re-balance: a course can then be given a new finish */
   rebalance?: Rebalance | undefined
   /** Told whenever the page gets or loses a draft, so the host can hold its own navigation while there is one */
@@ -94,7 +103,28 @@ export function TimelinePage(props: Props) {
   // Whether the plan's last step was made in the dialog, which can then take it back.
   const [stepHere, setStepHere] = useState(false)
   const [replaying, setReplaying] = useState(false)
+  // The levers of an open What if, null while it is closed; a tab keeps them across a reload (WIF-session).
+  const [levers, setLevers] = useState<WhatIfLever[] | null>(null)
+  const [autoShow, setAutoShow] = useState(false)
   const around = useDeadlineBusy(plan, now, props.busy, props.others)
+
+  const { whatIf: whatIfSource } = props
+  const restoreWhatIf = useEffectEvent(() => {
+    if (!whatIfSource) return
+    const saved = savedLevers() ?? []
+    const handed = props.whatIfHandOver
+    if (handed) {
+      setLevers([...saved, handed].slice(-WHAT_IF_LEVERS_MOST))
+      setAutoShow(true)
+      props.onWhatIfHandOverTaken?.()
+    } else if (saved.length) setLevers(saved)
+  })
+  useEffect(() => restoreWhatIf(), [])
+
+  function changeLevers(next: WhatIfLever[] | null) {
+    setLevers(next)
+    saveLevers(next)
+  }
 
   const { preview } = draft
   // A calendar hidden from the list has no lane; the draft still works on the whole plan.
@@ -261,8 +291,16 @@ export function TimelinePage(props: Props) {
           actions={
             // A draft is drawn over the plan as it was: what would change the plan under it waits.
             <>
+              {whatIfSource && canEdit && (
+                <Button
+                  disabled={dirty || replaying || levers !== null || now === null}
+                  onClick={() => now !== null && changeLevers([newLever('hours', plan, now)])}
+                >
+                  {m.whatif_open()}
+                </Button>
+              )}
               {props.planAt && (
-                <Button disabled={dirty || replaying} onClick={() => setReplaying(true)}>
+                <Button disabled={dirty || replaying || levers !== null} onClick={() => setReplaying(true)}>
                   {m.replay_open()}
                 </Button>
               )}
@@ -292,7 +330,21 @@ export function TimelinePage(props: Props) {
         </p>
       )}
 
-      {replaying && props.planAt ? (
+      {levers !== null && whatIfSource ? (
+        <WhatIfPanel
+          plan={plan}
+          now={now}
+          source={whatIfSource}
+          initial={levers}
+          onLevers={changeLevers}
+          autoShow={autoShow}
+          onKept={() => {
+            changeLevers(null)
+            setApplied(1)
+          }}
+          onLeave={() => changeLevers(null)}
+        />
+      ) : replaying && props.planAt ? (
         <ReplayPanel
           present={plan}
           history={view.history}
