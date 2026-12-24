@@ -1,6 +1,6 @@
 # What-if rules
 
-Reviewed: 2026-12-24 at 5e320019. Prefix: WIF. Why and how: the placers are `.claude/skills/planner-scheduling/features/placement/README.md`;
+Reviewed: 2026-12-24 at 6cbe2086. Prefix: WIF. Why and how: the placers are `.claude/skills/planner-scheduling/features/placement/README.md`;
 the chance is `docs/estimate-accuracy-research.md`. Intent and open items: `.claude/skills/planner-scheduling/features/placement/what-if.md`.
 
 Asking "what if" before changing anything: a few levers stacked on the plan, every course's finish date and chance now
