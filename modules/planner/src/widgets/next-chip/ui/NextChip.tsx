@@ -31,7 +31,8 @@ export function NextChip({ snapshot, at, onOpen, onStart }: Props) {
   const words = (
     <>
       {session && <Dot className="size-2 flex-none" />}
-      <b className="min-w-0 truncate font-semibold tabular-nums">{time}</b>
+      {/* The hour gives way last: the title beside it is what a narrow bar cuts. */}
+      <b className="max-w-[70%] flex-none truncate font-semibold tabular-nums">{time}</b>
       <span className={`min-w-0 shrink-[4] truncate ${startable ? '' : 'text-muted'}`}>{what}</span>
     </>
   )

@@ -439,7 +439,7 @@
   "ends_in": "quedan {time}",
   "starts_in": "en {time}",
   "starts_tomorrow": "mañana a las {time}",
-  "next_started": "según el plan, desde las {time}",
+  "next_started": "desde las {time}, según el plan",
   "next_now": "ahora",
   "next_over": "{time} de más",
   "next_paused": "en pausa · {time}",

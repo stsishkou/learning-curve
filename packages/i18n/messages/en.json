@@ -439,7 +439,7 @@
   "ends_in": "{time} left",
   "starts_in": "in {time}",
   "starts_tomorrow": "tomorrow at {time}",
-  "next_started": "planned from {time}",
+  "next_started": "from {time}, as planned",
   "next_now": "now",
   "next_over": "{time} over",
   "next_paused": "paused · {time}",

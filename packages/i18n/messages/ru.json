@@ -453,7 +453,7 @@
   "ends_in": "ещё {time}",
   "starts_in": "через {time}",
   "starts_tomorrow": "завтра в {time}",
-  "next_started": "по плану с {time}",
+  "next_started": "с {time} по плану",
   "next_now": "сейчас",
   "next_over": "сверх плана {time}",
   "next_paused": "пауза · {time}",
