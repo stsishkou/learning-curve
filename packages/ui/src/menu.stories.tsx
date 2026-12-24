@@ -54,6 +54,26 @@ export const Default: Story = {
   },
 }
 
+/** More rows than the window has room for scroll inside the menu, so the last one can be reached. */
+export const ATallMenuScrollsInsideItself: Story = {
+  args: {
+    items: Array.from({ length: 40 }, (_, i) => ({ id: `row-${i}`, label: `Action ${i + 1}`, run: fn() })),
+  },
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('button', { name: 'More actions' })
+    await userEvent.click(trigger)
+    const panel = await waitFor(() => {
+      const open = canvasElement.querySelector<HTMLElement>('[popover]:popover-open')
+      if (!open) throw new Error('not open')
+      return open
+    })
+    const box = panel.getBoundingClientRect()
+    await expect(box.top).toBeGreaterThanOrEqual(0)
+    await expect(box.bottom).toBeLessThanOrEqual(window.innerHeight)
+    await expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight)
+  },
+}
+
 /** A switch row shows a check mark and leaves the menu open when it is toggled. */
 export const WithToggle: Story = {
   render: (args) => <WithSwitch {...args} />,

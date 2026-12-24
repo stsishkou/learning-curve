@@ -83,6 +83,19 @@ stopwatch's rules are in the tests of `packages/plan-domain/src/focus/`.
   Pin: `packages/ui/src/theme.css` "@utility hit {"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheAttentionRowTakesAFinger"
   Why: Settings had 85 of 160 controls under 24 px (`docs/product-gaps-research.md` §2, 10 and 11).
+- **PH-hit-unclipped** (holds) A control with `hit` neither truncates nor hides overflow on its own box, and neither does the track it sits in: its text is cut in an inner span, so the hit area is not clipped back to the box.
+  Pin: `packages/ui/src/segmented.stories.tsx` "export const ATruncatingTrackKeepsEveryHitArea"
+  Why: the date label and the side panel tabs were 28 to 31 px high on a phone, not 44 (layout audit, 24 Dec).
+- **PH-menu-scroll** (holds) A menu taller than the room above or below its button scrolls inside itself and stays inside the window.
+  Pin: `packages/ui/src/menu.stories.tsx` "export const ATallMenuScrollsInsideItself"
+  Why: the phone's more menu was 748 px tall in an 844 px window and its last entries could not be reached.
+- **PH-month-dots** (holds) At phone width a month's day shows one dot per event in its course's colour, six at most and then the count, in place of titled chips, and the month has no sideways scroll.
+  Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const APhoneMonthIsDotsAndFits"
+  Why: the month asked for 640 px, so a 390 px phone scrolled it sideways (layout audit, 24 Dec).
+- **PH-tablet-fits** (holds) From `md` up the week grid and the tables of Progress share the width they have and the app bar keeps its sections whole; their phone minimum, and the scrolling bar, hold only below `md`.
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.tsx` "max-md:min-w-(--lc-grid-min)"
+  Pin: `packages/ui/src/app-bar.tsx` "md:flex-none md:overflow-visible"
+  Why: at 768 px the week scrolled 44 px sideways and, at larger text, the app bar's sections 55 px under the next chip.
 - **PH-installable** (holds) The app is an installable web app: the root page links a manifest whose `display` is
   `standalone`, whose `start_url` is `/` so that the visit picks its language as any first visit does, and whose icons
   include a maskable one drawn from the Mac app's icon; it links an Apple touch icon and names a theme colour for each

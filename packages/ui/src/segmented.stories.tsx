@@ -58,3 +58,35 @@ export const Languages: Story = {
     ],
   },
 }
+
+/**
+ * In a track too narrow for its labels the buttons shrink and cut their text in an inner span. The button itself
+ * never clips: its hit area (`hit`) reaches past its box and a clip would cut it back to the box.
+ */
+export const ATruncatingTrackKeepsEveryHitArea: Story = {
+  args: {
+    fill: true,
+    options: [
+      { value: 'week', label: 'A rather long week label' },
+      { value: 'month', label: 'A rather long month label' },
+      { value: 'list', label: 'A rather long list label' },
+    ],
+  },
+  decorators: [
+    (Story) => (
+      <div className="w-[220px]">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const buttons = within(canvasElement).getAllByRole('button')
+    for (const button of buttons) {
+      await expect(getComputedStyle(button).overflowX).toBe('visible')
+      await expect(button.scrollHeight).toBeLessThanOrEqual(button.clientHeight + 1)
+    }
+    const track = within(canvasElement).getByRole('group')
+    await expect(track.scrollWidth).toBeLessThanOrEqual(track.clientWidth)
+    await expect(getComputedStyle(track).overflowX).toBe('visible')
+  },
+}

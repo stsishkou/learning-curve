@@ -93,6 +93,12 @@ on the grids are in `docs/specs/event-selection.md` and `docs/specs/keys.md`; th
 - **LOOK-all-day-colour** (holds) An all-day event in the week takes its calendar's colour.
   Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.stories.tsx` "export const AnAllDayChipWearsItsCalendar"
 
+## Month
+
+- **LOOK-month-counter** (holds) A month chip's part counter is never cut: a day narrower than 10 rem drops the time before the title, and in a day narrower than 8 rem a chip with a counter sets its title on a line of its own, two lines at most, under the mark and the counter.
+  Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const NarrowDaysKeepTheCounterWhole"
+  Why: at 1440 px the title shrank to 1 to 3 letters and the counter to «2/», a wrong number (layout audit, 24 Dec).
+
 ## Motion
 
 - **LOOK-motion-tokens** (holds) Durations and easings of the calendar's motion come from the motion tokens in

@@ -107,6 +107,7 @@ What these mean for every build:
 - **The runway's clicks and its narrow rows:** `docs/specs/runway.md`, RWY-layers-pass to RWY-stage-cut, RWY-late-below and RWY-spare-line.
 - **What a phone opens on:** `docs/specs/phone.md`, PH-home-first to PH-day-done.
 - **From 1024 px the planner's week is whole beside the side column,** a change shown or not: its columns narrow rather than the grid scrolling to today and cutting Monday off (`TheWholeWeekAt1024`, 2f92eb77; with a change shown, PV-beside).
+- **From 701 px (`md`) the week shares its width too,** its 101 px column minimum holds only on a phone (PH-tablet-fits); the month's day at a phone's width is dots (PH-month-dots), and its chips keep the part counter whole (LOOK-month-counter).
 - **An event that spans days stays whole** in the week, in drags and in a series (6cf0cd7), and **moves whole from any of its parts,** with its own length and the grabbed part under the pointer. Pinned by the `AnOvernightEventMovesBy…` and `ALaterDayChipCarriesTheWholeEvent` stories of `WeekGrid`.
 - **An edge is offered only where the event really starts or ends,** and is pulled inside its own day (`AnOvernightEventIsResizedByItsOwnEdges`).
 - **An event of one day crosses midnight by drag or by the keys** when the grid draws that edge of the day (00:00 or 24:00); with fewer hours drawn, its drag stays inside them. Pinned by the `AnEventIsDraggedOverMidnight` and `AnEventIsMovedOverMidnightWithTheKeyboard` stories of `WeekGrid`.
