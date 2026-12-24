@@ -15,6 +15,7 @@ export {
   type KindWords,
   type StatedRate,
 } from './draft'
+export { readPasted, type PasteOptions } from './paste'
 export {
   INTAKE_PROVIDERS,
   KNOWN_REFUSALS,
