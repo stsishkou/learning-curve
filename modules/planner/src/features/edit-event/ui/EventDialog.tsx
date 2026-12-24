@@ -36,7 +36,7 @@ import {
   type Reminder,
   type TrailStop,
 } from '@lc/plan-domain'
-import { restRatio } from '@lc/plan-domain/insights'
+import { hourPreference, restRatio } from '@lc/plan-domain/insights'
 import {
   Button,
   CalendarPlus,
@@ -549,6 +549,7 @@ export function EventDialog({
                       uid: event.uid,
                       ...freeSlots(plan, {
                         from: nowMinsk(),
+                        hours: hourPreference(plan, nowMinsk()),
                         length: e - s,
                         preferHour: new Date(s).getUTCHours(),
                         except: { uid: event.uid, s, e, study: event.calendar !== 'personal' },

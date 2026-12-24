@@ -59,6 +59,7 @@ export function SettingsForm({ id, plan, onApply, reminder, now, onBusy, onSaved
   const kindsOf = () => new Map(AWAY_KINDS.map((kind) => [kind, switchesOf({ kind }, plan.meta.away)]))
   const [away, setAway] = useState<ReadonlyMap<AwayKind, AwaySwitches>>(kindsOf)
   const [quiet, setQuiet] = useState(plan.meta.quiet === true)
+  const [goodHours, setGoodHours] = useState(plan.meta.goodHours === true)
   const [streakShown, setStreakShown] = useState(plan.meta.streak?.off !== true)
   const [lead, setLead] = useState(reminder?.lead ?? 0)
   const [reminding, setReminding] = useState(reminder?.on ?? false)
@@ -91,6 +92,7 @@ export function SettingsForm({ id, plan, onApply, reminder, now, onBusy, onSaved
       changes.push({ type: 'plan.away', kind, switches: same ? null : set })
     }
     if (onApply && quiet !== (plan.meta.quiet === true)) changes.push({ type: 'plan.quiet', on: quiet })
+    if (onApply && goodHours !== (plan.meta.goodHours === true)) changes.push({ type: 'plan.goodHours', on: goodHours })
     if (onApply && streakShown !== (plan.meta.streak?.off !== true)) {
       changes.push({ type: 'plan.streak', shown: streakShown })
     }
@@ -237,6 +239,14 @@ export function SettingsForm({ id, plan, onApply, reminder, now, onBusy, onSaved
             <p id={`${ids}-progress-hint`}>
               {m.settings_quiet_hint()} {m.settings_streak_hint()}
             </p>
+          </fieldset>
+          <fieldset className={FIELD} aria-describedby={`${ids}-good-hours-hint`} data-good-hours>
+            <legend>{m.settings_good_hours_legend()}</legend>
+            <label className="flex items-center gap-2 text-[0.84375rem] text-ink max-md:min-h-11">
+              <input type="checkbox" checked={goodHours} onChange={(e) => setGoodHours(e.target.checked)} />
+              {m.settings_good_hours()}
+            </label>
+            <p id={`${ids}-good-hours-hint`}>{m.settings_good_hours_hint()}</p>
           </fieldset>
         </>
       )}

@@ -51,6 +51,7 @@ import {
   courseFinishes,
   dayClose,
   easeWeeks,
+  hourPreference,
   returnOffer,
   reviewOffers,
   startAgainOffer,
@@ -760,6 +761,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             except: { uid: o.uid, s: o.s, e: o.e, study: o.calendar !== 'personal' },
             busy: occupied,
             calendar: o.calendar,
+            hours: hourPreference(wholePlan, nowMinsk()),
           })
           if (!slot) return null
           quiet.change({
