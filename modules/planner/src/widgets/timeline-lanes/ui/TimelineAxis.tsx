@@ -39,12 +39,16 @@ export function TimelineAxis({ scale, ticks, now, pxPerDay, ref }: Props) {
   const edge = next === undefined ? Infinity : ((next - scale.start) / DAY) * pxPerDay
   const months = edge < EDGE_PX ? ticks.months : [scale.start, ...ticks.months]
   const todayAt = now === null ? null : scale.at(now)
-  // The word for today stands over the ticks near it: a Monday number it would cover is left out, not hidden.
+  // The word for today stands over the ticks near it: a Monday number it would cover is left out, not hidden. The
+  // word is kept inside the axis, so it is the kept place, not today's own, that the numbers are measured against.
+  const half = TODAY_PX * rem
+  const width = scale.days * pxPerDay
+  const wordAt = todayAt === null ? null : Math.min(Math.max((todayAt / 100) * width, half), width - half)
   const underToday = (t: number) => {
-    if (now === null) return false
+    if (wordAt === null) return false
     // The number starts a little right of its tick.
-    const from = ((t - now) / DAY) * pxPerDay + 4
-    return from > -TODAY_PX - TICK_PX && from < TODAY_PX
+    const from = ((t - scale.start) / DAY) * pxPerDay + 4
+    return from < wordAt + half && from + TICK_PX * rem > wordAt - half
   }
   return (
     <div
@@ -89,7 +93,7 @@ export function TimelineAxis({ scale, ticks, now, pxPerDay, ref }: Props) {
           <span
             className="absolute z-10 -translate-x-1/2 rounded bg-surface px-1 font-semibold whitespace-nowrap text-ink"
             // Kept inside the axis: at its edge the word would be cut, as «годня» was.
-            style={{ left: `clamp(30px, ${todayAt}%, calc(100% - 30px))` }}
+            style={{ left: `clamp(${half}px, ${todayAt}%, calc(100% - ${half}px))` }}
           >
             {m.today()}
           </span>
