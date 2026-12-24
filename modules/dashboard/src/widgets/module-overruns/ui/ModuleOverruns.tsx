@@ -67,7 +67,7 @@ export function ModuleOverruns({ plan }: { plan: Plan }) {
         <p className="mt-3 text-[0.8125rem] text-muted">{m.dash_modules_none()}</p>
       ) : (
         <div className="mt-3 overflow-x-auto">
-          <table className={`${DATA_TABLE} min-w-[720px]`}>
+          <table className={`${DATA_TABLE} max-md:min-w-[720px]`}>
             <thead>
               <tr className="border-b border-line text-left text-muted">
                 <th scope="col" className="py-1.5 pr-3 font-medium">

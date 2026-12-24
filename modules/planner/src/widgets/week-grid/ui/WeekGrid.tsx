@@ -215,7 +215,7 @@ export interface DraftSlot {
 const DEFAULT_HOUR_HEIGHT = 56
 /** Where `PlannerPage` gives the calendar card the height the window has left */
 const LAID_TO_WINDOW = '(min-width: 1024px)'
-/** Narrowest a day column gets before the grid scrolls sideways, in px */
+/** Narrowest a day column gets before the grid scrolls sideways on a phone, in px; from `md` up the grid shares the width */
 const MIN_COLUMN = 101
 const GUTTER = 52
 /** With a second clock next to the plan's own */
@@ -1403,7 +1403,7 @@ export function WeekGrid({
       >
         <div
           ref={body}
-          className={`relative grid ${fit ? 'min-w-(--lc-grid-min) lg:min-w-0' : 'min-w-(--lc-grid-min)'}`}
+          className={`relative grid ${fit ? 'max-md:min-w-(--lc-grid-min) lg:min-w-0' : 'max-md:min-w-(--lc-grid-min)'}`}
           style={{
             ...awayStyle(plan),
             gridTemplateColumns: `${gutter}px repeat(${dayCount}, minmax(0, 1fr))`,
@@ -1442,7 +1442,7 @@ export function WeekGrid({
                 <div
                   key={d}
                   data-away={off ? '' : undefined}
-                  className={`${HEAD} group/day relative snap-start bg-surface px-2 pt-2.5 pb-2 text-[0.8125rem] ${off ? AWAY_OFF : ''} ${d === days.at(-1) ? 'rounded-tr-2xl' : ''}`}
+                  className={`${HEAD} group/day @container relative snap-start bg-surface px-2 pt-2.5 pb-2 text-[0.8125rem] ${off ? AWAY_OFF : ''} ${d === days.at(-1) ? 'rounded-tr-2xl' : ''}`}
                 >
                   <span className="flex items-center justify-between gap-1">
                     {dowShort(d)}
@@ -1452,7 +1452,11 @@ export function WeekGrid({
                         data-tip={long(d) ? dayOverLimit : m.study_that_day()}
                         data-red={long(d) ? 'late' : undefined}
                       >
-                        {long(d) ? <TriangleAlert size={11} aria-hidden /> : <GraduationCap size={11} aria-hidden />}
+                        {long(d) ? (
+                          <TriangleAlert size={11} aria-hidden className="@max-[5.5rem]:hidden" />
+                        ) : (
+                          <GraduationCap size={11} aria-hidden className="@max-[5.5rem]:hidden" />
+                        )}
                         <span className="sr-only">{long(d) ? dayOverLimit : m.study_that_day()}: </span>
                         {fmtHours(studyHours(d))}
                       </small>
@@ -1478,7 +1482,7 @@ export function WeekGrid({
                     <button
                       type="button"
                       data-day-off-add
-                      className="absolute right-1 bottom-1 hidden size-6 place-items-center rounded-md text-muted group-hover/day:grid hover:bg-surface-2 hover:text-ink focus-visible:grid focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:grid"
+                      className="absolute right-1 bottom-1 hidden size-6 place-items-center rounded-md text-muted group-hover/day:grid hover:bg-surface-2 hover:text-ink focus-visible:grid focus-visible:outline-2 focus-visible:outline-focus max-md:after:absolute max-md:after:top-1/2 max-md:after:left-1/2 max-md:after:size-11 max-md:after:-translate-1/2 max-md:after:content-[''] pointer-coarse:grid"
                       aria-label={m.days_off_mark_day({ day: fmtDay(d) })}
                       data-tip={m.days_off_new()}
                       onClick={() => onDayOff(ymd(d))}
@@ -1804,7 +1808,7 @@ export function WeekGrid({
                     <button
                       key={keyOf(o)}
                       type="button"
-                      className={`${EVENT} ${TOUCH_QUIET} ${group ? '@container' : ''} ${lookOf(outcome, o)} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : lit === o.uid && changed(o.uid) ? LIT : keyOf(o) === selectedKey || changed(o.uid) ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : goesOn && pointed === keyOf(o) ? PAIRED : ''} ${goesOn ? CUT_BELOW : ''} ${pickedKeys.has(keyOf(o)) ? PICKED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) || carriedKeys.has(keyOf(o)) ? 'invisible' : ''} ${landedHere(arrived, o) ? 'lc-landed' : ''}`}
+                      className={`${EVENT} ${TOUCH_QUIET} @container ${lookOf(outcome, o)} ${isCheckpoint(o) && !o.done ? EVENT_CHECKPOINT : ''} ${dragged ? 'z-3 cursor-grabbing opacity-85 ring-2 ring-focus' : lit === o.uid && changed(o.uid) ? LIT : keyOf(o) === selectedKey || changed(o.uid) ? 'z-3 ring-2 ring-focus' : state === 'sister' ? SISTER : goesOn && pointed === keyOf(o) ? PAIRED : ''} ${goesOn ? CUT_BELOW : ''} ${pickedKeys.has(keyOf(o)) ? PICKED : ''} ${state === 'faded' ? FADED : ''} ${lifted?.key === keyOf(o) || carriedKeys.has(keyOf(o)) ? 'invisible' : ''} ${landedHere(arrived, o) ? 'lc-landed' : ''}`}
                       style={{
                         ...calendarColor(colorOf(o.calendar)),
                         top: ((s - startOfDay(s)) / HOUR - minH) * hourHeight + 1,
@@ -2101,6 +2105,7 @@ function OutcomeMark({ o, outcome, fresh }: { o: Occurrence; outcome: Outcome; f
       />
     )
   }
-  if (outcome === 'waiting') return <WaitingMark className="mr-1" />
+  // In a block narrower than 6 rem the word would fill the line and push the title out: only a screen reader gets it.
+  if (outcome === 'waiting') return <WaitingMark className="mr-1 @max-[6rem]:sr-only" />
   return outcome === 'missed' ? <MissedMark className="mr-1" /> : null
 }
