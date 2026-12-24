@@ -1172,11 +1172,14 @@ const longDayPlan: Plan = {
   }),
 }
 
-/** Four sessions of the fixture's day from 08:00, an hour apart, the first two done. */
-const fourDayPlan: Plan = {
+/**
+ * Three sessions of the fixture's day from 08:00, an hour apart, the first two done: with the session's links under
+ * its goal (LOOP-prep-start) a fourth would not fit the column at 1024 × 768 without a scroll of its own.
+ */
+const threeDayPlan: Plan = {
   ...fixturePlan,
   events: fixturePlan.events.map((e) => {
-    const i = tenToday.slice(0, 4).findIndex((it) => it.uid === e.uid)
+    const i = tenToday.slice(0, 3).findIndex((it) => it.uid === e.uid)
     if (i === -1) return e
     const hour = String(8 + i).padStart(2, '0')
     const moved = { ...e, start: `${ymd(fixtureNow)}T${hour}:00`, end: `${ymd(fixtureNow)}T${hour}:50` }
@@ -1192,7 +1195,7 @@ export const TheDayCardKeepsItsDay: Story = {
   globals: { viewport: { value: 'laptop1024', isRotated: false } },
   beforeEach: () => clockAt(startOfDay(fixtureNow) + 9.5 * HOUR)(),
   args: {
-    plan: { ...stoppedHost(fn(async () => {})), view: { ...viewOf('owner', fixtureEdited), plan: fourDayPlan } },
+    plan: { ...stoppedHost(fn(async () => {})), view: { ...viewOf('owner', fixtureEdited), plan: threeDayPlan } },
     url: urlAt({}),
   },
   play: async ({ canvasElement }) => {
@@ -3609,8 +3612,8 @@ export const TodayBriefsThenAsksOnce: Story = {
     }
   },
   play: async ({ args, canvasElement }) => {
-    const card = within(await within(canvasElement).findByRole('region', { name: m.brief_title() }, { timeout: 5000 }))
-    await expect(card.getByRole('link', { name: m.open_module() })).toBeVisible()
+    const card = within(canvasElement.querySelector<HTMLElement>('[data-panel="next"]') ?? canvasElement)
+    await expect(await card.findByRole('link', { name: m.open_module() }, { timeout: 5000 })).toBeVisible()
     const last = within(canvasElement).getByRole('region', { name: m.notes_from_last_time() })
     await expect(last).toHaveTextContent('начать с деплоя в Cloud Run')
     const asked = within(canvasElement).getByRole('region', { name: m.recall_title() })

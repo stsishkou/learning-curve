@@ -24,7 +24,7 @@ import { TutorPrompt } from './TutorPrompt'
 const dayOf = (local: string) => fmtDay(parseLocal(local))
 
 /** Where the last connected session said to start: shown where a session opens. */
-export function LastTimeNote({ last }: { last: LastTime }) {
+export function LastTimeNote({ last, compact = false }: { last: LastTime; compact?: boolean }) {
   return (
     <section
       className="grid gap-1 rounded-[10px] border border-focus/40 bg-surface-2 px-3.5 py-2.5"
@@ -34,7 +34,10 @@ export function LastTimeNote({ last }: { last: LastTime }) {
         <span className="font-semibold text-ink">{m.notes_from_last_time()}</span> ·{' '}
         {m.notes_from_session({ title: last.title, date: dayOf(last.start) })}
       </p>
-      <MarkdownText className="text-[0.875rem]/[1.5]" text={last.text} />
+      <MarkdownText
+        className={compact ? 'max-h-[4.5em] overflow-hidden text-[0.8125rem]/[1.5]' : 'text-[0.875rem]/[1.5]'}
+        text={last.text}
+      />
     </section>
   )
 }

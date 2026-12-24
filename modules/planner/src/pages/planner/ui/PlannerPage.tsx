@@ -554,11 +554,11 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     const event = wholePlan.events.find((e) => e.uid === uid)
     return event ? (
       <SessionPrepPanel
-        className="mt-2.5"
+        className="mt-1"
         plan={wholePlan}
         event={event}
         notes={notes}
-        density="card"
+        density="compact"
         links
         onDecide={canEdit ? session.change : undefined}
       />

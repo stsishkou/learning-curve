@@ -11,7 +11,7 @@ interface Props {
   event: PlanEvent
   /** Absent where the host keeps no notes: the brief then holds the session's own text alone */
   notes: Notes | null
-  density: 'focus' | 'card'
+  density: 'focus' | 'compact'
   className?: string | undefined
   /** Shows Open module and Open course */
   links?: boolean | undefined
@@ -30,7 +30,7 @@ export function SessionPrepPanel({ plan, event, notes, density, links, onDecide,
   return (
     <div className={`grid justify-items-stretch gap-2.5 text-left empty:hidden ${className}`}>
       <SessionBrief key={event.uid} event={event} density={density} links={links} onDecide={onDecide} />
-      {prep?.last && <LastTimeNote last={prep.last} />}
+      {prep?.last && <LastTimeNote last={prep.last} compact={density === 'compact'} />}
       {notes && (
         <RecallQuestions
           items={prep?.questions ?? []}

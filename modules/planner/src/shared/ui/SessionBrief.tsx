@@ -11,8 +11,11 @@ type GoalDecide = Extract<PlanChange, { type: 'goal.decide' }>
 
 interface Props {
   event: Pick<PlanEvent, 'uid' | 'title' | 'description' | 'goalDraft'>
-  /** `focus` and `card` show the whole brief; `line` only the goal, in at most two lines */
-  density: 'focus' | 'card' | 'line'
+  /**
+   * `focus` and `card` show the whole brief; `line` only the goal, in at most two lines; `compact` the goal in one line and
+   * the row of place and links, with no frame, for the side panel's small card
+   */
+  density: 'focus' | 'card' | 'line' | 'compact'
   /** Shows Open module and Open course; the card has a button of its own */
   links?: boolean | undefined
   /** Present for a person who can edit: answers the drafted goal with one `goal.decide`, rejecting with the reason */
@@ -55,6 +58,20 @@ export function SessionBrief({ event, density, links = false, onDecide }: Props)
       ))}
     </p>
   )
+  // A draft waiting needs its buttons, which the compact brief has no room for: it shows the whole brief then.
+  if (density === 'compact' && draft === undefined) {
+    if (!brief.goal && !footer) return null
+    return (
+      <div className="grid gap-1">
+        {brief.goal && (
+          <span className="line-clamp-1 text-[0.78125rem]/[1.45] text-muted" title={brief.goal}>
+            {m.brief_goal_line({ goal: brief.goal })}
+          </span>
+        )}
+        {footer}
+      </div>
+    )
+  }
   // Without a goal, a line or a draft there is nothing to read: the place and the links stay, in one row.
   if (!brief.goal && !brief.lines.length && draft === undefined) {
     return footer || null
