@@ -28,6 +28,7 @@ import { BiasTrend } from '../../../widgets/bias-trend'
 import { BurnUp } from '../../../widgets/burn-up'
 import { CourseBars } from '../../../widgets/course-bars'
 import { FinishOdds } from '../../../widgets/finish-odds'
+import { GoodHours } from '../../../widgets/good-hours'
 import { ModuleOverruns } from '../../../widgets/module-overruns'
 import { PaceForecast } from '../../../widgets/pace-forecast'
 import { RatioStrip } from '../../../widgets/ratio-strip'
@@ -273,6 +274,8 @@ export function DashboardPage({
 
               {/* The study windows hold every course, hidden or not: the card counts what Settings offers from. */}
               <StudyHours plan={wholePlan} now={now} onStudyTime={onStudyTime} />
+
+              <GoodHours plan={wholePlan} now={now} onApply={onApply} onStudyTime={onStudyTime} />
 
               <details className="rounded-2xl border border-line bg-surface px-4 py-3 md:px-5">
                 <summary className={`${DISCLOSURE} text-[0.875rem]`}>{m.dash_table()}</summary>
