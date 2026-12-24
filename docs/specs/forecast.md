@@ -38,6 +38,24 @@ this spec reads the same simulated futures against a deadline. Where the chance 
   does not finish within three years.
   Pin: `packages/plan-domain/src/insights/odds.test.ts` "a chance comes from the weeks worked, names the cheapest change below 90, and says nothing on thin history (FO-thin, FO-levers)"
 
+## How it reads
+
+- **FO-on-time** (holds) A tick or a margin («✓ в срок», «запас») stands on a forecast row only where the course's
+  chance is at or above the goal; below it the row leads with the chance and says what the middle of the forecast
+  does, and with no chance (thin history, FO-thin) the words end «по плану». The card's deadline line follows the same
+  rule.
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const BelowTheGoalLeadsWithTheChance"
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const OnTimeWithNoSpare"
+  Why: the owner's review of 24 Dec 2026: «✓ в срок» beside a 50 % chance.
+- **FO-by** (holds) «By» a day counts that day in ru, en and es alike («не позже», "by", «a más tardar»), and a chance
+  «before» the target names the target itself, which is not a day the course may finish on.
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const WithRange"
+- **FO-range-one** (holds) A range whose two ends are the same day shows that day once.
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const OnePaceForDateAndRange"
+- **FO-estimate** (holds) Hours the pace makes of the hours left are an estimate and read as one: «около», to the
+  half hour, to the whole hour from ten, and the plain hours where they round to the same.
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const SlowerThanPlanned"
+
 ## The cheapest change
 
 - **FO-goal** (holds) A course whose chance is at or above the goal has no advice.

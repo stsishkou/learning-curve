@@ -12,6 +12,8 @@ import {
 } from '@lc/plan-domain'
 import {
   MIN_WEEKS,
+  ODDS_GOAL,
+  finishOdds,
   finishRange,
   forecastAccuracy,
   forecastGap,
@@ -46,7 +48,7 @@ interface Props {
  * Прогноз к цели (`docs/specs/schedule.md`) for a forecast that ends on `finish`, in words: against the course's
  * deadline or planned finish, else against its own plan.
  */
-function Verdict({ gap, target }: { gap: number; target: Target | null }) {
+function Verdict({ gap, target, percent }: { gap: number; target: Target | null; percent: number | null }) {
   const quiet = useQuiet()
   if (quiet) {
     const plain = target
@@ -61,10 +63,30 @@ function Verdict({ gap, target }: { gap: number; target: Target | null }) {
   if (gap < 0) {
     return <span className="text-today-ink">▼ {target ? gapText(gap, target) : m.forecast_late({ count: -gap })}</span>
   }
-  if (gap > 0) {
-    return <span className="text-done-ink">▲ {target ? gapText(gap, target) : m.forecast_early({ count: gap })}</span>
+  // A tick or a margin is a claim the forecast's own goal must back (FO-on-time): below it the row leads with the chance.
+  if (percent !== null && percent < ODDS_GOAL * 100) {
+    return (
+      <span className="text-muted">
+        {m.forecast_chance({ percent })} ·{' '}
+        {gap === 0 ? m.forecast_median_tight() : m.forecast_median_spare({ count: gap })}
+      </span>
+    )
   }
-  return <span className="text-muted">✓ {target ? gapText(0, target) : m.forecast_on_time()}</span>
+  const bare = percent === null
+  if (gap > 0) {
+    return (
+      <span className="text-done-ink">
+        ▲ {target ? gapText(gap, target) : m.forecast_early({ count: gap })}
+        {bare && ` · ${m.forecast_by_plan()}`}
+      </span>
+    )
+  }
+  return (
+    <span className="text-muted">
+      ✓ {target ? gapText(0, target) : m.forecast_on_time()}
+      {bare && ` · ${m.forecast_by_plan()}`}
+    </span>
+  )
 }
 
 /**
@@ -108,6 +130,12 @@ function Pace({ accuracy, inline = false }: { accuracy: Accuracy; inline?: boole
       )}
     </>
   )
+}
+
+/** What a pace's hours come to, no finer than its spread allows: a half hour, a whole one from ten (FO-estimate). */
+const roundedNeed = (hours: number): number => {
+  const step = hours >= 10 ? 1 : 0.5
+  return Math.round(hours / step) * step
 }
 
 /** A cell of the columns a table narrower than 560 px folds into the second line of its row (PRG-forecast-phone). */
@@ -223,6 +251,16 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
   })
   const lateCourse = lateRow && { id: lateRow.course.calendar.id, name: lateRow.course.calendar.name }
   const week = weekShare(plan, now)
+  const chances = new Map(
+    quiet ? [] : finishOdds(plan, now, { advice: false }).map((odds) => [odds.calendar, odds.percent] as const),
+  )
+  // The footer's words are a claim too: the same rule as the row's (FO-on-time).
+  const claimed = (text: string, gap: number, percent: number | null): string => {
+    if (quiet || gap < 0) return text
+    if (percent === null) return `${text} · ${m.forecast_by_plan()}`
+    if (percent >= ODDS_GOAL * 100) return text
+    return `${m.forecast_chance({ percent })} · ${gap === 0 ? m.forecast_median_tight() : m.forecast_median_spare({ count: gap })}`
+  }
   const open = rows.some((row) => row.forecast.basis !== null)
   // A course with work left and no date: the reason is the plan's, so the card says it once and the rows a dash.
   const undated = (forecast: (typeof rows)[number]['forecast']) =>
@@ -298,11 +336,11 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
             const left =
               forecast.basis === null
                 ? m.dash_forecast_done()
-                : Math.abs(forecast.needed - forecast.remaining) < 0.05
+                : Math.abs(roundedNeed(forecast.needed) - forecast.remaining) < 0.05
                   ? fmtHours(forecast.remaining)
                   : m.dash_forecast_left_value({
                       planned: fmtHours(forecast.remaining),
-                      needed: fmtHours(forecast.needed),
+                      needed: fmtHours(roundedNeed(forecast.needed)),
                     })
             // A course's two rows are one group; the second shows only where the table folds.
             return (
@@ -331,12 +369,18 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                         {fmtShort(forecast.finish)}
                         {gap !== null && (
                           <span className="block text-[0.75rem]">
-                            <Verdict gap={gap} target={target} />
+                            <Verdict
+                              gap={gap}
+                              target={target}
+                              percent={target?.kind === 'deadline' ? (chances.get(course.calendar.id) ?? null) : null}
+                            />
                           </span>
                         )}
                         {range && !range.beyond && (
                           <span className="block text-[0.75rem] text-muted">
-                            {m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) })}
+                            {range.likely === range.late
+                              ? m.dash_forecast_range_one({ date: fmtShort(range.likely) })
+                              : m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) })}
                           </span>
                         )}
                         <Basis basis={forecast.basis} />
@@ -389,7 +433,11 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
             verdict:
               margin === null || !towards
                 ? m.gap_unknown()
-                : gapText(margin, statuses.get(towards.course.calendar.id)?.target ?? null, quiet),
+                : claimed(
+                    gapText(margin, statuses.get(towards.course.calendar.id)?.target ?? null, quiet),
+                    margin,
+                    chances.get(towards.course.calendar.id) ?? null,
+                  ),
           })}
           {towardsNote && ` · ${towardsNote}`}
         </p>
