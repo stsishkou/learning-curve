@@ -15,6 +15,7 @@ import { Route as FocusRouteImport } from './routes/focus'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TimelineRouteImport } from './routes/timeline'
 import { Route as ApiBackupRouteImport } from './routes/api/backup'
+import { Route as ApiConflictAcceptRouteImport } from './routes/api/conflict-accept'
 import { Route as ApiFocusRouteImport } from './routes/api/focus'
 import { Route as ApiIcsZipRouteImport } from './routes/api/ics-zip'
 import { Route as ApiNotesRouteImport } from './routes/api/notes'
@@ -61,6 +62,11 @@ const TimelineRoute = TimelineRouteImport.update({
 const ApiBackupRoute = ApiBackupRouteImport.update({
   id: '/api/backup',
   path: '/api/backup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiConflictAcceptRoute = ApiConflictAcceptRouteImport.update({
+  id: '/api/conflict-accept',
+  path: '/api/conflict-accept',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiFocusRoute = ApiFocusRouteImport.update({
@@ -156,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/timeline': typeof TimelineRoute
   '/api/backup': typeof ApiBackupRoute
+  '/api/conflict-accept': typeof ApiConflictAcceptRoute
   '/api/focus': typeof ApiFocusRoute
   '/api/ics-zip': typeof ApiIcsZipRoute
   '/api/notes': typeof ApiNotesRoute
@@ -181,6 +188,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/timeline': typeof TimelineRoute
   '/api/backup': typeof ApiBackupRoute
+  '/api/conflict-accept': typeof ApiConflictAcceptRoute
   '/api/focus': typeof ApiFocusRoute
   '/api/ics-zip': typeof ApiIcsZipRoute
   '/api/notes': typeof ApiNotesRoute
@@ -207,6 +215,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/timeline': typeof TimelineRoute
   '/api/backup': typeof ApiBackupRoute
+  '/api/conflict-accept': typeof ApiConflictAcceptRoute
   '/api/focus': typeof ApiFocusRoute
   '/api/ics-zip': typeof ApiIcsZipRoute
   '/api/notes': typeof ApiNotesRoute
@@ -234,6 +243,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/timeline'
     | '/api/backup'
+    | '/api/conflict-accept'
     | '/api/focus'
     | '/api/ics-zip'
     | '/api/notes'
@@ -259,6 +269,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/timeline'
     | '/api/backup'
+    | '/api/conflict-accept'
     | '/api/focus'
     | '/api/ics-zip'
     | '/api/notes'
@@ -284,6 +295,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/timeline'
     | '/api/backup'
+    | '/api/conflict-accept'
     | '/api/focus'
     | '/api/ics-zip'
     | '/api/notes'
@@ -310,6 +322,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   TimelineRoute: typeof TimelineRoute
   ApiBackupRoute: typeof ApiBackupRoute
+  ApiConflictAcceptRoute: typeof ApiConflictAcceptRoute
   ApiFocusRoute: typeof ApiFocusRoute
   ApiIcsZipRoute: typeof ApiIcsZipRoute
   ApiNotesRoute: typeof ApiNotesRoute
@@ -371,6 +384,13 @@ declare module '@tanstack/react-router' {
       path: '/api/backup'
       fullPath: '/api/backup'
       preLoaderRoute: typeof ApiBackupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/conflict-accept': {
+      id: '/api/conflict-accept'
+      path: '/api/conflict-accept'
+      fullPath: '/api/conflict-accept'
+      preLoaderRoute: typeof ApiConflictAcceptRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/focus': {
@@ -502,6 +522,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   TimelineRoute: TimelineRoute,
   ApiBackupRoute: ApiBackupRoute,
+  ApiConflictAcceptRoute: ApiConflictAcceptRoute,
   ApiFocusRoute: ApiFocusRoute,
   ApiIcsZipRoute: ApiIcsZipRoute,
   ApiNotesRoute: ApiNotesRoute,

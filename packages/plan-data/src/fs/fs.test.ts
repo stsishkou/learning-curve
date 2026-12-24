@@ -22,6 +22,7 @@ import {
   describeBackupStore,
   describeFocusStore,
   describeNotesStore,
+  describeConflictStore,
   describePlanLibrary,
   describePlanRepository,
   describePrivateSettings,
@@ -70,6 +71,7 @@ describeBackupStore('fs backup of another owner', () =>
 )
 describeShareStore('fs shares', () => Promise.resolve({ store: seededPorts().shares, owner: LOCAL_OWNER }))
 describePushStore('fs push', () => Promise.resolve({ store: seededPorts().push, owner: LOCAL_OWNER }))
+describeConflictStore('fs conflicts', () => Promise.resolve({ store: seededPorts().conflicts, owner: LOCAL_OWNER }))
 describePrivateSettings('fs settings', () => Promise.resolve({ settings: seededPorts().settings, owner: LOCAL_OWNER }))
 describeFocusStore('fs focus', () => Promise.resolve({ store: seededPorts().focus, owner: LOCAL_OWNER }))
 

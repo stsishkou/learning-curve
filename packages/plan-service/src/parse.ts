@@ -270,3 +270,14 @@ export function parsePushInput(input: unknown): PushInput {
     lead,
   }
 }
+
+/** The key of a conflict's pair, as an offer names it. */
+export const parseConflictKey = (input: unknown): string => text(input, 'The conflict').slice(0, 256)
+
+/** The one-time id of an offer held for a notification's Accept: `{ offer }`. */
+export function parseOfferId(input: unknown): string {
+  const { offer } = record(input)
+  const id = text(offer, 'The offer')
+  if (id.length > 64) throw new Error('The offer is not one')
+  return id
+}

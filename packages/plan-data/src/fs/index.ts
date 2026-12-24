@@ -6,6 +6,7 @@ import type {
   CalendarConnector,
   CalendarSignIn,
   CalendarTokens,
+  ConflictStore,
   FocusStore,
   NotesStore,
   PlanLibrary,
@@ -18,6 +19,7 @@ import type {
 
 import { createFsBackup } from './backup'
 import { createFsCalendarAccounts, type HostClients } from './calendar-accounts'
+import { createFsConflicts } from './conflicts'
 import { createFsFocus } from './focus'
 import { createFsLibrary } from './library'
 import { createFsNotes } from './notes'
@@ -61,6 +63,8 @@ export interface FsPorts {
   readonly shares: ShareStore
   /** Each person's devices that asked for reminders with the app closed, kept in `push.json` */
   readonly push: PushStore
+  /** Each person's answers to conflicts with their other calendars, and the offers a notification holds, in `conflicts.json` */
+  readonly conflicts: ConflictStore
   /** The files of each person's data a backup holds, replaced together */
   readonly backup: BackupStore
   /** The host's account in each calendar app, kept in `local.json` */
@@ -89,6 +93,7 @@ export function createFsPorts(options: FsOptions): FsPorts {
     notes: createFsNotes(options.dir),
     shares: createFsShares(options.dir),
     push: createFsPush(options.dir),
+    conflicts: createFsConflicts(options.dir),
     backup: createFsBackup(options.dir),
     calendarSignIn: accounts.signIn,
     calendarTokens: accounts.tokens,

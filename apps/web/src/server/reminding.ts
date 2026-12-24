@@ -12,11 +12,15 @@ declare global {
 }
 
 /**
- * Sends the reminders that are due to the devices that asked, every thirty seconds while the server runs. A host with
+ * Sends the reminders that are due, and tells of the conflicts the last reads of the other calendars found, to the
+ * devices that asked, every thirty seconds while the server runs. A host with
  * no VAPID keys does nothing on the tick. One cycle per process, on the newest services.
  */
 export function startReminding(services: PlanServices): void {
   globalThis.lcReminding = cycleFor(globalThis.lcReminding, services, EVERY_MS, () => {
-    void services.push.remind(actorOf())
+    const actor = actorOf()
+    void services.push.remind(actor)
+    // Against what the last reads kept: no outside service is asked on the tick.
+    void services.conflicts.notify(actor)
   })
 }

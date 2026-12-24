@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest'
 import { DEFAULT_PLAN, LOCAL_OWNER } from '../actor'
 import {
   createMemoryPorts,
+  describeConflictStore,
   describeCoursePages,
   describeFocusFeed,
   describeFocusStore,
@@ -35,6 +36,9 @@ describePrivateSettings('memory PrivateSettings', () =>
   Promise.resolve({ settings: createMemoryPorts().settings, owner: LOCAL_OWNER }),
 )
 
+describeConflictStore('memory ConflictStore', () =>
+  Promise.resolve({ store: createMemoryPorts().conflicts, owner: LOCAL_OWNER }),
+)
 describeBackupStore('memory BackupStore', () =>
   Promise.resolve({ store: createMemoryPorts().backup, owner: LOCAL_OWNER }),
 )

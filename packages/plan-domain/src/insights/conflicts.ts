@@ -42,12 +42,6 @@ export interface Conflict {
 export const conflictKey = (session: { uid: string; s: number }, outside: { s: number; e: number }): string =>
   `${session.uid}@${session.s}~${outside.s}-${outside.e}`
 
-/** The session's start inside a key, which says when a stored answer or offer may be forgotten; 0 for a key without one. */
-export function conflictStart(key: string): number {
-  const start = Number(key.slice(key.lastIndexOf('@') + 1, key.lastIndexOf('~')))
-  return Number.isFinite(start) ? start : 0
-}
-
 /** What an outside event takes from placement: a busy, timed event; a free one and a whole day take none here. */
 const takesTime = (event: OutsideEvent): boolean => event.free !== true && event.allDay !== true
 
@@ -196,4 +190,66 @@ export interface ConflictPush {
   readonly offer?: string | undefined
   /** The session's start, wall-clock ms: with the uid it is the notification's tag */
   readonly s: number
+}
+
+/** An answer or a notice kept for a pair, until its session has started and it is of no use. */
+export interface ConflictMark {
+  key: string
+  /** The session's start, Minsk wall-clock ms */
+  until: number
+}
+
+/** An offer a notification's Accept presses: the exact place, held under a one-time id. */
+export interface StoredOffer {
+  id: string
+  key: string
+  uid: string
+  /** The session's start as it stood, and the place offered, Minsk wall-clock ms */
+  from: number
+  to: { s: number; e: number }
+  until: number
+}
+
+/** What the server keeps of the owner's conflicts. */
+export interface ConflictState {
+  /** Pairs answered Keep */
+  kept: ConflictMark[]
+  /** Pairs a notification went out for: never told twice */
+  told: ConflictMark[]
+  /** Whether the first pass has marked the conflicts that were there before it, so that none is told as new */
+  seeded: boolean
+  offers: StoredOffer[]
+}
+
+export const EMPTY_CONFLICTS: ConflictState = { kept: [], told: [], seeded: false, offers: [] }
+
+const record = (value: unknown): Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value) ? { ...value } : {}
+const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
+const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
+
+function marks(value: unknown): ConflictMark[] {
+  return list(value).flatMap((row) => {
+    const { key, until } = record(row)
+    const at = num(until)
+    return typeof key === 'string' && key && at !== null ? [{ key, until: at }] : []
+  })
+}
+
+function offers(value: unknown): StoredOffer[] {
+  return list(value).flatMap((row) => {
+    const { id, key, uid, from, to, until } = record(row)
+    const place = record(to)
+    const [f, s, e, u] = [num(from), num(place.s), num(place.e), num(until)]
+    if (typeof id !== 'string' || !id || typeof key !== 'string' || typeof uid !== 'string') return []
+    return f === null || s === null || e === null || u === null
+      ? []
+      : [{ id, key, uid, from: f, to: { s, e }, until: u }]
+  })
+}
+
+/** The state read from a store: a part that is not one is left out. */
+export function parseConflictState(value: unknown): ConflictState {
+  const { kept, told, seeded, offers: stored } = record(value)
+  return { kept: marks(kept), told: marks(told), seeded: seeded === true, offers: offers(stored) }
 }

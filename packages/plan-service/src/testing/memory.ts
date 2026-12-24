@@ -17,6 +17,7 @@ import {
 import { fixtureBase, intakePages, type RecordedPage } from '@lc/plan-domain/fixtures'
 import { EMPTY_FOCUS, type FocusState } from '@lc/plan-domain/focus'
 import type { PlanShare } from '@lc/plan-domain/ics'
+import { EMPTY_CONFLICTS, type ConflictState } from '@lc/plan-domain/insights'
 import type { NoteVersion, SessionNote } from '@lc/plan-domain/notes'
 import type { Solve } from '@lc/plan-domain/rebalance'
 import { parseAccountRead, parseCalendarSync, type AccountRead, type CalendarSync } from '@lc/plan-domain/sync'
@@ -140,6 +141,7 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
   }
   const shares = new Map<UserId, PlanShare[]>()
   const devices = new Map<UserId, PushDevice[]>()
+  const conflicts = new Map<UserId, ConflictState>()
   const noteVersions = new Map<UserId, NoteVersion[]>()
   const listeners = new Map<UserId, Set<() => void>>()
   if (options.busyFeed?.url) addresses.set(owner, options.busyFeed.url)
@@ -269,6 +271,14 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
       change: (who, change) => {
         const next = change(structuredClone(devices.get(who) ?? []))
         devices.set(who, structuredClone(next))
+        return Promise.resolve(next)
+      },
+    },
+    conflicts: {
+      read: (who) => Promise.resolve(structuredClone(conflicts.get(who) ?? EMPTY_CONFLICTS)),
+      change: (who, change) => {
+        const next = change(structuredClone(conflicts.get(who) ?? EMPTY_CONFLICTS))
+        conflicts.set(who, structuredClone(next))
         return Promise.resolve(next)
       },
     },

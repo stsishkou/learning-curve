@@ -25,6 +25,7 @@ packages/plan-data/data/history.json
 packages/plan-data/data/local.json
 packages/plan-data/data/shares.json
 packages/plan-data/data/push.json
+packages/plan-data/data/conflicts.json
 packages/plan-data/data/library/
 packages/plan-data/data/sync.json
 packages/plan-data/data/sync.lock

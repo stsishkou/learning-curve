@@ -72,6 +72,7 @@ export function localPorts(options: { readonly dir: string; readonly env: Env })
     notes: fs.notes,
     shares: fs.shares,
     push: fs.push,
+    conflicts: fs.conflicts,
     pusher: webPushFrom(env),
     backup: fs.backup,
     busy: icalBusyReader,

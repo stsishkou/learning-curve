@@ -5,6 +5,7 @@ export {
   type SeededCalendar,
   type SeededEvent,
 } from './contracts/account-reader'
+export { describeConflictStore } from './contracts/conflicts'
 export { describeCoursePages } from './contracts/course-pages'
 export { describeBackupStore } from './contracts/backup'
 export { describePushSender, describePushStore } from './contracts/push'

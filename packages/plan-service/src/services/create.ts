@@ -2,6 +2,7 @@ import type { PlanPorts } from '../ports'
 import { createBackupService, type BackupService } from './backup'
 import { createBusyService, type BusyService } from './busy'
 import { createCalendarSyncService, type CalendarSyncService } from './calendar-sync/service'
+import { createConflictService, type ConflictService } from './conflicts'
 import { createFocusService, type FocusService } from './focus'
 import { createForecastService, type ForecastService } from './forecast'
 import { createIntakeService, type IntakeService } from './intake'
@@ -28,6 +29,7 @@ export interface PlanServices {
   readonly shares: ShareService
   readonly backup: BackupService
   readonly push: PushService
+  readonly conflicts: ConflictService
 }
 
 /** Builds the services from their ports. Called once by each composition root: the web app, the MCP server, a script. */
@@ -42,10 +44,11 @@ export function createPlanServices(ports: PlanPorts): PlanServices {
     // Only the owner saves a plan, and their screens list its sessions.
     if (actor.kind === 'person') ports.focusFeed.publish(actor.userId)
   })
+  const busy = createBusyService(ports)
   return {
     plans,
     library: createLibraryService(ports),
-    busy: createBusyService(ports),
+    busy,
     rebalance: createRebalanceService(ports),
     calendars,
     focus: createFocusService(ports, plans),
@@ -56,5 +59,6 @@ export function createPlanServices(ports: PlanPorts): PlanServices {
     shares: createShareService(ports, plans),
     backup: createBackupService(ports),
     push: createPushService(ports, plans),
+    conflicts: createConflictService(ports, plans, busy),
   }
 }
