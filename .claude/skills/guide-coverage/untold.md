@@ -75,7 +75,7 @@ Features built after the guide's pinned commit that no chapter tells.
   the open web (`CoursePages`) whose adapter refuses private addresses when the socket connects; robots and a list of
   sites whose terms were read before any page; readers as pure step functions over recorded pages; short lessons
   packed into hours and lengths at the learned pace, marked `paced` so the forecast does not count it twice; an MCP
-  tool that only reads. Visual: a sequence of one press through the use case, robots and the fetcher; the stories of
+  tool that only reads; a syllabus pasted as text read by a pure reader with no model, offered where a site is refused, and a photo or a PDF handed to the person's own chat (24 Dec 2026, IN-paste-reader and IN-paste-chat). Visual: a sequence of one press through the use case, robots and the fetcher; the stories of
   `Planner/Features/NewCourseDialog`.
 - **A window over the planner** (area: Desktop window)
   Source: `docs/superpowers/specs/2026-12-07-desktop-app-design.md`, `docs/specs/planner-window.md`; commits `ac7564a`, `fa903c6`, `f01b32a`, `eb43bc4`, `26bd009`. A Tauri shell with the server's address built in, its own page while the server does not answer, a link scheme that carries no address, and the menu-bar app choosing the window or the browser. Belongs after chapter 30, `mac-app`. Visual: a topology of one server and three clients with the two link schemes; the stories of `Desktop window/Own page`.
