@@ -910,6 +910,15 @@ const CHANGES: Schema[] = [
     ['id', 'day'],
   ),
   change(
+    'calendar.aside',
+    'Sets a course aside without finishing it, or picks it up again. Aside, the sessions it has not done leave the plan and the weekly budget and nothing reads as missed; what it did stays. Picked up, they are placed again from now on. Only when the person asks: a course that is behind is never set aside by a re-plan.',
+    {
+      id: { type: 'string', description: 'The `id` of the course.' },
+      aside: { type: 'boolean', description: 'true sets it aside, false picks it up.' },
+    },
+    ['id', 'aside'],
+  ),
+  change(
     'calendar.pause',
     'Sets the days a course is paused, the whole list: its sessions stay off them while the other courses go on. An empty list ends every pause. For time away from every course use "day.save".',
     {
@@ -1001,6 +1010,7 @@ export const UPDATE_CHANGE_TYPES = [
   'calendar.labels',
   'queue.order',
   'calendar.finish',
+  'calendar.aside',
   'calendar.pause',
   'goal.draft',
   'week.capacity',

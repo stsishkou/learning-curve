@@ -1,7 +1,8 @@
 import type { PlanChange } from '../core/changes'
+import { courseSessions, finishedCourseIds } from '../core/course-life'
 import { DAY, parseLocal, startOfDay } from '../core/dates'
-import { isDone, isSession, plannedHours } from '../core/progress'
-import type { Plan, PlanEvent } from '../core/types'
+import { isDone, plannedHours } from '../core/progress'
+import type { Plan } from '../core/types'
 import { courseTarget, type Target } from './schedule'
 
 /** On load, a finish older than this many days shows no card (REW-finish-arrived) */
@@ -45,12 +46,9 @@ export function answeredBy(change: PlanChange): string[] {
  * at least done. Reviews still ahead do not keep a course open; they are the course's after-care.
  */
 export function courseFinishes(plan: Plan): CourseFinish[] {
-  const byCalendar = new Map<string, PlanEvent[]>()
-  for (const e of plan.events) {
-    if (isSession(e) && e.kind !== 'review') byCalendar.set(e.calendar, [...(byCalendar.get(e.calendar) ?? []), e])
-  }
-  return [...byCalendar].flatMap(([calendar, events]) => {
-    if (events.some((e) => e.done !== true)) return []
+  const finished = finishedCourseIds(plan)
+  return [...finished].flatMap((calendar) => {
+    const events = courseSessions(plan, calendar)
     const sorted = events.toSorted((a, b) => a.start.localeCompare(b.start))
     const done = sorted.filter(isDone)
     const [first] = sorted

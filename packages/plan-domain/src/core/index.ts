@@ -32,6 +32,16 @@ export {
 } from './deadlines'
 export { queueOrder, queueRank } from './queue'
 export {
+  COURSE_STATES,
+  courseSessions,
+  courseState,
+  courseStates,
+  finishedCourseIds,
+  overCourseIds,
+  type CourseInState,
+  type CourseState,
+} from './course-life'
+export {
   FREE_SLOT_DAYS,
   freeSlots,
   nearestFreeSlot,

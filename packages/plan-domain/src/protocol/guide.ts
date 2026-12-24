@@ -1,5 +1,6 @@
 import { MIN_LOGGED } from '../core/accuracy'
 import { goalOf } from '../core/brief'
+import { finishedCourseIds } from '../core/course-life'
 import { DAY, mondayOf, startOfDay, weekday, ymd } from '../core/dates'
 import { isSystemCalendar } from '../core/kinds'
 import { isSession, plannedHours } from '../core/progress'
@@ -34,7 +35,10 @@ export function compactPlan(plan: Plan, descriptions = false): Plan {
 
 function calendarLines(plan: Plan): string[] {
   const queue = queueOrder(plan)
-  const listed = [...queue, ...plan.calendars.filter((c) => isSystemCalendar(c.id))]
+  const finished = finishedCourseIds(plan)
+  // A course set aside or finished is out of the queue but stays in the list, so its id can be picked up or read.
+  const out = plan.calendars.filter((c) => !isSystemCalendar(c.id) && !queue.includes(c))
+  const listed = [...queue, ...out, ...plan.calendars.filter((c) => isSystemCalendar(c.id))]
   return listed.map((c) => {
     const sessions = plan.events.filter((e) => e.calendar === c.id && isSession(e))
     const left = sessions.filter((e) => !e.done)
@@ -50,9 +54,10 @@ function calendarLines(plan: Plan): string[] {
     const labels = c.labels?.length ? `, labels: ${c.labels.map((label) => `"${label}"`).join(', ')}` : ''
     const finish = c.finish ? `, planned finish: ${c.finish}` : ''
     const hidden = c.hidden ? ', hidden in the viewer' : ''
+    const aside = c.aside !== undefined ? `, set aside on ${c.aside}` : finished.has(c.id) ? ', finished' : ''
     const place = queue.indexOf(c) + 1
     const queued = place ? `, queue place ${place}` : ''
-    return `- \`${c.id}\`: ${c.name} (${c.color}${labels}${finish}${hidden}${queued}): ${facts}`
+    return `- \`${c.id}\`: ${c.name} (${c.color}${labels}${finish}${hidden}${aside}${queued}): ${facts}`
   })
 }
 
@@ -265,6 +270,7 @@ The changes you can use:
 | \`calendar.labels\` | Gives the calendar \`id\` its \`labels\`, all of them; an empty list takes them off |
 | \`queue.order\` | Puts the courses \`ids\` first in the queue order, in that order; the others follow in theirs |
 | \`calendar.finish\` | Sets the planned finish of the calendar \`id\` to \`day\`; \`null\` clears it |
+| \`calendar.aside\` | Sets the course \`id\` aside (\`aside: true\`): its sessions not done leave the plan and the budget, nothing reads as missed, what it did stays; \`aside: false\` picks it up and places them again from now on. Only when the person asks |
 | \`calendar.pause\` | Sets the \`pauses\` of the course \`id\`, the whole list of \`{ from, to }\`: its sessions stay off those days while the others go on; \`slide: true\` also moves its open sessions on them past them |
 | \`goal.draft\` | Drafts a goal, one line each, for the sessions in \`goals\` (\`uid\`, \`goal\`); the person keeps, edits or drops each in the planner |
 | \`week.capacity\` | Lowers the week starting on Monday \`week\` to \`{ share }\` of the hours it would hold (0.05 to 1) or to \`{ hours }\`; \`null\` takes it off. A week only goes down: no other week takes what it gives up, and the plan ends later instead |

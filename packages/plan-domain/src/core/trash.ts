@@ -98,6 +98,11 @@ function purge(base: Plan, edits: PlanEdits, calendars: ReadonlySet<string>, eve
       if (Object.keys(finishes).length) next.finishes = finishes
       else delete next.finishes
     }
+    if (next.aside) {
+      const aside = without(next.aside, id)
+      if (Object.keys(aside).length) next.aside = aside
+      else delete next.aside
+    }
     if (next.pauses) {
       const pauses = without(next.pauses, id)
       if (Object.keys(pauses).length) next.pauses = pauses

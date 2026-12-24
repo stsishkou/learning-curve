@@ -60,6 +60,7 @@ const KIND_OF: Record<Exclude<PlanChange['type'], 'event.patch' | 'calendar.save
   'calendar.hide': 'setting',
   'calendar.labels': 'setting',
   'calendar.pause': 'setting',
+  'calendar.aside': 'setting',
   'calendar.finish': 'setting',
   'calendars.order': 'setting',
   'queue.order': 'setting',

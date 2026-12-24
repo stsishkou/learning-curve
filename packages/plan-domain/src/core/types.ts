@@ -24,6 +24,11 @@ export interface PlanCalendar {
    * so the weekly budget, the re-balance and the feeds count them
    */
   hidden?: boolean
+  /**
+   * The day (`YYYY-MM-DD`) the person set the course aside without finishing it: its open sessions are out of the plan
+   * until it is picked up again (`calendar.aside`). Only set in the viewer's edits, never by a course's content.
+   */
+  aside?: string
   /** Labels given in the viewer or by a chat, such as a provider or a program; its sessions carry them too */
   labels?: string[]
   /**

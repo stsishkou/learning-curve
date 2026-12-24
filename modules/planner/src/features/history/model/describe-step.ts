@@ -40,6 +40,8 @@ export function describeStep(step: HistoryStep): string {
       return change.hidden ? m.history_calendar_hidden({ name: subject }) : m.history_calendar_shown({ name: subject })
     case 'calendar.labels':
       return m.history_labels_set({ name: subject })
+    case 'calendar.aside':
+      return change.aside ? m.history_aside({ name: subject }) : m.history_picked_up({ name: subject })
     case 'calendar.pause':
       return m.history_pause({ name: subject })
     case 'calendar.finish':

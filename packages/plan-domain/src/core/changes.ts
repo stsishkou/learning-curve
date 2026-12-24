@@ -2,6 +2,7 @@ import { eventSwitches } from './away'
 import { awayUid, entryOfUid, patchedEntry } from './away-events'
 import { blockedDays } from './blocked-days'
 import { withGoal } from './brief'
+import { finishedCourseIds } from './course-life'
 import { titleInside } from './course-title'
 import { DAY, HOUR, parseLocal, startOfDay, toLocalString, toMinsk, weekday, ymd } from './dates'
 import {
@@ -48,6 +49,8 @@ import {
 import { weekReview } from './goals'
 import { isKindChoice, isSystemCalendar, PERSONAL_CALENDAR, takesKind, type KindChoice } from './kinds'
 import { cleanLabel, hasLabel, labelList, sameLabel } from './labels'
+import type { Occurrence } from './occurrences'
+import { placeOnward } from './place-onward'
 import { isDone, isSession } from './progress'
 import { queueOrder } from './queue'
 import {
@@ -218,6 +221,11 @@ export type PlanChange =
    * also moves its open sessions on those days past them.
    */
   | { type: 'calendar.pause'; id: string; pauses: CoursePause[]; slide?: true }
+  /**
+   * Sets the course `id` aside without finishing it, or picks it up again. Aside, its sessions not done leave the plan
+   * and nothing reads as missed; picked up, they are placed again from now on, as a re-balance places them
+   */
+  | { type: 'calendar.aside'; id: string; aside: boolean }
   /** Renames a label on every calendar that carries it; `to: null` takes it off all of them */
   | { type: 'label.rename'; from: string; to: string | null }
   /** Hides every calendar that carries the label, or shows them all again, as one step */
@@ -805,6 +813,10 @@ export function parseChange(input: unknown): PlanChange {
       if (input.slide !== undefined && typeof input.slide !== 'boolean') return fail('slide is true or false')
       return { type: 'calendar.pause', id: text('id'), pauses, ...(input.slide ? { slide: true } : {}) }
     }
+    case 'calendar.aside':
+      return typeof input.aside === 'boolean'
+        ? { type: 'calendar.aside', id: text('id'), aside: input.aside }
+        : fail('aside must be true or false')
     case 'calendar.finish': {
       const id = text('id')
       if (input.day === null) return { type: 'calendar.finish', id, day: null }
@@ -1008,6 +1020,7 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
     ...(edits.hidden ? { hidden: [...edits.hidden] } : {}),
     ...(edits.labels ? { labels: { ...edits.labels } } : {}),
     ...(edits.finishes ? { finishes: { ...edits.finishes } } : {}),
+    ...(edits.aside ? { aside: { ...edits.aside } } : {}),
     ...(edits.weekNotes ? { weekNotes: [...edits.weekNotes] } : {}),
     ...(edits.weekPlans ? { weekPlans: { ...edits.weekPlans } } : {}),
     ...(edits.budget ? { budget: edits.budget } : {}),
@@ -1344,6 +1357,30 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
       if (!calendarExists(change.id)) fail(`Unknown calendar "${change.id}"`)
       setFinish(change.id, change.day)
       break
+    case 'calendar.aside': {
+      if (!calendarExists(change.id) || isSystemCalendar(change.id)) fail(`Unknown course "${change.id}"`)
+      const shown = applyEdits(base, next).plan
+      const rest = without(next.aside ?? {}, change.id)
+      if (change.aside) {
+        if (change.id in (next.aside ?? {})) fail('The course is already set aside')
+        if (finishedCourseIds(shown).has(change.id)) fail('A finished course has nothing left to set aside')
+        next.aside = { ...rest, [change.id]: ymd(toMinsk(now)) }
+        break
+      }
+      if (!(change.id in (next.aside ?? {}))) fail('The course is not set aside')
+      if (Object.keys(rest).length) next.aside = rest
+      else delete next.aside
+      const back = applyEdits(base, next).plan
+      const from = toMinsk(now)
+      const leaving = back.events
+        .filter((e) => e.calendar === change.id && isSession(e) && !e.done)
+        .map((e): Occurrence => ({ ...e, s: parseLocal(e.start), e: parseLocal(e.end) }))
+        .toSorted((a, b) => a.s - b.s)
+      return placeOnward(back, leaving, from).sessionMoves.reduce(
+        (sofar, { uid, start, end }) => applyOne(base, sofar, { type: 'event.patch', uid, patch: { start, end } }, now),
+        next,
+      )
+    }
     case 'calendar.pause': {
       if (!calendarExists(change.id) || isSystemCalendar(change.id)) fail(`Unknown course "${change.id}"`)
       const rest = without(next.pauses ?? {}, change.id)

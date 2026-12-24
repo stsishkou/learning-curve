@@ -1,4 +1,5 @@
 import type { PlanChange } from './changes'
+import { overCourseIds } from './course-life'
 import { ymd } from './dates'
 import { queueRank } from './queue'
 import type { Plan, PlanEvent } from './types'
@@ -9,6 +10,12 @@ import type { Plan, PlanEvent } from './types'
  */
 const milestones = (plan: Plan): PlanEvent[] =>
   plan.events.filter((e) => e.kind === 'milestone').toSorted((a, b) => a.start.localeCompare(b.start))
+
+/** The deadlines still to be met: a finished course's and a set-aside course's are no longer ahead (LIFE-counts). */
+const ahead = (plan: Plan): PlanEvent[] => {
+  const over = overCourseIds(plan)
+  return milestones(plan).filter((e) => !over.has(e.calendar))
+}
 
 /** The milestone that is the calendar's deadline: its earliest one; null when it has none. */
 export function deadlineEvent(plan: Plan, calendar: string): PlanEvent | null {
@@ -24,7 +31,7 @@ export function deadlineOf(plan: Plan, calendar: string): string | null {
 export function nextDeadline(plan: Plan, now: number): { calendar: string; day: string } | null {
   const today = ymd(now)
   const rank = queueRank(plan)
-  const [first] = milestones(plan)
+  const [first] = ahead(plan)
     .filter((e) => e.start.slice(0, 10) >= today)
     .toSorted((a, b) => a.start.slice(0, 10).localeCompare(b.start.slice(0, 10)) || rank(a.calendar) - rank(b.calendar))
   return first ? { calendar: first.calendar, day: first.start.slice(0, 10) } : null
@@ -35,7 +42,7 @@ export function deadlinesAhead(plan: Plan, now: number): { calendar: string; day
   const today = ymd(now)
   const rank = queueRank(plan)
   const first = new Map<string, string>()
-  for (const e of milestones(plan)) if (!first.has(e.calendar)) first.set(e.calendar, e.start.slice(0, 10))
+  for (const e of ahead(plan)) if (!first.has(e.calendar)) first.set(e.calendar, e.start.slice(0, 10))
   return plan.calendars
     .flatMap((c) => {
       const day = first.get(c.id)

@@ -3411,5 +3411,22 @@
   "backup_replaces": "Restoring replaces your data with this file’s, as one step: if anything fails, nothing changes. It cannot be undone, so download your data first if you may want it.",
   "backup_confirm": "Replace my data",
   "backup_done": "Restored. The page reloads.",
-  "backup_failed": "Could not use this file: {reason}"
+  "backup_failed": "Could not use this file: {reason}",
+  "logbook_title": "Finished",
+  "logbook_empty": "Finished courses will appear here: once the last session of a course is done, it is written down here with its date, the time it took and its link.",
+  "logbook_finished": "Finished {date}",
+  "logbook_hours": "{spent} logged · {estimate} estimated",
+  "logbook_hours_plain": "{estimate} estimated · time not logged for every session",
+  "logbook_course_page": "Course page",
+  "logbook_notes": "Notes",
+  "aside_title": "Set aside ({count})",
+  "aside_note": "Their open sessions are out of the plan and the budget, and nothing counts against you. What was done stays.",
+  "aside_since": "Set aside {date}",
+  "aside_pick_up": "Pick up again",
+  "aside_pick_up_for": "Pick up again: {name}",
+  "aside_course": "Set course aside",
+  "aside_course_hint": "Its open sessions leave the plan and the budget; what was done stays. You can pick the course up again: its sessions are placed anew from today.",
+  "calendars_over": "Finished and set aside ({count})",
+  "history_aside": "Course set aside: {name}",
+  "history_picked_up": "Course picked up again: {name}"
 }

@@ -3481,5 +3481,22 @@
   "backup_replaces": "Restaurar reemplaza tus datos por los de este archivo, en un solo paso: si algo falla, no cambia nada. No se puede deshacer, así que descarga antes tus datos si puedes necesitarlos.",
   "backup_confirm": "Reemplazar mis datos",
   "backup_done": "Restaurado. La página se recarga.",
-  "backup_failed": "No se pudo usar este archivo: {reason}"
+  "backup_failed": "No se pudo usar este archivo: {reason}",
+  "logbook_title": "Terminados",
+  "logbook_empty": "Aquí aparecerán los cursos terminados: cuando se marca la última sesión de un curso, se anota aquí con su fecha, el tiempo que llevó y su enlace.",
+  "logbook_finished": "Terminado el {date}",
+  "logbook_hours": "{spent} registrado · {estimate} estimado",
+  "logbook_hours_plain": "{estimate} estimado · el tiempo no se registró en todas las sesiones",
+  "logbook_course_page": "Página del curso",
+  "logbook_notes": "Notas",
+  "aside_title": "Aparcados ({count})",
+  "aside_note": "Sus sesiones pendientes están fuera del plan y del presupuesto, y nada cuenta en tu contra. Lo hecho se queda.",
+  "aside_since": "Aparcado el {date}",
+  "aside_pick_up": "Retomar",
+  "aside_pick_up_for": "Retomar: {name}",
+  "aside_course": "Aparcar el curso",
+  "aside_course_hint": "Sus sesiones pendientes salen del plan y del presupuesto; lo hecho se queda. Puedes retomar el curso: sus sesiones se colocan de nuevo desde hoy.",
+  "calendars_over": "Terminados y aparcados ({count})",
+  "history_aside": "Curso aparcado: {name}",
+  "history_picked_up": "Curso retomado: {name}"
 }

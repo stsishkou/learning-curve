@@ -130,6 +130,11 @@ export interface PlanEdits {
   queue?: string[]
   /** Ids of the calendars hidden from the list in the viewer */
   hidden?: string[]
+  /**
+   * The courses set aside, `YYYY-MM-DD` of the day by calendar id: their sessions not done are left out of the plan
+   * until the course is picked up again (LIFE-aside)
+   */
+  aside?: Record<string, string>
   /** Labels of the calendars, by calendar id; a calendar with none is not listed */
   labels?: Record<string, string[]>
   /** Planned finishes of the calendars, `YYYY-MM-DD` by calendar id; a calendar without one is not listed */
@@ -487,6 +492,15 @@ export function parseEdits(value: unknown): PlanEdits {
     )
     if (Object.keys(finishes).length) edits.finishes = finishes
   }
+  if (isRecord(value.aside)) {
+    const aside = Object.fromEntries(
+      Object.entries(value.aside).flatMap(([id, raw]): [string, string][] => {
+        const day = calendarDay(raw)
+        return day && !isSystemCalendar(id) ? [[id, day]] : []
+      }),
+    )
+    if (Object.keys(aside).length) edits.aside = aside
+  }
   if (Array.isArray(value.weekNotes)) {
     const notes = value.weekNotes.flatMap((raw) => {
       const note = parseWeekNote(raw)
@@ -600,12 +614,14 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     .map((c) => {
       const labels = edits.labels?.[c.id]
       const finish = edits.finishes?.[c.id]
+      const aside = edits.aside?.[c.id]
       const pauses = pausesOf(c)
       const next: PlanCalendar = {
         ...c,
         ...(labels?.length ? { labels } : {}),
         ...(finish ? { finish } : {}),
         ...(hidden.has(c.id) ? { hidden: true } : {}),
+        ...(aside && !isSystemCalendar(c.id) ? { aside } : {}),
         ...(isSystemCalendar(c.id) ? SYSTEM_MARK : {}),
         ...(pauses.length ? { pauses } : {}),
       }
@@ -649,6 +665,8 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     ...edits.added.filter((event) => calendarIds.has(event.calendar) && !known.has(event.uid)),
   ]
     .filter((event) => !(event.uid in gone.events) && !goneCalendars.has(event.calendar))
+    // A course set aside keeps what it did; what it had still to do waits outside the plan (LIFE-aside).
+    .filter((event) => event.done === true || !edits.aside?.[event.calendar])
     .concat(awayEvents)
     .toSorted((a, b) => a.start.localeCompare(b.start) || a.calendar.localeCompare(b.calendar))
 
