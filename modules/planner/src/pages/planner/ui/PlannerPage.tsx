@@ -139,6 +139,7 @@ import {
   type ShownSource,
   ReturnCard,
   StartAgainCard,
+  UndoBar,
 } from '../../../shared/ui'
 import { AgendaList } from '../../../widgets/agenda-list'
 import { BudgetLine } from '../../../widgets/budget-panel'
@@ -190,7 +191,6 @@ import { PlannerToolbar } from './PlannerToolbar'
 import { RuleWarningBar } from './RuleWarningBar'
 import { SelectionBar } from './SelectionBar'
 import { SickBar } from './SickBar'
-import { UndoBar } from './UndoBar'
 
 /** The part of the view kept in the URL, and how to change it */
 export interface PlannerUrl {

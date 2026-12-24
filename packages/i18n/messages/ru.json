@@ -3781,5 +3781,15 @@
   "forecast_median_tight": "в середине прогноза впритык",
   "forecast_median_spare": "в середине прогноза запас {count}\u00a0дн.",
   "forecast_by_plan": "по плану",
-  "dash_forecast_range_one": "50\u00a0% и 90\u00a0% — не позже {date}"
+  "dash_forecast_range_one": "50\u00a0% и 90\u00a0% — не позже {date}",
+  "settings_quiet_on": "Тихий режим включён",
+  "settings_quiet_off": "Тихий режим выключен",
+  "settings_streak_on": "Серия недель показана",
+  "settings_streak_off": "Серия недель скрыта",
+  "settings_good_hours_on": "Удачные часы учитываются",
+  "settings_good_hours_off": "Удачные часы не учитываются",
+  "settings_switch_now": "Переключатели действуют сразу.",
+  "settings_unsaved": "Есть несохранённые изменения",
+  "settings_leave_title": "Уйти, не сохранив настройки?",
+  "settings_leave_text": "Часть полей не сохранена: если уйти, они сбросятся."
 }

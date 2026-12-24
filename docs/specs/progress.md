@@ -32,7 +32,7 @@ where you study in `docs/specs/session-loop.md`, and what red means in `docs/spe
   reads as a distance in days after or before it, the answer states the week's done hours of its plan, and the numbers
   stay under **Подробно**.
   Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const Quiet: Story"
-  Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const ProgressSwitchesAreSaved: Story"
+  Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const SwitchesApplyAtOnce"
   Why: `docs/product-gaps-research.md` §2 row 15 and B10, 2026-12-24: "d late" and "later than planned" stand in
   Progress for P11 (burnout) and P4 (long COVID); `docs/experience-review.md` X1 proposed a quiet response. The switch
   is per plan, as the budget is: Settings keeps every plan value as a `PlanChange`, and the person's other devices read

@@ -239,7 +239,7 @@ themselves are in `rebalance-room.md`; the attention row on a phone is PH-notice
   attention row and of the Undo bar is its words, never its buttons; the overdue warning's count changes silently; and
   the close of the day that an answer brings is read in the Undo bar's message, not in a region of its own.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OneMessagePerTick"
-  Pin: `modules/planner/src/pages/planner/ui/UndoBar.stories.tsx` "export const OneMessageWithoutTheButtons"
+  Pin: `modules/planner/src/shared/ui/UndoBar.stories.tsx` "export const OneMessageWithoutTheButtons"
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const DayClosedSaidElsewhere"
   Why: the 15 Dec review heard one tick read three times.
 

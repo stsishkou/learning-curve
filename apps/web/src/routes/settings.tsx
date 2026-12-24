@@ -1,7 +1,8 @@
 import { ShareAddresses } from '@lc/calendar-export'
 import { m } from '@lc/i18n/messages'
 import { SettingsPage } from '@lc/planner'
-import { createFileRoute, useRouter } from '@tanstack/react-router'
+import { createFileRoute, useBlocker, useRouter } from '@tanstack/react-router'
+import { useState } from 'react'
 
 import { getCalendarStatuses } from '#/server/calendars'
 import { getPlanView, savePlanChanges } from '#/server/plan'
@@ -28,8 +29,17 @@ function SettingsRoute() {
   const { view, calendars } = Route.useLoaderData()
   const { plan, access } = view
   const owner = access === 'owner'
+  const [dirty, setDirty] = useState(false)
+  // Unsaved fields are dropped by a move to another section of the app; the browser's own ask covers a reload.
+  const blocker = useBlocker({
+    shouldBlockFn: ({ current, next }) => dirty && current.routeId !== next.routeId,
+    enableBeforeUnload: false,
+    withResolver: true,
+  })
   return (
     <SettingsPage
+      onDirty={setDirty}
+      leaving={blocker.status === 'blocked' ? { onStay: blocker.reset, onLeave: blocker.proceed } : undefined}
       plan={plan}
       onApply={
         owner

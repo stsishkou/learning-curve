@@ -2,10 +2,28 @@ import { m } from '@lc/i18n/messages'
 import { DAY, mondayOf, nowMinsk, ymd } from '@lc/plan-domain'
 import { fixturePlan } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import type { ComponentProps } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { SettingsPage } from './SettingsPage'
+
+function Stored(props: ComponentProps<typeof SettingsPage>) {
+  const [plan, setPlan] = useState(props.plan)
+  return (
+    <SettingsPage
+      {...props}
+      plan={plan}
+      onApply={async (changes) => {
+        await props.onApply?.(changes)
+        for (const change of changes) {
+          if (change.type === 'plan.budget') {
+            setPlan((was) => ({ ...was, meta: { ...was.meta, weeklyBudgetHours: change.hours } }))
+          }
+        }
+      }}
+    />
+  )
+}
 
 const meta = {
   title: 'Planner/Page/SettingsPage',
@@ -28,6 +46,8 @@ type Story = StoryObj<ComponentProps<typeof SettingsPage>>
 
 /** The plan's limits wait for Save, which stays on the page and says it is done. */
 export const LimitsAreSavedInPlace: Story = {
+  // The host stores the change and hands the page the plan it now has, as the route does.
+  render: ({ plan, onApply, ...args }) => <Stored {...args} plan={plan} onApply={onApply} />,
   play: async ({ canvasElement, args }) => {
     const page = within(canvasElement)
     const budget = await page.findByRole('spinbutton', { name: m.settings_budget() })
@@ -40,19 +60,26 @@ export const LimitsAreSavedInPlace: Story = {
   },
 }
 
-/** Quiet mode and the streak are two ticks of Progress: each is saved as the change that sets it (PRG-quiet). */
-export const ProgressSwitchesAreSaved: Story = {
+/**
+ * Quiet mode, the streak and good hours are changes, not fields: each is stored when ticked, says so in a bar with Undo,
+ * and needs no Save; a field that does wait for Save shows it is unsaved (SEC-settings-switches, SEC-settings-unsaved).
+ */
+export const SwitchesApplyAtOnce: Story = {
   play: async ({ canvasElement, args }) => {
     const page = within(canvasElement)
     await userEvent.click(await page.findByRole('checkbox', { name: m.settings_quiet() }))
+    await waitFor(() => expect(args.onApply).toHaveBeenLastCalledWith([{ type: 'plan.quiet', on: true }]))
+    await expect(await page.findByText(m.settings_quiet_on())).toBeVisible()
+    await userEvent.click(page.getByRole('button', { name: m.undo() }))
+    await waitFor(() => expect(args.onApply).toHaveBeenLastCalledWith([{ type: 'plan.quiet', on: false }]))
     await userEvent.click(page.getByRole('checkbox', { name: m.settings_streak_shown() }))
-    await userEvent.click(page.getByRole('button', { name: m.save() }))
-    await waitFor(() =>
-      expect(args.onApply).toHaveBeenCalledWith([
-        { type: 'plan.quiet', on: true },
-        { type: 'plan.streak', shown: false },
-      ]),
-    )
+    await waitFor(() => expect(args.onApply).toHaveBeenLastCalledWith([{ type: 'plan.streak', shown: false }]))
+    await userEvent.click(page.getByRole('checkbox', { name: m.settings_good_hours() }))
+    await waitFor(() => expect(args.onApply).toHaveBeenLastCalledWith([{ type: 'plan.goodHours', on: true }]))
+    await expect(canvasElement.querySelector('[data-unsaved]')).toBeNull()
+    const budget = page.getByRole('spinbutton', { name: m.settings_budget() })
+    await userEvent.type(budget, '5')
+    await waitFor(() => expect(canvasElement.querySelector('[data-unsaved]')).not.toBeNull())
   },
 }
 

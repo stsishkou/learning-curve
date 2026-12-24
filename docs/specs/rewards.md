@@ -71,7 +71,7 @@ in `docs/specs/session-loop.md`.
   the Mac menu bar's `weeks` is 0; turning it on shows the run as it stands.
   Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week of sick leave over its weekdays and a paused week neither count nor break the run; off, the count is kept but not shown (REW-away-week, REW-streak-pause, REW-streak-off)"
   Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const StreakOff: Story"
-  Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const ProgressSwitchesAreSaved: Story"
+  Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const SwitchesApplyAtOnce"
   Why: the same; a person who finds a streak a pressure can have the page without it, and without losing it.
   Open: the pins cover Progress, Settings and the Mac number; last week's result line and the close strip read the same
   `streakShown` and no test holds them yet.

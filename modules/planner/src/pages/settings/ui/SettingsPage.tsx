@@ -1,13 +1,15 @@
 import { m } from '@lc/i18n/messages'
 import type { CalendarProvider, Plan, PlanChange } from '@lc/plan-domain'
 import { Button, PAGE_TITLE, PAGE_WIDTH, PageHeading } from '@lc/ui'
-import { useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 
 import { ConnectionRows, type CalendarSyncStatus } from '../../../features/calendar-sync'
 import { SettingsForm } from '../../../features/plan-settings'
 import { useReminders } from '../../../features/reminders'
 import { useNow } from '../../../shared/lib'
+import { UndoBar } from '../../../shared/ui'
 import { BackupPanel, type BackupSource } from './BackupPanel'
+import { LeaveSettingsDialog } from './LeaveSettingsDialog'
 import { WeeksAtAFraction } from './WeeksAtAFraction'
 
 interface Props {
@@ -30,6 +32,10 @@ interface Props {
   onPlanFile: () => void
   /** Download and restore of the person's data; absent where the host offers neither */
   backup?: BackupSource | undefined
+  /** Told whether a field waiting for Save was changed: the host holds a move to another page while it was */
+  onDirty?: ((dirty: boolean) => void) | undefined
+  /** Present while a move to another page is held: stay on the page, or leave and drop the unsaved fields */
+  leaving?: { onStay: () => void; onLeave: () => void } | undefined
 }
 
 const NONE: never[] = []
@@ -50,12 +56,36 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 
 /** Everything that is set once and left alone, on one page behind the gear: the plan's limits, then what is around it. */
 export function SettingsPage(props: Props) {
-  const { plan, onApply, browser, push, share, apps, onApp, onAdd, onReview, onIntegrations, onPlanFile, backup } =
-    props
+  const {
+    plan,
+    onApply,
+    browser,
+    push,
+    share,
+    apps,
+    onApp,
+    onAdd,
+    onReview,
+    onIntegrations,
+    onPlanFile,
+    backup,
+    onDirty,
+    leaving,
+  } = props
   const formId = useId()
   const now = useNow()
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [dirty, setDirty] = useState(false)
+  // A switch has been applied: the bar says so and takes it back, as the planner's bar does for its changes.
+  const [flipped, setFlipped] = useState<{ words: string; undo: PlanChange } | null>(null)
+  useEffect(() => onDirty?.(dirty), [dirty, onDirty])
+  useEffect(() => {
+    if (!dirty) return undefined
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [dirty])
   // The switch and the lead alone: the planner shows the reminders themselves.
   const reminders = useReminders(NONE)
   // Its fields start from what is stored, so they start again when that changes, by this Save or elsewhere, and once
@@ -79,6 +109,14 @@ export function SettingsPage(props: Props) {
             plan={plan}
             now={now ?? undefined}
             onApply={onApply}
+            onSwitch={
+              onApply &&
+              (async (words, change, undo) => {
+                await onApply([change])
+                setFlipped({ words, undo })
+              })
+            }
+            onDirty={setDirty}
             reminder={reminders.supported ? reminders : undefined}
             onBusy={(next) => {
               setBusy(next)
@@ -93,8 +131,12 @@ export function SettingsPage(props: Props) {
               <Button primary type="submit" form={formId} disabled={busy}>
                 {m.save()}
               </Button>
-              <span role="status" className="text-[0.8125rem] text-done-ink">
-                {saved && !busy ? m.settings_saved() : ''}
+              <span
+                role="status"
+                className={`text-[0.8125rem] ${dirty ? 'text-today-ink' : 'text-done-ink'}`}
+                data-unsaved={dirty ? '' : undefined}
+              >
+                {dirty ? m.settings_unsaved() : saved && !busy ? m.settings_saved() : ''}
               </span>
             </div>
           )}
@@ -127,6 +169,22 @@ export function SettingsPage(props: Props) {
           </Section>
         </div>
       </div>
+      {flipped && onApply && (
+        <UndoBar
+          label={flipped.words}
+          onUndo={() => {
+            const { undo } = flipped
+            setFlipped(null)
+            void onApply([undo])
+          }}
+          onDismiss={() => setFlipped(null)}
+        />
+      )}
+      <LeaveSettingsDialog
+        open={leaving !== undefined}
+        onStay={() => leaving?.onStay()}
+        onLeave={() => leaving?.onLeave()}
+      />
     </div>
   )
 }

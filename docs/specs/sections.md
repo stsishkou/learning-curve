@@ -73,3 +73,10 @@ stopwatch in `docs/specs/session-loop.md`, the cards of Progress in `docs/specs/
 - **SEC-settings-save** (holds) The plan's limits are stored by one Save, which then says so; this browser's choices take
   effect at once.
   Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const LimitsAreSavedInPlace: Story"
+- **SEC-settings-switches** (holds) Quiet mode, the week streak and «Prefer my good hours» are changes, not fields: each
+  is stored when ticked, says so in a bar with Undo, and needs no Save.
+  Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const SwitchesApplyAtOnce"
+  Why: the owner's review, 24 Dec 2026: a tick left unsaved was dropped silently, while text size on the same page applied.
+- **SEC-settings-unsaved** (holds) A field that waits for Save marks the page unsaved while it differs from what is
+  stored, and leaving the page asks first (a move to another page, a reload or a closed tab).
+  Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const SwitchesApplyAtOnce"

@@ -17,7 +17,7 @@ import {
 } from '@lc/plan-domain'
 import { studyHoursOffer } from '@lc/plan-domain/insights'
 import { FIELD, INPUT } from '@lc/ui'
-import { useId, useMemo, useState, type SubmitEvent } from 'react'
+import { useEffect, useId, useMemo, useState, type SubmitEvent } from 'react'
 
 import { REMINDER_LEADS } from '../../../shared/lib'
 import { awayKindName, StudyTimeEditor, studyTimeProblem } from '../../../shared/ui'
@@ -36,17 +36,44 @@ export interface SettingsFormProps {
   now?: number | undefined
   /** For a Save button that stands outside the form */
   id: string
+  /**
+   * Present where a switch is answered on its own page: stores one change that applies at once, with the change that
+   * takes it back and the words for the bar. Absent, a switch goes through `onApply`, whose host says what changed
+   */
+  onSwitch?: ((words: string, change: PlanChange, undo: PlanChange) => Promise<void>) | undefined
   /** Told while a save is on its way */
   onBusy: (busy: boolean) => void
+  /** Told whether a field that waits for Save was changed */
+  onDirty?: ((dirty: boolean) => void) | undefined
   /** After the changes are stored, or at once when there were none */
   onSaved: () => void
+}
+
+/** A switch shows what it was set to at once, and what is stored again whenever that changes, an undo included. */
+function useStoredSwitch(stored: boolean): [boolean, (value: boolean) => void] {
+  const [state, setState] = useState({ stored, value: stored })
+  if (state.stored !== stored) setState({ stored, value: stored })
+  return [state.value, (value) => setState({ stored, value })]
 }
 
 // Shown only once the person has left a field with a value out of range or submitted it.
 const CHECKED = `${INPUT} user-invalid:border-today`
 
-/** The limits the plan keeps to and its reminders, as one form: nothing changes until it is submitted. */
-export function SettingsForm({ id, plan, onApply, reminder, now, onBusy, onSaved }: SettingsFormProps) {
+/**
+ * The limits the plan keeps to and its reminders, as one form: they change when it is submitted. Its three switches
+ * are not fields but changes, and apply at once (SET-switch-now).
+ */
+export function SettingsForm({
+  id,
+  plan,
+  onApply,
+  onSwitch,
+  reminder,
+  now,
+  onBusy,
+  onDirty,
+  onSaved,
+}: SettingsFormProps) {
   const ids = useId()
   const { weeklyBudgetHours, dayLimit } = plan.meta
   const [budget, setBudget] = useState(String(weeklyBudgetHours))
@@ -58,12 +85,40 @@ export function SettingsForm({ id, plan, onApply, reminder, now, onBusy, onSaved
   const [mine, setMine] = useState(kept)
   const kindsOf = () => new Map(AWAY_KINDS.map((kind) => [kind, switchesOf({ kind }, plan.meta.away)]))
   const [away, setAway] = useState<ReadonlyMap<AwayKind, AwaySwitches>>(kindsOf)
-  const [quiet, setQuiet] = useState(plan.meta.quiet === true)
-  const [goodHours, setGoodHours] = useState(plan.meta.goodHours === true)
-  const [streakShown, setStreakShown] = useState(plan.meta.streak?.off !== true)
+  const [quiet, setQuiet] = useStoredSwitch(plan.meta.quiet === true)
+  const [goodHours, setGoodHours] = useStoredSwitch(plan.meta.goodHours === true)
+  const [streakShown, setStreakShown] = useStoredSwitch(plan.meta.streak?.off !== true)
   const [lead, setLead] = useState(reminder?.lead ?? 0)
   const [reminding, setReminding] = useState(reminder?.on ?? false)
   const [error, setError] = useState<string | null>(null)
+  const dirty =
+    onApply !== undefined &&
+    (budget !== String(weeklyBudgetHours) ||
+      limit !== (dayLimit === undefined ? '' : String(dayLimit)) ||
+      (mine && (!kept || !sameStudyTime(windows, studyTimeOf(plan)))) ||
+      [...away].some(([kind, set]) => {
+        const before = kindsOf().get(kind)
+        return before?.dayOff !== set.dayOff || before.study !== set.study
+      }) ||
+      (reminder !== undefined && (lead !== reminder.lead || reminding !== reminder.on)))
+  useEffect(() => onDirty?.(dirty), [dirty, onDirty])
+
+  async function flip(
+    on: boolean,
+    set: (value: boolean) => void,
+    change: (on: boolean) => PlanChange,
+    words: readonly [string, string],
+  ) {
+    set(on)
+    setError(null)
+    try {
+      if (onSwitch) await onSwitch(words[on ? 0 : 1], change(on), change(!on))
+      else await onApply?.([change(on)])
+    } catch (err) {
+      set(!on)
+      setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
+    }
+  }
   const offer = useMemo(() => studyHoursOffer(plan, now ?? nowMinsk()), [plan, now])
 
   async function submit(e: SubmitEvent) {
@@ -90,11 +145,6 @@ export function SettingsForm({ id, plan, onApply, reminder, now, onBusy, onSaved
       const usual = AWAY_DEFAULTS[kind]
       const same = usual.dayOff === set.dayOff && usual.study === set.study
       changes.push({ type: 'plan.away', kind, switches: same ? null : set })
-    }
-    if (onApply && quiet !== (plan.meta.quiet === true)) changes.push({ type: 'plan.quiet', on: quiet })
-    if (onApply && goodHours !== (plan.meta.goodHours === true)) changes.push({ type: 'plan.goodHours', on: goodHours })
-    if (onApply && streakShown !== (plan.meta.streak?.off !== true)) {
-      changes.push({ type: 'plan.streak', shown: streakShown })
     }
     if (!onApply || !changes.length) {
       onSaved()
@@ -229,21 +279,48 @@ export function SettingsForm({ id, plan, onApply, reminder, now, onBusy, onSaved
           <fieldset className={FIELD} aria-describedby={`${ids}-progress-hint`} data-progress>
             <legend>{m.settings_progress()}</legend>
             <label className="flex items-center gap-2 text-[0.84375rem] text-ink max-md:min-h-11">
-              <input type="checkbox" checked={quiet} onChange={(e) => setQuiet(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={quiet}
+                onChange={(e) =>
+                  void flip(e.target.checked, setQuiet, (on) => ({ type: 'plan.quiet', on }), [
+                    m.settings_quiet_on(),
+                    m.settings_quiet_off(),
+                  ])
+                }
+              />
               {m.settings_quiet()}
             </label>
             <label className="flex items-center gap-2 text-[0.84375rem] text-ink max-md:min-h-11">
-              <input type="checkbox" checked={streakShown} onChange={(e) => setStreakShown(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={streakShown}
+                onChange={(e) =>
+                  void flip(e.target.checked, setStreakShown, (shown) => ({ type: 'plan.streak', shown }), [
+                    m.settings_streak_on(),
+                    m.settings_streak_off(),
+                  ])
+                }
+              />
               {m.settings_streak_shown()}
             </label>
             <p id={`${ids}-progress-hint`}>
-              {m.settings_quiet_hint()} {m.settings_streak_hint()}
+              {m.settings_quiet_hint()} {m.settings_streak_hint()} {m.settings_switch_now()}
             </p>
           </fieldset>
           <fieldset className={FIELD} aria-describedby={`${ids}-good-hours-hint`} data-good-hours>
             <legend>{m.settings_good_hours_legend()}</legend>
             <label className="flex items-center gap-2 text-[0.84375rem] text-ink max-md:min-h-11">
-              <input type="checkbox" checked={goodHours} onChange={(e) => setGoodHours(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={goodHours}
+                onChange={(e) =>
+                  void flip(e.target.checked, setGoodHours, (on) => ({ type: 'plan.goodHours', on }), [
+                    m.settings_good_hours_on(),
+                    m.settings_good_hours_off(),
+                  ])
+                }
+              />
               {m.settings_good_hours()}
             </label>
             <p id={`${ids}-good-hours-hint`}>{m.settings_good_hours_hint()}</p>

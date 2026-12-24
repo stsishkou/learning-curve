@@ -3707,5 +3707,15 @@
   "forecast_median_tight": "justo en la mediana",
   "forecast_median_spare": "{count}\u00a0d de margen en la mediana",
   "forecast_by_plan": "según el plan",
-  "dash_forecast_range_one": "50\u00a0% y 90\u00a0%: a más tardar el {date}"
+  "dash_forecast_range_one": "50\u00a0% y 90\u00a0%: a más tardar el {date}",
+  "settings_quiet_on": "Modo tranquilo activado",
+  "settings_quiet_off": "Modo tranquilo desactivado",
+  "settings_streak_on": "Racha de semanas visible",
+  "settings_streak_off": "Racha de semanas oculta",
+  "settings_good_hours_on": "Se prefieren las horas buenas",
+  "settings_good_hours_off": "Ya no se prefieren las horas buenas",
+  "settings_switch_now": "Los interruptores actúan al momento.",
+  "settings_unsaved": "Cambios sin guardar",
+  "settings_leave_title": "¿Salir sin guardar los ajustes?",
+  "settings_leave_text": "Algunos campos no están guardados: si sales, se restablecen."
 }

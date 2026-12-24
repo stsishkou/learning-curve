@@ -3637,5 +3637,15 @@
   "forecast_median_tight": "tight on the middle forecast",
   "forecast_median_spare": "{count}\u00a0d to spare on the middle forecast",
   "forecast_by_plan": "by the plan",
-  "dash_forecast_range_one": "50% and 90% by {date}"
+  "dash_forecast_range_one": "50% and 90% by {date}",
+  "settings_quiet_on": "Quiet mode on",
+  "settings_quiet_off": "Quiet mode off",
+  "settings_streak_on": "Week streak shown",
+  "settings_streak_off": "Week streak hidden",
+  "settings_good_hours_on": "Good hours preferred",
+  "settings_good_hours_off": "Good hours not preferred",
+  "settings_switch_now": "Switches apply at once.",
+  "settings_unsaved": "Unsaved changes",
+  "settings_leave_title": "Leave without saving the settings?",
+  "settings_leave_text": "Some fields are not saved: leaving resets them."
 }
