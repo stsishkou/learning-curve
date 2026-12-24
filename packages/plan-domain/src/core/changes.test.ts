@@ -158,6 +158,7 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
   'plan.quiet': { type: 'plan.quiet', on: true },
   'plan.streak': { type: 'plan.streak', shown: false },
   'streak.pause': { type: 'streak.pause', week: '2026-11-23', paused: true },
+  'week.capacity': { type: 'week.capacity', week: '2026-11-23', capacity: { share: 0.5 } },
   'reviews.plan': { type: 'reviews.plan', reviews: [session({ title: 'Review' })] },
   'course.add': { type: 'course.add', name: 'New course', color: '#0A7F5A', sessions: [courseSession] },
   'events.add': { type: 'events.add', events: [session(), session({ title: 'Extra 2' })] },
@@ -1575,6 +1576,7 @@ describe('settings', () => {
     expect(back.quiet).toBeUndefined()
     expect(back.streak).toBeUndefined()
     expect(() => parseChange({ type: 'streak.pause', week: '2026-12-08', paused: true })).toThrow(/Monday/)
+    expect(() => parseChange({ type: 'week.capacity', week: '2026-12-08', capacity: { share: 0.5 } })).toThrow(/Monday/)
   })
 
   test('hours are kept to the half hour inside their range, and an update cannot carry them', () => {

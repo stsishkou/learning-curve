@@ -267,9 +267,20 @@ The changes you can use:
 | \`calendar.finish\` | Sets the planned finish of the calendar \`id\` to \`day\`; \`null\` clears it |
 | \`calendar.pause\` | Sets the \`pauses\` of the course \`id\`, the whole list of \`{ from, to }\`: its sessions stay off those days while the others go on; \`slide: true\` also moves its open sessions on them past them |
 | \`goal.draft\` | Drafts a goal, one line each, for the sessions in \`goals\` (\`uid\`, \`goal\`); the person keeps, edits or drops each in the planner |
+| \`week.capacity\` | Lowers the week starting on Monday \`week\` to \`{ share }\` of the hours it would hold (0.05 to 1) or to \`{ hours }\`; \`null\` takes it off. A week only goes down: no other week takes what it gives up, and the plan ends later instead |
 | \`plan.rename\` | Gives the plan another \`title\` |
 
 The JSON Schema of the update describes every field; follow it when you have it.
+
+## A lighter week
+
+A person with less to give one week (illness, a hard stretch, the weeks after being away) lowers that week with
+\`week.capacity\`. The weeks above already show their lowered hours as the budget. Lower a week only when the person
+asks, or agrees to a suggestion; never lower one on your own, never raise another to make up for it, and never put
+work in a lowered week beyond its hours: work that does not fit makes the plan end later. To move what no longer fits,
+preview a \`week.capacity\` followed by an \`events.move\` that puts those sessions in free slots of later weeks.
+
+${code({ type: 'week.capacity', week: ymd(mondayOf(now) + 7 * DAY), capacity: { share: 0.5 } })}
 
 ## Goals of sessions
 

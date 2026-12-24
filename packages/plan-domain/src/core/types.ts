@@ -146,7 +146,12 @@ export interface PlanMeta {
   quiet?: true
   /** The week streak as the person set it: `off` hides it, `paused` are the Mondays `YYYY-MM-DD` of weeks it rests */
   streak?: StreakSettings
+  /** The weeks the person lowered, by Monday `YYYY-MM-DD`: read a week's hours through `weekBudget` (CAP-week-fraction) */
+  weekCapacity?: Record<string, WeekCapacity>
 }
+
+/** A week's capacity set by the person: a share of what the week would hold, or its hours, never above it */
+export type WeekCapacity = { share: number } | { hours: number }
 
 export interface StreakSettings {
   off?: true

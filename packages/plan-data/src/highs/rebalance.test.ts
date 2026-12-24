@@ -8,6 +8,7 @@ import {
   spanOf,
   studyDayOf,
   toLocalString,
+  weekBudget,
   weekday,
   weeklyHours,
   windowsByDay,
@@ -25,6 +26,7 @@ import {
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import { pullStep } from '@lc/plan-domain/focus'
+import { planOutlook } from '@lc/plan-domain/insights'
 import {
   RHYTHMS,
   frozenUntil,
@@ -474,6 +476,31 @@ describe('a re-balance never makes up for lost days with a crunch', () => {
     const result = await rebalance(plan, request)
     expect(crowd(plan, request, result)).toBe(1)
     expect(result.moves).toEqual([])
+  })
+
+  test('a week the person lowered is over its budget when it holds more, and a re-balance keeps it within, over-budget allowed or not (CAP-week-fraction, CAP-week-hard, CAP-week-one-place)', async () => {
+    const week = '2026-12-07'
+    const AHEAD = parseLocal('2026-12-01T08:00')
+    const request = rhythmRequest('c0', week, 2)
+    const usual = planOf(course(30, () => 0.5))
+    const full = await rebalance(usual, request)
+    const twoADay = withMoves(usual, full.moves)
+    expect(weeklyHours(twoADay)[week]).toBe(10)
+
+    const change: PlanChange = { type: 'week.capacity', week, capacity: { share: 0.5 } }
+    const lowered = applyEdits(twoADay, applyChange(twoADay, emptyEdits(), change, AHEAD)).plan
+    expect(weekBudget(lowered, MONDAY)).toBe(6)
+    expect(weekBudget(lowered, MONDAY + 7 * DAY)).toBe(12)
+    expect(planOutlook(lowered, AHEAD).overWeeks).toBe(1)
+    expect(planOutlook(twoADay, AHEAD).overWeeks).toBe(0)
+
+    for (const overBudget of [false, true]) {
+      const result = await rebalance(lowered, { ...request, overBudget })
+      const hours = weeklyHours(withMoves(lowered, result.moves))
+      expect(hours[week]).toBeLessThanOrEqual(6)
+      expect(hours['2026-12-14']).toBeLessThanOrEqual(12)
+      expect(result.report.unplaced).toBe(0)
+    }
   })
 
   test('a course kept to Saturdays by its study time keeps one a Saturday, or one every other Saturday', async () => {

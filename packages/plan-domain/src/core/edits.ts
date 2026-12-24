@@ -19,7 +19,16 @@ import { labelList } from './labels'
 import { WEEKLY_RULE } from './recurrence'
 import { isReminder, type Reminder } from './reminder'
 import { parseStudyTime } from './study-window'
-import type { Plan, PlanCalendar, PlanEvent, StreakSettings, StudyWindow, WeekNote, WeekPlan } from './types'
+import type {
+  Plan,
+  PlanCalendar,
+  PlanEvent,
+  StreakSettings,
+  StudyWindow,
+  WeekCapacity,
+  WeekNote,
+  WeekPlan,
+} from './types'
 
 /** Fields of an event that can be changed in the viewer. Times are Europe/Minsk wall-clock strings. */
 export type EventPatch = Partial<
@@ -148,6 +157,8 @@ export interface PlanEdits {
   quiet?: true
   /** The week streak, when hidden or paused for some weeks */
   streak?: StreakSettings
+  /** The weeks lowered in the viewer, by Monday `YYYY-MM-DD` (CAP-week-fraction) */
+  weekCapacity?: Record<string, WeekCapacity>
 }
 
 export const emptyEdits = (): PlanEdits => ({
@@ -163,6 +174,20 @@ export const TITLE_MAX = 80
 /** The weekly study budget and the day limit a person may set, hours */
 export const BUDGET_RANGE = { min: 1, max: 80 } as const
 export const DAY_LIMIT_RANGE = { min: 0.5, max: 16 } as const
+/** A week's capacity as a share of its budget, or as hours (0 is a week with no study) */
+export const SHARE_RANGE = { min: 0.05, max: 1 } as const
+export const CAPACITY_HOURS_RANGE = { min: 0, max: BUDGET_RANGE.max } as const
+
+/** A week's capacity as the person set it, shares to the 5 %, hours to the half hour; null when it is neither. */
+export function weekCapacityOf(value: unknown): WeekCapacity | null {
+  if (!isRecord(value) || ('share' in value && 'hours' in value)) return null
+  if (typeof value.share === 'number' && Number.isFinite(value.share)) {
+    const share = Math.round(value.share * 20) / 20
+    return share >= SHARE_RANGE.min && share <= SHARE_RANGE.max ? { share } : null
+  }
+  const hours = halfHours(value.hours, CAPACITY_HOURS_RANGE)
+  return hours === null ? null : { hours }
+}
 
 /** `value` as hours to the half hour, inside `range`; null when it is not a number there. */
 export function halfHours(value: unknown, range: { min: number; max: number }): number | null {
@@ -415,6 +440,13 @@ export function parseEdits(value: unknown): PlanEdits {
       }
     }
   }
+  if (isRecord(value.weekCapacity)) {
+    const weeks = Object.entries(value.weekCapacity).flatMap(([monday, raw]): [string, WeekCapacity][] => {
+      const capacity = weekCapacityOf(raw)
+      return mondayDay(monday) && capacity ? [[monday, capacity]] : []
+    })
+    if (weeks.length) edits.weekCapacity = Object.fromEntries(weeks.toSorted(([a], [b]) => a.localeCompare(b)))
+  }
   if (isRecord(value.pauses)) {
     const pauses = Object.fromEntries(
       Object.entries(value.pauses).flatMap(([id, raw]): [string, CoursePause[]][] => {
@@ -641,6 +673,7 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     ...(edits.studyTime ? { studyTime: edits.studyTime } : {}),
     ...(edits.quiet ? { quiet: true as const } : {}),
     ...(edits.streak ? { streak: edits.streak } : {}),
+    ...(edits.weekCapacity ? { weekCapacity: edits.weekCapacity } : {}),
   }
   const weekNotes = edits.weekNotes?.length ? { weekNotes: edits.weekNotes } : {}
   const weekPlans = edits.weekPlans ? { weekPlans: { ...plan.weekPlans, ...edits.weekPlans } } : {}

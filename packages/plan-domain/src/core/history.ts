@@ -163,6 +163,7 @@ function subjectOf(plan: Plan, change: PlanChange): string {
     case 'plan.streak':
       return ''
     case 'streak.pause':
+    case 'week.capacity':
       return change.week
     case 'day.save':
       return change.entry.name ?? ''

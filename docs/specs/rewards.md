@@ -28,7 +28,7 @@ in `docs/specs/session-loop.md`.
 ## Streak
 
 - **REW-week-bar** (holds) A week counts toward the run when it is met; its bar never exceeds half its budget, which
-  each weekday off lowers by a fifth.
+  each weekday off lowers by a fifth and a week the person lowered lowers to its capacity (CAP-week-bar).
   Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week counts toward the run once half of its plan is done (REW-week-bar)"
   Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week needs a done session, however small its bar; hours a review kept stand for theirs (REW-week-bar)"
   Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week's bar is never more than half its budget, which a weekday off lowers by a fifth (REW-week-bar)"

@@ -4,7 +4,7 @@ import { applyChange, type PlanChange } from '../core/changes'
 import { DAY, HOUR, mondayOf, parseLocal, startOfDay, toLocalString, ymd } from '../core/dates'
 import { applyEdits, emptyEdits, parseEdits, type PlanEdits } from '../core/edits'
 import { isSession } from '../core/progress'
-import type { Plan, PlanEvent, WeekNote } from '../core/types'
+import type { Plan, PlanEvent, WeekCapacity, WeekNote } from '../core/types'
 import { fixtureNow, fixturePlan } from '../fixtures'
 import { studyProgress } from './progress'
 import { SPARE_EVERY, streakShown, studyStreak, weekBar, weekOutlook, weekStreak } from './streak'
@@ -59,8 +59,16 @@ const week = (n: number, planned: number, done = 0): PlanEvent[] =>
     ),
   )
 
-const planOf = (events: PlanEvent[], extra: { holidays?: string[]; weekNotes?: WeekNote[] } = {}): Plan => ({
-  meta: { ...fixturePlan.meta, weeklyBudgetHours: 12, holidays: extra.holidays ?? [] },
+const planOf = (
+  events: PlanEvent[],
+  extra: { holidays?: string[]; weekNotes?: WeekNote[]; weekCapacity?: Record<string, WeekCapacity> } = {},
+): Plan => ({
+  meta: {
+    ...fixturePlan.meta,
+    weeklyBudgetHours: 12,
+    holidays: extra.holidays ?? [],
+    ...(extra.weekCapacity ? { weekCapacity: extra.weekCapacity } : {}),
+  },
   calendars: [{ id: 'c', name: 'Курс', color: '#336699', isNew: false }],
   events,
   ...(extra.weekNotes ? { weekNotes: extra.weekNotes } : {}),
@@ -102,6 +110,15 @@ test("a week's bar is never more than half its budget, which a weekday off lower
   expect(weekBar(planOf(week(0, 14, 6)), mondayAt(0))).toMatchObject({ plan: 14, budget: 12, bar: 6, met: true })
   const holiday = planOf(week(0, 10, 5), { holidays: [ymd(mondayAt(0) + 2 * DAY)] })
   expect(weekBar(holiday, mondayAt(0))).toMatchObject({ plan: 10, budget: 9.5, bar: 4.75, met: true })
+  // A week the person lowered counts at its lowered capacity: its bar is half of the plan or the capacity, the less.
+  const lowered = { weekCapacity: { [ymd(mondayAt(0))]: { share: 0.5 } } }
+  expect(weekBar(planOf(week(0, 10, 3), lowered), mondayAt(0))).toMatchObject({
+    plan: 10,
+    budget: 6,
+    bar: 3,
+    met: true,
+  })
+  expect(weekBar(planOf(week(0, 4, 1), lowered), mondayAt(0))).toMatchObject({ plan: 4, budget: 6, bar: 2, met: false })
 })
 
 test('a reviewed week keeps the plan its review kept, and never fewer done hours (REW-week-kept)', () => {

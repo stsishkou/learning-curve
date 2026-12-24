@@ -1,8 +1,9 @@
 import { fmtHours } from '@lc/i18n/format'
+import { m } from '@lc/i18n/messages'
 import { DAY, mondayOf, occurrences, parseLocal, ymd, type Plan } from '@lc/plan-domain'
 import { fixturePlan, fixtureWeek } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect } from 'storybook/test'
+import { expect, fn, userEvent, within as inside } from 'storybook/test'
 
 import { BudgetPanel } from './BudgetPanel'
 
@@ -48,6 +49,28 @@ export const DaysOffLowerTheBudget: Story = {
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('small')?.textContent).toContain(fmtHours(6))
     await expect(canvasElement.querySelector('[data-budget-lowered]')?.textContent).toContain(fmtHours(10))
+  },
+}
+
+/** A week the person lowered says so beside its hours and shows its way back; lowering another asks before it stores. */
+export const ALoweredWeekSaysSo: Story = {
+  args: {
+    week: fixtureWeek,
+    onCapacity: fn(async () => {}),
+    now: fixtureWeek,
+    plan: {
+      ...fixturePlan,
+      meta: { ...fixturePlan.meta, weeklyBudgetHours: 12, weekCapacity: { [ymd(fixtureWeek)]: { share: 0.5 } } },
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    await expect(canvasElement.querySelector('small')?.textContent).toContain(fmtHours(6))
+    await expect(canvasElement.querySelector('[data-budget-lowered]')?.textContent).toContain('50')
+    const panel = inside(canvasElement)
+    await userEvent.click(panel.getByRole('button', { name: m.week_cap_clear() }))
+    await expect(args.onCapacity).toHaveBeenCalledWith([
+      { type: 'week.capacity', week: ymd(fixtureWeek), capacity: null },
+    ])
   },
 }
 

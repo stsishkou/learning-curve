@@ -345,6 +345,11 @@ export const PLAN_SCHEMA: Schema = {
           description:
             'Most hours of study one day may hold, counted as for the weekly budget. Without it, no limit. Do not make a day longer unless the person asked for that.',
         },
+        weekCapacity: {
+          type: 'object',
+          description:
+            'The weeks the person lowered, by Monday: `{ "share": 0.5 }` or `{ "hours": 6 }`. The hours a week lists as its budget already include it. Do not put more in such a week, and do not make it up in another.',
+        },
         studyTime: {
           type: 'array',
           minItems: 1,
@@ -944,6 +949,32 @@ const CHANGES: Schema[] = [
     },
     ['goals'],
   ),
+  change(
+    'week.capacity',
+    "Lowers one week to a share of the hours it would hold, or to a number of hours: the person's capacity for that week, such as a light week or the first weeks back after time away. Every placer keeps the week within it and the week's streak bar follows it. It only ever lowers a week; `null` takes the lowering off. Only when the person asks, or agrees to a suggestion: never lower a week on your own, and never raise another week to make up for it.",
+    {
+      week: { ...DAY, description: 'The Monday of the week, YYYY-MM-DD.' },
+      capacity: {
+        description: 'A share of the week, to the 5 %, or hours to the half hour; null clears it.',
+        oneOf: [
+          { type: 'null' },
+          {
+            type: 'object',
+            required: ['share'],
+            additionalProperties: false,
+            properties: { share: { type: 'number', minimum: 0.05, maximum: 1 } },
+          },
+          {
+            type: 'object',
+            required: ['hours'],
+            additionalProperties: false,
+            properties: { hours: { type: 'number', minimum: 0, maximum: 80 } },
+          },
+        ],
+      },
+    },
+    ['week', 'capacity'],
+  ),
   change('plan.rename', 'Gives the plan another name.', { title: { type: 'string', minLength: 1, maxLength: 80 } }, [
     'title',
   ]),
@@ -972,6 +1003,7 @@ export const UPDATE_CHANGE_TYPES = [
   'calendar.finish',
   'calendar.pause',
   'goal.draft',
+  'week.capacity',
   'plan.rename',
 ] as const
 

@@ -46,3 +46,4 @@ export {
 } from './change-preview/rows'
 export { CalendarRow } from './CalendarRow'
 export { daysText } from './day-off/days-text'
+export { WeekCapacityEditor, capacityText } from './WeekCapacityEditor'

@@ -76,7 +76,6 @@ function Scenarios({ plan, now, open, onChange, onShift, onRebalance, onClose }:
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const chosen = options.find((option) => option.id === choice) ?? keep
-  const budget = plan.meta.weeklyBudgetHours
   // План к цели of the course with the nearest deadline, as the plan stands: below 0 when it ends too late.
   const due = nextDeadline(plan, now)
   const margin = keep.outlook.deadlineMargin
@@ -155,7 +154,7 @@ function Scenarios({ plan, now, open, onChange, onShift, onRebalance, onClose }:
             <span className="min-w-0">
               <b className="block text-[0.90625rem] font-semibold">{TEXT[option.id].title()}</b>
               <span className="block text-[0.8125rem] text-muted">{TEXT[option.id].hint()}</span>
-              <Numbers outlook={option.outlook} budget={budget} moved={option.moves.length} />
+              <Numbers outlook={option.outlook} moved={option.moves.length} />
               {option.unplaced.length > 0 && (
                 <span className="mt-1 block text-[0.78125rem] text-today-ink">
                   {m.catchup_unplaced({ count: option.unplaced.length })}
@@ -181,7 +180,7 @@ function namesOf(plan: Plan, uids: string[]): string {
   return [...titles, ...(uids.length > NAMED ? [m.and_more({ count: uids.length - NAMED })] : [])].join(' · ')
 }
 
-function Numbers({ outlook, budget, moved }: { outlook: PlanOutlook; budget: number; moved: number }) {
+function Numbers({ outlook, moved }: { outlook: PlanOutlook; moved: number }) {
   const { finish, deadlineMargin: margin, peakWeek, overWeeks } = outlook
   const cell = 'rounded-lg bg-bg px-2.5 py-1.5'
   const label = 'block text-[0.75rem] text-muted'
@@ -203,7 +202,7 @@ function Numbers({ outlook, budget, moved }: { outlook: PlanOutlook; budget: num
       </span>
       <span className={cell}>
         <span className={label}>{m.catchup_peak()}</span>
-        <span className={peakWeek > budget ? 'text-today-ink' : ''}>
+        <span className={overWeeks > 0 ? 'text-today-ink' : ''}>
           {fmtHours(peakWeek)}
           {overWeeks > 0 && ` · ${m.catchup_over({ count: overWeeks })}`}
         </span>

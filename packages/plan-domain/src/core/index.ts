@@ -171,9 +171,13 @@ export {
   type TrashedCalendar,
   type TrashedEvent,
 } from './trash'
+export { ONWARD_DAYS, placeOnward, type Onward } from './place-onward'
 export {
   BUDGET_RANGE,
+  CAPACITY_HOURS_RANGE,
   DAY_LIMIT_RANGE,
+  SHARE_RANGE,
+  weekCapacityOf,
   TITLE_MAX,
   SYSTEM_CALENDAR,
   applyEdits,
@@ -335,6 +339,7 @@ export {
   isPlan,
   type EventKind,
   type Plan,
+  type WeekCapacity,
   type WeekNote,
   type PlanCalendar,
   type PlanEvent,

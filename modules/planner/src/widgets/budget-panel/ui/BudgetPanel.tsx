@@ -8,10 +8,14 @@ import {
   type Occurrence,
   parseLocal,
   type Plan,
+  type PlanChange,
   weekBudget,
+  ymd,
 } from '@lc/plan-domain'
 import { calendarColor, Dot, Tag } from '@lc/ui'
 import type { ReactNode } from 'react'
+
+import { WeekCapacityEditor, capacityText } from '../../../shared/ui'
 
 interface Props {
   /** Gives the weekly budget and the calendars' names and colors */
@@ -26,10 +30,14 @@ interface Props {
   children?: ReactNode
   /** Present where the plan can be changed: a week over the budget offers to reschedule it */
   onReschedule?: (() => void) | undefined
+  /** Present where the plan can be changed: lowers the week and stores the changes in order, rejecting with the reason */
+  onCapacity?: ((changes: PlanChange[]) => Promise<void>) | undefined
+  /** The moment the week is read from, for what a lowered week moves */
+  now?: number | null | undefined
 }
 
 /** Study hours in the visible week against the weekly budget, by calendar and, once calendars have labels, by label. */
-export function BudgetPanel({ plan, weekItems, week, lead, children, onReschedule }: Props) {
+export function BudgetPanel({ plan, weekItems, week, lead, children, onReschedule, onCapacity, now = null }: Props) {
   const perCalendar: Record<string, number> = {}
   let total = 0
   for (const o of weekItems) {
@@ -39,6 +47,7 @@ export function BudgetPanel({ plan, weekItems, week, lead, children, onReschedul
   }
   const whole = plan.meta.weeklyBudgetHours
   const budget = week === undefined ? whole : weekBudget(plan, week)
+  const lowered = week === undefined ? undefined : plan.meta.weekCapacity?.[ymd(week)]
   const rows = plan.calendars.flatMap((calendar) => {
     const hours = perCalendar[calendar.id]
     return hours ? [{ calendar, hours }] : []
@@ -78,7 +87,9 @@ export function BudgetPanel({ plan, weekItems, week, lead, children, onReschedul
         </div>
         {budget < whole && (
           <p className="mt-2 text-[0.8125rem] text-muted" data-budget-lowered>
-            {m.budget_lowered({ whole: fmtHours(whole) })}
+            {lowered
+              ? m.budget_lowered_by_you({ capacity: capacityText(lowered) })
+              : m.budget_lowered({ whole: fmtHours(whole) })}
           </p>
         )}
         {total > budget && (
@@ -92,6 +103,16 @@ export function BudgetPanel({ plan, weekItems, week, lead, children, onReschedul
           </p>
         )}
       </div>
+      {week !== undefined && (onCapacity !== undefined || lowered !== undefined) && (
+        <details className="mt-3 text-[0.8125rem]" open={lowered !== undefined} data-capacity-details>
+          <summary className="hit cursor-pointer font-semibold text-focus hover:underline">
+            {m.week_cap_lower()}
+          </summary>
+          <div className="mt-2">
+            <WeekCapacityEditor plan={plan} week={week} now={now} onApply={onCapacity} />
+          </div>
+        </details>
+      )}
       {lead}
       <ul className="mt-3.5 grid gap-1.5 text-[0.8125rem]">
         {rows.length ? (

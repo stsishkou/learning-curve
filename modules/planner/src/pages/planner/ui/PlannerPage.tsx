@@ -1545,6 +1545,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                   onPickDay={nav.goTo}
                   onSelect={select}
                   onReview={() => dialogs.show('review')}
+                  onCapacity={canEdit ? session.changeAll : undefined}
                   onReschedule={
                     canEdit && weekStart + 7 * DAY > (today ?? weekStart)
                       ? () => setReschedule({ from: ymd(Math.max(weekStart, today ?? weekStart)) })

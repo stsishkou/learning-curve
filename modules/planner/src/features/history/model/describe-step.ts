@@ -103,6 +103,13 @@ export function describeStep(step: HistoryStep): string {
       const week = fmtShort(parseLocal(`${change.week}T00:00`))
       return change.paused ? m.history_streak_paused({ week }) : m.history_streak_resumed({ week })
     }
+    case 'week.capacity': {
+      const week = fmtShort(parseLocal(`${change.week}T00:00`))
+      if (!change.capacity) return m.history_week_usual({ week })
+      return 'share' in change.capacity
+        ? m.history_week_share({ week, percent: Math.round(change.capacity.share * 100) })
+        : m.history_week_hours({ week, hours: fmtHours(change.capacity.hours) })
+    }
     case 'plan.studyTime':
       return change.windows === null
         ? m.history_study_time_off()

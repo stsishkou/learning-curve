@@ -1,4 +1,5 @@
 import { m } from '@lc/i18n/messages'
+import { DAY, mondayOf, nowMinsk, ymd } from '@lc/plan-domain'
 import { fixturePlan } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { ComponentProps } from 'react'
@@ -51,6 +52,36 @@ export const ProgressSwitchesAreSaved: Story = {
         { type: 'plan.quiet', on: true },
         { type: 'plan.streak', shown: false },
       ]),
+    )
+  },
+}
+
+/**
+ * A week at a fraction is set in Settings and cleared there (CAP-week-settings): a lowered week from this one on is
+ * listed with its way back, and any coming week can be lowered to a share, with what it holds shown first.
+ */
+export const AWeekAtAFractionIsSetAndCleared: Story = {
+  args: {
+    plan: {
+      ...fixturePlan,
+      meta: { ...fixturePlan.meta, weekCapacity: { [ymd(mondayOf(nowMinsk()) + 7 * DAY)]: { share: 0.5 } } },
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const page = within(canvasElement)
+    const section = within(await page.findByRole('region', { name: m.week_cap_settings() }))
+    await userEvent.click(await section.findByRole('button', { name: m.week_cap_clear() }))
+    await waitFor(() =>
+      expect(args.onApply).toHaveBeenLastCalledWith([
+        { type: 'week.capacity', week: ymd(mondayOf(nowMinsk()) + 7 * DAY), capacity: null },
+      ]),
+    )
+    await userEvent.click(section.getByRole('button', { name: '50 %' }))
+    await userEvent.click(await section.findByRole('button', { name: m.week_cap_set() }))
+    await waitFor(() =>
+      expect(args.onApply).toHaveBeenLastCalledWith(
+        expect.arrayContaining([{ type: 'week.capacity', week: ymd(mondayOf(nowMinsk())), capacity: { share: 0.5 } }]),
+      ),
     )
   },
 }

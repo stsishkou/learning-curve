@@ -39,6 +39,7 @@ import {
   NOTE_MAX,
   parsePatch,
   patchProblem,
+  weekCapacityOf,
   without,
   withoutRecord,
   type EventPatch,
@@ -63,7 +64,7 @@ import { groupKey } from './sitting-state'
 import { slideMoves } from './slide'
 import { parseStudyTime, studyDayOf, windowsByDay } from './study-window'
 import { deleteFromTrash, purgeTrash } from './trash'
-import type { Plan, PlanEvent, SessionMove, StudyWindow, WeekNote } from './types'
+import type { Plan, PlanEvent, SessionMove, StudyWindow, WeekCapacity, WeekNote } from './types'
 import { keepWeekPlans } from './week-plan'
 
 /** What a new event needs; the uid is assigned when the change is applied. */
@@ -286,6 +287,8 @@ export type PlanChange =
   | { type: 'plan.streak'; shown: boolean }
   /** Rests the week starting on Monday `week`, or lets it count again: a paused week neither counts nor breaks the run */
   | { type: 'streak.pause'; week: string; paused: boolean }
+  /** Lowers the week starting on Monday `week` to a share of its budget or to hours; null: the week as usual (CAP-week-fraction) */
+  | { type: 'week.capacity'; week: string; capacity: WeekCapacity | null }
   /** The weekdays and hours kept for study; null: Monday to Friday at the hours the sessions keep */
   | { type: 'plan.studyTime'; windows: StudyWindow[] | null }
   /** Whether a kind of time away counts as a day off and whether study may happen there; null: the defaults */
@@ -679,6 +682,15 @@ export function parseChange(input: unknown): PlanChange {
         ? { type: 'streak.pause', week, paused: input.paused }
         : fail('paused must be true or false')
     }
+    case 'week.capacity': {
+      const week = mondayDay(input.week)
+      if (!week) return fail('week must be a Monday, YYYY-MM-DD')
+      if (input.capacity === null) return { type: 'week.capacity', week, capacity: null }
+      const capacity = weekCapacityOf(input.capacity)
+      return capacity
+        ? { type: 'week.capacity', week, capacity }
+        : fail('capacity must be { share: 0.05 to 1 }, { hours: 0 to 80 } or null')
+    }
     case 'plan.away': {
       const kind = AWAY_KINDS.find((k) => k === input.kind) ?? fail(`kind must be one of ${AWAY_KINDS.join(', ')}`)
       if (input.switches === null) return { type: 'plan.away', kind, switches: null, ...parseFollow(input) }
@@ -1000,6 +1012,7 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
     ...(edits.weekPlans ? { weekPlans: { ...edits.weekPlans } } : {}),
     ...(edits.budget ? { budget: edits.budget } : {}),
     ...(edits.dayLimit ? { dayLimit: edits.dayLimit } : {}),
+    ...(edits.weekCapacity ? { weekCapacity: { ...edits.weekCapacity } } : {}),
     ...(edits.studyTime ? { studyTime: [...edits.studyTime] } : {}),
     ...(edits.quiet ? { quiet: true as const } : {}),
     ...(edits.streak
@@ -1445,6 +1458,16 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
     case 'streak.pause': {
       const kept = (next.streak?.paused ?? []).filter((week) => week !== change.week)
       setStreak(next, next.streak?.off === true, change.paused ? [...kept, change.week].toSorted() : kept)
+      break
+    }
+    case 'week.capacity': {
+      const { [change.week]: _old, ...others } = next.weekCapacity ?? {}
+      // A share of the whole is no edit at all.
+      const lowered = change.capacity && !('share' in change.capacity && change.capacity.share === 1)
+      const weeks = lowered && change.capacity ? { ...others, [change.week]: change.capacity } : others
+      if (Object.keys(weeks).length)
+        next.weekCapacity = Object.fromEntries(Object.entries(weeks).toSorted(([a], [b]) => a.localeCompare(b)))
+      else delete next.weekCapacity
       break
     }
     case 'plan.studyTime':

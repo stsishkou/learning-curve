@@ -15,6 +15,40 @@ in [rebalance-room.md](rebalance-room.md).
 - **capacity of a week**: the hours of study the week may hold, `weekBudget(plan, monday)`: the weekly budget less
   its days off, lowered by the week's own setting when it has one.
 
+## A week at a fraction
+
+- **CAP-week-fraction** (holds) The person may lower one week to a share of its hours (5 % to 100 %, to the 5 %) or
+  to hours (0 to 80, to the half hour), by the change `week.capacity`, kept in the edits as `weekCapacity` by Monday;
+  `null`, or the whole share, takes it off, and a week only ever goes down.
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a week the person lowered is over its budget when it holds more, and a re-balance keeps it within, over-budget allowed or not (CAP-week-fraction, CAP-week-hard, CAP-week-one-place)"
+  Pin: `packages/plan-domain/src/core/changes.test.ts` "EXAMPLES" (every kind of change round-trips, this one too)
+  Why: `docs/product-gaps-research.md` §2 row 8 and §4 B3, 2026-12-24: a week at half strength is not a failure to plan.
+- **CAP-week-one-place** (holds) A week's capacity is computed in one place, `weekBudget(plan, monday)`, and every
+  reader of a week's room goes through it: the over-budget marking, re-balance and its room, Reschedule and Catch-up,
+  the free slot, New course, take ahead, the week's bar, Progress's answer, the charts and the week's hours.
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a week the person lowered is over its budget when it holds more, and a re-balance keeps it within, over-budget allowed or not (CAP-week-fraction, CAP-week-hard, CAP-week-one-place)"
+  Why: a reader that kept the flat number would show a lowered week green and place work in it.
+- **CAP-week-hard** (holds) No placer takes a lowered week past its capacity, and re-balance's own «allow weeks over the
+  budget» never reaches a lowered week.
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a week the person lowered is over its budget when it holds more, and a re-balance keeps it within, over-budget allowed or not (CAP-week-fraction, CAP-week-hard, CAP-week-one-place)"
+  Why: `docs/product-gaps-research.md` §3 (re-balance after time away), 2026-12-24: allowing a week over its hours is a
+  choice about a budget the person set, not about a week they lowered because they have less to give.
+- **CAP-week-bar** (holds) A lowered week's bar for the streak is half of the smaller of its plan and its lowered
+  capacity, so a light week met at its own plan counts (REW-week-bar).
+  Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week's bar is never more than half its budget, which a weekday off lowers by a fifth (REW-week-bar)"
+- **CAP-week-moves** (holds) Lowering a week shows, before it is stored, the hours that no longer fit and the sessions
+  still to come that leave it, the latest first, each to the nearest free slot of a later week that holds it within
+  its capacity; moving them is a choice kept on by default, and what no slot within 120 days takes stays.
+  Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const AWeekAtAFractionIsSetAndCleared"
+- **CAP-week-settings** (holds) Settings lists every lowered week from this one on with a way to clear it and lowers any
+  of the next twelve; the week panel beside the calendar says "You lowered this week to…" next to its hours and
+  carries the same editor.
+  Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const AWeekAtAFractionIsSetAndCleared"
+  Pin: `modules/planner/src/widgets/budget-panel/ui/BudgetPanel.stories.tsx` "export const ALoweredWeekSaysSo"
+- **CAP-week-chat** (holds) A chat or tool may send `week.capacity`: the update schema, the guide and `parseChange`
+  describe it together, and the guide says to lower a week only when the person asks and never to make it up in another.
+  Pin: `packages/plan-domain/src/protocol/schema.test.ts` "every example of the guide fits the update schema, parses and applies"
+
 ## A light day
 
 - **CAP-light-rule** (holds) A light day keeps the first open session of today that has not ended; every other open

@@ -8,6 +8,7 @@ import { SettingsForm } from '../../../features/plan-settings'
 import { useReminders } from '../../../features/reminders'
 import { useNow } from '../../../shared/lib'
 import { BackupPanel, type BackupSource } from './BackupPanel'
+import { WeeksAtAFraction } from './WeeksAtAFraction'
 
 interface Props {
   plan: Plan
@@ -99,6 +100,9 @@ export function SettingsPage(props: Props) {
           )}
         </Section>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+          <Section title={m.week_cap_settings()} hint={m.week_cap_settings_hint()}>
+            <WeeksAtAFraction plan={plan} now={now} onApply={onApply} />
+          </Section>
           <Section title={m.settings_browser()} hint={m.settings_browser_hint()}>
             {browser}
           </Section>

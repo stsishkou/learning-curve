@@ -23,12 +23,17 @@ export function weeklyHours(plan: Plan): Record<string, number> {
 }
 
 /**
- * Hours of study the week of `monday` may hold: the weekly budget, less a fifth for each of its weekdays that is a
- * day without study for every course, down to the half hour. A day off on a Saturday or Sunday changes nothing, and
- * neither does a label, one course's pause or a busy all-day event.
+ * Hours of study the week of `monday` may hold, its capacity (CAP-week-one-place): the weekly budget, less a fifth
+ * for each of its weekdays that is a day without study for every course, down to the half hour; then, when the
+ * person lowered the week, its share of that or its hours, whichever is less. A day off on a Saturday or Sunday
+ * changes nothing, and neither does a label, one course's pause or a busy all-day event. Every reader of a week's
+ * room, the placers, the over-budget marking and the week's bar, reads it here.
  */
 export function weekBudget(plan: Plan, monday: number): number {
   const off = budgetDaysOff(plan)
   const open = [0, 1, 2, 3, 4].filter((i) => !off.has(ymd(monday + i * DAY))).length
-  return Math.floor(((plan.meta.weeklyBudgetHours * open) / 5) * 2) / 2
+  const usual = Math.floor(((plan.meta.weeklyBudgetHours * open) / 5) * 2) / 2
+  const lowered = plan.meta.weekCapacity?.[ymd(monday)]
+  if (!lowered) return usual
+  return 'share' in lowered ? Math.floor(usual * lowered.share * 2) / 2 : Math.min(usual, lowered.hours)
 }
