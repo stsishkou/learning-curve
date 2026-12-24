@@ -1,3 +1,4 @@
+import { nowMinsk } from '@lc/plan-domain'
 import {
   parseIncomingFiles,
   parseNoteAppend,
@@ -7,6 +8,7 @@ import {
   parseNoteSave,
   type DeletedNote,
   type ImportRow,
+  type KnowledgeTopic,
   type NoteVersion,
   type SessionNote,
 } from '@lc/plan-domain/notes'
@@ -23,6 +25,11 @@ export type NoteSaved = { ok: true; note: SessionNote | null } | { ok: false; no
 /** Every note of the plan's owner and whether the caller may change them. */
 export const getNotes = createServerFn({ method: 'GET' }).handler(async (): Promise<NotesView> =>
   unwrap(await services.notes.list(actorOf())),
+)
+
+/** How solid every topic of every course stands now, read from the plan and the owner's notes. */
+export const getKnowledge = createServerFn({ method: 'GET' }).handler(async (): Promise<KnowledgeTopic[]> =>
+  unwrap(await services.notes.knowledge(actorOf(), nowMinsk())),
 )
 
 /** Stores a whole note over the revision it was read at; a conflict is an answer, not an error. */

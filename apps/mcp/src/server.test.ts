@@ -33,6 +33,7 @@ test('the tools it serves', async () => {
     'read_course',
     'get_notes',
     'get_brief',
+    'get_knowledge',
     'add_to_note',
     'preview_update',
     'apply_update',
@@ -157,6 +158,18 @@ test('get_brief answers the brief of a session and the question its end asks, an
   expect(JSON.stringify(answer.content)).toContain('debrief')
   const missing = await client.callTool({ name: 'get_brief', arguments: { uid: 'nothing' } })
   expect(missing.isError).toBe(true)
+  const list = await services.notes.list(LOCAL_ACTOR)
+  expect(list.ok && list.value.notes).toEqual([])
+})
+
+test('get_knowledge names a state for every topic, one course at a time, and writes nothing (KNOW-agent)', async () => {
+  const services = createPlanServices(createMemoryPorts())
+  const client = await connected({}, services)
+  const all = await client.callTool({ name: 'get_knowledge', arguments: {} })
+  expect(all.isError).toBeFalsy()
+  expect(JSON.stringify(all.content)).toContain('not-started')
+  const one = await client.callTool({ name: 'get_knowledge', arguments: { calendar: 'nothing' } })
+  expect(JSON.stringify(one.content)).toContain('[]')
   const list = await services.notes.list(LOCAL_ACTOR)
   expect(list.ok && list.value.notes).toEqual([])
 })

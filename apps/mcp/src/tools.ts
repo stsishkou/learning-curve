@@ -116,6 +116,20 @@ export const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
+    name: 'get_knowledge',
+    title: 'Read how solid each topic stands',
+    description:
+      'Every topic of every course with how solid it stands now, in words: `not-started`, `in-progress`, `learned` (every part done within the last 14 days, never recalled), `reviewed` (a review session done or a question answered Got it, within the last 30 days), `shaky` (a question of it was last answered Again and no review has been done since) and `fading` (learned or reviewed longer ago than that: the plan has not brought it back, which says nothing about what the person remembers). Each topic names its `done` and total `parts`, its `reviewsDone` and `reviews`, how many questions stand at Again, when it was last touched (`touched`, Minsk time) and its `last` session. There is no score: do not make one up. Read it to say what the person has covered and what the plan has not revisited, never to build a list of what is due: there is none, and reviews are calendar sessions the person plans. The tool changes nothing. Pass `calendar` to keep one course.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        calendar: { type: 'string', description: 'Only the topics of the calendar with this `id`.' },
+      },
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
     name: 'add_to_note',
     title: "Add a line to a session's note",
     description:

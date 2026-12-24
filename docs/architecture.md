@@ -99,7 +99,7 @@ Its `src/` is cut into areas, each with its own `index.ts` and its own entry in 
 | `./sync` | `sync` | what is written to a calendar app, what an edit there means, each app's event format | core, protocol, ics |
 | `./rebalance` | `rebalance` | the room, the neutral `LpModel`, placement, the report | core |
 | `./focus` | `focus` | the shared stopwatch: its state and commands, the rhythm, the Focus queue, what Finish logs, the protocol a device speaks | core |
-| `./notes` | `notes` | session notes: their sections, the sessions they are connected to, the Markdown files they export and import | core |
+| `./notes` | `notes` | session notes: their sections, the sessions they are connected to, the Markdown files they export and import, and the knowledge map read from sessions, reviews and notes | core |
 | `./intake` | `intake` | reading a course page: the providers and their terms, robots, which addresses may be fetched, a reader per provider, the draft New course gets | core |
 | `./fixtures` | `fixtures` | a frozen copy of the generated plan, and recorded course pages, for tests and stories | anything in the package |
 

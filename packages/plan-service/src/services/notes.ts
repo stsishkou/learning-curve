@@ -7,6 +7,7 @@ import {
   importRows,
   keepVersion,
   keptRecall,
+  knowledgeMap,
   lastRevision,
   NOTE_MAX_LENGTH,
   noteFiles,
@@ -26,6 +27,7 @@ import {
   type ImportRow,
   type IncomingFile,
   type KeepHow,
+  type KnowledgeTopic,
   type NoteRecall,
   type NoteFile,
   type NoteLocale,
@@ -108,6 +110,12 @@ export interface NotesService {
    * the owner reads a brief with no note and no question. `not-found` when `uid` is no session.
    */
   readonly brief: (actor: Actor, now: number, uid?: string) => Promise<Result<BriefView | null, PlanFailure>>
+  /**
+   * Every topic of every course and how solid it stands at `now` (Minsk wall-clock ms), read from the sessions done,
+   * the reviews done and the answers kept in the owner's notes (`knowledgeMap`); anyone but the owner reads it
+   * without the notes.
+   */
+  readonly knowledge: (actor: Actor, now: number) => Promise<Result<KnowledgeTopic[], PlanFailure>>
   /** Every note as a Markdown file with front matter */
   readonly exportFiles: (actor: Actor) => Promise<Result<NoteFile[], PlanFailure>>
   /** What importing `files` would do, changing nothing */
@@ -248,6 +256,13 @@ export function createNotesService(ports: PlanPorts, plans: PlanService): NotesS
       const debrief = debriefFor(plan, notes, event.uid)
       if (!prep || !debrief) return fail(NO_SESSION)
       return ok({ session: { uid: event.uid, title: event.title, start: event.start }, prep, debrief })
+    },
+
+    knowledge: async (actor, now) => {
+      const opened = await open(actor)
+      if (!opened.ok) return opened
+      const { plan, owner } = opened.value
+      return ok(knowledgeMap(plan, owner === null ? [] : await ports.notes.read(owner), now))
     },
 
     save: async (actor, key, markdown, revision) => {

@@ -127,6 +127,10 @@ export function createMcpServer(services: PlanServices, actor: Actor): Server {
           return json(
             unwrap(await services.notes.brief(actor, nowMinsk(), typeof args.uid === 'string' ? args.uid : undefined)),
           )
+        case 'get_knowledge': {
+          const topics = unwrap(await services.notes.knowledge(actor, nowMinsk()))
+          return json(typeof args.calendar === 'string' ? topics.filter((t) => t.calendar === args.calendar) : topics)
+        }
         case 'add_to_note': {
           const line = parseNoteAppend(args)
           const options = { title: line.title, locale: line.locale }

@@ -83,3 +83,4 @@ export {
   type KeepHow,
   type NoteVersion,
 } from './versions'
+export { LEARNED_DAYS, REVIEWED_DAYS, knowledgeMap, type KnowledgeState, type KnowledgeTopic } from './knowledge'
