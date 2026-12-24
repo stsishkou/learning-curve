@@ -1,3 +1,4 @@
+import { fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
@@ -361,9 +362,9 @@ export const RealTime: Story = {
     const times = within(canvasElement)
       .getAllByRole('button')
       .map((button) => button.textContent)
-    await expect(times.filter((text) => text.includes('12:00–12:400:40'))).toHaveLength(1)
+    await expect(times.filter((text) => text.includes(`12:00–12:40${fmtDuration(40 * 60_000)}`))).toHaveLength(1)
     await expect(canvasElement.querySelectorAll('[data-freed]')).toHaveLength(1)
-    await expect(times.filter((text) => text.includes('13:00–14:001:30'))).toHaveLength(1)
+    await expect(times.filter((text) => text.includes(`13:00–14:00${fmtDuration(90 * 60_000)}`))).toHaveLength(1)
   },
 }
 

@@ -293,12 +293,6 @@ const CUT_BELOW = 'rounded-b-none'
 const CUT_ABOVE = 'rounded-t-none'
 const PAIRED = 'z-2 shadow-[0_6px_16px_rgb(10_16_30/0.18)] ring-1 ring-(--c)'
 
-/** A length as hours and minutes, `1:30`: short enough for the narrowest event. */
-const clock = (ms: number) => {
-  const minutes = Math.round(ms / (HOUR / 60))
-  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
-}
-
 /** `day` moves an all-day event between columns */
 type Mode = 'move' | 'resize' | 'resize-start' | 'day'
 
@@ -1867,7 +1861,7 @@ export function WeekGrid({
                           <span className="ml-1 inline-flex items-center gap-0.5">
                             <Timer aria-hidden size={10} />
                             <span aria-hidden>
-                              {clock(real)} {fmtDirection(real / (e - s))}
+                              {fmtDuration(real)} {fmtDirection(real / (e - s))}
                             </span>
                             <span className="sr-only">
                               {m.grid_took({ time: fmtDuration(real) })} · {fmtRatio(real / (e - s))}
