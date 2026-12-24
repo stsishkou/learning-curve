@@ -65,6 +65,15 @@ export {
   type PaceForecast,
   type RangeOptions,
 } from './forecast'
+export {
+  HOURS_MOST,
+  ODDS_GOAL,
+  finishOdds,
+  shownPercent,
+  type FinishOdds,
+  type Lever,
+  type Recommendation,
+} from './odds'
 export { MIN_WEEKS, forecastShare, workedWeeks, type WeekShare, type WorkedWeek } from './weeks'
 export {
   catchUpScenarios,
