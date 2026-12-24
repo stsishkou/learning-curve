@@ -88,7 +88,6 @@ import {
 } from '../../../features/calendar-sync'
 import { CatchUpDialog } from '../../../features/catch-up'
 import { CommandPalette, type Command } from '../../../features/command-palette'
-import { ConflictBar, useConflicts, type ConflictsSource } from '../../../features/conflicts'
 import { EventDialog } from '../../../features/edit-event'
 import { CalendarsButton, useHiddenCalendars } from '../../../features/filter-calendars'
 import { GoalDraftsBar, GoalDraftsDialog, draftedSessions, draftsText } from '../../../features/goals/drafts'
@@ -106,6 +105,9 @@ import {
   PullOfferBar,
   RescheduleDialog,
   type ReschedulePreset,
+  ConflictBar,
+  useConflicts,
+  type ConflictsSource,
 } from '../../../features/reschedule'
 import { FinishCards, useCourseFinish } from '../../../features/results/course-finish'
 import { SecondZoneDialog, useSecondZone } from '../../../features/second-zone'

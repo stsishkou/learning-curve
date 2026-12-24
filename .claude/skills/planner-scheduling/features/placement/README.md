@@ -1,8 +1,8 @@
 # Placers
 
-Reviewed: 2026-12-24 at 4033d032. Source of truth: the code of each placer named below.
+Reviewed: 2026-12-24 at 530d13db. Source of truth: the code of each placer named below.
 
-A **placer** is any code that picks a day or a time for a session. Seven are built and an eighth, Slide, is planned. Each was built for its own feature, so each reads a different part of the [room](../../concepts/time-and-room.md). Fixing a rule in one placer does not fix it in the others.
+A **placer** is any code that picks a day or a time for a session. Eight are built and a ninth, Slide, is planned. Each was built for its own feature, so each reads a different part of the [room](../../concepts/time-and-room.md). Fixing a rule in one placer does not fix it in the others.
 
 ## Intent
 
@@ -25,6 +25,9 @@ A **placer** is any code that picks a day or a time for a session. Seven are bui
 
 - **8 Dec:** the reminder mark's Shift later moves "appropriatelly all events in a row to avoid overflow (event1: 13-14, event2: 14-15, event3: 18-19 when event1 shift a bit later for 10 minutes, then event1 is 13.10-14.10, and because even2 overflow, then shift also to 14.10-15.10, but event3 keep same 18-19)". It holds for "all events that has a reminder"; telling events that may move from events that may not "could be presented" in a later update.
 
+- **24 Dec, the brief of conflict healing:** a meeting of the outside calendar on an open session is noticed, given the nearest good
+  place, and offered with one tap; nothing moves by itself ([conflicts.md](conflicts.md), CF).
+
 ## Now
 
 Which rules each placer reads. "No" means a session can land where the room forbids it.
@@ -40,6 +43,7 @@ Which rules each placer reads. "No" means a session can land where the room forb
 | Take ahead | `packages/plan-domain/src/focus/pull.ts` (`pullStep`) | Focus, the Mac app; the planner then offers a re-balance of the course, which leaves the session under way in place | to now | n/a | **no** | **no** | takes the next one |
 | Put off, Shift later | `packages/plan-domain/src/focus/postpone.ts` (`postponeSteps`) | the Mac app's reminder mark | **no**: by overlap alone | **no**: runs past midnight into the next day | **no** | **no** | **no**: moves any event with a reminder |
 | Early finish | `earlyOffer` in `packages/plan-domain/src/focus/early.ts`; `earlyEnd` in `core/progress.ts` draws the block | the Focus status line after Finish | to now, and a study window | blocked today: refused | refused over it | refused over it, freed hours out | takes the next one |
+| Conflict healing | `conflictSlots` in `packages/plan-domain/src/insights/conflicts.ts` (the free slot, then a ceiling) | the question on the Plan notices, the push of a meeting on a session | yes | yes | yes | yes, inside budget only; never an over-budget offer | yes: ends before the course's next open session and before the material-by day |
 | Slide | `events.slide`, not built | time-off stage D | — | — | — | — | — |
 
 Busy time from outside the plan (the personal calendar, and the account calendars a connection shows) reaches
@@ -64,13 +68,14 @@ What New course places is decided before placement (15 Dec, D11): short lessons 
 sessions and stated lengths are multiplied by the length factor offered, the sessions then `paced` (`docs/specs/intake.md`,
 IN-pack-hour, IN-pace-lengths, IN-pace-once). Placement itself did not change.
 
-Details: [rebalance.md](rebalance.md) and [free-slot.md](free-slot.md).
+Details: [rebalance.md](rebalance.md), [free-slot.md](free-slot.md) and [conflicts.md](conflicts.md).
 
 ## Rules that hold
 
 - **Re-balance is the reference.** When placers disagree about a rule, re-balance's room is the intended rule.
 - **Free slot, the offer after a take ahead and what every placer in the browser reads** keep the PL rules in
   `docs/specs/placement.md`.
+- **Conflict healing** keeps CF-slot, CF-slot-week, CF-slot-order and CF-slot-several in `docs/specs/conflicts.md`.
 - **Start again from today** keeps PL-again-stretch, PL-again-gentle, PL-again-where and PL-again-calm in `docs/specs/placement.md`.
 - **A session done early** keeps PL-early-end, PL-early-offer and PL-early-quiet in `docs/specs/placement.md`; its offer
   ends in the Take ahead row's `session.pull`, so PL-pull-offer follows.

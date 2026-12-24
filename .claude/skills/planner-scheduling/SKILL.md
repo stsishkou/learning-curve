@@ -48,6 +48,7 @@ write and change a rule.
 | Placers | [features/placement/README.md](features/placement/README.md) | any code that picks a day or time for a session, and which rules each one reads |
 | Re-balance | [features/placement/rebalance.md](features/placement/rebalance.md) | the LP pipeline, its options and report, the Reschedule dialog, the MCP tool |
 | Free slot | [features/placement/free-slot.md](features/placement/free-slot.md) | Move to the next free slot, and the offers in the event card |
+| Conflict healing | [features/placement/conflicts.md](features/placement/conflicts.md) | a meeting of another calendar on an open session: its place, the question, Keep and the push |
 | Sync and export | [features/sync-export.md](features/sync-export.md) | the `.ics` feed, the Google and Outlook push, reading changes back |
 | Trajectory | [trajectory.md](trajectory.md) | what to do next, planning a stage, ranking open items, the harvest mark |
 | Verification | [lessons.md](lessons.md) | checking a scheduling change in tests, Storybook or the live app |

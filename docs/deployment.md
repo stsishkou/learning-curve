@@ -389,6 +389,8 @@ must turn the reminders on again.
   HTTPS. Nothing is opened inward.
 - The devices are kept in `push.json` in the data directory (owner-only, untracked, not in a backup: it holds the keys a
   push is encrypted for). Restoring a backup on another host leaves each device to turn the reminders on again.
+- What was told of a meeting on a session, and the pairs kept, are in `conflicts.json` beside it (same rules); a restore
+  on another host may tell a conflict once more.
 - The clock is the web server's: `pnpm run mcp` and `pnpm run plan` send nothing.
 
 ## 6. Updates, backups and restore

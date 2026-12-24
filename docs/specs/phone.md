@@ -145,6 +145,6 @@ stopwatch's rules are in the tests of `packages/plan-domain/src/focus/`.
   Why: a tab that defers to push would show nothing while the server is down; sharing the tag fails safe.
 - **PH-push-worker** (holds) The one worker shows the title as the app shows it, the time and the course in the language
   kept with the device, opens or focuses the planner on `/<locale>/?event=<uid>` on a press, and caches nothing and
-  handles no fetch.
+  handles no fetch event; the notification of a meeting on a session is `conflicts.md` (CF-push-worker).
   Pin: `apps/web/public/sw.js` "self.addEventListener('notificationclick'"
   Why: the dev server, the desktop window and the stale-build reload must behave as if there were no worker.

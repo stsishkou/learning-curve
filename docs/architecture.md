@@ -337,6 +337,7 @@ A folder with its own public entry is the default. It becomes a package only whe
 | `packages/plan-data/data/local.json` | `plan-data/fs` | no; secrets, calendar connections and the busy-feed address |
 | `packages/plan-data/data/shares.json` | `plan-data/fs`, for the web server only | no; the addresses given to others with their secrets, owner-only (0600) |
 | `packages/plan-data/data/push.json` | `plan-data/fs`, for the web server only | no; the devices that asked for reminders with the app closed and the keys a push is encrypted for, owner-only (0600); not in a backup |
+| `packages/plan-data/data/conflicts.json` | `plan-data/fs`, for the web server only | no; what was told of a meeting on a session, the pairs the person kept and the offers a notification's Accept holds under one-time ids, owner-only (0600); not in a backup |
 | `packages/plan-data/data/library/` | `plan-data/fs` | no; plan files with versions |
 
 ## How the principles map

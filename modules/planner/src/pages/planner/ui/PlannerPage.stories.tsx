@@ -3535,7 +3535,7 @@ export const AMeetingLandedOnASession: Story = {
     const fold = await within(notices).findByRole('button', { expanded: false })
     await expect(fold).toHaveTextContent(m.conflict_title_one({ session: 'ADK: tools (2/3)' }))
     await userEvent.click(fold)
-    const row = await waitFor(() => {
+    const question = await waitFor(() => {
       const found = notices.querySelector<HTMLElement>('[data-conflict]')
       if (!found) throw new Error('no question')
       return found
@@ -3546,10 +3546,10 @@ export const AMeetingLandedOnASession: Story = {
         session: 'ADK: tools (2/3)',
         when: `${fmtDay(slot.s)} ${hm(slot.s)}`,
       })
-    await expect(row).toHaveTextContent(asks(first))
-    await userEvent.click(within(row).getByRole('button', { name: m.conflict_other() }))
-    await expect(row).toHaveTextContent(asks(second))
-    await userEvent.click(within(row).getByRole('button', { name: m.conflict_accept() }))
+    await expect(question).toHaveTextContent(asks(first))
+    await userEvent.click(within(question).getByRole('button', { name: m.conflict_other() }))
+    await expect(question).toHaveTextContent(asks(second))
+    await userEvent.click(within(question).getByRole('button', { name: m.conflict_accept() }))
     await waitFor(() =>
       expect(conflictsAccepted).toHaveBeenCalledWith([
         {

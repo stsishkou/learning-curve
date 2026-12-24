@@ -53,6 +53,12 @@ then goes into its row of [coverage.md](coverage.md).
 
 Features built after the guide's pinned commit that no chapter tells.
 
+- **A meeting on a session, healed in one tap** (area: Planning rules)
+  Source: `docs/specs/conflicts.md`; `detectConflicts` and `conflictSlots` in `plan-domain/src/insights/conflicts.ts`,
+  `ConflictService` and the `ConflictStore` port (`conflicts.json`), the notices' question, and the push with its one-time
+  Accept in `apps/web/public/sw.js` (24 Dec 2026).
+  Visual: a sequence from an account read through the tick's find and the push to Accept and its one history step.
+
 - **Routines, counted or not** (area: Planning rules)
   Source: `docs/specs/routines.md`; kind `routine` and `counts` on an event, `countsToBudget` and `weeklyHours` as the one
   place planned hours are summed (chapters 1 to 24 still say the gym and every repeat never count), `routinesWeek` and

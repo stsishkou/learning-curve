@@ -1,6 +1,6 @@
 # Free slot
 
-Reviewed: 2026-12-23 at 66d8189f. Source of truth:
+Reviewed: 2026-12-24 at 530d13db. Source of truth:
 
 - `packages/plan-domain/src/core/free-slot.ts` (`freeSlots`, `nextFreeSlot`, `nearestFreeSlot`, `openWindows`, `slotIn`) and its tests;
 - `modules/planner/src/features/edit-event/ui/EventMoveTo.tsx`;
@@ -38,7 +38,7 @@ Reviewed: 2026-12-23 at 66d8189f. Source of truth:
 
 ## Open
 
-1. **It ignores course order,** so part 1/3 can land after part 2/3. Size S.
+1. **It ignores course order,** so part 1/3 can land after part 2/3; conflict healing's slot already stops before the course's next session (CF-slot-order), and the card's Move could take that ceiling from `conflictSlots`. Size S.
 2. **A finger has no windows to drop on:** a long press drags inside the grid only, and the month grid does not ask
    `onAim`. Source: 23 Dec. Size S each.
 

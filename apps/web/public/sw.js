@@ -1,7 +1,7 @@
 // The planner's one service worker: it shows a reminder, or a meeting that landed on a session, that arrives by Web
 // Push while no tab is open, and opens the planner on it when the notification is pressed. It caches nothing and
 // handles no fetch event, so the page, the dev server and the stale-build reload behave as if it were not there
-// (docs/specs/phone.md, PH-push-worker; docs/specs/conflicts.md, CF-push).
+// (docs/specs/phone.md, PH-push-worker; docs/specs/conflicts.md, CF-push-worker).
 
 // The words of a notification, by the language kept with the device; the page's own words are not reachable here.
 const STARTS_AT = { ru: 'Начало в', en: 'Starts at', es: 'Empieza a las' }

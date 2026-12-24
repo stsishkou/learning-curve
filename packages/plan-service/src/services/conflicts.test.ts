@@ -73,14 +73,15 @@ async function world(events: AccountEvent[]) {
   }
   await read(events)
   const services = createPlanServices(ports)
-  expect((await services.push.save(LOCAL_ACTOR, device)).ok).toBe(true)
+  const saved = await services.push.save(LOCAL_ACTOR, device)
+  expect(saved.ok).toBe(true)
   return { services, ports, pusher, read, clock }
 }
 
-const start = (services: ReturnType<typeof createPlanServices>, uid: string) =>
-  services.plans
-    .read(LOCAL_ACTOR)
-    .then((plan) => (plan.ok ? plan.value.events.find((e) => e.uid === uid)?.start : undefined))
+async function start(services: ReturnType<typeof createPlanServices>, uid: string) {
+  const plan = await services.plans.read(LOCAL_ACTOR)
+  return plan.ok ? plan.value.events.find((e) => e.uid === uid)?.start : undefined
+}
 
 test('a meeting that lands on a session is told once and offered a place; Accept moves it as an edit, and a stale offer moves nothing', async () => {
   const [seen, landed, , moved] = sessions
