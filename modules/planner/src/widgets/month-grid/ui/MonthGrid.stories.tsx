@@ -47,6 +47,27 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
+/**
+ * A title cut short keeps its hidden counter inside itself. Held by the grid instead, the counter sits where the uncut
+ * title would end, past the last day, and the month scrolls sideways.
+ */
+export const ALongTitleDoesNotWidenTheGrid: Story = {
+  args: {
+    items: month(0).items.map((o) => ({
+      ...o,
+      title: `${'A module whose name runs far past one day. '.repeat(6)}${o.title}`,
+    })),
+  },
+  play: async ({ canvasElement }) => {
+    const parts = [...canvasElement.querySelectorAll<HTMLElement>('[data-part]')]
+    await expect(parts.length).toBeGreaterThan(0)
+    for (const part of parts) {
+      const title = part.previousElementSibling
+      await expect(title?.querySelector<HTMLElement>('.sr-only')?.offsetParent).toBe(title)
+    }
+  },
+}
+
 export const NextMonth: Story = { args: month(1) }
 
 /** The day of the fixture's clock, at midnight, and that time of day */

@@ -495,7 +495,7 @@ export function MonthGrid({
                       aria-hidden
                       className={`size-2 flex-none rounded-full border-2 border-(--other) ${o.free ? 'border-dashed' : ''}`}
                     />
-                    <span className="min-w-0 truncate">
+                    <span className="relative min-w-0 truncate">
                       {!o.allDay && <span className="text-muted tabular-nums">{hm(o.s)} </span>}
                       {otherTitle(o, m.others_untitled())}
                       <span className="sr-only">, {others?.nameOf(o.calendar)}</span>
@@ -587,7 +587,9 @@ function ChipBody({
       {outcome === 'missed' && <MissedMark compact className="flex-none text-[0.75rem]" />}
       {outcome === 'waiting' && <WaitingMark compact />}
       {!o.allDay && !continued && <span className="flex-none text-muted tabular-nums">{hm(o.s)}</span>}
-      <span className="min-w-0 truncate">
+      {/* Positioned, so the hidden counter is clipped with the title: left to the grid, it sits where the uncut title
+          would end and widens the scroll area. */}
+      <span className="relative min-w-0 truncate">
         {topic}
         {counter && <span className="sr-only"> {counter}</span>}
       </span>
