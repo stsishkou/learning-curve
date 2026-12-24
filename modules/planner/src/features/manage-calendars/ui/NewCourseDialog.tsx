@@ -285,9 +285,9 @@ function CourseForm({
     }
   }
 
-  function pasteDraft(draft: CourseDraft) {
+  function pasteDraft(draft: CourseDraft, again: boolean) {
     readCount.current += 1
-    if (modulesField.current?.value.trim()) setRead({ kind: 'ask', draft })
+    if (!again && modulesField.current?.value.trim()) setRead({ kind: 'ask', draft })
     else fill(draft)
   }
 

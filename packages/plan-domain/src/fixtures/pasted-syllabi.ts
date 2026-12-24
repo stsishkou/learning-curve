@@ -49,7 +49,7 @@ Enroll for free`,
 Sección 1: Primeros pasos
 1.1 Presentación 05:32
 1.2 Instalación del entorno 12:45
-1.3 Tu primer programa 1:30
+1.3 Tu primer programa 3:20
 Sección 2: Datos y funciones
 2.1 Variables y tipos 22 min
 2.2 Funciones
@@ -59,4 +59,9 @@ Sección 3: Proyecto final
 3.1 Planificación 45 minutos
 3.2 Cuestionario: Repaso 10 min
 3.3 Entrega y revisión`,
+  /** Short clips whose times are all small, so `3:20` could be 3 min 20 s or 3 h 20 min: the reader's guess is hours */
+  clips: `Clips
+- Intro 3:20
+- Setup 4:15
+- Wrap-up 2:05`,
 }

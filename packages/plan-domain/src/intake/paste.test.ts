@@ -56,15 +56,17 @@ describe('readPasted over the pasted samples', () => {
     expect(parseModules(text).map((m) => [m.title, m.minutes, m.kind])).toContainEqual(['Итоговая работа', 120, 'exam'])
   })
 
-  test('a Spanish video course: sections, clock lengths read as a player and as a lecture, a length on the next line', () => {
+  test('a Spanish video course: sections, one reading for every two-part time, a length on the next line (IN-paste-reader)', () => {
     const draft = draftOf(pastedSyllabi.video, null)
     expect(draft.name).toBeNull()
+    // 05:32 can only be minutes and seconds, so 3:20 beside it is too.
+    expect(draft.twoPart).toEqual({ count: 3, read: 'ms' })
     expect(draftText(draft, KINDS)).toBe(
       [
         'Sección 1: Primeros pasos',
         '  Presentación — 6 мин',
         '  Instalación del entorno — 13 мин',
-        '  Tu primer programa — 1 ч 30 мин',
+        '  Tu primer programa — 4 мин',
         'Sección 2: Datos y funciones',
         '  Variables y tipos — 22 мин',
         '  Funciones — 38 мин',
@@ -75,5 +77,12 @@ describe('readPasted over the pasted samples', () => {
         '  Entrega y revisión',
       ].join('\n'),
     )
+
+    // All-small times stay a guess: hours and minutes first, the other reading on the person's switch.
+    const guessed = draftOf(pastedSyllabi.clips, null)
+    expect(guessed.twoPart).toEqual({ count: 3, read: 'hm' })
+    expect(draftText(guessed, KINDS)).toContain('Intro — 3 ч 20 мин')
+    const switched = readPasted(pastedSyllabi.clips, { defaultMinutes: null, twoPart: 'ms' })
+    expect(switched && draftText(switched, KINDS)).toContain('Intro — 4 мин')
   })
 })

@@ -1,5 +1,5 @@
 import { m } from '@lc/i18n/messages'
-import { readPasted, type CourseDraft } from '@lc/plan-domain/intake'
+import { readPasted, type CourseDraft, type TwoPart } from '@lc/plan-domain/intake'
 import { Button, FIELD, INPUT } from '@lc/ui'
 import { useEffect, useId, useRef, useState } from 'react'
 
@@ -11,10 +11,12 @@ interface Props {
   /** The course's link as typed, kept as the draft's page */
   link: string
   /** A draft from the pasted text; the form decides how it enters the module list */
-  onDraft: (draft: CourseDraft) => void
+  /** `again` is a re-read of the same text, which replaces the list it made without asking */
+  onDraft: (draft: CourseDraft, again: boolean) => void
 }
 
 const DEFAULT_MINUTES = '60'
+const READS: readonly TwoPart[] = ['ms', 'hm']
 
 /**
  * The way in for a course no provider reads: a syllabus or a table of contents pasted as text, read here with no
@@ -28,16 +30,22 @@ export function PasteSyllabus({ open, onOpenChange, link, onDraft }: Props) {
   const [minutes, setMinutes] = useState(DEFAULT_MINUTES)
   const [none, setNone] = useState(false)
   const [scan, setScan] = useState(false)
+  const [clock, setClock] = useState<{ count: number; read: TwoPart } | null>(null)
 
   useEffect(() => {
     if (open) area.current?.focus()
   }, [open])
 
-  function make() {
+  function make(twoPart?: TwoPart) {
     const each = Number(minutes.replace(',', '.'))
-    const draft = readPasted(text, { defaultMinutes: each > 0 ? Math.round(each) : null, link: link.trim() })
+    const draft = readPasted(text, {
+      defaultMinutes: each > 0 ? Math.round(each) : null,
+      link: link.trim(),
+      ...(twoPart ? { twoPart } : {}),
+    })
     setNone(draft === null)
-    if (draft) onDraft(draft)
+    setClock(draft?.twoPart ?? null)
+    if (draft) onDraft(draft, twoPart !== undefined)
   }
 
   return (
@@ -92,11 +100,30 @@ export function PasteSyllabus({ open, onOpenChange, link, onDraft }: Props) {
                 make()
               }}
             />
-            <Button type="button" primary disabled={!text.trim()} onClick={make}>
+            <Button type="button" primary disabled={!text.trim()} onClick={() => make()}>
               {m.course_paste_make()}
             </Button>
           </div>
           <p id={`${ids}-each-hint`}>{m.course_paste_each_hint()}</p>
+          {clock && (
+            <fieldset className="grid gap-1.5">
+              <legend className="mb-1">{m.course_paste_clock()}</legend>
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                {READS.map((read) => (
+                  <label key={read} className="hit inline-flex items-center gap-1.5">
+                    <input
+                      type="radio"
+                      name={`${ids}-clock`}
+                      checked={clock.read === read}
+                      onChange={() => make(read)}
+                    />
+                    {read === 'ms' ? m.course_paste_clock_ms() : m.course_paste_clock_hm()}
+                  </label>
+                ))}
+              </div>
+              <p>{m.course_paste_clock_hint({ count: clock.count })}</p>
+            </fieldset>
+          )}
           {none && (
             <p role="status" className="text-today-ink">
               {m.course_paste_none()}

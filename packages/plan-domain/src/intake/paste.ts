@@ -6,6 +6,25 @@ export interface PasteOptions {
   defaultMinutes: number | null
   /** The course's page, kept as the course's link; empty when the text came from no page */
   link?: string
+  /** How a time of two parts reads: the reader's guess for the whole paste when absent */
+  twoPart?: TwoPart
+}
+
+/** `3:20` as hours and minutes (`hm`) or as minutes and seconds (`ms`). */
+export type TwoPart = 'hm' | 'ms'
+
+const TWO_PART = /(?<![\d:])(\d{1,2}):(\d{2})(?![\d:])/g
+const THREE_PART = /(?<![\d:])\d{1,2}:\d{2}:\d{2}(?![\d:])/
+
+/**
+ * One reading for every two-part time of a paste. Minutes and seconds when any of them can only be that (a leading
+ * zero, a first part of 10 or more) or the list has an `h:mm:ss` time; hours and minutes otherwise. The all-small
+ * case (`3:20`, `4:15`) stays a guess, so the person can switch it.
+ */
+function guessTwoPart(text: string): { count: number; read: TwoPart } {
+  const times = [...text.matchAll(TWO_PART)]
+  const only = times.some(([, first = '']) => first.length === 2 || Number(first) >= 10) || THREE_PART.test(text)
+  return { count: times.length, read: only ? 'ms' : 'hm' }
 }
 
 type Unit = 'h' | 'm' | 's'
@@ -68,24 +87,22 @@ function spoken(text: string): number | null {
 }
 
 /**
- * `1:30` is an hour and a half, as a lecture's length is written; `12:45` and `05:32` are what a video player shows,
- * minutes and seconds; `1:02:10` is hours, minutes and seconds.
+ * `1:30` is an hour and a half as a lecture's length is written, or a minute and a half as a video player shows it,
+ * which `read` decides for the whole paste; `1:02:10` is hours, minutes and seconds.
  */
-function clock(text: string): number | null {
+function clock(text: string, read: TwoPart): number | null {
   const [, first = '', second = '', third] = CLOCK.exec(text) ?? []
   if (!first) return null
   if (third !== undefined) return Math.ceil((Number(first) * 3600 + Number(second) * 60 + Number(third)) / 60)
-  return /^[1-9]$/.test(first)
-    ? Number(first) * 60 + Number(second)
-    : Math.ceil((Number(first) * 60 + Number(second)) / 60)
+  return read === 'hm' ? Number(first) * 60 + Number(second) : Math.ceil((Number(first) * 60 + Number(second)) / 60)
 }
 
 /** The length a text ends in, and the text before it with the separator that led to it. */
-function endingLength(text: string): { rest: string; minutes: number } | null {
+function endingLength(text: string, read: TwoPart): { rest: string; minutes: number } | null {
   const whole = closers(text)
   for (const found of whole.matchAll(START)) {
     const tail = whole.slice(found.index)
-    const minutes = clock(tail) ?? spoken(tail)
+    const minutes = clock(tail, read) ?? spoken(tail)
     if (minutes !== null) return { rest: whole.slice(0, found.index).replace(/[\s—–|:,·•([-]+$/, ''), minutes }
   }
   return null
@@ -122,9 +139,9 @@ interface LengthLine {
 }
 
 /** A line made of a length alone, with the kind of item before it ("Video • 8 min", "4 hours to complete"). */
-function lengthLine(text: string): LengthLine | null {
+function lengthLine(text: string, read: TwoPart): LengthLine | null {
   const [, lead, body = '', trail] = ONLY_LENGTH.exec(text) ?? []
-  const minutes = clock(body.trim()) ?? spoken(body.trim())
+  const minutes = clock(body.trim(), read) ?? spoken(body.trim())
   if (minutes === null) return null
   return { minutes, kind: TYPE_KIND[(lead ?? trail ?? '').toLowerCase()] ?? null }
 }
@@ -170,12 +187,12 @@ interface Entry {
 
 const isCapitals = (text: string) => !/\p{Ll}/u.test(text) && (text.match(/\p{Lu}/gu) ?? []).length >= 4
 
-function entryOf(text: string, level: number): Entry | null {
+function entryOf(text: string, level: number, read: TwoPart): Entry | null {
   const lead = BULLET.exec(text) ?? DOTTED.exec(text) ?? NUMBERED.exec(text)
   let rest = lead ? text.slice(lead[0].length) : text
   const link = LINK_AT_END.exec(rest)
   if (link) rest = link[1] ?? rest
-  const found = endingLength(rest) ?? columnLength(rest)
+  const found = endingLength(rest, read) ?? columnLength(rest)
   if (found) rest = found.rest
   const word = KIND_WORD.exec(rest)
   if (word) rest = rest.slice(word[0].length)
@@ -194,7 +211,7 @@ function entryOf(text: string, level: number): Entry | null {
   }
 }
 
-function entriesOf(text: string): Entry[] {
+function entriesOf(text: string, read: TwoPart): Entry[] {
   const entries: Entry[] = []
   for (const raw of text.split(/\r?\n/)) {
     const hashes = /^(#{1,6})\s+(.*)$/.exec(raw.trim())
@@ -206,7 +223,7 @@ function entriesOf(text: string): Entry[] {
     const last = entries.at(-1)
     const bare = BARE.exec(line)?.[1]
     const alone =
-      lengthLine(line) ??
+      lengthLine(line, read) ??
       (bare !== undefined && last?.minutes === null && Number(bare) <= MOST_MINUTES
         ? { minutes: /[.,]/.test(bare) ? Math.round(number(bare) * 60) : Number(bare), kind: null }
         : null)
@@ -217,7 +234,7 @@ function entriesOf(text: string): Entry[] {
       }
       continue
     }
-    const entry = entryOf(line, hashes?.[1]?.length ?? 0)
+    const entry = entryOf(line, hashes?.[1]?.length ?? 0, read)
     if (entry) entries.push(entry)
   }
   return entries
@@ -257,7 +274,9 @@ function withDefault(modules: DraftModule[], minutes: number | null): { modules:
  * holds no item.
  */
 export function readPasted(text: string, options: PasteOptions): CourseDraft | null {
-  const all = entriesOf(text)
+  const times = guessTwoPart(text)
+  const read = options.twoPart ?? times.read
+  const all = entriesOf(text, read)
   const [first, ...rest] = all
   const headed = all.some((entry) => entry.heading)
   const labelled = LABELLED.exec(text.split(/\r?\n/).find((line) => line.trim()) ?? '')?.[1]?.trim()
@@ -298,6 +317,7 @@ export function readPasted(text: string, options: PasteOptions): CourseDraft | n
     shared: false,
     rate: null,
     guessed: 0,
+    ...(times.count ? { twoPart: { count: times.count, read } } : {}),
   }
   const shared = shareTotal(draft)
   if (shared.shared) return shared

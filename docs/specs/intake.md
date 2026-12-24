@@ -109,9 +109,13 @@ column were read as titles of their own.
   `3 videos • 2 readings`, `Show less`, a bare address), reads a length at a line's end or alone on the line after
   it (`1h 30m`, `90 min`, `2 ч`, `45 мин`, `1,5 h`, `1:30`, `05:32`, `1:02:10`, `Video • 8 min`, a number after a tab),
   groups the lines under a heading (`#`, `Week 2`, `Модуль 3`, `Sección 1`, `UNIT ONE`, a line ending in a colon) as
-  that module's lessons, nests `1.2` under `1`, and takes a first plain line above marked items or headings as the name.
+  that module's lessons, nests `1.2` under `1`, takes a first plain line above marked items or headings as the name, and reads every time of two parts one way
+  for the whole paste: as minutes and seconds when any can only be that (a leading zero, a first part of 10 or more, or an
+  `h:mm:ss` elsewhere), else as hours and minutes; the draft reports how many it found and how it read them, and the
+  paste panel shows one switch with that guess selected, which re-reads the text and replaces the list it made.
   Pin: `packages/plan-domain/src/intake/paste.test.ts` "a MOOC syllabus: weeks group their items, type lines give the lengths, the chrome is dropped (IN-paste-reader)"
-  Pin: `packages/plan-domain/src/intake/paste.test.ts` "a Spanish video course: sections, clock lengths read as a player and as a lecture, a length on the next line"
+  Pin: `packages/plan-domain/src/intake/paste.test.ts` "a Spanish video course: sections, one reading for every two-part time, a length on the next line (IN-paste-reader)"
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const PasteASyllabus: Story"
 - **IN-paste-default** (holds) A line with no length takes the default minutes the person sets once, is counted in the
   draft's `guessed`, and the form says the lengths are a guess the length factor will correct; a title line that
   gives a total is shared among silent modules as for a read page (IN-shared-total), and a default of none leaves

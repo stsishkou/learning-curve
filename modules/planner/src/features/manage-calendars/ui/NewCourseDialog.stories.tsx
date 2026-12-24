@@ -399,5 +399,16 @@ export const PasteASyllabus: Story = {
     await expect(args.onApply).toHaveBeenCalledWith([
       expect.objectContaining({ type: 'course.add', name: 'Биология, 9 класс — программа' }),
     ])
+
+    // Short times stay a guess: read as hours and minutes first, and one switch re-reads the same text.
+    await userEvent.clear(text)
+    await userEvent.click(text)
+    await userEvent.paste(pastedSyllabi.clips)
+    await userEvent.click(body.getByRole('button', { name: m.course_paste_make() }))
+    await userEvent.click(await body.findByRole('button', { name: m.course_read_replace_yes() }))
+    await expect(area.value).toContain('Intro — 3 ч 20 мин')
+    await expect(body.getByRole('radio', { name: (name) => name === m.course_paste_clock_hm() })).toBeChecked()
+    await userEvent.click(body.getByRole('radio', { name: (name) => name === m.course_paste_clock_ms() }))
+    await expect(area.value).toContain('Intro — 4 мин')
   },
 }

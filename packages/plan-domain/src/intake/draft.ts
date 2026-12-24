@@ -46,6 +46,8 @@ export interface CourseDraft {
   rate: StatedRate | null
   /** For a pasted list: how many items had no length in the text and took the default */
   guessed?: number | undefined
+  /** For a pasted list: how many times of two parts (`3:20`) it held and how they were read */
+  twoPart?: { count: number; read: 'hm' | 'ms' } | undefined
 }
 
 const FIVE = 5
