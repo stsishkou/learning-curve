@@ -16,6 +16,7 @@ import {
   type Plan,
   type PlanChange,
   type PlanEvent,
+  ymd,
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
 import {
@@ -1718,6 +1719,46 @@ export const ALighterDayMovesItsRest: Story = {
     await userEvent.click(day.getByRole('button', { name: m.undo() }))
     await expect(args.onTravel).toHaveBeenCalledWith(2)
     await expect(await day.findByRole('button', { name: m.day_ease() })).toBeVisible()
+  },
+}
+
+/**
+ * Three days after a sick leave ended, Today offers the next two weeks at a lowered share above the day, with no red.
+ * Set hands the chosen shares to the planner, which shows the plan there; keeping the usual hours is remembered.
+ */
+export const BackFromSickLeaveOffersAnEasierStart: Story = {
+  beforeEach: () => {
+    try {
+      localStorage.removeItem('learning-curve:return-offer')
+    } catch {
+      // storage unavailable: the card is shown anyway
+    }
+  },
+  args: {
+    onReturn: fn(),
+    plan: {
+      ...fixturePlan,
+      meta: {
+        ...fixturePlan.meta,
+        days: [
+          { id: 'flu', kind: 'sick', from: ymd(fixtureNow - 5 * 86_400_000), to: ymd(fixtureNow - 3 * 86_400_000) },
+        ],
+      },
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const card = canvasElement.querySelector<HTMLElement>('[data-return]')
+    if (!card) throw new Error('no card')
+    await expect(card).toBeVisible()
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+    await userEvent.click(within(card).getByRole('button', { name: m.return_set() }))
+    await expect(args.onReturn).toHaveBeenCalledWith([
+      expect.objectContaining({ share: 0.5 }),
+      expect.objectContaining({ share: 0.75 }),
+    ])
+    await expect(args.onChange).not.toHaveBeenCalled()
+    await userEvent.click(within(card).getByRole('button', { name: m.return_keep() }))
+    await waitFor(() => expect(canvasElement.querySelector('[data-return]')).toBeNull())
   },
 }
 

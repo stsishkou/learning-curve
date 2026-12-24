@@ -57,6 +57,7 @@ test('catch-up leaves a session that waits for its mark, and takes it up once it
   expect(squeeze?.moves.map((move) => move.uid)).toContain(ended.uid)
 })
 
+const weekOf = (e: { start: string }) => ymd(mondayOf(parseLocal(e.start)))
 const dayAfter = (day: string) => parseLocal(`${day}T12:00`) + DAY
 
 test('a missed stretch gets one move to the next study days that keeps the weeks; one miss gets none (PL-again-stretch, PL-again-gentle)', () => {
@@ -86,7 +87,6 @@ test('start again and the slide give a week it would overload its excess, which 
   const sessions = plan.events.filter(isSession).toSorted((a, b) => a.start.localeCompare(b.start))
   const days = [...new Set(sessions.map((e) => e.start.slice(0, 10)))]
   const now = dayAfter(days[4] ?? '')
-  const weekOf = (e: { start: string }) => ymd(mondayOf(parseLocal(e.start)))
   // A week the plain slide loads more: the person lowers it to the hours it holds now.
   const plain = startAgainOffer(plan, now)
   const slid = previewUpdate(plan, plain?.changes ?? [], now).after

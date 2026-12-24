@@ -2125,6 +2125,22 @@ export const BackFromSickLeaveOffersALighterStart: Story = {
   },
 }
 
+/** Today links here with `?returnWeeks`: the plan with those shares is shown at once, nothing is stored, the link is spent. */
+export const BackFromSickLeaveOpensFromToday: Story = {
+  ...BackFromSickLeaveOffersALighterStart,
+  args: {
+    ...BackFromSickLeaveOffersALighterStart.args,
+    url: urlAt({ week: ymd(fixtureWeek), returnWeeks: '0.5,0.75' }),
+  },
+  play: async ({ canvasElement, args }) => {
+    await waitFor(() => {
+      if (!canvasElement.querySelector('[data-preview]')) throw new Error('no preview')
+    })
+    await expect(args.plan.changeAll).not.toHaveBeenCalled()
+    await waitFor(() => expect(args.url.onSearchChange).toHaveBeenCalledWith({ returnWeeks: undefined }))
+  },
+}
+
 const fixtureDays = occurrences(fixturePlan, fixtureWeek, fixtureWeek + 7 * DAY, new Set())
 const sessionAt = (uid: string) => itemAt(fixtureDays.filter((o) => o.uid === uid))
 /** Monday's and Tuesday's first session, 12:00–13:00: the group the stories below pick */

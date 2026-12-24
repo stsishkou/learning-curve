@@ -74,6 +74,9 @@ function FocusRoute() {
         })
       }
       onStartAgain={() => void navigate({ to: '/', search: { startAgain: true } })}
+      onReturn={(weeks) =>
+        void navigate({ to: '/', search: { returnWeeks: weeks.map(({ share }) => share).join(',') } })
+      }
       onCatchUp={() => void navigate({ to: '/', search: { open: 'catchUp' } })}
       notes={notesSource(notes, () => router.invalidate())}
       expanded={expanded === true}

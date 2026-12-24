@@ -995,6 +995,18 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     )
     showChange(eased.changes, null, 'return')
   }
+  // Today hands over the shares it chose for the weeks back from sick leave: the plan is shown on arrival, once.
+  useEffect(() => {
+    if (!search.returnWeeks || now === null) return
+    const shares = search.returnWeeks.split(',').map(Number)
+    if (comeBack) {
+      easeBack(
+        comeBack.weeks.map(({ monday }, i) => ({ monday, share: shares[i] ?? 1 })).filter(({ share }) => share < 1),
+      )
+    }
+    onSearchChange({ returnWeeks: undefined })
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- one show per arrival
+  }, [search.returnWeeks, now === null])
   // The Today page asks for the new plan to be shown on arrival, once.
   useEffect(() => {
     if (!search.startAgain || now === null) return

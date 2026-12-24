@@ -97,5 +97,9 @@ Now it fills a week only up to that week's capacity, and a week lowered by the p
   later and no session is left on the week it does not fit or still unmarked. A session no slot within 120 days
   takes stays in its slid place and the option says how many.
   Pin: `packages/plan-domain/src/insights/replan.test.ts` "start again and the slide give a week it would overload its excess, which moves on to the next week with room, not left behind (CAP-return-catch-up)"
-- **CAP-return-today** (planned) The offer is made on Plan only; Today does not show it.
-  Open: the Today card would hand over to Plan as Start again does (`?startAgain`), with the shares chosen there.
+- **CAP-return-today** (holds) Today shows the same offer above the day; Set hands the chosen shares to Plan
+  (`?returnWeeks=0.5,0.75`), which shows the plan in the change preview once on arrival, and nothing is stored on
+  Today. A person who keeps the usual hours is not asked again for that leave on this device.
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const BackFromSickLeaveOffersAnEasierStart"
+  Why: Today is where the person lands. The answer is kept per device in the browser, not in the plan: a plan-wide
+  answer needs a new edits key, change and protocol entry, which a dismissal does not earn.

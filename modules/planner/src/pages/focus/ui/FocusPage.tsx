@@ -43,6 +43,7 @@ import {
   coursePace,
   lighterDay,
   restRatio,
+  returnOffer,
   startAgainOffer,
   type CoursePace,
 } from '@lc/plan-domain/insights'
@@ -68,12 +69,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { BusySource, OthersSource } from '../../../features/busy-overlay'
 import { FinishCards, useCourseFinish } from '../../../features/results/course-finish'
-import { planSummary, useFillHeight, useNow } from '../../../shared/lib'
+import { planSummary, useAnswered, useFillHeight, useNow } from '../../../shared/lib'
 import {
   ScreenButtons,
   SessionBrief,
   SittingBar,
   sittingLabel,
+  ReturnCard,
   StartAgainCard,
   type MoveOutcome,
 } from '../../../shared/ui'
@@ -137,6 +139,8 @@ interface Props {
   reopenNow?: boolean | undefined
   /** Present when the host can take the person to the planner: after a missed stretch Today offers Start again there */
   onStartAgain?: (() => void) | undefined
+  /** Back from sick leave, the weeks the person chose to lower, each with its share: Plan shows the plan to keep (CAP-return-today) */
+  onReturn?: ((weeks: { monday: number; share: number }[]) => void) | undefined
   /** With `onStartAgain`: opens Catch-up on the planner, for the compared options */
   onCatchUp?: (() => void) | undefined
   /** The owner's session notes: where the last part said to start, a line while timed and one after Finish */
@@ -259,6 +263,12 @@ export function FocusPage(props: Props) {
     [plan, now, canEdit, onStartAgain],
   )
   const [againHidden, setAgainHidden] = useState(false)
+  const { onReturn } = props
+  const answered = useAnswered('learning-curve:return-offer')
+  const comeBack = useMemo(
+    () => (now === null || !canEdit || !onReturn ? null : returnOffer(plan, now)),
+    [plan, now, canEdit, onReturn],
+  )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [logged, setLogged] = useState<Logged | null>(null)
@@ -858,6 +868,10 @@ export function FocusPage(props: Props) {
           onOther={onCatchUp ?? onStartAgain}
           onDismiss={() => setAgainHidden(true)}
         />
+      )}
+
+      {comeBack && onReturn && !answered.has(comeBack.key) && (
+        <ReturnCard offer={comeBack} onSet={onReturn} onDismiss={() => answered.add(comeBack.key)} />
       )}
 
       <div ref={columns} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_21.25rem]">

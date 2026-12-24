@@ -45,6 +45,8 @@ export interface PlannerSearch {
   reschedule?: string | undefined
   /** The new plan of Start again from today is shown on arrival, as the Today page asks */
   startAgain?: true | undefined
+  /** The shares Today chose for the weeks back from sick leave, `0.5,0.75`: the plan is shown on arrival, once */
+  returnWeeks?: string | undefined
   /** With `reschedule`: the calendar to re-balance */
   calendar?: string | undefined
 }
@@ -64,6 +66,8 @@ const isDialog = (value: unknown): value is PlannerDialog => DIALOGS.includes(va
 const SIGN_INS: readonly unknown[] = SIGN_IN_ENDS
 const isSignInEnd = (value: unknown): value is SignInEnd => SIGN_INS.includes(value)
 
+const SHARES = /^(?:0\.\d{1,2}|1)(?:,(?:0\.\d{1,2}|1))*$/
+
 export const parsePlannerSearch = (search: Record<string, unknown>): PlannerSearch => ({
   week: typeof search.week === 'string' && DATE.test(search.week) ? search.week : undefined,
   day: typeof search.day === 'string' && DATE.test(search.day) ? search.day : undefined,
@@ -82,5 +86,7 @@ export const parsePlannerSearch = (search: Record<string, unknown>): PlannerSear
   review: typeof search.review === 'string' && DATE.test(search.review) ? search.review : undefined,
   reschedule: typeof search.reschedule === 'string' && DATE.test(search.reschedule) ? search.reschedule : undefined,
   startAgain: search.startAgain === true ? true : undefined,
+  returnWeeks:
+    typeof search.returnWeeks === 'string' && SHARES.test(search.returnWeeks) ? search.returnWeeks : undefined,
   calendar: typeof search.calendar === 'string' && search.calendar ? search.calendar : undefined,
 })
