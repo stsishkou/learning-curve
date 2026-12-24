@@ -84,7 +84,7 @@ const SIZES: Record<'panel' | 'home', Sizes> = {
     control: 'size-11',
     tick: 'size-[22px]',
     menu: 'size-11! rounded-lg! border-0! bg-transparent! text-[1.0625rem]! shadow-none!',
-    parts: 'grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]',
+    parts: 'grid-cols-1',
     note: 'text-[0.875rem]/[1.4]',
   },
 }
@@ -197,7 +197,7 @@ export function NowNext({
         )}
         <button
           type="button"
-          className={`flex min-w-0 flex-1 items-baseline rounded-md text-left hover:bg-surface-2 ${part ? 'gap-1.5 px-1' : 'gap-2 px-1.5'} ${size.row} ${state === 'now' ? 'bg-surface-2 font-semibold' : ''}`}
+          className={`flex min-w-0 flex-1 items-baseline rounded-md text-left hover:bg-surface-2 ${part && !home ? 'gap-1.5 px-1' : 'gap-2 px-1.5'} ${size.row} ${state === 'now' ? 'bg-surface-2 font-semibold' : ''}`}
           data-tip={o.title}
           onClick={() => onSelect(o)}
         >

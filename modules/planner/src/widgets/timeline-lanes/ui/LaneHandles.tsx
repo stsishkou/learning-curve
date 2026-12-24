@@ -20,6 +20,9 @@ interface SliderProps extends Common {
   describedBy: string
 }
 
+// A short course is a narrow bar: its hit area grows past it to 24 px, and to 44 on a phone, without moving the bar.
+const REACH =
+  "after:absolute after:top-1/2 after:left-1/2 after:h-[max(100%,24px)] after:w-[max(100%,24px)] after:-translate-1/2 after:content-[''] max-md:after:h-[max(100%,44px)] max-md:after:w-[max(100%,44px)]"
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus'
 const HANDLE = `absolute inset-y-0 w-6 cursor-ew-resize rounded-md touch-none ${FOCUS}`
 
@@ -89,7 +92,7 @@ export function LaneBody({
           total: lane.total,
         })}
         aria-pressed={selected}
-        className={`absolute inset-y-1 rounded-md ${FOCUS} ${canMove ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
+        className={`absolute inset-y-1 rounded-md ${REACH} ${FOCUS} ${canMove ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
         style={{ left: `${left}%`, width: `${clampPct(scale.at(end)) - left}%` }}
         onClick={() => {
           if (!nudge.afterDrop()) onSelect()

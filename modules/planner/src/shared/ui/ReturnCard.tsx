@@ -41,7 +41,7 @@ export function ReturnCard({ offer, onSet, onDismiss }: Props) {
         </div>
         <button
           type="button"
-          className="grid place-items-center text-muted hover:text-ink max-md:hit-44"
+          className="hit grid place-items-center text-muted hover:text-ink"
           aria-label={m.close()}
           onClick={onDismiss}
         >
@@ -53,7 +53,7 @@ export function ReturnCard({ offer, onSet, onDismiss }: Props) {
           <label key={monday} className={`${FIELD} min-w-0`}>
             {m.return_week({ day: fmtDay(monday) })}
             <select
-              className={INPUT}
+              className={`${INPUT} max-md:min-h-11`}
               value={shares[i]}
               onChange={(e) => setShares((was) => was.map((share, k) => (k === i ? Number(e.target.value) : share)))}
             >
@@ -67,10 +67,10 @@ export function ReturnCard({ offer, onSet, onDismiss }: Props) {
         ))}
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Button primary className="max-md:hit-44" disabled={chosen.length === 0} onClick={() => onSet(chosen)}>
+        <Button primary className="hit" disabled={chosen.length === 0} onClick={() => onSet(chosen)}>
           {m.return_set()}
         </Button>
-        <button type="button" className="font-semibold text-focus hover:underline max-md:hit-44" onClick={onDismiss}>
+        <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onDismiss}>
           {m.return_keep()}
         </button>
       </div>

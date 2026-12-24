@@ -179,7 +179,7 @@ export function TimelineChart({
         )}
         <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-2">
           {labelled && (
-            <label className="flex cursor-pointer items-center gap-2 font-medium">
+            <label className="flex cursor-pointer items-center gap-2 font-medium max-md:min-h-11">
               <input
                 type="checkbox"
                 className="size-4 accent-[var(--focus)]"
@@ -190,7 +190,7 @@ export function TimelineChart({
             </label>
           )}
           {changes.size > 0 && (
-            <label className="flex cursor-pointer items-center gap-2 font-medium">
+            <label className="flex cursor-pointer items-center gap-2 font-medium max-md:min-h-11">
               <input
                 type="checkbox"
                 className="size-4 accent-[var(--focus)]"

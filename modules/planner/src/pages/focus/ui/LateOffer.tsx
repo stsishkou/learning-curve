@@ -46,7 +46,7 @@ export function LateOffer({ late, busy, lastStep, onMove, onMoveBack }: Props) {
             {!open && (
               <button
                 type="button"
-                className="font-medium text-focus hover:underline pointer-coarse:min-h-11"
+                className="hit font-medium text-focus hover:underline pointer-coarse:min-h-11"
                 onClick={() => setOpen(true)}
               >
                 {m.day_slide()}

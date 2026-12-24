@@ -160,10 +160,12 @@ function stopwatchText(ms: number) {
 }
 
 // Whole multiples of the glass's 31 × 59 cells, so it fills its box at one, two and three device pixels per CSS pixel.
-const GLASS_BOX = 'h-[118px] w-[62px] md:h-[177px] md:w-[93px]'
-// A long reading (`1:05:04`, `+35:02`) is set smaller on a phone, where the large one is wider than the card.
+const GLASS_BOX = 'h-[118px] w-[62px] @min-[44rem]:h-[177px] @min-[44rem]:w-[93px]'
+// A long reading (`1:05:04`, `+35:02`) is set smaller on a phone, where the large one is wider than the card. The big
+// glass and digits stand side by side only in a card 44 rem wide: at a larger text size, or beside the side column,
+// the card is narrower than the row.
 const PHONE_DIGITS = { short: 'text-[4.5rem]/[1]', long: 'text-[3.25rem]/[1]' }
-const DIGITS = 'md:text-[6.5rem]/[1]'
+const DIGITS = '@min-[44rem]:text-[6.5rem]/[1]'
 // Expand and Full screen. From md up the card has the screen's height and the watch row takes what the rest of the
 // card leaves, as a size container: the glass is as tall as the row (`--glass`) unless that would take more than
 // 24% of its width from the digits, and the digits take the width it leaves (`--beside`), counted in their own width
@@ -873,7 +875,7 @@ export function FocusPage(props: Props) {
 
       <div ref={columns} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_21.25rem]">
         <section
-          className={`relative flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface px-5 ${wide ? 'pb-6' : 'pb-10 md:pb-14'} ${screenRow ? 'pt-3' : 'pt-14'}`}
+          className={`@container relative flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface px-5 ${wide ? 'pb-6' : 'pb-10 md:pb-14'} ${screenRow ? 'pt-3' : 'pt-14'}`}
           // The card is the screen's height, so the watch can take what is left of it; it grows if it must.
           style={{
             ...calendarColor(color),
@@ -951,7 +953,7 @@ export function FocusPage(props: Props) {
                 </div>
 
                 <div
-                  className={`flex min-w-0 flex-col items-center gap-x-12 gap-y-5 md:flex-row md:justify-center ${
+                  className={`flex min-w-0 flex-col items-center gap-x-12 gap-y-5 ${wide ? 'md:flex-row md:justify-center' : '@min-[44rem]:flex-row @min-[44rem]:justify-center'} ${
                     wide
                       ? `${WIDE_ROW} ${face === 'glass' ? BESIDE.glass : BESIDE.alone} ${UNDER[face]} ${digitsEm(digits)}`
                       : ''
