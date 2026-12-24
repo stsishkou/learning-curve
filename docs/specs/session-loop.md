@@ -238,6 +238,10 @@ themselves are in `rebalance-room.md`; the attention row on a phone is PH-notice
   missed sessions show only then. An error and the rule warning of the change just made are not folded.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const NoticesFoldIntoOneLine"
   Why: the 15 Dec review, the calendar pushed below the fold (`2026-12-15-v2-final-ux-design.md`).
+- **LOOP-attention-cap** (holds) Whatever piles above the calendar's controls, opened, takes at most two fifths of the page and
+  scrolls inside that, never over the controls; its cut edge fades so a card cut by it reads as "more below", not as broken.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const NoticesFoldIntoOneLine"
+  Why: the audit of 24 Dec 2026 (finding 7): at 1440×900 the opened stack stood against the view switch, its last card cut with no cue.
 - **LOOP-ask-plain** (holds) An ask on the attention row has plain buttons only: none is filled.
   Pin: `modules/planner/src/pages/planner/ui/SickBar.stories.tsx` "export const NeitherAnswerIsFilled"
 - **LOOP-one-message** (holds) One answer to a session is one polite message: the live region of a bar on the

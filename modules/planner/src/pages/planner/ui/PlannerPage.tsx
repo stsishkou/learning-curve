@@ -1405,7 +1405,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
 
       {/* What waits for an answer is above the calendar's controls, never between them and the calendar, and never
           takes the calendar's room: one line until it is opened, and opened it scrolls past two fifths of the page. */}
-      <div data-region="notices" className="lg:max-h-[40%] lg:flex-none lg:overflow-y-auto">
+      <div data-region="notices" className="lc-scroll-fade lg:max-h-[40%] lg:flex-none lg:overflow-y-auto">
         {/* What failed comes first: at the end it could be under the fold of this region. */}
         {unfinished.error && (
           <p className="mb-3 text-[0.8125rem] text-today-ink" role="alert">

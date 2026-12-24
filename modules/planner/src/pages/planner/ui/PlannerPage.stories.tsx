@@ -1816,6 +1816,10 @@ export const NoticesFoldIntoOneLine: Story = {
     await expect(within(results).getByRole('button', { name: m.week_result_review() })).toBeVisible()
     await expect(fill.compareDocumentPosition(results) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     await expect(within(notices).getByRole('button', { name: m.start_again_go() })).toBeVisible()
+    const below = notices.nextElementSibling
+    if (below)
+      await expect(notices.getBoundingClientRect().bottom).toBeLessThanOrEqual(below.getBoundingClientRect().top + 1)
+    await expect(notices).toHaveClass('lc-scroll-fade')
   },
 }
 
