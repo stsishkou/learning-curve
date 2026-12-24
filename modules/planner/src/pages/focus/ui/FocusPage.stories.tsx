@@ -12,6 +12,7 @@ import {
   likelyLength,
   parseLocal,
   toLocalString,
+  toMinsk,
   type BusyBlock,
   type Plan,
   type PlanChange,
@@ -1505,7 +1506,15 @@ export const AfterTheLastPartEscSkips: Story = {
   beforeEach: () => {
     const cleanup = fresh()
     timing(parseLocal(open.end) - parseLocal(open.start))
-    return cleanup
+    // A run that began before midnight and ends after it is asked about its time first, not about the module, so the
+    // hour of the real clock must not decide this story: it runs at noon.
+    const real = Date.now.bind(Date)
+    const offset = parseLocal(`${open.start.slice(0, 10)}T12:00`) - toMinsk(real())
+    Date.now = () => real() + offset
+    return () => {
+      Date.now = real
+      cleanup()
+    }
   },
   play: async ({ canvasElement, args }) => {
     await expect(afterFinish(fixturePlan, open.uid)).toBe('key')

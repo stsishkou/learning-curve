@@ -2043,13 +2043,16 @@ export const AnEventFromLastWeekIsStillShown: Story = {
   },
 }
 
-const yesterday = ymd(nowMinsk() - DAY)
+// The fixture plan keeps Christmas off, and a day that is off already is not asked about, so the clock is the fixture's.
+const sickMorning = startOfDay(fixtureNow) + 9 * HOUR
+const yesterday = ymd(fixtureNow - DAY)
 
 /**
  * The day after a sick leave ended, the page asks whether it goes on: with no open session today, one press adds today
  * to the same entry.
  */
 export const AsksAboutASickLeaveThatEnded: Story = {
+  beforeEach: clockAt(sickMorning),
   args: {
     plan: {
       view: {
@@ -2057,7 +2060,7 @@ export const AsksAboutASickLeaveThatEnded: Story = {
         // Through `planWithDay`, as the plan is read: the leave's days are in `holidays` too, so yesterday's sessions
         // are not taken for days the extension newly keeps study off.
         plan: planWithDay(
-          { ...fixturePlan, events: fixturePlan.events.filter((e) => !e.start.startsWith(ymd(nowMinsk()))) },
+          { ...fixturePlan, events: fixturePlan.events.filter((e) => !e.start.startsWith(ymd(fixtureNow))) },
           { id: 'day-flu', kind: 'sick', from: yesterday, name: 'Flu' },
         ),
       },
@@ -2076,7 +2079,7 @@ export const AsksAboutASickLeaveThatEnded: Story = {
     await expect(args.plan.changeAll).toHaveBeenCalledWith([
       {
         type: 'day.save',
-        entry: { id: 'day-flu', kind: 'sick', from: yesterday, to: ymd(nowMinsk()), name: 'Flu' },
+        entry: { id: 'day-flu', kind: 'sick', from: yesterday, to: ymd(fixtureNow), name: 'Flu' },
       },
     ])
   },
@@ -2758,7 +2761,7 @@ export const KeepingADayOverSessionsOpensItsForm: Story = {
   },
 }
 
-const sickToday = ymd(startOfDay(nowMinsk()))
+const sickToday = ymd(fixtureNow)
 const sickFrom = addDays(sickToday, -1)
 const sickYesterday: Plan = planWithDay(
   {
@@ -2783,6 +2786,7 @@ const sickYesterday: Plan = planWithDay(
 const stillSick = asking(sickYesterday)
 /** «Ещё болею» over today's open sessions says what it moves first: the ask opens, and Save adds the day with it. */
 export const StillSickAsks: Story = {
+  beforeEach: clockAt(sickMorning),
   args: { plan: stillSick.host },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
