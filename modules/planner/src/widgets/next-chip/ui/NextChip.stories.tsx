@@ -60,11 +60,11 @@ export const SoonOffersToStart: Story = {
   },
 }
 
-/** A session whose hour has come and nobody started says how long ago, never in red. */
+/** A session whose hour has come and nobody started says it is planned from its hour, never that it began, and never in red. */
 export const StartedAndNotBegun: Story = {
   args: shown(start + 8 * MINUTE),
   play: async ({ canvasElement }) => {
-    const words = asRead(m.next_started({ time: fmtDuration(8 * MINUTE) }))
+    const words = asRead(m.next_started({ time: hm(parseLocal(session.start)) }))
     await expect(within(canvasElement).getByText(words)).toBeVisible()
     await expect(canvasElement.querySelector('[data-red], .text-today-ink')).toBeNull()
   },
