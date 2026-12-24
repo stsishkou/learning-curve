@@ -33,7 +33,7 @@ const MARK: Record<KnowledgeState, string> = {
   learned: '●',
   reviewed: '✓',
   shaky: '?',
-  fading: '◌',
+  fading: '↺',
 }
 
 const WORD: Record<KnowledgeState, () => string> = {
@@ -72,10 +72,10 @@ function Tile({ topic, onOpen }: { topic: KnowledgeTopic; onOpen: Props['onOpen'
           {word(state)}
         </span>
       </span>
-      <span className="text-[0.75rem] text-muted-ink tabular-nums">
-        {m.know_parts({ done: topic.done, parts: topic.parts })}
-        {touched !== null && ` · ${m.know_touched({ day: fmtShort(parseLocal(touched)) })}`}
-        {topic.again > 0 && ` · ${m.know_again({ count: topic.again })}`}
+      <span className="flex flex-wrap gap-x-2 text-[0.75rem] text-muted-ink tabular-nums">
+        <span>{m.know_parts({ done: topic.done, parts: topic.parts })}</span>
+        {touched !== null && <span>{m.know_touched({ day: fmtShort(parseLocal(touched)) })}</span>}
+        {topic.again > 0 && <span>{m.know_again({ count: topic.again })}</span>}
       </span>
     </>
   )
