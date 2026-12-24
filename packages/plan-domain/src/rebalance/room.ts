@@ -1,7 +1,7 @@
 import { blockedDays } from '../core/blocked-days'
 import type { BusyBlock } from '../core/busy'
 import { DAY, mondayOf, parseLocal, startOfDay, weekday, ymd } from '../core/dates'
-import { deadlineOf } from '../core/deadlines'
+import { aimOf } from '../core/exam'
 import { countsToBudget, durationHours, occurrences } from '../core/occurrences'
 import { isSession } from '../core/progress'
 import { studyDayOf, windowsByDay } from '../core/study-window'
@@ -93,7 +93,7 @@ export function roomOf(
   holds: ReadonlyMap<string, string> = new Map(),
 ): Room {
   const courses = coursesOf(request)
-  const deadlines = new Map(courses.map((c) => [c.calendar, c.deadline ?? deadlineOf(plan, c.calendar)]))
+  const deadlines = new Map(courses.map((c) => [c.calendar, c.deadline ?? aimOf(plan, c.calendar, request.from)]))
   const deadline = deadlines.get(request.calendar) ?? null
   const moving = new Set(sessions.map((e) => e.uid))
   const byDay = windowsByDay(request.windows)

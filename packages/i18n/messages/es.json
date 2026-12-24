@@ -2348,6 +2348,8 @@
   "course_pause_end": "Quitar la pausa de {name}: {days}",
   "history_pause": "Pausas del curso: {name}",
   "history_finish_cleared": "Fin previsto quitado: {name}",
+  "history_exam_set": "El plazo es un examen: {name}",
+  "history_exam_cleared": "El plazo vuelve a ser «terminar antes de»: {name}",
   "history_label_renamed": "Etiqueta renombrada: {from} → {to}",
   "history_label_removed": "Etiqueta quitada: {name}",
   "history_label_hidden": "Calendarios con la etiqueta {name} ocultos",

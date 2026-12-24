@@ -1,6 +1,6 @@
 import type { BusyBlock } from '../core/busy'
 import { DAY, parseLocal, startOfDay, toLocalString } from '../core/dates'
-import { deadlineOf } from '../core/deadlines'
+import { aimOf } from '../core/exam'
 import { freeSlots } from '../core/free-slot'
 import { isSession } from '../core/progress'
 import type { Plan, PlanEvent } from '../core/types'
@@ -29,7 +29,7 @@ export interface Cushion {
  * `busy`, within the day limit and the week's budget.
  */
 export function courseCushion(plan: Plan, now: number, calendar: string, busy: BusyBlock[] = []): Cushion | null {
-  const deadline = deadlineOf(plan, calendar)
+  const deadline = aimOf(plan, calendar)
   const sessions = plan.events
     .filter((e) => isSession(e) && e.calendar === calendar)
     .toSorted((a, b) => a.start.localeCompare(b.start))

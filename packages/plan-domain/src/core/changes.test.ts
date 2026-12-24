@@ -121,6 +121,7 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
   'calendar.hide': { type: 'calendar.hide', id: 'journey', hidden: true },
   'calendar.labels': { type: 'calendar.labels', id: 'journey', labels: ['Partners', 'Certification'] },
   'calendar.finish': { type: 'calendar.finish', id: 'journey', day: '2027-03-01' },
+  'calendar.exam': { type: 'calendar.exam', id: 'journey', exam: { margin: 7 } },
   'calendar.aside': { type: 'calendar.aside', id: 'journey', aside: true },
   'calendar.pause': {
     type: 'calendar.pause',
@@ -195,6 +196,20 @@ describe('every kind of change', () => {
     'day.remove': [EXAMPLES['day.save']],
     'events.slide': [SLIDE_DAY],
     'goal.decide': [EXAMPLES['goal.draft']],
+    'calendar.exam': [
+      {
+        type: 'event.add',
+        event: {
+          calendar: 'journey',
+          title: 'Дедлайн: Journey',
+          start: '2027-03-01T00:00',
+          end: '2027-03-01T00:00',
+          description: '',
+          availability: 'free',
+          kind: 'milestone',
+        },
+      },
+    ],
   }
   test.each(Object.values(EXAMPLES))('$type applies to the generated plan', (change) => {
     expect(() => apply([...(before[change.type] ?? []), change])).not.toThrow()

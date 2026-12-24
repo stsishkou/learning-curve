@@ -2,6 +2,7 @@ import { blockedDays } from '../core/blocked-days'
 import type { PlanChange } from '../core/changes'
 import { DAY, HOUR, mondayOf, parseLocal, startOfDay, toLocalString, weekday, ymd } from '../core/dates'
 import { nextDeadline } from '../core/deadlines'
+import { aimOf } from '../core/exam'
 import { isMissed } from '../core/outcome'
 import { courseProgress, isSession, plannedHours } from '../core/progress'
 import type { Plan, PlanEvent, SessionMove } from '../core/types'
@@ -66,7 +67,10 @@ export function planOutlook(plan: Plan, now: number): PlanOutlook {
   return {
     missed: open.filter((e) => isMissed(e, now, plan.meta.studyTime)).length,
     finish: last ? startOfDay(parseLocal(last.start)) : null,
-    deadlineMargin: deadline && finish ? gapTo({ kind: 'deadline', day: deadline.day }, finish) : null,
+    deadlineMargin:
+      deadline && finish
+        ? gapTo({ kind: 'deadline', day: aimOf(plan, deadline.calendar) ?? deadline.day }, finish)
+        : null,
     peakWeek: Math.max(0, ...loads),
     overWeeks: over.length,
   }

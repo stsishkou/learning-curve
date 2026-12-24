@@ -20,8 +20,10 @@ import {
   parsePauses,
   parseSwitches,
 } from './days'
+import { deadlineOf } from './deadlines'
 import {
   BUDGET_RANGE,
+  EXAM_MARGIN_MAX,
   DAY_LIMIT_RANGE,
   GOAL_FIELDS,
   GOAL_MAX,
@@ -46,6 +48,7 @@ import {
   type EventPatch,
   type PlanEdits,
 } from './edits'
+import { defaultMargin, keepRecall } from './exam'
 import { weekReview } from './goals'
 import { isKindChoice, isRoutine, isSystemCalendar, PERSONAL_CALENDAR, takesKind, type KindChoice } from './kinds'
 import { cleanLabel, hasLabel, labelList, sameLabel } from './labels'
@@ -221,6 +224,13 @@ export type PlanChange =
    * It is not a deadline: no rule checks it and no session move changes it
    */
   | { type: 'calendar.finish'; id: string; day: string | null }
+  /**
+   * Makes the deadline of the calendar `id` an exam, or a plain "finish by" again with `exam: null`. The exam keeps
+   * `margin` days (7 or a tenth of the course's span, when left out) before its date for recall: the material is meant
+   * to end before them, and the course's recall sessions are placed in them, move with the date and go when the
+   * deadline stops being an exam. Needs a deadline
+   */
+  | { type: 'calendar.exam'; id: string; exam: { margin?: number | undefined } | null }
   /**
    * The days the course `id` is paused, the whole list: its sessions stay off them while the others go on. `slide`
    * also moves its open sessions on those days past them.
@@ -841,6 +851,20 @@ export function parseChange(input: unknown): PlanChange {
       const day = calendarDay(input.day)
       return day ? { type: 'calendar.finish', id, day } : fail('day must be a day like 2026-11-23, or null to clear it')
     }
+    case 'calendar.exam': {
+      const id = text('id')
+      if (input.exam === null) return { type: 'calendar.exam', id, exam: null }
+      const exam = input.exam
+      if (!isRecord(exam)) return fail('exam must be an object like {"margin": 7}, or null for a plain deadline')
+      const { margin } = exam
+      if (
+        margin !== undefined &&
+        (typeof margin !== 'number' || !Number.isInteger(margin) || margin < 1 || margin > EXAM_MARGIN_MAX)
+      ) {
+        return fail(`margin must be a whole number of days from 1 to ${EXAM_MARGIN_MAX}, or left out`)
+      }
+      return { type: 'calendar.exam', id, exam: margin === undefined ? {} : { margin } }
+    }
     case 'label.rename': {
       const from = cleanLabel(text('from'))
       if (input.to === null) return { type: 'label.rename', from, to: null }
@@ -1011,7 +1035,8 @@ function setStreak(edits: PlanEdits, off: boolean, paused: string[]): void {
  * Throws `PlanChangeError` when the change does not fit the plan. `now` is an instant.
  */
 export function applyChange(base: Plan, edits: PlanEdits, change: PlanChange, now = Date.now()): PlanEdits {
-  return keepWeekPlans(base, edits, applyOne(base, edits, change, now), now)
+  const next = applyOne(base, edits, change, now)
+  return keepWeekPlans(base, edits, keepRecall(base, next, now), now)
 }
 
 function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number): PlanEdits {
@@ -1038,6 +1063,7 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
     ...(edits.hidden ? { hidden: [...edits.hidden] } : {}),
     ...(edits.labels ? { labels: { ...edits.labels } } : {}),
     ...(edits.finishes ? { finishes: { ...edits.finishes } } : {}),
+    ...(edits.exams ? { exams: { ...edits.exams } } : {}),
     ...(edits.aside ? { aside: { ...edits.aside } } : {}),
     ...(edits.weekNotes ? { weekNotes: [...edits.weekNotes] } : {}),
     ...(edits.weekPlans ? { weekPlans: { ...edits.weekPlans } } : {}),
@@ -1385,6 +1411,21 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
       if (!calendarExists(change.id)) fail(`Unknown calendar "${change.id}"`)
       setFinish(change.id, change.day)
       break
+    case 'calendar.exam': {
+      if (!calendarExists(change.id) || isSystemCalendar(change.id)) fail(`Unknown course "${change.id}"`)
+      const rest = without(next.exams ?? {}, change.id)
+      if (change.exam === null) {
+        if (Object.keys(rest).length) next.exams = rest
+        else delete next.exams
+        break
+      }
+      const day =
+        deadlineOf(applyEdits(base, next).plan, change.id) ??
+        fail('An exam is a deadline of a kind: give the course a deadline first')
+      const margin = change.exam.margin ?? defaultMargin(applyEdits(base, next).plan, change.id, day)
+      next.exams = { ...rest, [change.id]: { margin } }
+      break
+    }
     case 'calendar.aside': {
       if (!calendarExists(change.id) || isSystemCalendar(change.id)) fail(`Unknown course "${change.id}"`)
       const shown = applyEdits(base, next).plan

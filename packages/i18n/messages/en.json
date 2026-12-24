@@ -2278,6 +2278,8 @@
   "course_pause_end": "End the pause of {name}: {days}",
   "history_pause": "Course pauses: {name}",
   "history_finish_cleared": "Planned finish removed: {name}",
+  "history_exam_set": "Deadline is an exam: {name}",
+  "history_exam_cleared": "Deadline is “finish by” again: {name}",
   "history_label_renamed": "Label renamed: {from} → {to}",
   "history_label_removed": "Label removed: {name}",
   "history_label_hidden": "Calendars labelled {name} hidden",

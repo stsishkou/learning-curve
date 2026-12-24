@@ -46,6 +46,8 @@ export function describeStep(step: HistoryStep): string {
       return m.history_pause({ name: subject })
     case 'calendar.finish':
       return change.day === null ? m.history_finish_cleared({ name: subject }) : m.history_finish_set({ name: subject })
+    case 'calendar.exam':
+      return change.exam === null ? m.history_exam_cleared({ name: subject }) : m.history_exam_set({ name: subject })
     case 'label.rename':
       return change.to === null
         ? m.history_label_removed({ name: change.from })

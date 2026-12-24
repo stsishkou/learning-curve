@@ -3,6 +3,7 @@ import type { PlanChange } from '../core/changes'
 import { DAY, HOUR, parseLocal, startOfDay, toLocalString } from '../core/dates'
 import { deadlineOf } from '../core/deadlines'
 import { hiddenCalendarIds } from '../core/edits'
+import { aimOf } from '../core/exam'
 import { nearestFreeSlot, type NearestSlot } from '../core/free-slot'
 import { occurrences, type Occurrence } from '../core/occurrences'
 import { isSession } from '../core/progress'
@@ -76,7 +77,7 @@ export function lighterDay(plan: Plan, now: number, busy: BusyBlock[] = []): Lig
     calendar,
   })
   if (!slot) return null
-  const deadline = deadlineOf(plan, calendar)
+  const deadline = load.last.kind === 'review' ? deadlineOf(plan, calendar) : aimOf(plan, calendar)
   if (deadline !== null && slot.e > parseLocal(`${deadline}T00:00`)) return null
   const patch = { start: toLocalString(slot.s), end: toLocalString(slot.e) }
   return { uid, slot, change: { type: 'event.patch', uid, patch } }

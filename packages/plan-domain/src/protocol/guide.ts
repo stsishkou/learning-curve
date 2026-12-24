@@ -214,6 +214,10 @@ ${weekLines(plan, now).join('\n')}
    \`Дедлайн: <calendar name>\`), move it by patching its \`start\` and \`end\`, clear it with \`event.remove\`.
    A calendar's \`finish\` is its planned finish, the day the course is meant to be done by: not a deadline, so no
    warning comes from it. Moving sessions never moves it; change it with \`calendar.finish\` only when the person asks.
+   A deadline is "finish by" until \`calendar.exam\` makes it an exam: the material then ends a \`margin\` of days
+   before the date, and three short \`review\` sessions of the course (7, 3 and 1 days before, on its first, middle
+   and last module) are placed in those days, move with the date and go when \`exam: null\` makes it plain again.
+   Never add or move those reviews yourself.
 7. **Lengths from logged time.** Before you resize sessions to a pace or choose the length of a new session, read
    how long sessions really take: the \`get_accuracy\` tool, \`GET /api/plan-accuracy\`, or the \`<accuracy>\` part of
    a brief. Judge a session by its kind in its course; while that has fewer than ${MIN_LOGGED} logged sessions, by its kind in
@@ -284,6 +288,7 @@ The changes you can use:
 | \`calendar.labels\` | Gives the calendar \`id\` its \`labels\`, all of them; an empty list takes them off |
 | \`queue.order\` | Puts the courses \`ids\` first in the queue order, in that order; the others follow in theirs |
 | \`calendar.finish\` | Sets the planned finish of the calendar \`id\` to \`day\`; \`null\` clears it |
+| \`calendar.exam\` | Makes the deadline of the calendar \`id\` an exam with \`exam: { margin }\` (days before it kept for recall; a tenth of the course's span, at least 7, when left out), or a plain "finish by" with \`exam: null\`. Needs a deadline; the recall sessions follow the date. Only when the person asks |
 | \`calendar.aside\` | Sets the course \`id\` aside (\`aside: true\`): its sessions not done leave the plan and the budget, nothing reads as missed, what it did stays; \`aside: false\` picks it up and places them again from now on. Only when the person asks |
 | \`calendar.pause\` | Sets the \`pauses\` of the course \`id\`, the whole list of \`{ from, to }\`: its sessions stay off those days while the others go on; \`slide: true\` also moves its open sessions on them past them |
 | \`goal.draft\` | Drafts a goal, one line each, for the sessions in \`goals\` (\`uid\`, \`goal\`); the person keeps, edits or drops each in the planner |

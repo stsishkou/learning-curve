@@ -920,6 +920,27 @@ const CHANGES: Schema[] = [
     ['id', 'day'],
   ),
   change(
+    'calendar.exam',
+    'Makes the deadline of a calendar an exam, or a plain "finish by" again with `exam: null`. An exam keeps `margin` days before its date for recall: the material is meant to end before them, and the course\'s recall sessions (three short reviews, 7, 3 and 1 days before) are placed in them, move with the exam date and go when it stops being an exam. Needs a deadline: add the milestone first, in the same update. Only when the person asks.',
+    {
+      id: { type: 'string', description: 'The `id` of the calendar.' },
+      exam: {
+        type: ['object', 'null'],
+        description: 'null makes the deadline a plain "finish by".',
+        additionalProperties: false,
+        properties: {
+          margin: {
+            type: 'integer',
+            minimum: 1,
+            maximum: 60,
+            description: "Days before the exam kept for recall. Left out: a tenth of the course's span, at least 7.",
+          },
+        },
+      },
+    },
+    ['id', 'exam'],
+  ),
+  change(
     'calendar.aside',
     'Sets a course aside without finishing it, or picks it up again. Aside, the sessions it has not done leave the plan and the weekly budget and nothing reads as missed; what it did stays. Picked up, they are placed again from now on. Only when the person asks: a course that is behind is never set aside by a re-plan.',
     {
@@ -1020,6 +1041,7 @@ export const UPDATE_CHANGE_TYPES = [
   'calendar.labels',
   'queue.order',
   'calendar.finish',
+  'calendar.exam',
   'calendar.aside',
   'calendar.pause',
   'goal.draft',

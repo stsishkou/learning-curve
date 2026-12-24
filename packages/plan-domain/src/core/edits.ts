@@ -140,6 +140,12 @@ export interface PlanEdits {
   labels?: Record<string, string[]>
   /** Planned finishes of the calendars, `YYYY-MM-DD` by calendar id; a calendar without one is not listed */
   finishes?: Record<string, string>
+  /**
+   * The calendars whose deadline is an exam, by calendar id: the days before it kept for recall (`margin`), and
+   * `placed`, the exam day and margin its recall sessions were last placed for (`day/margin`), so a move of either
+   * places them again and nothing else does (EXAM-follow)
+   */
+  exams?: Record<string, { margin: number; placed?: string }>
   /** The weeks reviewed in the viewer, in date order */
   weekNotes?: WeekNote[]
   /**
@@ -166,6 +172,9 @@ export interface PlanEdits {
   /** The weeks lowered in the viewer, by Monday `YYYY-MM-DD` (CAP-week-fraction) */
   weekCapacity?: Record<string, WeekCapacity>
 }
+
+/** The longest margin an exam keeps before its date, in days */
+export const EXAM_MARGIN_MAX = 60
 
 export const emptyEdits = (): PlanEdits => ({
   version: 1,
@@ -494,6 +503,16 @@ export function parseEdits(value: unknown): PlanEdits {
     )
     if (Object.keys(finishes).length) edits.finishes = finishes
   }
+  if (isRecord(value.exams)) {
+    const exams = Object.fromEntries(
+      Object.entries(value.exams).flatMap(([id, raw]): [string, { margin: number; placed?: string }][] => {
+        if (!isRecord(raw) || typeof raw.margin !== 'number' || !Number.isInteger(raw.margin)) return []
+        if (raw.margin < 1 || raw.margin > EXAM_MARGIN_MAX) return []
+        return [[id, { margin: raw.margin, ...(typeof raw.placed === 'string' ? { placed: raw.placed } : {}) }]]
+      }),
+    )
+    if (Object.keys(exams).length) edits.exams = exams
+  }
   if (isRecord(value.aside)) {
     const aside = Object.fromEntries(
       Object.entries(value.aside).flatMap(([id, raw]): [string, string][] => {
@@ -616,12 +635,14 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     .map((c) => {
       const labels = edits.labels?.[c.id]
       const finish = edits.finishes?.[c.id]
+      const exam = edits.exams?.[c.id]
       const aside = edits.aside?.[c.id]
       const pauses = pausesOf(c)
       const next: PlanCalendar = {
         ...c,
         ...(labels?.length ? { labels } : {}),
         ...(finish ? { finish } : {}),
+        ...(exam ? { exam: { margin: exam.margin } } : {}),
         ...(hidden.has(c.id) ? { hidden: true } : {}),
         ...(aside && !isSystemCalendar(c.id) ? { aside } : {}),
         ...(isSystemCalendar(c.id) ? SYSTEM_MARK : {}),

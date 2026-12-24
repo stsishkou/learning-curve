@@ -2346,6 +2346,8 @@
   "course_pause_end": "Снять паузу «{name}»: {days}",
   "history_pause": "Паузы курса: {name}",
   "history_finish_cleared": "Плановое окончание снято: {name}",
+  "history_exam_set": "Дедлайн — экзамен: {name}",
+  "history_exam_cleared": "Дедлайн снова «закончить к»: {name}",
   "history_label_renamed": "Метка переименована: {from} → {to}",
   "history_label_removed": "Метка снята: {name}",
   "history_label_hidden": "Скрыты календари с меткой {name}",

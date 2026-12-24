@@ -1,7 +1,7 @@
 import { blockedDays } from '../core/blocked-days'
 import { DAY, mondayOf, parseLocal, startOfDay, weekday, ymd } from '../core/dates'
-import { deadlineOf } from '../core/deadlines'
 import { isRecord } from '../core/edits'
+import { aimOf } from '../core/exam'
 import { isSession } from '../core/progress'
 import { defaultStudyHours, studyTimeOf } from '../core/study-time'
 import { isHalfHourClock, parseStudyTime, studyDayOf, windowsByDay } from '../core/study-window'
@@ -47,7 +47,7 @@ function courseOf(value: unknown, plan: Plan, from: string): RebalanceCourse {
     throw new Error('deadline must look like 2026-11-23')
   }
   const aim = target(value.target)
-  const due = deadline ?? (aim.mode === 'deadline' ? deadlineOf(plan, calendar) : null)
+  const due = deadline ?? (aim.mode === 'deadline' ? aimOf(plan, calendar, from) : null)
   if (aim.mode === 'deadline' && due === null) {
     throw new Error('The deadline mode needs a deadline: type one, or add a milestone to the calendar')
   }

@@ -36,6 +36,11 @@ export interface PlanCalendar {
    * and a re-plan does not move it, so the slip a re-plan absorbs stays in view.
    */
   finish?: string
+  /**
+   * The calendar's deadline is an exam: the material is meant to end `margin` days before it, and the days between
+   * hold the course's recall sessions (EXAM-aim). Only `calendar.exam` writes it, and only with a deadline.
+   */
+  exam?: { margin: number }
 }
 
 /** `review` is a short session that goes back to a finished module; it is planned in the viewer, not generated. */
