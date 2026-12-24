@@ -9,6 +9,7 @@ import {
   type PaceForecast as Forecast,
   type WeekStats,
 } from '@lc/plan-domain/insights'
+import type { KnowledgeTopic } from '@lc/plan-domain/notes'
 import {
   PAGE_TITLE,
   PAGE_WIDTH,
@@ -29,6 +30,7 @@ import { BurnUp } from '../../../widgets/burn-up'
 import { CourseBars } from '../../../widgets/course-bars'
 import { FinishOdds } from '../../../widgets/finish-odds'
 import { GoodHours } from '../../../widgets/good-hours'
+import { KnowledgeMap } from '../../../widgets/knowledge-map'
 import { ModuleOverruns } from '../../../widgets/module-overruns'
 import { PaceForecast } from '../../../widgets/pace-forecast'
 import { RatioStrip } from '../../../widgets/ratio-strip'
@@ -60,6 +62,10 @@ interface Props {
   onStudyTime?: (() => void) | undefined
   /** Present when the host can open a week's review, by its Monday */
   onReview?: ((monday: number) => void) | undefined
+  /** Every topic and how solid it stands (`knowledgeMap`); present where the host reads it, else no section is shown */
+  knowledge?: readonly KnowledgeTopic[] | undefined
+  /** Present when the host can open a session in the planner, by its `uid` and its start */
+  onOpenSession?: ((session: { uid: string; start: string }) => void) | undefined
   /** Present where the plan can be changed: stores the changes, rejecting with the reason (the streak's pause) */
   onApply?: ((changes: PlanChange[]) => Promise<void>) | undefined
 }
@@ -107,6 +113,8 @@ export function DashboardPage({
   onCourses,
   onStudyTime,
   onReview,
+  knowledge,
+  onOpenSession,
   onApply,
 }: Props) {
   const clock = useNow()
@@ -244,6 +252,12 @@ export function DashboardPage({
                 <BiasTrend plan={plan} />
               </div>
             </Section>
+
+            {knowledge && (
+              <Section title={m.dash_section_know()}>
+                <KnowledgeMap plan={plan} topics={knowledge} onOpen={onOpenSession} />
+              </Section>
+            )}
 
             <Section title={m.dash_section_habits()}>
               {streakShown(plan) ? (

@@ -2,22 +2,27 @@ import { DashboardPage, parseDashboardSearch } from '@lc/dashboard'
 import { mondayOf, parseLocal, ymd } from '@lc/plan-domain'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 
+import { getKnowledge } from '#/server/notes'
 import { getPlanView, savePlanChanges } from '#/server/plan'
 
 /** The dashboard module rendered at `/dashboard`: the same plan as the planner; only the streak's pause is written here. */
 export const Route = createFileRoute('/dashboard')({
   validateSearch: parseDashboardSearch,
-  loader: () => getPlanView(),
+  loader: async () => ({ ...(await getPlanView()), knowledge: await getKnowledge() }),
   component: DashboardRoute,
 })
 
 function DashboardRoute() {
   const navigate = Route.useNavigate()
   const router = useRouter()
-  const { plan, access } = Route.useLoaderData()
+  const { plan, access, knowledge } = Route.useLoaderData()
   return (
     <DashboardPage
       plan={plan}
+      knowledge={knowledge}
+      onOpenSession={({ uid, start }) =>
+        void navigate({ to: '/', search: { event: uid, week: ymd(mondayOf(parseLocal(start))) } })
+      }
       onApply={
         access === 'owner'
           ? async (changes) => {

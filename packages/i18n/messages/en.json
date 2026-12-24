@@ -3657,5 +3657,18 @@
   "whatif_hours_now": "now {hours}",
   "aside_done": "“{name}” is set aside: it is in the “Set aside” list at the bottom of the page.",
   "dash_days_even": "even with the plan by days",
-  "spent_will_log": "will log {time}"
+  "spent_will_log": "will log {time}",
+  "dash_section_know": "What I know",
+  "know_title": "Topics of the courses",
+  "know_hint": "Each topic is read from the sessions done, the reviews done and the answers kept in your notes, not from a ticked box. It is not a grade: “not revisited” means the plan has not gone back to the topic, not that you forgot it.",
+  "know_empty": "No topics yet: they appear with the sessions of your courses.",
+  "know_state_not_started": "not started",
+  "know_state_in_progress": "in progress",
+  "know_state_learned": "learned",
+  "know_state_reviewed": "reviewed",
+  "know_state_shaky": "has gaps",
+  "know_state_fading": "not revisited",
+  "know_parts": "sessions {done} of {parts}",
+  "know_touched": "last {day}",
+  "know_again": "questions at Again: {count}"
 }

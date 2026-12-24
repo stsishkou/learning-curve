@@ -3801,5 +3801,18 @@
   "whatif_hours_now": "сейчас {hours}",
   "aside_done": "«{name}» отложен: он в списке «Отложены» внизу страницы.",
   "dash_days_even": "по дням вровень с планом",
-  "spent_will_log": "запишется {time}"
+  "spent_will_log": "запишется {time}",
+  "dash_section_know": "Что я знаю",
+  "know_title": "Темы курсов",
+  "know_hint": "Каждая тема — по сделанным занятиям, повторам и ответам на вопросы в заметках, а не по галочке. Это не оценка знаний: «не повторяли» значит, что план не возвращался к теме, а не что вы её забыли.",
+  "know_empty": "Тем пока нет: они появятся вместе с занятиями курсов.",
+  "know_state_not_started": "не начата",
+  "know_state_in_progress": "в процессе",
+  "know_state_learned": "пройдена",
+  "know_state_reviewed": "повторена",
+  "know_state_shaky": "есть пробелы",
+  "know_state_fading": "не повторяли",
+  "know_parts": "занятий {done} из {parts}",
+  "know_touched": "последний раз {day}",
+  "know_again": "вопросов «Ещё раз»: {count}"
 }

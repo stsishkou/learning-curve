@@ -2,6 +2,7 @@ import { m } from '@lc/i18n/messages'
 import { HOUR, parseLocal, shownPlan, toLocalString, type Plan, type PlanEvent } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import { studyHoursOffer } from '@lc/plan-domain/insights'
+import { knowledgeMap } from '@lc/plan-domain/notes'
 import { changedInThisTheme, clearIconsOnly, fakeFullscreen, paintingStored } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
@@ -137,14 +138,16 @@ export const DataTableMarksThisWeek: Story = {
 }
 
 /**
- * The cards stand under three headings, each a region of its own: **Сейчас**, the tiles; **Темп и сроки**, the
- * forecast, the burn-up, the courses, the module overruns and the sessions against the plan; **Привычки**, the
- * streak, the weeks, the weekly load, where you study and the table of weeks. Each card is a heading a level below.
+ * The cards stand under four headings, each a region of its own: **Сейчас**, the tiles; **Темп и сроки**, the
+ * forecast, the burn-up, the courses, the module overruns and the sessions against the plan; **Что я знаю**, the
+ * topics by how solid they stand; **Привычки**, the streak, the weeks, the weekly load, where you study and the table
+ * of weeks. Each card is a heading a level below.
  */
-export const ThreeSectionsUnderHeadings: Story = {
+export const SectionsUnderHeadings: Story = {
+  args: { knowledge: knowledgeMap(fixturePlan, [], fixtureNow) },
   play: async ({ canvasElement }) => {
     const page = within(canvasElement)
-    const sections = [m.dash_section_now(), m.dash_section_pace(), m.dash_section_habits()]
+    const sections = [m.dash_section_now(), m.dash_section_pace(), m.dash_section_know(), m.dash_section_habits()]
     const titles = page.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
     await expect(titles).toEqual([fixturePlan.meta.title, ...sections])
     const region = (name: string) => within(page.getByRole('region', { name }))
@@ -158,6 +161,7 @@ export const ThreeSectionsUnderHeadings: Story = {
         m.dash_strip_title(),
         m.dash_trend_title(),
       ],
+      [m.dash_section_know()]: [m.know_title()],
       [m.dash_section_habits()]: [m.dash_streak(), m.dash_outcomes(), m.dash_weekly(), m.dash_hours_title()],
     }
     for (const [section, names] of Object.entries(cards)) {

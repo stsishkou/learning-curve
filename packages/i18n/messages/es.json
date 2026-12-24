@@ -3727,5 +3727,18 @@
   "whatif_hours_now": "ahora {hours}",
   "aside_done": "«{name}» queda aparcado: está en la lista «Aparcados», al final de la página.",
   "dash_days_even": "al día con el plan por fechas",
-  "spent_will_log": "se registrará {time}"
+  "spent_will_log": "se registrará {time}",
+  "dash_section_know": "Lo que sé",
+  "know_title": "Temas de los cursos",
+  "know_hint": "Cada tema se lee de las sesiones hechas, los repasos hechos y las respuestas guardadas en tus notas, no de una casilla marcada. No es una nota: «sin repasar» significa que el plan no ha vuelto al tema, no que lo hayas olvidado.",
+  "know_empty": "Aún no hay temas: aparecen con las sesiones de tus cursos.",
+  "know_state_not_started": "sin empezar",
+  "know_state_in_progress": "en curso",
+  "know_state_learned": "aprendido",
+  "know_state_reviewed": "repasado",
+  "know_state_shaky": "con lagunas",
+  "know_state_fading": "sin repasar",
+  "know_parts": "sesiones {done} de {parts}",
+  "know_touched": "último {day}",
+  "know_again": "preguntas en «Otra vez»: {count}"
 }

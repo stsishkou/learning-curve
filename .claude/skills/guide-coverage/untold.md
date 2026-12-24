@@ -170,6 +170,12 @@ Features built after the guide's pinned commit that no chapter tells.
   questions) and one question after it chosen by rule (`debriefFor`), both pure in `plan-domain/src/notes`, shown
   in Focus, Today's card and the session card, and handed to a chat by `get_brief`; the memory of an answered or
   skipped question is the browser's.
+- **What I know: a map of topics by how solid they stand** (area: Dashboard)
+  Source: `docs/specs/knowledge-map.md`; `knowledgeMap` in `plan-domain/src/notes/knowledge.ts` (a pure function over the
+  plan and the notes, six named states and two windows of 14 and 30 days, no score), `NotesService.knowledge`, the MCP
+  `get_knowledge`, the `KnowledgeMap` widget on Progress (branch `feat/knowledge-map`, 25 Dec 2026). Tells how a state
+  is chosen from what the data can back, and why a topic not revisited is said so rather than forgotten. Visual: the
+  stories of `Dashboard/Widgets/KnowledgeMap`.
 - **A deadline that is an exam** (area: Planning rules)
   Source: `docs/specs/exam.md`; `calendar.exam`, `examOf`, `aimOf` and `keepRecall` in `plan-domain/src/core`, the post-step
   that places recall sessions beside `keepWeekPlans` (24 Dec 2026, branch `feat/b-features`).
