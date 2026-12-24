@@ -52,6 +52,8 @@ import {
 import { MonthThread, type ThreadPart } from './MonthThread'
 
 const SHOWN = 3
+// On a phone the day is too narrow for a chip: one dot per event in its course's colour, and the count past these.
+const DOTS = 6
 /** How long the pointer rests on a chip before its thread is drawn, ms */
 const POINT_AFTER = 120
 /** How far towards the top or the bottom, in px, a chip is pulled before resting inside the edge turns the month */
@@ -60,7 +62,13 @@ const TURN_ZONE = 32
 /** Pointer travel in px before a press counts as a drag instead of a click */
 const DRAG_THRESHOLD = 5
 const CHIP = 'flex w-full min-w-0 items-center gap-1.5 rounded-md px-1 py-px text-left text-[0.75rem]/[1.5] select-none'
-// A chip that lands in a day, after a drop or as the preview of one, rises into it as the week's cards do.
+// A day narrower than 10 rem drops the time before the title. The counter is a number and is never cut: in a day
+// narrower than 8 rem a chip with one sets its title on a line of its own, two lines at most, under the mark and the counter.
+const TIME = 'flex-none text-muted tabular-nums sr-only @min-[10rem]:not-sr-only'
+const TITLE = 'relative min-w-0 truncate'
+const TITLE_STACKED = `${TITLE} @max-[8rem]:order-last @max-[8rem]:basis-full @max-[8rem]:line-clamp-2 @max-[8rem]:whitespace-normal`
+const STACKS = '@max-[8rem]:flex-wrap'
+const stacksOf = (o: Occurrence) => (isSession(o) && splitCounter(o.title).counter !== null ? STACKS : '')
 const RISE = 'lc-rise'
 // While the thread of a session spread over sittings is drawn: its other sittings and every other event.
 const SISTER = 'ring-2 ring-(--c)'
@@ -338,11 +346,7 @@ export function MonthGrid({
 
   return (
     <div ref={box} className="overflow-auto rounded-2xl lg:max-h-full">
-      <div
-        ref={grid}
-        className="relative grid min-w-[640px] grid-cols-[repeat(7,minmax(0,1fr))]"
-        style={awayStyle(plan)}
-      >
+      <div ref={grid} className="relative grid grid-cols-[repeat(7,minmax(0,1fr))]" style={awayStyle(plan)}>
         {days.slice(0, 7).map((d) => (
           <div
             key={d}
@@ -365,12 +369,12 @@ export function MonthGrid({
               key={d}
               data-month-day={d}
               data-away={off ? '' : undefined}
-              className={`min-h-[104px] min-w-0 overflow-hidden border-r border-b border-line-soft p-1.5 nth-[7n]:border-r-0 ${outside ? 'bg-surface-2/60' : off ? AWAY_OFF : weekend ? 'bg-[color-mix(in_srgb,var(--muted)_5%,transparent)]' : ''} ${today !== null && d < today ? 'text-muted' : ''} ${drag?.target === d ? 'bg-[color-mix(in_srgb,var(--focus)_12%,var(--surface))] shadow-[inset_0_0_0_2px_var(--focus)]' : ''}`}
+              className={`@container min-h-[104px] min-w-0 overflow-hidden border-r border-b border-line-soft p-1.5 nth-[7n]:border-r-0 max-md:min-h-[5.5rem] max-md:p-1 ${outside ? 'bg-surface-2/60' : off ? AWAY_OFF : weekend ? 'bg-[color-mix(in_srgb,var(--muted)_5%,transparent)]' : ''} ${today !== null && d < today ? 'text-muted' : ''} ${drag?.target === d ? 'bg-[color-mix(in_srgb,var(--focus)_12%,var(--surface))] shadow-[inset_0_0_0_2px_var(--focus)]' : ''}`}
             >
               <div className="mb-1 flex items-center justify-between">
                 <button
                   type="button"
-                  className={`grid size-7 place-items-center rounded-full text-[0.8125rem] font-semibold tabular-nums hover:bg-surface-2 ${
+                  className={`hit grid size-7 place-items-center rounded-full text-[0.8125rem] font-semibold tabular-nums hover:bg-surface-2 ${
                     d === today ? 'bg-ink text-surface hover:bg-ink' : outside ? 'text-muted' : ''
                   }`}
                   aria-current={d === today ? 'date' : undefined}
@@ -380,13 +384,40 @@ export function MonthGrid({
                   {new Date(d).getUTCDate()}
                 </button>
                 {study > 0 && (
-                  <small className="pr-0.5 text-[0.75rem] text-muted tabular-nums" data-tip={m.study_that_day()}>
+                  <small
+                    className="pr-0.5 text-[0.75rem] text-muted tabular-nums max-md:hidden"
+                    data-tip={m.study_that_day()}
+                  >
                     {fmtHours(study)}
                   </small>
                 )}
               </div>
               <DayMarks plan={plan} day={ymd(d)} onOpen={onDayOff} className="mb-1" />
-              <div className="grid gap-0.5">
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-hidden
+                data-month-dots
+                className="hit flex min-h-6 w-full flex-wrap content-start items-center gap-1 rounded p-0.5 text-left text-[0.75rem] text-muted md:hidden"
+                onClick={() => onPickDay(d)}
+              >
+                {list.slice(0, DOTS).map((o) => (
+                  <span key={eventKey(o)} style={calendarColor(colorOf(o.calendar))} className="contents">
+                    <Dot className="size-2" />
+                  </span>
+                ))}
+                {othersAll(d)
+                  .slice(0, Math.max(0, DOTS - list.length))
+                  .map((o) => (
+                    <i
+                      key={`${o.calendar}-${o.s}-${o.title}`}
+                      style={otherStyle(others?.colorOf(o.calendar) ?? '')}
+                      className="size-2 flex-none rounded-full border-2 border-(--other)"
+                    />
+                  ))}
+                {list.length + othersAll(d).length > DOTS && <span>+{list.length + othersAll(d).length - DOTS}</span>}
+              </button>
+              <div className="grid gap-0.5 max-md:hidden">
                 {rowsOf(d, list).map(({ o, preview }) => {
                   const group = groups.get(groupKey(o))
                   if (preview)
@@ -395,7 +426,7 @@ export function MonthGrid({
                         key={`preview-${eventKey(o)}`}
                         data-preview
                         aria-hidden
-                        className={`${CHIP} ${RISE} pointer-events-none bg-surface-2 ring-1 ring-(--c)`}
+                        className={`${CHIP} ${stacksOf(o)} ${RISE} pointer-events-none bg-surface-2 ring-1 ring-(--c)`}
                         style={calendarColor(colorOf(o.calendar))}
                       >
                         <ChipBody o={o} group={group} />
@@ -412,7 +443,7 @@ export function MonthGrid({
                       data-thread={state}
                       {...(isPicked && { 'data-picked': '', 'aria-description': m.event_selected() })}
                       type="button"
-                      className={`${CHIP} ${RISE} hover:bg-surface-2 motion-safe:transition-opacity ${outcome === 'done' || outcome === 'skipped' || isTimeAway(o) ? 'text-muted' : outcome === 'missed' ? 'text-ink' : ''} ${onMove ? 'cursor-grab' : ''} ${dragKeys.has(eventKey(o)) ? 'cursor-grabbing opacity-50' : state === 'sister' ? SISTER : state === 'faded' ? FADED : ''} ${isPicked ? PICKED : ''}`}
+                      className={`${CHIP} hit ${stacksOf(o)} ${RISE} hover:bg-surface-2 motion-safe:transition-opacity ${outcome === 'done' || outcome === 'skipped' || isTimeAway(o) ? 'text-muted' : outcome === 'missed' ? 'text-ink' : ''} ${onMove ? 'cursor-grab' : ''} ${dragKeys.has(eventKey(o)) ? 'cursor-grabbing opacity-50' : state === 'sister' ? SISTER : state === 'faded' ? FADED : ''} ${isPicked ? PICKED : ''}`}
                       style={calendarColor(colorOf(o.calendar))}
                       onPointerDown={(e) => {
                         // Only the chip on the event's first day carries it: the others open it.
@@ -487,7 +518,7 @@ export function MonthGrid({
                     key={`${o.calendar}-${o.s}-${o.title}`}
                     type="button"
                     data-other={o.calendar}
-                    className={`${CHIP} hover:bg-surface-2 ${o.free ? 'text-muted' : ''}`}
+                    className={`${CHIP} hit hover:bg-surface-2 ${o.free ? 'text-muted' : ''}`}
                     style={otherStyle(others?.colorOf(o.calendar) ?? '')}
                     onClick={() => others?.onOpen(o)}
                   >
@@ -495,8 +526,8 @@ export function MonthGrid({
                       aria-hidden
                       className={`size-2 flex-none rounded-full border-2 border-(--other) ${o.free ? 'border-dashed' : ''}`}
                     />
-                    <span className="relative min-w-0 truncate">
-                      {!o.allDay && <span className="text-muted tabular-nums">{hm(o.s)} </span>}
+                    <span className={TITLE}>
+                      {!o.allDay && <span className={TIME}>{hm(o.s)} </span>}
                       {otherTitle(o, m.others_untitled())}
                       <span className="sr-only">, {others?.nameOf(o.calendar)}</span>
                     </span>
@@ -505,7 +536,7 @@ export function MonthGrid({
                 {list.length + othersAll(d).length > shownOf(d, list) + othersOf(d).length && (
                   <button
                     type="button"
-                    className="px-1 text-left text-[0.75rem] text-muted hover:text-ink"
+                    className="hit px-1 text-left text-[0.75rem] text-muted hover:text-ink"
                     onClick={() => onPickDay(d)}
                   >
                     {m.and_more({ count: list.length + othersAll(d).length - shownOf(d, list) - othersOf(d).length })}
@@ -532,7 +563,7 @@ export function MonthGrid({
           <div
             data-carried
             aria-hidden
-            className={`${CHIP} pointer-events-none absolute z-20 bg-surface shadow-[0_8px_20px_rgb(10_16_30/0.2)] ring-2 ring-focus`}
+            className={`${CHIP} ${stacksOf(drag.o)} pointer-events-none absolute z-20 bg-surface shadow-[0_8px_20px_rgb(10_16_30/0.2)] ring-2 ring-focus`}
             style={{
               ...calendarColor(colorOf(drag.o.calendar)),
               left: drag.at.x,
@@ -586,15 +617,15 @@ function ChipBody({
       {outcome === 'done' && <DoneMark unlogged={doneWithoutTime(o)} className="flex-none text-[0.75rem]" />}
       {outcome === 'missed' && <MissedMark compact className="flex-none text-[0.75rem]" />}
       {outcome === 'waiting' && <WaitingMark compact />}
-      {!o.allDay && !continued && <span className="flex-none text-muted tabular-nums">{hm(o.s)}</span>}
+      {!o.allDay && !continued && <span className={TIME}>{hm(o.s)}</span>}
       {/* Positioned, so the hidden counter is clipped with the title: left to the grid, it sits where the uncut title
           would end and widens the scroll area. */}
-      <span className="relative min-w-0 truncate">
+      <span className={counter ? TITLE_STACKED : TITLE}>
         {topic}
         {counter && <span className="sr-only"> {counter}</span>}
       </span>
       {counter && (
-        <span aria-hidden data-part className="flex-none text-[0.75rem] text-muted tabular-nums">
+        <span aria-hidden data-part className="flex-none text-[0.75rem] text-muted tabular-nums @max-[8rem]:ml-auto">
           {counter.slice(1, -1)}
         </span>
       )}
