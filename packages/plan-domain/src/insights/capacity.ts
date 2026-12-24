@@ -4,6 +4,7 @@ import {
   applyEdits,
   blocksStudy,
   coversDay,
+  deadlineOf,
   DAY,
   emptyEdits,
   hiddenCalendarIds,
@@ -14,6 +15,7 @@ import {
   occurrences,
   parseLocal,
   placeOnward,
+  queueRank,
   startOfDay,
   weekBudget,
   weekday,
@@ -48,8 +50,8 @@ export interface Lowering {
 }
 
 /**
- * Weeks lowered to their capacities, together. Each week's sessions it can no longer hold, the latest first and only
- * those still to come, go to the nearest free slots from `now` on through the free-slot placer, so every week stays
+ * Weeks lowered to their capacities, together. Each week's sessions it can no longer hold, from the courses that can
+ * best afford it (see `fitWeeks`) and only those still to come, go to the nearest free slots from `now` on through the free-slot placer, so every week stays
  * within its own capacity, the ones lowered here included, and the plan ends later (CAP-week-moves, CAP-week-hard).
  */
 export function easeWeeks(plan: Plan, lowerings: readonly Lowering[], now: number, busy: BusyBlock[] = []): EasedWeek {
@@ -98,12 +100,24 @@ export interface Fit {
 }
 
 /**
- * The weeks of `mondays` held to their capacity (`weekBudget`): the sessions each can no longer hold, the latest first
- * and only those still to come, go to the nearest free slots from `now` on, so that no week, these included, ends
- * above its capacity and the plan ends later (CAP-week-hard). Other placers that may lay work on a lowered week call
+ * The weeks of `mondays` held to their capacity (`weekBudget`): the sessions each can no longer hold, taken from the
+ * courses that can best afford it (no deadline, then the later deadline, then the lower priority; within a course the
+ * latest first) and only those still to come, go to the nearest free slots from `now` on, so that no week, these
+ * included, ends above its capacity and the plan ends later (CAP-week-hard). Other placers that may lay work on a lowered week call
  * it after they move.
  */
 export function fitWeeks(plan: Plan, mondays: readonly number[], now: number, busy: BusyBlock[] = []): Fit {
+  const rank = queueRank(plan)
+  const deadline = new Map(plan.calendars.map((c) => [c.id, deadlineOf(plan, c.id) ?? '']))
+  // A course with no deadline has none to miss, so it gives up sessions before one with a deadline; a nearer deadline
+  // is the last to lose any. Within one course the order is time alone, so the parts of a topic keep theirs.
+  const leavesFirst = (a: Occurrence, b: Occurrence): number => {
+    if (a.calendar === b.calendar) return 0
+    const da = deadline.get(a.calendar) ?? ''
+    const db = deadline.get(b.calendar) ?? ''
+    if (da !== db) return da === '' ? -1 : db === '' ? 1 : db.localeCompare(da)
+    return rank(b.calendar) - rank(a.calendar)
+  }
   let standing = plan
   let over = 0
   const moves: Fit['moves'] = []
@@ -114,7 +128,7 @@ export function fitWeeks(plan: Plan, mondays: readonly number[], now: number, bu
     over += excess
     const coming = occurrences(standing, Math.max(now, monday), monday + 7 * DAY, hiddenCalendarIds(standing))
       .filter((o) => isSession(o) && !o.done && !o.skipped && !o.allDay && o.s > now)
-      .toSorted((a, b) => b.s - a.s || b.uid.localeCompare(a.uid))
+      .toSorted((a, b) => leavesFirst(a, b) || b.s - a.s || b.uid.localeCompare(a.uid))
     let left = excess
     const leaving: Occurrence[] = []
     for (const o of coming) {

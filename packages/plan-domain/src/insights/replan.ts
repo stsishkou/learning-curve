@@ -131,8 +131,8 @@ function push(plan: Plan, now: number): CatchUpScenario {
 
 /**
  * The slide, with every week it would load past its capacity (a lowered week above all) giving up sessions: the
- * latest first, each moving on to the nearest free slot of the next week with room, so the plan ends later and
- * nothing stays on a week it does not fit (CAP-return-catch-up). The result is one list of moves.
+ * ones that can best afford it first (CAP-week-moves), each moving on to the nearest free slot of the next week with
+ * room, so the plan ends later and nothing stays on a week it does not fit (CAP-return-catch-up). The result is one list of moves.
  */
 function fitToCapacity(plan: Plan, slide: CatchUpScenario, now: number): CatchUpScenario {
   if (!slide.moves.length) return slide

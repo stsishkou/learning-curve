@@ -37,8 +37,13 @@ in [rebalance-room.md](rebalance-room.md).
   capacity, so a light week met at its own plan counts (REW-week-bar).
   Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week's bar is never more than half its budget, which a weekday off lowers by a fifth (REW-week-bar)"
 - **CAP-week-moves** (holds) Lowering a week shows, before it is stored, the hours that no longer fit and the sessions
-  not yet started that leave it, the latest first, each to the nearest free slot of a later week that holds it within
-  its capacity; moving them is a choice kept on by default, and what no slot within 120 days takes stays.
+  not yet started that leave it, each to the nearest free slot of a later week that holds it within
+  its capacity; moving them is a choice kept on by default, and what no slot within 120 days takes stays. The
+  sessions that leave are taken from the courses that can best afford it: a course with no deadline before one with a
+  deadline, a later deadline before a nearer one, then the lower priority (`queueOrder`); within one course the latest
+  first, so the parts of a topic keep their order. A course with the nearest deadline gives up sessions only when no
+  other course has any left.
+  Pin: `packages/plan-domain/src/insights/capacity.test.ts` "a week over its capacity gives up the sessions of a course with no deadline before one with a deadline (CAP-week-moves)"
   Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const AWeekAtAFractionIsSetAndCleared"
 - **CAP-week-settings** (holds) Settings lists every lowered week from this one on with a way to clear it and lowers any
   of the next twelve; the week panel beside the calendar says "You lowered this week to…" next to its hours and
@@ -93,7 +98,7 @@ Now it fills a week only up to that week's capacity, and a week lowered by the p
   Only the person's own choice to go over a week that is not lowered (re-balance's «allow weeks over the budget», a
   squeeze, a shift by hand) is left outside it.
 - **CAP-return-catch-up** (holds) When Start again or Catch-up's slide would load a week past its capacity, the
-  latest open sessions of that week move on to the nearest free slots of the next weeks with room, so the plan ends
+  sessions of that week that can best afford it (CAP-week-moves) move on to the nearest free slots of the next weeks with room, so the plan ends
   later and no session is left on the week it does not fit or still unmarked. A session no slot within 120 days
   takes stays in its slid place and the option says how many.
   Pin: `packages/plan-domain/src/insights/replan.test.ts` "start again and the slide give a week it would overload its excess, which moves on to the next week with room, not left behind (CAP-return-catch-up)"

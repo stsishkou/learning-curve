@@ -16,7 +16,8 @@ Reviewed: 2026-12-24 at 44a3184d. Source of truth: `docs/specs/what-if.md` (WIF)
 
 - **Levers to changes** (`whatIfScenario`, WIF-levers): each lever is ordinary changes over the plan the ones before it
   left, and what a lower week or a day off pushes out goes through `fitWeeks`, the free-slot placer
-  (CAP-week-hard). No LP solve, so the whole scenario is milliseconds; the price is that it does not read the busy feed (WIF-busy).
+  (CAP-week-hard); the sessions it takes are the ones of the courses that can best afford it, a course with the nearest
+  deadline last (CAP-week-moves). No LP solve, so the whole scenario is milliseconds; the price is that it does not read the busy feed (WIF-busy).
 - **The report** (`whatIfReport`): `calendarLanes` of the two plans for the finish and the target, `finishOdds` of the
   two without the advice for the chance.
 - **The service** (`WhatIfService`): `explore` reads, `keep` stores over a revision, folds the run into one step and
