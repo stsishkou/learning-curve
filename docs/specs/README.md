@@ -17,6 +17,7 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [desktop-app-mark.md](desktop-app-mark.md) | MAC | The Mac app's reminder mark: what is due, the press, how loud it is and where it sits |
 | [desktop-app-notes.md](desktop-app-notes.md) | MAC | How the Mac app adds to a session's note: the panel, the front tab's link, the clipboard, the shortcut and the App Intents |
 | [session-notes.md](session-notes.md) | NOTE | A person's notes on their sessions: the note, its versions and the bin, its sections and lines, connected sessions, the card and Focus, export and import, what agents may add |
+| [session-notes-questions.md](session-notes-questions.md) | NOTE | Questions written in a note: the syntax, the mark kept with the note and the prompt that drafts them |
 | [time-away.md](time-away.md) | TA | Time away: «Личное» as the system calendar, the layer, the days set apart, the switches, export and import |
 | [phone.md](phone.md) | PH | The phone as a browser of the one server: reaching it over Tailscale, installing it, reminders with the app closed, and the Plan page's home of Сейчас and Сегодня at a phone's width |
 | [planner-window.md](planner-window.md) | WIN | The planner's desktop window: the built-in address, its own page, links in and out, and its life as an app |

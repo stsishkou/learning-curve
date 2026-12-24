@@ -100,7 +100,12 @@ export const TOOLS = [
           enum: [...NOTE_SECTIONS],
           description: 'done (Done), key (Key notes), questions (Questions), next (Next) or resources (Resources).',
         },
-        text: { type: 'string', minLength: 1, description: 'The line: plain Markdown, best kept to one line.' },
+        text: {
+          type: 'string',
+          minLength: 1,
+          description:
+            'The line: plain Markdown, best kept to one line. Under questions it is a question that comes back in the module’s reviews; a second line is its answer.',
+        },
         title: { type: 'string', description: 'For a web address under resources: the title of the link.' },
         locale: {
           type: 'string',

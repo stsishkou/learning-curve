@@ -1,11 +1,11 @@
 # Session notes rules
 
-Reviewed: 2026-12-15 at 22f44f77. Prefix: NOTE. Why and how: `docs/architecture.md`, "session notes". Intent and
+Reviewed: 2026-12-24 at db9e8057. Prefix: NOTE. Why and how: `docs/architecture.md`, "session notes". Intent and
 open items: `docs/superpowers/specs/2026-12-09-session-notes-design.md`.
 
 These rules cover a person's notes on their study sessions: what a note is and who may change it, its versions and the
 bin, its sections and the lines clients add, the notes of connected sessions, the card and Focus, export and import, and
-what agents may add. How the Mac menu-bar app adds to a note is in `desktop-app-notes.md`. The rulings of 2026-12-14
+what agents may add. Questions that come back are in `session-notes-questions.md`. How the Mac menu-bar app adds to a note is in `desktop-app-notes.md`. The rulings of 2026-12-14
 behind the versions, the import and the agents' line are in `docs/superpowers/specs/2026-12-14-v2-notes-design.md`.
 
 ## Terms

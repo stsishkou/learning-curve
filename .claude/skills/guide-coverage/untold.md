@@ -143,6 +143,9 @@ Features built after the guide's pinned commit that no chapter tells.
   Its second part (`docs/superpowers/specs/2026-12-14-v2-notes-design.md`, branch `feat/v2-notes`): versions in a
   file of their own with pure caps the port runs under a lock, the bin as a cleared version, an import that replaces
   only an unchanged note, and an agent's tool that may only add a line.
+  Its third part (`docs/specs/session-notes-questions.md`, `docs/specs/session-loop.md` LOOP-recall-review,
+  branch `feat/b-features`): a question written in a note returns in the module's own reviews, its mark kept with
+  the note and no scheduler of its own, under the ruling that reviews are calendar sessions and never a queue.
 - **Several events picked and moved as one** (area: Planner)
   Source: `docs/multi-select-research.md`, `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`,
   `docs/specs/event-selection.md`; commits `81c9bb7` (one `events.move` for a group), `aaf293a`, `96a6cff`,

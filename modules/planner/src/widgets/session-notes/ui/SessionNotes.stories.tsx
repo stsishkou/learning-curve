@@ -315,6 +315,22 @@ export const AskATutor: Story = {
   },
 }
 
+/** Draft questions copies a prompt asking for questions in the syntax a note reads back. */
+export const DraftQuestions: Story = {
+  args: { notes: notesOf([earlier, mine]) },
+  play: async ({ canvasElement }) => {
+    const written = fn(async (_text: string) => Promise.resolve())
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: written }, configurable: true })
+    const ui = within(canvasElement)
+    await userEvent.click(ui.getByRole('button', { name: m.notes_questions() }))
+    await userEvent.click(ui.getByRole('button', { name: m.notes_tutor_copy() }))
+    await waitFor(() => expect(written).toHaveBeenCalledTimes(1))
+    const prompt = String(written.mock.calls.at(0)?.at(0))
+    await expect(prompt).toContain('? ')
+    await expect(prompt).toContain('adk deploy cloud_run')
+  },
+}
+
 const REVIEW = 'review-1'
 const reviewEvent = {
   ...event,

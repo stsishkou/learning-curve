@@ -1,6 +1,6 @@
 # Session loop rules
 
-Reviewed: 2026-12-15 at 22f44f77. Prefix: LOOP. Why and how: `docs/session-loop-research.md`. Intent and open items:
+Reviewed: 2026-12-24 at db9e8057. Prefix: LOOP. Why and how: `docs/session-loop-research.md`. Intent and open items:
 `docs/superpowers/specs/2026-12-14-v2-session-loop-design.md`.
 
 These rules cover what a session says before it starts (its brief), how a session gets a goal (an agent's draft the
@@ -48,6 +48,29 @@ themselves are in `rebalance-room.md`; the attention row on a phone is PH-notice
   Pin: `modules/planner/src/features/edit-event/ui/EventDialog.stories.tsx` "export const BriefFoldsTheDescription"
 - **LOOP-brief-now** (holds) Now/Next shows the goal of the session it shows, in at most two lines.
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const TheSessionShowsItsGoal"
+
+## Questions that come back
+
+- **LOOP-recall-review** (holds) The brief of a module's review lists the open questions of the module's notes written
+  before it, oldest first, in the card and in Focus; a review nobody opened loses none, they show in the next.
+  Pin: `packages/plan-domain/src/notes/recall.test.ts` "a question in a note shows in the module’s next review, rests after got it, returns after again, and retires after the last review"
+  Why: spacing is the calendar's own 1, 3 and 7 day reviews; the owner, 22 Dec 2026: reviews are budgeted calendar
+  sessions, never a queue (`docs/product-gaps-research.md` §4, B8; ruling 2026-12-24).
+- **LOOP-recall-hidden** (holds) A question shows first and its answer stays hidden until Show the answer is pressed;
+  Got it and Again come with the answer, and a question without one offers them at once.
+  Pin: `modules/planner/src/widgets/session-notes/ui/SessionNotes.stories.tsx` "export const QuestionsComeBack: Story"
+  Why: trying to recall before re-reading is the practice that works (`docs/rival-reviews-research.md` §4).
+- **LOOP-recall-verdict** (holds) Got it lets a question rest in that session and show again in a later review, and
+  after the module's last review retires it; Again keeps it for the next.
+  Pin: `packages/plan-domain/src/notes/recall.test.ts` "a question in a note shows in the module’s next review, rests after got it, returns after again, and retires after the last review"
+- **LOOP-recall-once-after** (holds) A question still open when the module's reviews are over, or when it has none, shows
+  once in the first session of the course after the last review or the note's last edit, and then rests.
+  Pin: `packages/plan-domain/src/notes/recall.test.ts` "a question in a note shows in the module’s next review, rests after got it, returns after again, and retires after the last review"
+- **LOOP-recall-nowhere-else** (holds) No count, badge, list or reminder of questions exists outside the brief of the
+  session they return in: nothing grows when a day is skipped.
+  Pin: `packages/plan-domain/src/notes/recall.ts` "export function recallFor(plan: Plan, notes: ReadonlyMap<string, SessionNote>, uid: string): RecallItem[]"
+  Why: the owner, 22 Dec 2026: no inbox, no due count, no debt; a flashcard queue becomes a debt
+  (`docs/rival-reviews-research.md` §5).
 
 ## Goals and drafts
 

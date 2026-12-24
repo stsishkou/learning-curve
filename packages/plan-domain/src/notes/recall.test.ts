@@ -57,6 +57,7 @@ test('a question in a note shows in the module’s next review, rests after got 
   if (!first || !second || !third) throw new Error('three questions')
 
   expect(texts(written, 'r1')).toHaveLength(3)
+  expect(texts(written, 'r3')).toHaveLength(3)
   expect(texts(written, 'n1')).toHaveLength(3)
   expect(texts(written, 'n2')).toEqual([])
 
