@@ -11,16 +11,35 @@ export {
   type IncomingFile,
   type NoteFile,
 } from './files'
-export { NOTE_MAX_LENGTH, NOTES_VERSION, noteKeyOf, notesByKey, parseNotes, type SessionNote } from './note'
+export {
+  NOTE_MAX_LENGTH,
+  NOTES_VERSION,
+  noteKeyOf,
+  notesByKey,
+  parseNotes,
+  type RecallMark,
+  type SessionNote,
+} from './note'
+export {
+  keptRecall,
+  questionId,
+  questionsOf,
+  recallFor,
+  withRecall,
+  type NoteQuestion,
+  type RecallItem,
+} from './recall'
 export {
   parseIncomingFiles,
   parseNoteAppend,
   parseNoteKey,
+  parseNoteRecall,
   parseNoteRestore,
   parseNoteSave,
   parseNotesImport,
   parseSessionNoteView,
   type NoteAppend,
+  type NoteRecall,
   type NoteRestore,
   type NoteSave,
   type SessionNoteView,

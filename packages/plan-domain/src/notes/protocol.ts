@@ -70,6 +70,25 @@ export function parseNoteRestore(input: unknown): NoteRestore {
   return { key, revision }
 }
 
+/** An answer to a question brought back in the session `uid`: the note it was written in, and how it went. */
+export interface NoteRecall {
+  uid: string
+  key: string
+  question: string
+  verdict: 'got' | 'again'
+}
+
+export function parseNoteRecall(input: unknown): NoteRecall {
+  const { uid, key, question, verdict } = fields(input)
+  if (typeof uid !== 'string' || !uid) throw new Error('uid must name the session the question came back in')
+  if (typeof key !== 'string' || !key) throw new Error('key must name a note')
+  if (typeof question !== 'string' || !question.trim() || question.length > 2048) {
+    throw new Error('question must be the question as written, at most 2048 characters')
+  }
+  if (verdict !== 'got' && verdict !== 'again') throw new Error('verdict must be got or again')
+  return { uid, key, question, verdict }
+}
+
 const TITLE_MAX = 512
 
 /** What one import may carry: a file holds a note and its front matter. */

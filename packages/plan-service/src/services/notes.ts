@@ -4,6 +4,7 @@ import {
   deletedNotes,
   importRows,
   keepVersion,
+  keptRecall,
   lastRevision,
   NOTE_MAX_LENGTH,
   noteFiles,
@@ -11,13 +12,17 @@ import {
   noteLine,
   notesByKey,
   parseNoteFile,
+  questionId,
+  questionsOf,
   sessionOfKey,
   versionsOf,
   withImported,
+  withRecall,
   type DeletedNote,
   type ImportRow,
   type IncomingFile,
   type KeepHow,
+  type NoteRecall,
   type NoteFile,
   type NoteLocale,
   type NoteSection,
@@ -79,6 +84,12 @@ export interface NotesService {
     text: string,
     options?: AppendOptions,
   ) => Promise<Result<SessionNote, PlanFailure>>
+  /**
+   * Marks a question of the note `key` as answered in the session `uid`: got it or again. The mark is kept with the
+   * note and changes neither its text, its revision nor its time; answers the note. `not-found` for a session or a
+   * question that is not there.
+   */
+  readonly recall: (actor: Actor, answer: NoteRecall) => Promise<Result<SessionNote, PlanFailure>>
   /** Every note as a Markdown file with front matter */
   readonly exportFiles: (actor: Actor) => Promise<Result<NoteFile[], PlanFailure>>
   /** What importing `files` would do, changing nothing */
@@ -167,6 +178,7 @@ export function createNotesService(ports: PlanPorts, plans: PlanService): NotesS
       created: current?.created ?? created ?? now,
       updated: now,
       revision: from + 1,
+      ...keptRecall(markdown, current?.recall),
     }
     const written = await ports.notes.write(owner, note, revision)
     return written.ok ? ok(note) : fail({ kind: 'conflict' })
@@ -232,6 +244,20 @@ export function createNotesService(ports: PlanPorts, plans: PlanService): NotesS
         if (written.ok && written.value) return ok(written.value)
         if (attempt > 0 || written.ok) return fail({ kind: 'conflict' })
       }
+    },
+
+    recall: async (actor, answer) => {
+      const opened = await writable(actor)
+      if (!opened.ok) return opened
+      const { plan, owner } = opened.value
+      const event = plan.events.find((e) => e.uid === answer.uid && isSession(e))
+      if (!event) return fail(NO_SESSION)
+      const current = await storedNote(owner, answer.key)
+      const id = questionId(answer.question)
+      if (!current || !questionsOf(current.markdown).some((q) => q.id === id)) return fail(NO_SESSION)
+      const note = withRecall(current, id, { at: event.start, verdict: answer.verdict })
+      const written = await ports.notes.write(owner, note, current.revision)
+      return written.ok ? ok(note) : fail({ kind: 'conflict' })
     },
 
     exportFiles: async (actor) => {

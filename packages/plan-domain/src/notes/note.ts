@@ -14,6 +14,14 @@ export interface SessionNote {
   updated: string
   /** Grows by one with each write; a write names the revision it read */
   revision: number
+  /** Where each of its questions stands in a review, by `questionId`; see `recall.ts` */
+  recall?: Readonly<Record<string, RecallMark>>
+}
+
+/** A question answered in the session that began at `at` (a Minsk local start), and how */
+export interface RecallMark {
+  at: string
+  verdict: 'got' | 'again'
 }
 
 /** The longest note kept, in characters */
@@ -31,7 +39,25 @@ function readNote(raw: unknown): SessionNote | null {
   if (typeof key !== 'string' || !key || typeof markdown !== 'string') return null
   if (typeof created !== 'string' || typeof updated !== 'string') return null
   if (typeof revision !== 'number' || !Number.isInteger(revision) || revision < 1) return null
-  return { key, markdown: markdown.slice(0, NOTE_MAX_LENGTH), created, updated, revision }
+  const recall = readRecall(raw.recall)
+  return {
+    key,
+    markdown: markdown.slice(0, NOTE_MAX_LENGTH),
+    created,
+    updated,
+    revision,
+    ...(recall ? { recall } : {}),
+  }
+}
+
+function readRecall(raw: unknown): Record<string, RecallMark> | null {
+  if (!isRecord(raw)) return null
+  const marks: Record<string, RecallMark> = {}
+  for (const [id, mark] of Object.entries(raw)) {
+    if (!isRecord(mark) || typeof mark.at !== 'string') continue
+    if (mark.verdict === 'got' || mark.verdict === 'again') marks[id] = { at: mark.at, verdict: mark.verdict }
+  }
+  return Object.keys(marks).length ? marks : null
 }
 
 /** The notes of a stored file, `{ version, notes }`; an entry that cannot be read is dropped, not fatal. */

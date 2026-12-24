@@ -2,6 +2,7 @@ import {
   parseIncomingFiles,
   parseNoteAppend,
   parseNoteKey,
+  parseNoteRecall,
   parseNoteRestore,
   parseNoteSave,
   type DeletedNote,
@@ -42,6 +43,11 @@ export const appendNote = createServerFn({ method: 'POST' })
     const { uid, section, text, title, locale } = data
     return unwrap(await services.notes.append(actorOf(), uid, section, text, { title, locale }))
   })
+
+/** Marks a question brought back in a session as got or again, in the note that holds it. */
+export const recallQuestion = createServerFn({ method: 'POST' })
+  .validator(parseNoteRecall)
+  .handler(async ({ data }): Promise<SessionNote> => unwrap(await services.notes.recall(actorOf(), data)))
 
 /** What importing the files would do, changing nothing. */
 export const previewNotesImport = createServerFn({ method: 'POST' })

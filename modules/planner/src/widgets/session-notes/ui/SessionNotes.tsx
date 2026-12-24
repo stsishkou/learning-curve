@@ -7,6 +7,7 @@ import {
   fromLastTime,
   noteHeading,
   noteKeyOf,
+  recallFor,
   sessionOfKey,
   type LastTime,
 } from '@lc/plan-domain/notes'
@@ -18,6 +19,7 @@ import type { Notes } from '../model/use-notes'
 import { noteLocale } from '../model/use-notes'
 import { NoteEditor } from './NoteEditor'
 import { NoteHistory } from './NoteHistory'
+import { RecallQuestions } from './RecallQuestions'
 import { TutorPrompt } from './TutorPrompt'
 
 const dayOf = (local: string) => fmtDay(parseLocal(local))
@@ -62,6 +64,7 @@ export function SessionNotes({ plan, event, notes, expanded }: Props) {
   const key = noteKeyOf(event)
   const note = notes.byKey.get(key) ?? null
   const last = fromLastTime(plan, notes.byKey, event.uid)
+  const recalled = recallFor(plan, notes.byKey, event.uid)
   const others = connectedKeys(plan, event.uid).flatMap((k) => {
     const written = notes.byKey.get(k)
     const session = sessionOfKey(plan, k)
@@ -71,6 +74,10 @@ export function SessionNotes({ plan, event, notes, expanded }: Props) {
   return (
     <div className="mt-3.5 grid gap-2.5">
       {last && <LastTimeNote last={last} />}
+      <RecallQuestions
+        items={recalled}
+        onAnswer={notes.canWrite ? (item, verdict) => notes.recall(event.uid, item.key, item.text, verdict) : undefined}
+      />
       <section className="grid gap-1.5" aria-labelledby={titleId}>
         <div className="flex items-center gap-2">
           <h3 id={titleId} className="text-[0.8125rem] font-semibold">

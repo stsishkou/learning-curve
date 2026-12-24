@@ -23,7 +23,7 @@ export const noteHeading = (section: NoteSection, locale: NoteLocale): string =>
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/
 
 /** The section and language a `##` line names, whichever language or case it is written in. */
-function headingAt(line: string): { section: NoteSection; locale: NoteLocale } | null {
+export function headingAt(line: string): { section: NoteSection; locale: NoteLocale } | null {
   const match = HEADING.exec(line)
   if (match?.[1] !== '##') return null
   const text = (match[2] ?? '').toLocaleLowerCase()
@@ -36,7 +36,7 @@ function headingAt(line: string): { section: NoteSection; locale: NoteLocale } |
 }
 
 /** A heading that ends a section: `#` or `##`; deeper ones belong to the section they are in. */
-const endsSection = (line: string) => /^#{1,2}(\s|$)/.test(line)
+export const endsSection = (line: string) => /^#{1,2}(\s|$)/.test(line)
 
 const linesOf = (markdown: string): string[] => {
   const text = markdown.replaceAll(/\r\n?/g, '\n').replace(/\n+$/, '')

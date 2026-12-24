@@ -1418,6 +1418,7 @@ const notesSource = (written: SessionNote[] = []): NotesSource => ({
   canWrite: true,
   save: async (key, markdown) => Promise.resolve({ ok: true, note: noteOf(key, markdown) }),
   append: fn(async (uid: string, _section: NoteSection, text: string) => Promise.resolve(noteOf(uid, `- ${text}\n`))),
+  recall: fn(async (_uid: string, key: string) => Promise.resolve(noteOf(key, ''))),
   previewImport: async () => Promise.resolve([]),
   applyImport: async () => Promise.resolve([]),
 })

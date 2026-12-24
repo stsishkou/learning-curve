@@ -286,3 +286,16 @@ test('an import replaces only a note unchanged since its export, keeping what it
   await notes.applyImport(LOCAL_ACTOR, [skipped])
   expect(value(await notes.get(LOCAL_ACTOR, 't2'))?.markdown).not.toContain('not this')
 })
+
+test('a question answered in a session is kept with its note, without a new revision, and goes when the question does', async () => {
+  const { notes } = setup()
+  const text = '## Questions\n\n- Why one tool?\n  It is picked by description.\n'
+  value(await notes.save(LOCAL_ACTOR, 't1', text, 0))
+  const asked = { uid: 't2', key: 't1', question: 'Why  one tool?', verdict: 'got' } as const
+  const marked = value(await notes.recall(LOCAL_ACTOR, asked))
+  expect(marked).toMatchObject({ revision: 1, updated: STAMP, recall: { 'Why one tool?': { verdict: 'got' } } })
+  expect(failure(await notes.recall(LOCAL_ACTOR, { ...asked, question: 'Another?' }))).toBe('not-found')
+  const edited = value(await notes.save(LOCAL_ACTOR, 't1', `${text}- Next?\n`, 1))
+  expect(edited?.recall).toHaveProperty(['Why one tool?'])
+  expect(value(await notes.save(LOCAL_ACTOR, 't1', '## Questions\n\n- Different?\n', 2))?.recall).toBeUndefined()
+})

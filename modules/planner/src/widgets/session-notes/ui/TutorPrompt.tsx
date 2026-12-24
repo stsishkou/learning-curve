@@ -24,27 +24,51 @@ export function tutorPrompt(plan: Plan, event: PlanEvent, note: string): string 
   })
 }
 
+/** What to paste into a chat to get questions in the syntax a note reads back (`questionsOf`). */
+export function questionsPrompt(plan: Plan, event: PlanEvent, note: string): string {
+  const course = plan.calendars.find((c) => c.id === event.calendar)?.name ?? ''
+  return m.questions_prompt({ course, topic: event.title, note: note.trim() || m.tutor_no_note() })
+}
+
+type Panel = 'tutor' | 'questions'
+
 /**
- * One action from a session's note: a prompt for the person's own chat assistant, copied to the clipboard, and the
- * three chat apps to open it in. Nothing is sent from here and no key is held.
+ * Two actions from a session's note: a prompt for the person's own chat assistant, copied to the clipboard, and the
+ * three chat apps to open it in: to be tutored, or to draft questions for the note. Nothing is sent from here and no key is held.
  */
 export function TutorPrompt({ plan, event, note }: Props) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState<Panel | null>(null)
   const panelId = useId()
+  const toggle = (panel: Panel) => setOpen((now) => (now === panel ? null : panel))
   return (
     <div className="grid gap-2">
-      <Button
-        className="flex items-center gap-1.5 justify-self-start px-2.5 py-1 text-[0.8125rem]"
-        aria-expanded={open}
-        aria-controls={panelId}
-        icon={<GraduationCap size={14} aria-hidden />}
-        label={m.notes_tutor()}
-        onClick={() => setOpen((now) => !now)}
-      />
-      {open && (
+      <div className="flex flex-wrap gap-2">
+        <Button
+          className="flex items-center gap-1.5 px-2.5 py-1 text-[0.8125rem]"
+          aria-expanded={open === 'tutor'}
+          aria-controls={open === 'tutor' ? panelId : undefined}
+          icon={<GraduationCap size={14} aria-hidden />}
+          label={m.notes_tutor()}
+          onClick={() => toggle('tutor')}
+        />
+        <Button
+          className="flex items-center gap-1.5 px-2.5 py-1 text-[0.8125rem]"
+          aria-expanded={open === 'questions'}
+          aria-controls={open === 'questions' ? panelId : undefined}
+          label={m.notes_questions()}
+          onClick={() => toggle('questions')}
+        />
+      </div>
+      {open === 'tutor' && (
         <div id={panelId} className="grid gap-2 rounded-[10px] border border-line px-3.5 py-3 text-[0.8125rem]">
           <p className="text-muted">{m.notes_tutor_hint()}</p>
           <CopyToChat text={tutorPrompt(plan, event, note)} label={m.notes_tutor_copy()} />
+        </div>
+      )}
+      {open === 'questions' && (
+        <div id={panelId} className="grid gap-2 rounded-[10px] border border-line px-3.5 py-3 text-[0.8125rem]">
+          <p className="text-muted">{m.notes_questions_hint()}</p>
+          <CopyToChat text={questionsPrompt(plan, event, note)} label={m.notes_tutor_copy()} />
         </div>
       )}
     </div>

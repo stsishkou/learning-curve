@@ -1,6 +1,7 @@
 import { m } from '@lc/i18n/messages'
+import { topicOf } from '@lc/plan-domain'
 import { fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
-import { notesByKey, type NoteVersion, type SessionNote } from '@lc/plan-domain/notes'
+import { notesByKey, withRecall, questionId, type NoteVersion, type SessionNote } from '@lc/plan-domain/notes'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -70,12 +71,14 @@ function notesOf(stored: SessionNote[], options: Options = {}): Notes {
     canWrite,
     save: fn(save),
     append: fn(async (uid: string) => Promise.resolve(note(uid, ''))),
+    recall: fn(async (_uid: string, key: string) => Promise.resolve(note(key, ''))),
     ...(canWrite ? { restore } : {}),
     source: {
       notes: stored,
       canWrite,
       save,
       append: async (uid) => Promise.resolve(note(uid, '')),
+      recall: async (_uid, key) => Promise.resolve(note(key, '')),
       previewImport: async () => Promise.resolve([]),
       applyImport: async () => Promise.resolve([]),
       versions: fn(async () => Promise.resolve(kept)),
@@ -309,5 +312,53 @@ export const AskATutor: Story = {
     await expect(prompt).toContain('adk deploy cloud_run')
     await expect(prompt).toContain(fixturePlan.calendars.find((c) => c.id === event.calendar)?.name ?? '')
     await expect(ui.getByRole('link', { name: /Claude/ })).toHaveAttribute('target', '_blank')
+  },
+}
+
+const REVIEW = 'review-1'
+const reviewEvent = {
+  ...event,
+  uid: REVIEW,
+  title: `Повтор: ${topicOf(event)} (1/3)`,
+  kind: 'review' as const,
+  start: '2026-12-30T10:00',
+  end: '2026-12-30T10:30',
+}
+const reviewPlan = { ...fixturePlan, events: [...fixturePlan.events, reviewEvent] }
+const asked = note(
+  SECOND,
+  '## Вопросы\n\n- Откуда `adk deploy cloud_run` берёт сервис?\n  Из `.env`, переменная `SERVICE`.\n- Что проверить после деплоя?\n',
+)
+
+function Returning() {
+  const [stored, setStored] = useState<SessionNote[]>([earlier, asked])
+  const base = notesOf(stored)
+  const notes: Notes = {
+    ...base,
+    recall: async (_uid, key, question, verdict) => {
+      const kept = stored.find((n) => n.key === key) ?? asked
+      const next = withRecall(kept, questionId(question), { at: reviewEvent.start, verdict })
+      setStored((now) => now.map((n) => (n.key === key ? next : n)))
+      return Promise.resolve(next)
+    },
+  }
+  return <SessionNotes plan={reviewPlan} event={reviewEvent} notes={notes} expanded={false} />
+}
+
+/** A review of the module brings back the questions written in its notes: the answer waits until it is asked for. */
+export const QuestionsComeBack: Story = {
+  render: () => <Returning />,
+  play: async ({ canvasElement }) => {
+    const ui = within(canvasElement)
+    const region = ui.getByRole('region', { name: m.recall_title() })
+    await expect(within(region).getByText(/берёт сервис/)).toBeVisible()
+    await expect(within(region).queryByText(/переменная/)).toBeNull()
+    await expect(within(region).queryByRole('button', { name: m.recall_got() })).toBeNull()
+    const [show] = within(region).getAllByRole('button', { name: m.recall_show() })
+    if (!show) throw new Error('no Show the answer button')
+    await userEvent.click(show)
+    await expect(within(region).getByText(/переменная/)).toBeVisible()
+    await userEvent.click(within(region).getByRole('button', { name: m.recall_got() }))
+    await expect(await within(region).findByText(m.recall_got_done())).toBeVisible()
   },
 }

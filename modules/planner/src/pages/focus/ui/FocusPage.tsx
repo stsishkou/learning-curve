@@ -47,7 +47,7 @@ import {
   startAgainOffer,
   type CoursePace,
 } from '@lc/plan-domain/insights'
-import { fromLastTime } from '@lc/plan-domain/notes'
+import { fromLastTime, recallFor } from '@lc/plan-domain/notes'
 import {
   Button,
   calendarColor,
@@ -83,6 +83,7 @@ import { Hourglass, SandStrip } from '../../../widgets/hourglass'
 import {
   FinishNotePrompt,
   LastTimeNote,
+  RecallQuestions,
   TimedNoteLine,
   useNotes,
   type NotesSource,
@@ -315,6 +316,7 @@ export function FocusPage(props: Props) {
   const span = Math.max(planned, likely ?? 0)
   const linkedBar = linked && groupBar(linked)
   const last = notes && session ? fromLastTime(plan, notes.byKey, session.uid) : null
+  const recalled = notes && session ? recallFor(plan, notes.byKey, session.uid) : []
   // The minutes of the sittings before this one come first on the bar, before the stopwatch's.
   const earlier = (linked?.doneMinutes ?? 0) * MINUTE
   const share = (ms: number) => `${(ms / (earlier + span)) * 100}%`
@@ -951,6 +953,16 @@ export function FocusPage(props: Props) {
                       onDecide={canEdit ? onChange : undefined}
                     />
                     {last && <LastTimeNote last={last} />}
+                    {notes && (
+                      <RecallQuestions
+                        items={recalled}
+                        onAnswer={
+                          notes.canWrite
+                            ? (item, verdict) => notes.recall(session.uid, item.key, item.text, verdict)
+                            : undefined
+                        }
+                      />
+                    )}
                   </div>
                 </div>
 
