@@ -99,6 +99,23 @@ export const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
+    name: 'get_brief',
+    title: "Read a session's brief",
+    description:
+      "What the person sees before a study session starts, and the question they are asked when it ends. `prep`: the session's own text (`brief`: module and course links, the goal, free lines, its part), `last`, the newest note of its course written before it (its module's first; an excerpt of its Next, else Key notes, else Done), and `questions`, at most three the person wrote in earlier notes that belong before this session. `debrief`: the one question the end of the session asks, chosen by rule (`idea`, `explain`, `stopped`, `hardest` or `resume`), and the note section its answer is filed under; the person answers it, not you, and add_to_note files a line they give you. Without `uid` it is the next open session. Read it to prepare the person for the session, never to build a list of what is due: there is none. Quiet mode never asks `hardest`.",
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        uid: {
+          type: 'string',
+          description: 'The session, by the `uid` of any of its sittings; the next open one when left out.',
+        },
+      },
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
     name: 'add_to_note',
     title: "Add a line to a session's note",
     description:

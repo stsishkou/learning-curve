@@ -178,7 +178,9 @@ The person's notes on their sessions (Markdown, with the sections Done, Key note
 are kept apart from the plan: read them with the \`get_notes\` tool or \`GET /api/notes\`. They are no part of an
 update, and an update never changes them. You may add one line under a section with the \`add_to_note\` tool or
 \`POST /api/notes/append\`, when the person asks you to note something or agrees to your offer; never rewrite or
-clear a note, which is the person's own writing.
+clear a note, which is the person's own writing. \`get_brief\` reads what the person sees before a session (its links, goal,
+the course's last note and at most three of their own questions) and the one question its end asks; read it to prepare
+them, never to list what is due: there is no queue of questions.
 
 Calendars now, the courses in their queue order (which goes first where courses compete; it is apart from the order
 the Calendars list shows them in, and \`queue.order\` changes it only when the person asks):

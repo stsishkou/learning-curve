@@ -1,6 +1,8 @@
-import { isSession, type Plan, type UserId } from '@lc/plan-domain'
+import { isSession, parseLocal, type Plan, type UserId } from '@lc/plan-domain'
+import { focusQueue } from '@lc/plan-domain/focus'
 import {
   appendTo,
+  debriefFor,
   deletedNotes,
   importRows,
   keepVersion,
@@ -12,6 +14,7 @@ import {
   noteLine,
   notesByKey,
   parseNoteFile,
+  prepFor,
   questionId,
   questionsOf,
   sessionOfKey,
@@ -19,6 +22,7 @@ import {
   withImported,
   withRecall,
   type DeletedNote,
+  type Debrief,
   type ImportRow,
   type IncomingFile,
   type KeepHow,
@@ -29,6 +33,7 @@ import {
   type NoteVersion,
   type SessionNote,
   type SessionNoteView,
+  type SessionPrep,
 } from '@lc/plan-domain/notes'
 
 import type { Actor } from '../actor'
@@ -48,6 +53,13 @@ export interface NotesView {
 export interface AppendOptions {
   readonly title?: string | undefined
   readonly locale?: NoteLocale | undefined
+}
+
+/** A session's brief and the question its end will ask: what `get_brief` answers */
+export interface BriefView {
+  readonly session: { readonly uid: string; readonly title: string; readonly start: string }
+  readonly prep: SessionPrep
+  readonly debrief: Debrief
 }
 
 /**
@@ -90,6 +102,12 @@ export interface NotesService {
    * question that is not there.
    */
   readonly recall: (actor: Actor, answer: NoteRecall) => Promise<Result<SessionNote, PlanFailure>>
+  /**
+   * The brief of the session `uid`, or of the next open session from `now` (Minsk wall-clock ms) when none is named,
+   * with the question its end will ask; null when no session is open. Rules in `prepFor` and `debriefFor`; anyone but
+   * the owner reads a brief with no note and no question. `not-found` when `uid` is no session.
+   */
+  readonly brief: (actor: Actor, now: number, uid?: string) => Promise<Result<BriefView | null, PlanFailure>>
   /** Every note as a Markdown file with front matter */
   readonly exportFiles: (actor: Actor) => Promise<Result<NoteFile[], PlanFailure>>
   /** What importing `files` would do, changing nothing */
@@ -213,6 +231,23 @@ export function createNotesService(ports: PlanPorts, plans: PlanService): NotesS
       const key = noteKeyOf(event)
       const title = sessionOfKey(plan, key)?.title ?? event.title
       return ok({ key, title, note: owner === null ? null : await storedNote(owner, key) })
+    },
+
+    brief: async (actor, now, uid) => {
+      const opened = await open(actor)
+      if (!opened.ok) return opened
+      const { plan, owner } = opened.value
+      const event =
+        uid === undefined
+          ? focusQueue(plan, now).queue.find((e) => parseLocal(e.end) > now)
+          : plan.events.find((e) => e.uid === uid && isSession(e))
+      if (uid !== undefined && !event) return fail(NO_SESSION)
+      if (!event) return ok(null)
+      const notes = notesByKey(owner === null ? [] : await ports.notes.read(owner))
+      const prep = prepFor(plan, notes, event.uid)
+      const debrief = debriefFor(plan, notes, event.uid)
+      if (!prep || !debrief) return fail(NO_SESSION)
+      return ok({ session: { uid: event.uid, title: event.title, start: event.start }, prep, debrief })
     },
 
     save: async (actor, key, markdown, revision) => {

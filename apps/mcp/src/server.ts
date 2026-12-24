@@ -123,6 +123,10 @@ export function createMcpServer(services: PlanServices, actor: Actor): Server {
           const rows = unwrap(await services.notes.list(actor)).notes.map((n) => noteRow(plan, n))
           return json(typeof args.calendar === 'string' ? rows.filter((r) => r.calendar === args.calendar) : rows)
         }
+        case 'get_brief':
+          return json(
+            unwrap(await services.notes.brief(actor, nowMinsk(), typeof args.uid === 'string' ? args.uid : undefined)),
+          )
         case 'add_to_note': {
           const line = parseNoteAppend(args)
           const options = { title: line.title, locale: line.locale }

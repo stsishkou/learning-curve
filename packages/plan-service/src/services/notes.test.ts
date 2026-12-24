@@ -1,4 +1,4 @@
-import { parseUserId, type Plan, type PlanEvent } from '@lc/plan-domain'
+import { parseLocal, parseUserId, type Plan, type PlanEvent } from '@lc/plan-domain'
 import { fixtureBase } from '@lc/plan-domain/fixtures'
 import { NOTE_MAX_LENGTH, type IncomingFile } from '@lc/plan-domain/notes'
 import { expect, test } from 'vitest'
@@ -298,4 +298,40 @@ test('a question answered in a session is kept with its note, without a new revi
   const edited = value(await notes.save(LOCAL_ACTOR, 't1', `${text}- Next?\n`, 1))
   expect(edited?.recall).toHaveProperty(['Why one tool?'])
   expect(value(await notes.save(LOCAL_ACTOR, 't1', '## Questions\n\n- Different?\n', 2))?.recall).toBeUndefined()
+})
+
+test('a brief brings the module’s last note and three questions, and the answer to its debrief lands in the note', async () => {
+  const events = [
+    session('intro', 'Intro', '2026-12-08T19:00'),
+    session('t1', 'Tools (1/3)', '2026-12-08T18:00'),
+    session('t2', 'Tools (2/3)', '2026-12-09T18:00', {
+      description: 'Module: https://learn.example/tools\nDone: call a tool',
+    }),
+    session('t3', 'Tools (3/3)', '2026-12-10T18:00'),
+  ]
+  const later = Date.parse('2026-12-08T20:00:00Z')
+  const memory = createMemoryPorts({ base: { ...base, events }, now: later })
+  const ports: PlanPorts = { ...memory, clock: { now: () => later } }
+  const { notes } = createPlanServices(ports)
+  const questions = ['One?', 'Two?', 'Three?', 'Four?'].map((q) => `- ${q}`).join('\n')
+  value(await notes.save(LOCAL_ACTOR, 'intro', '## Next\n\n- the older, newer one\n', 0))
+  value(await notes.save(LOCAL_ACTOR, 't1', `## Next\n\n- start at §4\n\n## Questions\n\n${questions}\n`, 0))
+
+  const brief = value(await notes.brief(LOCAL_ACTOR, parseLocal('2026-12-09T08:00'), 't2'))
+  expect(brief?.prep.brief).toMatchObject({ moduleUrl: 'https://learn.example/tools', goal: 'call a tool' })
+  expect(brief?.prep.last).toMatchObject({ key: 't1', text: '- start at §4' })
+  expect(brief?.prep.questions.map((q) => q.text)).toEqual(['One?', 'Two?', 'Three?'])
+  expect(brief?.debrief).toEqual({ kind: 'hardest', section: 'next' })
+  // Without a session named, the next open one from `now` is briefed.
+  expect(value(await notes.brief(LOCAL_ACTOR, parseLocal('2026-12-09T08:00')))?.session.uid).toBe('t2')
+
+  // A session with nothing before it has a brief of its own text alone, and asks for the idea of its first part.
+  const first = value(await notes.brief(LOCAL_ACTOR, parseLocal('2026-12-08T08:00'), 't1'))
+  expect(first?.prep).toMatchObject({ last: null, questions: [] })
+  expect(first?.debrief).toEqual({ kind: 'idea', section: 'key' })
+
+  const asked = brief?.debrief.section ?? 'next'
+  const filed = value(await notes.append(LOCAL_ACTOR, 't2', asked, 'the third was hardest', { locale: 'en' }))
+  expect(filed.markdown).toBe('## Next\n\n- the third was hardest\n')
+  expect(failure(await notes.brief(LOCAL_ACTOR, NOW, 'gym'))).toBe('not-found')
 })
