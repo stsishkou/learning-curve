@@ -1,5 +1,14 @@
 import { m } from '@lc/i18n/messages'
-import { awayDays, DAY, hiddenCalendarIds, weekBudget, ymd, type PlanChange, type PlanView } from '@lc/plan-domain'
+import {
+  awayDays,
+  DAY,
+  hiddenCalendarIds,
+  weekBudget,
+  ymd,
+  type Plan,
+  type PlanChange,
+  type PlanView,
+} from '@lc/plan-domain'
 import {
   calendarLanes,
   clampLaneMove,
@@ -29,6 +38,7 @@ import { CushionCard } from './CushionCard'
 import { AppliedBar, DraftBar } from './DraftBar'
 import { DraftReview } from './DraftReview'
 import { LeaveDraftDialog } from './LeaveDraftDialog'
+import { ReplayPanel } from './ReplayPanel'
 
 interface Props {
   /** The plan as the host holds it. Editing controls show only to its owner: courses can otherwise be picked and read */
@@ -42,6 +52,8 @@ interface Props {
   intake?: ComponentProps<typeof NewCourseDialog>['intake']
   /** Moves the plan to a point of its history. Resolves once `view` is fresh */
   onTravel: (cursor: number) => Promise<void>
+  /** The plan at a point of the history, worked out without storing anything: present, the page offers Replay */
+  planAt?: ((point: number) => Promise<Plan>) | undefined
   /** Present when the host can work out a re-balance: a course can then be given a new finish */
   rebalance?: Rebalance | undefined
   /** Told whenever the page gets or loses a draft, so the host can hold its own navigation while there is one */
@@ -81,6 +93,7 @@ export function TimelinePage(props: Props) {
   const [dialog, setDialog] = useState<'course' | 'calendars' | null>(null)
   // Whether the plan's last step was made in the dialog, which can then take it back.
   const [stepHere, setStepHere] = useState(false)
+  const [replaying, setReplaying] = useState(false)
   const around = useDeadlineBusy(plan, now, props.busy, props.others)
 
   const { preview } = draft
@@ -246,22 +259,29 @@ export function TimelinePage(props: Props) {
           title={<h2 className={PAGE_TITLE}>{plan.meta.title}</h2>}
           summary={planSummary(plan)}
           actions={
-            canEdit && (
-              // A draft is drawn over the plan as it was: what would change the plan under it waits.
-              <>
-                <Button disabled={dirty} onClick={() => setDialog('calendars')}>
-                  {m.courses_manage()}
+            // A draft is drawn over the plan as it was: what would change the plan under it waits.
+            <>
+              {props.planAt && (
+                <Button disabled={dirty || replaying} onClick={() => setReplaying(true)}>
+                  {m.replay_open()}
                 </Button>
-                <Button
-                  primary
-                  className="flex items-center gap-1.5"
-                  icon={<Plus size={15} aria-hidden />}
-                  label={m.new_course()}
-                  disabled={dirty}
-                  onClick={() => setDialog('course')}
-                />
-              </>
-            )
+              )}
+              {canEdit && (
+                <>
+                  <Button disabled={dirty} onClick={() => setDialog('calendars')}>
+                    {m.courses_manage()}
+                  </Button>
+                  <Button
+                    primary
+                    className="flex items-center gap-1.5"
+                    icon={<Plus size={15} aria-hidden />}
+                    label={m.new_course()}
+                    disabled={dirty}
+                    onClick={() => setDialog('course')}
+                  />
+                </>
+              )}
+            </>
           }
         />
       )}
@@ -272,7 +292,15 @@ export function TimelinePage(props: Props) {
         </p>
       )}
 
-      {range ? (
+      {replaying && props.planAt ? (
+        <ReplayPanel
+          present={plan}
+          history={view.history}
+          planAt={props.planAt}
+          now={now}
+          onClose={() => setReplaying(false)}
+        />
+      ) : range ? (
         <div className={`grid grid-cols-1 items-start gap-4 ${lane ? 'lg:grid-cols-[minmax(0,1fr)_21.25rem]' : ''}`}>
           <div ref={chartBox} className="min-w-0">
             <TimelineChart

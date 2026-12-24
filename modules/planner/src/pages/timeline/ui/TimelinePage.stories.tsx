@@ -164,6 +164,7 @@ function Host(props: ComponentProps<typeof TimelinePage>) {
     <TimelinePage
       {...props}
       view={view}
+      planAt={async (point) => applyEdits(base, historyEdits(travel(history, point))).plan}
       expanded={expanded}
       onExpandedChange={(next) => {
         props.onExpandedChange?.(next)
@@ -1033,5 +1034,49 @@ export const TheCoursesAreSetUpHere: Story = {
     await waitFor(() => expect(body.queryByRole('dialog', { name: m.calendars() })).toBeNull())
     await userEvent.click(page.getByRole('button', { name: m.new_course() }))
     await waitFor(() => expect(body.getByRole('dialog', { name: m.new_course() })).toBeVisible())
+  },
+}
+
+const bars = (canvas: HTMLElement) =>
+  [...canvas.querySelectorAll<HTMLElement>('[data-bar]')].map((bar) => bar.style.left).join()
+
+/**
+ * Replay scrubs the plan back through its steps: each point draws the courses as they stood then, nothing is undone
+ * by looking, and leaving returns to the plan as it is (HIS-replay-reads).
+ */
+export const ReplayScrubsThePlanBack: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    for (let step = 0; step < 2; step += 1) {
+      await select(canvasElement, LLM)
+      await laterWeek(canvasElement)
+      const apply = await applyButton(canvasElement)
+      await waitFor(() => expect(apply).toBeEnabled())
+      await userEvent.click(apply)
+      await waitFor(() => expect(draftBar(canvasElement)).toBeNull())
+    }
+    const present = bars(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: m.replay_open() }))
+    const slider = await canvas.findByRole('slider', { name: m.replay_slider() })
+    await expect(slider).toHaveAttribute('max', '2')
+    await fireEvent.change(slider, { target: { value: '0' } })
+    await expect(await canvas.findByText(m.replay_point({ point: 0, count: 2 }), { exact: false })).toBeVisible()
+    await waitFor(() => expect(bars(canvasElement)).not.toBe(present))
+    await fireEvent.change(slider, { target: { value: '2' } })
+    await waitFor(() => expect(bars(canvasElement)).toBe(present))
+    await expect(args.onTravel).not.toHaveBeenCalled()
+    await userEvent.click(canvas.getByRole('button', { name: m.replay_back() }))
+    await expect(canvas.queryByRole('slider', { name: m.replay_slider() })).toBeNull()
+    await expect(bars(canvasElement)).toBe(present)
+  },
+}
+
+/** A history of fewer than two changes says so in one line, with no slider. */
+export const ReplayOfAShortHistory: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: m.replay_open() }))
+    await expect(await canvas.findByText(m.replay_short())).toBeVisible()
+    await expect(canvas.queryByRole('slider')).toBeNull()
   },
 }

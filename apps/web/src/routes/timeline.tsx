@@ -8,7 +8,7 @@ import { useState } from 'react'
 import { getBusy, getBusyFeed } from '#/server/busy'
 import { getOtherCalendars } from '#/server/calendars'
 import { readCourse } from '#/server/intake'
-import { getPlanView, savePlanChanges, travelPlanHistory } from '#/server/plan'
+import { getPlanView, previewPlanHistory, savePlanChanges, travelPlanHistory } from '#/server/plan'
 import { rebalancePlan } from '#/server/reschedule'
 
 /** The timeline page of the planner module at `/timeline`: every course on its lane, changed as a draft. */
@@ -23,6 +23,11 @@ export const Route = createFileRoute('/timeline')({
 })
 
 // Outside the component: the page works its draft out again whenever this changes.
+const planAt = async (point: number): Promise<Plan> => {
+  const { preview } = await previewPlanHistory({ data: point })
+  return preview.after
+}
+
 const rebalance = async (plan: Plan, request: RebalanceRequest, options = false) =>
   rebalancePlan({ data: { plan, request, options } })
 
@@ -63,6 +68,7 @@ function TimelineRoute() {
         await travelPlanHistory({ data: { cursor } })
         await router.invalidate()
       }}
+      planAt={planAt}
       rebalance={rebalance}
       onOpenNotes={() => void navigate({ to: '/', search: { open: 'notes' } })}
       onDraftChange={setDirty}

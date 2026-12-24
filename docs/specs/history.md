@@ -12,6 +12,7 @@ switch for character shortcuts is in [keys.md](keys.md).
 
 ## Terms
 
+- **replay**: the Courses page's read-only walk along the applied steps, a point at a time.
 - **step**: one change the history stores, with the edits right after it. Steps stand oldest first.
 - **point**: a place in the history: point 0 stands before the first step, point n right after step n. The plan
   stands on one point at a time.
@@ -255,7 +256,19 @@ switch for character shortcuts is in [keys.md](keys.md).
   Pin: `packages/plan-domain/src/core/history.test.ts` "a session's trail: the slots it left, newest first, each once, the undone moves left out"
   Pin: `modules/planner/src/features/edit-event/ui/EventDialog.stories.tsx` "export const ASessionGoesBackToAnEarlierSlot"
 
-## Next
+## Replay
 
-- **HIS-replay** (planned) The history replays a month on the calendar as an animation, step by step.
-  Open: `docs/superpowers/specs/2026-12-16-history-design.md`, Non-goals: recorded there as the next piece.
+- **HIS-replay-scrub** (holds) **Повтор** on the Courses page puts a slider over the applied steps, point 0 to the
+  current point, and the courses stand on their lanes as the plan stood at the picked point, with the point's
+  date and time, name and what the step changed in one line; the slider's arrow keys move it, and it starts on the
+  current point.
+  Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const ReplayScrubsThePlanBack: Story"
+  Why: the list says what each step changed; a replay shows how the courses moved against each other.
+- **HIS-replay-reads** (holds) A replay changes nothing: it undoes and redoes no step, stores nothing, and closing it
+  shows the plan as it is.
+  Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const ReplayScrubsThePlanBack: Story"
+- **HIS-replay-short** (holds) With fewer than two applied steps the replay says so in one line and shows no slider.
+  Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const ReplayOfAShortHistory: Story"
+- **HIS-replay-motion** (holds) Play steps through the points once a second and a bit and stops on the current
+  point; where the device asks for less motion there is no Play, and the slider alone moves the replay.
+  Pin: `modules/planner/src/pages/timeline/ui/ReplayPanel.tsx` "prefers-reduced-motion"
