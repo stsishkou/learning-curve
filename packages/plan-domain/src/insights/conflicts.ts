@@ -6,6 +6,7 @@ import { aimOf } from '../core/exam'
 import { FREE_SLOT_DAYS, freeSlots, type FreeSlot } from '../core/free-slot'
 import { isStudy } from '../core/kinds'
 import type { Plan, PlanEvent } from '../core/types'
+import { hourPreference } from './good-hours'
 import { withMoves } from './replan'
 
 /** An event of the person's calendars outside the plan, as a read of an account found it. */
@@ -132,6 +133,7 @@ export function conflictSlots(
   const week = mondayOf(s) + 7 * DAY
   const limit = Math.min(week, nextSibling(plan, event, s), ceilingOf(plan, event, s))
   const slots: FreeSlot[] = []
+  const hours = hourPreference(plan, now)
   let from = now
   while (slots.length < OFFER_SLOTS) {
     const { inside } = freeSlots(plan, {
@@ -142,6 +144,7 @@ export function conflictSlots(
       busy,
       days: FREE_SLOT_DAYS,
       calendar: event.calendar,
+      hours,
     })
     if (!inside || inside.e > limit) break
     slots.push(inside)

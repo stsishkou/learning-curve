@@ -102,6 +102,8 @@ export function describeStep(step: HistoryStep): string {
       return change.hours === null ? m.history_day_limit_off() : m.history_day_limit({ hours: fmtHours(change.hours) })
     case 'plan.quiet':
       return change.on ? m.history_quiet_on() : m.history_quiet_off()
+    case 'plan.goodHours':
+      return change.on ? m.history_good_hours_on() : m.history_good_hours_off()
     case 'plan.streak':
       return change.shown ? m.history_streak_shown() : m.history_streak_hidden()
     case 'streak.pause': {

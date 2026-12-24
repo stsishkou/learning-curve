@@ -30,6 +30,18 @@ export {
   type Lowering,
   type ReturnOffer,
 } from './capacity'
+export {
+  MIN_ALL_SESSIONS,
+  MIN_BAND_SESSIONS,
+  SLIP_MARGIN,
+  goodHours,
+  hasVerdict,
+  hourPreference,
+  type GoodHours,
+  type HourBand,
+  type HourVerdict,
+  type WindowOffer,
+} from './good-hours'
 export { weekLoads, type WeekLoad } from './week-load'
 export {
   SPARE_EVERY,

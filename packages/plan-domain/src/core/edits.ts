@@ -167,6 +167,8 @@ export interface PlanEdits {
   pauses?: Record<string, CoursePause[]>
   /** Progress says facts and no verdicts, when set in Settings */
   quiet?: true
+  /** The placers prefer the person's good hours, when set in Settings (GH-switch) */
+  goodHours?: true
   /** The week streak, when hidden or paused for some weeks */
   streak?: StreakSettings
   /** The weeks lowered in the viewer, by Monday `YYYY-MM-DD` (CAP-week-fraction) */
@@ -441,6 +443,7 @@ export function parseEdits(value: unknown): PlanEdits {
   const away = parseAwayDefaults(value.away)
   if (away) edits.away = away
   if (value.quiet === true) edits.quiet = true
+  if (value.goodHours === true) edits.goodHours = true
   if (isRecord(value.streak)) {
     const paused = Array.isArray(value.streak.paused)
       ? [
@@ -713,6 +716,7 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     ...(edits.dayLimit ? { dayLimit: edits.dayLimit } : {}),
     ...(edits.studyTime ? { studyTime: edits.studyTime } : {}),
     ...(edits.quiet ? { quiet: true as const } : {}),
+    ...(edits.goodHours ? { goodHours: true as const } : {}),
     ...(edits.streak ? { streak: edits.streak } : {}),
     ...(edits.weekCapacity ? { weekCapacity: edits.weekCapacity } : {}),
   }

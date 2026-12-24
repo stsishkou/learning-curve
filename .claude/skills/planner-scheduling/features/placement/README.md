@@ -1,6 +1,6 @@
 # Placers
 
-Reviewed: 2026-12-24 at 530d13db. Source of truth: the code of each placer named below.
+Reviewed: 2026-12-24 at c713d545. Source of truth: the code of each placer named below.
 
 A **placer** is any code that picks a day or a time for a session. Eight are built and a ninth, Slide, is planned. Each was built for its own feature, so each reads a different part of the [room](../../concepts/time-and-room.md). Fixing a rule in one placer does not fix it in the others.
 
@@ -35,7 +35,7 @@ Which rules each placer reads. "No" means a session can land where the room forb
 | Placer | Code | Used by | Study windows | Blocked days | Day limit | Weekly budget | Course order |
 |---|---|---|---|---|---|---|---|
 | Re-balance | `packages/plan-domain/src/rebalance/` | Reschedule → Re-balance, MCP `rebalance_calendar` | yes, one window each first | yes, per course | yes | yes | yes, and courses in priority: the nearest deadline, then the queue order (SC-queue-reads) |
-| Free slot | `packages/plan-domain/src/core/free-slot.ts` | the event card's Move, the Today card, the week review | yes | yes | yes | yes, with an over-budget offer; one click takes it | **no** |
+| Free slot | `packages/plan-domain/src/core/free-slot.ts` | the event card's Move, the Today card, the week review | yes | yes | yes | yes, with an over-budget offer; one click takes it | **no** (and, only when switched on, the owner's good hours order a day's starts: GH-tie) |
 | New course | `packages/plan-domain/src/core/course-plan.ts` (`planCourse`) | the New course dialog | **no**: days and a start time from the dialog | yes | yes | yes | yes, in list order |
 | Catch-up | `packages/plan-domain/src/insights/replan.ts` (`catchUpScenarios`) | the Catch up dialog | **no**: a weekday pattern | yes | **no** | reports it | yes |
 | Start again | `startAgainOffer` in `packages/plan-domain/src/insights/replan.ts`, the `push` scenario as one `events.move` | the card in the Plan page's notices and above Today's day | as catch-up | as catch-up | as catch-up | as catch-up | as catch-up |
@@ -73,6 +73,7 @@ Details: [rebalance.md](rebalance.md), [free-slot.md](free-slot.md) and [conflic
 ## Rules that hold
 
 - **Re-balance is the reference.** When placers disagree about a rule, re-balance's room is the intended rule.
+- **Good hours** keep GH-tie, GH-only-allowed and GH-off in `docs/specs/good-hours.md`: a tie-break among starts a day already allows.
 - **Free slot, the offer after a take ahead and what every placer in the browser reads** keep the PL rules in
   `docs/specs/placement.md`.
 - **Conflict healing** keeps CF-slot, CF-slot-week, CF-slot-order and CF-slot-several in `docs/specs/conflicts.md`.

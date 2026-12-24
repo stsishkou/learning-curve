@@ -160,6 +160,7 @@ function subjectOf(plan: Plan, change: PlanChange): string {
     case 'plan.studyTime':
     case 'plan.away':
     case 'plan.quiet':
+    case 'plan.goodHours':
     case 'plan.streak':
       return ''
     case 'streak.pause':

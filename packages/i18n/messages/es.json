@@ -3669,5 +3669,31 @@
       }
     }
   ],
-  "whatif_levers": "Cambios a probar"
+  "whatif_levers": "Cambios a probar",
+  "history_good_hours_on": "«Preferir mis buenas horas» activado",
+  "history_good_hours_off": "«Preferir mis buenas horas» desactivado",
+  "settings_good_hours_legend": "Colocación",
+  "settings_good_hours": "Preferir mis buenas horas",
+  "settings_good_hours_hint": "Cuando una sesión pasa a un hueco libre, primero va el hueco en una hora que te ha funcionado y al final el de una hora en la que suele fallar. Solo cambia el orden dentro de un día: el tiempo de estudio, el límite del día y las horas de la semana siguen igual.",
+  "dash_good_title": "Tus horas",
+  "dash_good_hint": "Dónde se hacen tus sesiones, contando los días ya pasados",
+  "dash_good_thin": "{count} sesiones pasadas contadas. Una hora se valora cuando hay {all} y {band} caen en ella: aún no hay suficientes.",
+  "dash_good_none": "Ninguna hora destaca todavía: tus sesiones salen más o menos igual a cualquier hora.",
+  "dash_good_holds": "Suele salir bien: {bands}",
+  "dash_good_slips": "Suele fallar: {bands}",
+  "dash_good_band": "{name} ({done} de {planned})",
+  "dash_good_cell": "{weekday}, {part}",
+  "dash_good_part_morning": "por la mañana",
+  "dash_good_part_day": "por la tarde",
+  "dash_good_part_evening": "por la noche",
+  "dash_good_part_late": "de madrugada",
+  "dash_good_one_morning": "mañana",
+  "dash_good_one_day": "tarde",
+  "dash_good_one_evening": "noche",
+  "dash_good_one_late": "madrugada",
+  "dash_good_switch": "Preferir mis buenas horas",
+  "dash_good_switch_hint": "Al pasar a un hueco libre se probarían primero estas horas y al final las débiles. Nada más de la colocación cambia.",
+  "dash_good_on": "Al pasar a un hueco libre se prueban primero tus buenas horas.",
+  "dash_good_off": "Desactivar",
+  "dash_good_offer": "{weak}: suele fallar; {good}: sale bien. ¿Cambiar el tiempo de estudio en Ajustes?"
 }

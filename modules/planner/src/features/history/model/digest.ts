@@ -73,6 +73,7 @@ const KIND_OF: Record<Exclude<PlanChange['type'], 'event.patch' | 'calendar.save
   'plan.studyTime': 'setting',
   'plan.away': 'setting',
   'plan.quiet': 'setting',
+  'plan.goodHours': 'setting',
   'plan.streak': 'setting',
   'streak.pause': 'setting',
   'week.capacity': 'setting',

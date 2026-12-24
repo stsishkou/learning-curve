@@ -306,6 +306,8 @@ export type PlanChange =
   | { type: 'plan.dayLimit'; hours: number | null }
   /** Whether Progress says facts only, with no lateness and no forecast against a target (PRG-quiet) */
   | { type: 'plan.quiet'; on: boolean }
+  /** Whether the free-slot placer prefers the person's good hours among slots the other rules allow (GH-switch) */
+  | { type: 'plan.goodHours'; on: boolean }
   /** Whether the week streak is shown (REW-streak-off) */
   | { type: 'plan.streak'; shown: boolean }
   /** Rests the week starting on Monday `week`, or lets it count again: a paused week neither counts nor breaks the run */
@@ -707,6 +709,8 @@ export function parseChange(input: unknown): PlanChange {
     }
     case 'plan.quiet':
       return typeof input.on === 'boolean' ? { type: 'plan.quiet', on: input.on } : fail('on must be true or false')
+    case 'plan.goodHours':
+      return typeof input.on === 'boolean' ? { type: 'plan.goodHours', on: input.on } : fail('on must be true or false')
     case 'plan.streak':
       return typeof input.shown === 'boolean'
         ? { type: 'plan.streak', shown: input.shown }
@@ -1072,6 +1076,7 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
     ...(edits.weekCapacity ? { weekCapacity: { ...edits.weekCapacity } } : {}),
     ...(edits.studyTime ? { studyTime: [...edits.studyTime] } : {}),
     ...(edits.quiet ? { quiet: true as const } : {}),
+    ...(edits.goodHours ? { goodHours: true as const } : {}),
     ...(edits.streak
       ? { streak: { ...edits.streak, ...(edits.streak.paused ? { paused: [...edits.streak.paused] } : {}) } }
       : {}),
@@ -1557,6 +1562,10 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
     case 'plan.quiet':
       if (change.on) next.quiet = true
       else delete next.quiet
+      break
+    case 'plan.goodHours':
+      if (change.on) next.goodHours = true
+      else delete next.goodHours
       break
     case 'plan.streak':
       setStreak(next, !change.shown, next.streak?.paused ?? [])

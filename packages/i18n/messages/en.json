@@ -3599,5 +3599,31 @@
       }
     }
   ],
-  "whatif_levers": "Changes to try"
+  "whatif_levers": "Changes to try",
+  "history_good_hours_on": "Prefer my good hours on",
+  "history_good_hours_off": "Prefer my good hours off",
+  "settings_good_hours_legend": "Placement",
+  "settings_good_hours": "Prefer my good hours",
+  "settings_good_hours_hint": "When a session is moved to a free slot, a slot in an hour that has held for you comes first and one in an hour that tends to slip comes last. Only the order within a day changes: the study time, the day limit and the week's hours stay as they are.",
+  "dash_good_title": "Your hours",
+  "dash_good_hint": "Where your sessions get done, counted from the days that are over",
+  "dash_good_thin": "{count} past sessions counted. An hour is called once {all} are counted and {band} of them fall in it: not enough yet.",
+  "dash_good_none": "No hour stands out yet: your sessions hold about the same at every hour.",
+  "dash_good_holds": "Usually holds: {bands}",
+  "dash_good_slips": "Tends to slip: {bands}",
+  "dash_good_band": "{name} ({done} of {planned})",
+  "dash_good_cell": "{weekday} {part}",
+  "dash_good_part_morning": "mornings",
+  "dash_good_part_day": "afternoons",
+  "dash_good_part_evening": "evenings",
+  "dash_good_part_late": "late nights",
+  "dash_good_one_morning": "morning",
+  "dash_good_one_day": "afternoon",
+  "dash_good_one_evening": "evening",
+  "dash_good_one_late": "late night",
+  "dash_good_switch": "Prefer my good hours",
+  "dash_good_switch_hint": "Moves to a free slot would try these hours first and the weak ones last. Nothing else about the placing changes.",
+  "dash_good_on": "Moves to a free slot try your good hours first.",
+  "dash_good_off": "Turn off",
+  "dash_good_offer": "{weak} tends to slip; {good} holds. Change the study time in Settings?"
 }

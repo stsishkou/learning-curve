@@ -158,6 +158,7 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
   'plan.studyTime': { type: 'plan.studyTime', windows: [{ day: 1, from: '19:00', to: '22:00' }] },
   'plan.away': { type: 'plan.away', kind: 'busy', switches: { dayOff: true, study: false } },
   'plan.quiet': { type: 'plan.quiet', on: true },
+  'plan.goodHours': { type: 'plan.goodHours', on: true },
   'plan.streak': { type: 'plan.streak', shown: false },
   'streak.pause': { type: 'streak.pause', week: '2026-11-23', paused: true },
   'week.capacity': { type: 'week.capacity', week: '2026-11-23', capacity: { share: 0.5 } },
@@ -1573,18 +1574,24 @@ describe('settings', () => {
     expect(parseEdits(structuredClone(set))).toEqual(set)
   })
 
-  test('the quiet switch, the streak shown and a paused week go into the meta, and back out', () => {
+  test('the quiet switch, good hours, the streak shown and a paused week go into the meta, and back out', () => {
     const set = apply([
       { type: 'plan.quiet', on: true },
+      { type: 'plan.goodHours', on: true },
       { type: 'plan.streak', shown: false },
       { type: 'streak.pause', week: '2026-12-07', paused: true },
       { type: 'streak.pause', week: '2026-11-30', paused: true },
     ])
-    expect(planOf(set).meta).toMatchObject({ quiet: true, streak: { off: true, paused: ['2026-11-30', '2026-12-07'] } })
+    expect(planOf(set).meta).toMatchObject({
+      quiet: true,
+      goodHours: true,
+      streak: { off: true, paused: ['2026-11-30', '2026-12-07'] },
+    })
     expect(parseEdits(structuredClone(set))).toEqual(set)
     const back = apply(
       [
         { type: 'plan.quiet', on: false },
+        { type: 'plan.goodHours', on: false },
         { type: 'plan.streak', shown: true },
         { type: 'streak.pause', week: '2026-12-07', paused: false },
         { type: 'streak.pause', week: '2026-11-30', paused: false },

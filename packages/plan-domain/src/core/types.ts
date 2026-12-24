@@ -156,6 +156,8 @@ export interface PlanMeta {
   away?: AwayDefaults
   /** Progress says facts and no verdicts: no lateness, no forecast against a target (`docs/specs/progress.md`) */
   quiet?: true
+  /** The free-slot placer orders slots by the person's good hours (`docs/specs/good-hours.md`); off when absent */
+  goodHours?: true
   /** The week streak as the person set it: `off` hides it, `paused` are the Mondays `YYYY-MM-DD` of weeks it rests */
   streak?: StreakSettings
   /** The weeks the person lowered, by Monday `YYYY-MM-DD`: read a week's hours through `weekBudget` (CAP-week-fraction) */
