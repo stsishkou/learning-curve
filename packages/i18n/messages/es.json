@@ -3465,7 +3465,6 @@
   "recall_again": "Otra vez",
   "recall_got_done": "Lo sé. Descansa hasta el próximo repaso.",
   "recall_again_done": "Otra vez. Se queda para el próximo repaso.",
-  "recall_no_answer": "No hay respuesta escrita debajo.",
   "notes_questions": "Preparar preguntas",
   "notes_questions_hint": "Un prompt para tu propio chat: pide de tres a cinco preguntas de esta nota, con la forma que lee una nota, para pegar la respuesta tal cual. Vuelven en un repaso de este módulo. Desde aquí no se envía nada.",
   "questions_prompt": "Prepara preguntas con mis notas del tema «{topic}» (curso «{course}»).\n\nMis notas:\n---\n{note}\n---\n\nEscribe de tres a cinco preguntas que yo pueda responder de memoria dentro de unos días. Escribe cada pregunta en una línea que empiece por «? » y pon su respuesta en la línea siguiente, con una sangría de dos espacios. Sin numeración, sin títulos y sin más texto, para poder pegar tu respuesta tal cual en mi nota.\nResponde en español.",

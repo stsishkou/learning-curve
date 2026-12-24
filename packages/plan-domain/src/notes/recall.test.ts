@@ -24,6 +24,7 @@ const MARKDOWN = [
   '## Key notes',
   '',
   '- ? Who calls the tool, the model or the runtime?',
+  '  → The runtime does.',
 ].join('\n')
 
 const written: SessionNote = {
@@ -50,7 +51,7 @@ test('a question in a note shows in the module’s next review, rests after got 
     {
       id: 'Who calls the tool, the model or the runtime?',
       text: 'Who calls the tool, the model or the runtime?',
-      answer: null,
+      answer: 'The runtime does.',
     },
   ])
   const [first, second, third] = questionsOf(MARKDOWN).map((q) => q.id)

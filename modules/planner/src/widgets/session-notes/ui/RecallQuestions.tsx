@@ -42,20 +42,18 @@ export function RecallQuestions({ items, onAnswer }: Props) {
       <ul className="grid gap-2.5">
         {items.map((item) => {
           const id = itemId(item)
-          const open = shown.has(id) || item.answered !== null
+          const reveals = item.answer !== null
+          const open = reveals && (shown.has(id) || item.answered !== null)
+          const ready = open || !reveals
           return (
             <li key={id} className="grid gap-1.5">
               <MarkdownText className="text-[0.875rem]/[1.5] font-medium" text={item.text} />
               <p className="text-[0.75rem] text-muted">
                 {m.notes_from_session({ title: item.from, date: fmtDay(parseLocal(item.start)) })}
               </p>
-              {open && (
+              {open && item.answer && (
                 <div className="rounded-[8px] border border-line bg-surface px-3 py-2">
-                  {item.answer ? (
-                    <MarkdownText className="text-[0.875rem]/[1.5]" text={item.answer} />
-                  ) : (
-                    <p className="text-[0.8125rem] text-muted">{m.recall_no_answer()}</p>
-                  )}
+                  <MarkdownText className="text-[0.875rem]/[1.5]" text={item.answer} />
                 </div>
               )}
               {item.answered ? (
@@ -64,14 +62,14 @@ export function RecallQuestions({ items, onAnswer }: Props) {
                 </p>
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
-                  {!open && (
+                  {!ready && (
                     <Button
                       className="px-2.5 py-1 text-[0.8125rem]"
                       label={m.recall_show()}
                       onClick={() => setShown((now) => new Set(now).add(id))}
                     />
                   )}
-                  {open && onAnswer && (
+                  {ready && onAnswer && (
                     <>
                       <Button primary className="px-2.5 py-1 text-[0.8125rem]" onClick={() => void answer(item, 'got')}>
                         {m.recall_got()}

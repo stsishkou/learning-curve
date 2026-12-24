@@ -3395,7 +3395,6 @@
   "recall_again": "Again",
   "recall_got_done": "Got it. It rests until the next review.",
   "recall_again_done": "Again. It stays for the next review.",
-  "recall_no_answer": "No answer is written under it.",
   "notes_questions": "Draft questions",
   "notes_questions_hint": "A prompt for your own chat assistant: it asks for three to five questions from this note, in the form a note reads, so its reply can be pasted straight into the note. They come back in a review of this module. Nothing is sent from here.",
   "questions_prompt": "Draft questions from my notes on “{topic}” (course “{course}”).\n\nMy notes:\n---\n{note}\n---\n\nWrite three to five questions that I could answer from memory a few days from now. Write each question as one line that starts with “? ”, and put its answer on the next line, indented by two spaces. No numbering, no headings and no other text, so that I can paste your reply straight into my note.\nAnswer in English.",

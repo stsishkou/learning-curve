@@ -369,12 +369,16 @@ export const QuestionsComeBack: Story = {
     const region = ui.getByRole('region', { name: m.recall_title() })
     await expect(within(region).getByText(/берёт сервис/)).toBeVisible()
     await expect(within(region).queryByText(/переменная/)).toBeNull()
-    await expect(within(region).queryByRole('button', { name: m.recall_got() })).toBeNull()
+    // only the question with no answer written offers Got it before anything is shown
+    await expect(within(region).getAllByRole('button', { name: m.recall_got() })).toHaveLength(1)
     const [show] = within(region).getAllByRole('button', { name: m.recall_show() })
     if (!show) throw new Error('no Show the answer button')
     await userEvent.click(show)
     await expect(within(region).getByText(/переменная/)).toBeVisible()
-    await userEvent.click(within(region).getByRole('button', { name: m.recall_got() }))
+    await expect(within(region).getAllByRole('button', { name: m.recall_got() })).toHaveLength(2)
+    const [got] = within(region).getAllByRole('button', { name: m.recall_got() })
+    if (!got) throw new Error('no Got it button')
+    await userEvent.click(got)
     await expect(await within(region).findByText(m.recall_got_done())).toBeVisible()
   },
 }

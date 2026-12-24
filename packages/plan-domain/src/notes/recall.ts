@@ -39,7 +39,7 @@ export function questionsOf(markdown: string): NoteQuestion[] {
     }
     const last = answers.at(-1)
     if (open && last && INDENTED.test(line)) {
-      last.push(line.trim())
+      last.push(line.trim().replace(ARROW, ''))
       continue
     }
     const body = (ITEM.exec(line)?.[1] ?? '').trim()
