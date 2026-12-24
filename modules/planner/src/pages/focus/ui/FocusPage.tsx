@@ -25,13 +25,16 @@ import {
 import {
   earlyOffer,
   finishRecord,
+  easeDay,
   focusQueue,
   lateDay,
   longRun,
   loggedMinutes,
   reopenedWatch,
   sessionToTime,
+  type DayEase,
   type EarlyOffer,
+  type EasedDay,
   type FinishAs,
   type LongRun,
 } from '@lc/plan-domain/focus'
@@ -620,6 +623,15 @@ export function FocusPage(props: Props) {
     return { outcome: lighter.slot, back: { type: 'event.patch', uid, patch: { start, end } } }
   }
 
+  async function ease(mode: DayEase): Promise<EasedDay | null> {
+    const at = fixed ?? nowMinsk()
+    setBusy(true)
+    const taken = await busyBetween(ownCalendar, others, laterDays(at))
+    setBusy(false)
+    if (taken.error) setError(m.busy_failed({ reason: taken.error }))
+    return easeDay(plan, at, mode, taken.blocks)
+  }
+
   const { history, onTravel } = props
   /** Undo of a move of the day's rest, only while that move is the plan's last step */
   async function moveBack() {
@@ -1204,6 +1216,7 @@ export function FocusPage(props: Props) {
               onPick={pick}
               onChange={canEdit ? press : undefined}
               onLighten={canEdit ? lighten : undefined}
+              onEase={canEdit ? ease : undefined}
               late={late}
               lastStep={history?.steps[history.cursor - 1]?.at}
               onMoveBack={onTravel && moveBack}

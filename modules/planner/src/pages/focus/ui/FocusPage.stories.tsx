@@ -1672,6 +1672,56 @@ export const ALateStartMovesTheRest: Story = {
 }
 
 /**
+ * A lighter day, in one press (CAP-light-step): a light day keeps the first session still to come and shows where the
+ * rest goes before it is stored; a day off moves all of it. Nothing is called missed, and Undo goes back a step.
+ */
+export const ALighterDayMovesItsRest: Story = {
+  args: { plan: twoLeft, onTravel: fn(async () => {}) },
+  beforeEach: () => localStorage.removeItem('learning-curve:focus'),
+  render: function Kept(args) {
+    const [plan, setPlan] = useState(args.plan)
+    const [keys, setKeys] = useState(['one', 'two', 'three'])
+    return (
+      <Host
+        {...args}
+        plan={plan}
+        history={{
+          cursor: 3,
+          steps: keys.map((at) => ({ at, change: { type: 'plan.budget', hours: 12 }, subject: '' })),
+        }}
+        onChange={async (change) => {
+          await args.onChange(change)
+          setPlan((was) => applyEdits(was, applyChange(was, emptyEdits(), change)).plan)
+          setKeys(['two', 'three', 'move'])
+        }}
+        onTravel={async (to) => {
+          await args.onTravel?.(to)
+          setPlan(args.plan)
+          setKeys(['one', 'two', 'three'])
+        }}
+      />
+    )
+  },
+  play: async ({ canvasElement, args }) => {
+    const day = within(within(canvasElement).getByRole('region', { name: m.today_title() }))
+    await userEvent.click(day.getByRole('button', { name: m.day_ease() }))
+    await userEvent.click(day.getByRole('button', { name: m.day_ease_light() }))
+    await expect(await day.findByText(asRead(m.day_ease_stays({ title: open.title })))).toBeVisible()
+    await expect(day.getByText(m.day_ease_note())).toBeVisible()
+    await expect(args.onChange).not.toHaveBeenCalled()
+    await userEvent.click(day.getByRole('button', { name: m.day_ease_off() }))
+    await waitFor(() => expect(day.queryByText(asRead(m.day_ease_stays({ title: open.title })))).toBeNull())
+    await userEvent.click(day.getByRole('button', { name: m.day_ease_light() }))
+    await userEvent.click(await day.findByRole('button', { name: m.day_ease_apply() }))
+    await waitFor(() => expect(day.getByText(m.day_eased())).toBeVisible())
+    await expect(args.onChange.mock.lastCall?.[0]).toMatchObject({ type: 'events.move', moves: [{ uid: 'evening' }] })
+    await userEvent.click(day.getByRole('button', { name: m.undo() }))
+    await expect(args.onTravel).toHaveBeenCalledWith(2)
+    await expect(await day.findByRole('button', { name: m.day_ease() })).toBeVisible()
+  },
+}
+
+/**
  * A fortnight with nothing marked: Today offers one calm way back above the day, with no count and no red. It hands
  * the new plan to the planner to be shown there, and Other ways opens Catch-up; the page stores nothing itself.
  */

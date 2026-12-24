@@ -38,6 +38,7 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [progress.md](progress.md) | PRG | The Progress page: the three sections its cards stand in, the pairs on a wide window, and its tables at a phone's width |
 | [backup.md](backup.md) | BAK | Taking a person's data out as one zip and putting it back: what it holds and leaves out, the preview, and a restore that fails whole |
 | [rewards.md](rewards.md) | REW | How the plan answers what the person did: the streak of weeks with a spare week, the card of a finished course, and the close of the day |
+| [capacity.md](capacity.md) | CAP | What a person can do varies: a light day or a day off in one press, a week at a fraction of the budget, and the weeks after sick leave never filled past their capacity |
 
 Specs not written yet, in the order the work is likely to need them:
 

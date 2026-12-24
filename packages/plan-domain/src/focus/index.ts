@@ -16,6 +16,7 @@ export { finishRecord, loggedMinutes, longRun, type FinishRecord, type LongRun }
 export { nextUp, type NextUp } from './next-up'
 export { lateDay, POSTPONE_MINUTES, mayBePushed, postponeSteps, type LateDay, type PostponeOptions } from './postpone'
 export { earlyOffer, type EarlyOffer } from './early'
+export { easeDay, type DayEase, type EasedDay } from './light'
 export { pullStep } from './pull'
 export { focusQueue, sessionToTime, type FocusChoice, type FocusQueue } from './queue'
 export {

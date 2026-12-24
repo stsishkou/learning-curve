@@ -1,13 +1,14 @@
 import { fmtDuration, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { hm, isSession, outcomeOf, type Occurrence, type Plan, type PlanChange } from '@lc/plan-domain'
-import type { LateDay } from '@lc/plan-domain/focus'
+import type { DayEase, EasedDay, LateDay } from '@lc/plan-domain/focus'
 import { dayClose, dayLoad, dayRows, lighterDay } from '@lc/plan-domain/insights'
 import { calendarColor, Check, Dot } from '@lc/ui'
 import { useState } from 'react'
 
 import { DoneMark, MissedMark, MoveResult, WaitingMark, type MoveOutcome } from '../../../shared/ui'
 import { DayClose } from '../../../widgets/now-next'
+import { EaseOffer } from './EaseOffer'
 import { LateOffer } from './LateOffer'
 
 interface Props {
@@ -26,6 +27,8 @@ interface Props {
   onChange?: ((change: PlanChange) => Promise<boolean>) | undefined
   /** Moves today's last session to a later day, clear of the person's calendars; null when nothing is free */
   onLighten?: (() => Promise<{ outcome: MoveOutcome; back: PlanChange | null }>) | undefined
+  /** What easing today in one way would move (CAP-light-step); present where the plan can be changed */
+  onEase?: ((mode: DayEase) => Promise<EasedDay | null>) | undefined
   /** What a late start pushes on; null while the day keeps its hours */
   late: LateDay | null
   /** The plan's last step, by the moment it was made */
@@ -36,12 +39,14 @@ interface Props {
 
 /** Today by the clock: what is done, what is left and until when, the free time between, and the close of the day. */
 export function DayCard(props: Props) {
-  const { plan, now, picked, timed, running, busy, onPick, onChange, onLighten, late, lastStep, onMoveBack } = props
+  const { plan, now, picked, timed, running, busy, onPick, onChange, onLighten, onEase, late, lastStep, onMoveBack } =
+    props
   const [moved, setMoved] = useState<{ outcome: MoveOutcome; back: PlanChange | null } | null>(null)
   const rows = dayRows(plan, now)
   const load = dayLoad(plan, now)
   const close = dayClose(plan, now)
   const lighter = onLighten && !running && lighterDay(plan, now) !== null
+  const easeable = rows.some((r) => r.kind === 'event' && isSession(r.event) && !r.event.done)
   const colorOf = (id: string) => plan.calendars.find((c) => c.id === id)?.color
 
   function mark(o: Occurrence) {
@@ -137,6 +142,9 @@ export function DayCard(props: Props) {
         >
           {m.day_lighten()}
         </button>
+      )}
+      {onChange && onEase && easeable && (
+        <EaseOffer ease={onEase} busy={busy} lastStep={lastStep} onMove={onChange} onMoveBack={onMoveBack} />
       )}
       <div className="flex flex-wrap items-baseline gap-x-3 px-2">
         <MoveResult outcome={moved?.outcome ?? null} />
