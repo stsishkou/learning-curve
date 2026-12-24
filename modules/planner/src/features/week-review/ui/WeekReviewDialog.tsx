@@ -267,7 +267,9 @@ function Note({
   const id = useId()
   const week = ymd(monday)
   const saved = plan.weekNotes?.find((note) => note.week === week)
-  const [text, setText] = useState(saved?.note ?? draftNote(draft))
+  // A review kept with no words is a kept set of numbers; it has nothing written for a draft to replace.
+  const written = saved !== undefined && saved.note.trim() !== ''
+  const [text, setText] = useState(written ? saved.note : draftNote(draft))
   const [edited, setEdited] = useState(false)
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
@@ -314,7 +316,7 @@ function Note({
         </Button>
       </div>
       <p className="min-h-[1lh] text-[0.78125rem] text-muted" role="status">
-        {status || (saved || edited ? '' : m.review_draft_hint())}
+        {status || (written || edited ? '' : m.review_draft_hint())}
       </p>
       <CopyToChat
         label={m.review_draft_ask()}

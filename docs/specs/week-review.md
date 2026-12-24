@@ -15,8 +15,9 @@ The note of a week's review: what its box starts with, and what the week draft s
 
 ## The week draft
 
-- **WKR-start** (holds) A week review without a kept review note opens with the week draft in its box, saying that nothing is
-  kept until it is; a kept review note is shown as written and a week draft never takes its place.
+- **WKR-start** (holds) A week review without a kept review note opens with the week draft in its box, saying that
+  nothing is kept until it is; a kept review note with words in it is shown as written, and a week draft never takes
+  its place; one kept without words starts from the draft too.
   Pin: `modules/planner/src/features/week-review/ui/WeekReviewDialog.stories.tsx` "export const OpensOnADraft: Story"
   Pin: `modules/planner/src/features/week-review/ui/WeekReviewDialog.stories.tsx` "export const KeptReviewIsNotReplaced: Story"
   Why: an empty box asks the person for the work the plan could start for them; storing the draft unasked would make
