@@ -69,7 +69,7 @@ export function TimelineAxis({ scale, ticks, now, pxPerDay, ref }: Props) {
               style={{ left: `${scale.at(t)}%`, maxWidth: `${(to === undefined ? 100 : scale.at(to)) - scale.at(t)}%` }}
             >
               {monthName(t)}
-              {(i === 0 || month === '01') && (to === undefined || ((to - t) / DAY) * pxPerDay >= yearPx) && (
+              {(month === '01' || (i === 0 && (to === undefined || ((to - t) / DAY) * pxPerDay >= yearPx))) && (
                 <span className="ml-1 font-normal text-muted">{year}</span>
               )}
             </span>
