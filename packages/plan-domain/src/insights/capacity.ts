@@ -113,7 +113,7 @@ export function fitWeeks(plan: Plan, mondays: readonly number[], now: number, bu
     const excess = Math.max(0, (weeklyHours(standing)[ymd(monday)] ?? 0) - weekBudget(standing, monday))
     over += excess
     const coming = occurrences(standing, Math.max(now, monday), monday + 7 * DAY, hiddenCalendarIds(standing))
-      .filter((o) => isSession(o) && !o.done && !o.skipped && !o.allDay && o.e > now)
+      .filter((o) => isSession(o) && !o.done && !o.skipped && !o.allDay && o.s > now)
       .toSorted((a, b) => b.s - a.s || b.uid.localeCompare(a.uid))
     let left = excess
     const leaving: Occurrence[] = []

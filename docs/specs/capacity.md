@@ -37,7 +37,7 @@ in [rebalance-room.md](rebalance-room.md).
   capacity, so a light week met at its own plan counts (REW-week-bar).
   Pin: `packages/plan-domain/src/insights/streak.test.ts` "a week's bar is never more than half its budget, which a weekday off lowers by a fifth (REW-week-bar)"
 - **CAP-week-moves** (holds) Lowering a week shows, before it is stored, the hours that no longer fit and the sessions
-  still to come that leave it, the latest first, each to the nearest free slot of a later week that holds it within
+  not yet started that leave it, the latest first, each to the nearest free slot of a later week that holds it within
   its capacity; moving them is a choice kept on by default, and what no slot within 120 days takes stays.
   Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const AWeekAtAFractionIsSetAndCleared"
 - **CAP-week-settings** (holds) Settings lists every lowered week from this one on with a way to clear it and lowers any
