@@ -76,6 +76,11 @@ export function Menu({ label, items, icon, className = '', dot = false }: Props)
       const shown = 'newState' in e && e.newState === 'open'
       setOpen(shown)
       if (!shown) return
+      // A list longer than the room on the roomier side scrolls inside the menu instead of running off the screen.
+      if (trigger.current) {
+        const box = trigger.current.getBoundingClientRect()
+        element.style.setProperty('--room', `${Math.max(window.innerHeight - box.bottom, box.top) - 14}px`)
+      }
       // Without anchor positioning the menu is placed by hand, under the trigger and inside the window.
       if (!anchored() && trigger.current) {
         const box = trigger.current.getBoundingClientRect()
@@ -128,7 +133,7 @@ export function Menu({ label, items, icon, className = '', dot = false }: Props)
         ref={panel}
         id={id}
         popover="auto"
-        className="lc-layer m-0 min-w-[220px] rounded-xl border border-line bg-surface p-1.5 text-ink shadow-[0_16px_40px_rgb(10_16_30/0.25)]"
+        className="lc-layer m-0 max-h-(--room) min-w-[220px] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface p-1.5 text-ink shadow-[0_16px_40px_rgb(10_16_30/0.25)]"
         style={{
           positionAnchor: anchor,
           inset: 'auto',

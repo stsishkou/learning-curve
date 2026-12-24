@@ -31,15 +31,15 @@ export function NextChip({ snapshot, at, onOpen, onStart }: Props) {
   const words = (
     <>
       {session && <Dot className="size-2 flex-none" />}
-      <b className="flex-none font-semibold tabular-nums">{time}</b>
-      <span className={`min-w-0 truncate ${startable ? '' : 'text-muted'}`}>{what}</span>
+      <b className="min-w-0 truncate font-semibold tabular-nums">{time}</b>
+      <span className={`min-w-0 shrink-[4] truncate ${startable ? '' : 'text-muted'}`}>{what}</span>
     </>
   )
-  const face = 'flex h-full min-w-0 flex-1 items-center gap-1.5 px-2.5 text-left'
+  const face = 'flex h-full min-w-0 flex-1 items-center gap-1.5 overflow-hidden px-2.5 text-left'
   return (
     <div
       data-next={next.kind}
-      className={`${WIDTH} relative flex h-9 items-center overflow-hidden rounded-[10px] border text-[0.8125rem] max-md:hidden print:hidden ${startable ? 'border-focus bg-[color-mix(in_srgb,var(--focus)_8%,var(--surface))]' : 'border-line bg-surface'}`}
+      className={`${WIDTH} @container relative flex h-9 items-center overflow-hidden rounded-[10px] border text-[0.8125rem] max-md:hidden print:hidden ${startable ? 'border-focus bg-[color-mix(in_srgb,var(--focus)_8%,var(--surface))]' : 'border-line bg-surface'}`}
       style={session ? calendarColor(session.color) : undefined}
     >
       {session ? (
@@ -64,7 +64,7 @@ export function NextChip({ snapshot, at, onOpen, onStart }: Props) {
           onClick={() => onStart(session.uid)}
         >
           <Play size={12} aria-hidden />
-          {m.focus_start()}
+          <span className="@max-[15rem]:sr-only">{m.focus_start()}</span>
         </button>
       )}
       {next.kind === 'timed' && (
