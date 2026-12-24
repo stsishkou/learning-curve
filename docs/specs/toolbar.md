@@ -18,7 +18,7 @@ and the keys in `docs/specs/keys.md`.
 - **BAR-order** (holds) The bar holds what is looked at before what is done: the view, Today, the arrows and the
   period, the display menu and the calendars; then the search, undo, redo, re-balance, New event and `⋮`.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OneBarOnTheGrid: Story"
-- **BAR-menus** (holds) On a wide screen `⋮` holds only what is done to the plan (Catch up, days off, New course,
+- **BAR-menus** (holds) On a wide screen `⋮` holds only what is done to the plan (Catch up, days off, New course, New routine,
   notes, History, the trash), the display menu only how the calendar looks, and re-balance is a button of the bar.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheMenusAreSorted: Story"
   Why: `⋮` had 18 rows in one list and re-balance, "the root feature, heart of the application" (the owner, 1 Dec),

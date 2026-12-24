@@ -53,6 +53,13 @@ then goes into its row of [coverage.md](coverage.md).
 
 Features built after the guide's pinned commit that no chapter tells.
 
+- **Routines, counted or not** (area: Planning rules)
+  Source: `docs/specs/routines.md`; kind `routine` and `counts` on an event, `countsToBudget` and `weeklyHours` as the one
+  place planned hours are summed (chapters 1 to 24 still say the gym and every repeat never count), `routinesWeek` and
+  `markRoutine`, the update protocol's `routine` example (24 Dec 2026).
+  Visual: a sequence of one routine from the add form through `event.add` to the week's hours and a detach that marks one
+  occurrence done.
+
 - **Capacity that varies** (area: Planning rules)
   Source: `docs/specs/capacity.md`; a `week.capacity` change stored as `weekCapacity` in the edits beside the budget,
   read through the one `weekBudget`; `placeOnward` and `fitWeeks` that hold a lowered week; a light day on Today;

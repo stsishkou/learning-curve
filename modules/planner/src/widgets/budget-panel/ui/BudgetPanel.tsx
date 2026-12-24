@@ -20,12 +20,14 @@ import { WeekCapacityEditor, capacityText } from '../../../shared/ui'
 interface Props {
   /** Gives the weekly budget and the calendars' names and colors */
   plan: Plan
-  /** The occurrences of the week on screen; the ones outside the budget (gym, the buffer) are skipped */
+  /** The occurrences of the week on screen; the ones outside the budget (gym, the buffer, a routine that does not count) are skipped */
   weekItems: Occurrence[]
   /** The Monday of that week: its days off lower the budget. Without it the budget is the whole one */
   week?: number | undefined
   /** Shown right under the week's hours, before their share by calendar */
   lead?: ReactNode
+  /** The week's routines, under the hours by calendar and label */
+  routines?: ReactNode
   /** Shown between the numbers and the closing note */
   children?: ReactNode
   /** Present where the plan can be changed: a week over the budget offers to reschedule it */
@@ -37,7 +39,17 @@ interface Props {
 }
 
 /** Study hours in the visible week against the weekly budget, by calendar and, once calendars have labels, by label. */
-export function BudgetPanel({ plan, weekItems, week, lead, children, onReschedule, onCapacity, now = null }: Props) {
+export function BudgetPanel({
+  plan,
+  weekItems,
+  week,
+  lead,
+  routines,
+  children,
+  onReschedule,
+  onCapacity,
+  now = null,
+}: Props) {
   const perCalendar: Record<string, number> = {}
   let total = 0
   for (const o of weekItems) {
@@ -148,6 +160,7 @@ export function BudgetPanel({ plan, weekItems, week, lead, children, onReschedul
           {countsTwice(groups) && <p className="mt-1.5 text-[0.75rem] text-muted">{m.dash_counts_twice()}</p>}
         </div>
       )}
+      {routines}
       {children && <div className="mt-4 border-t border-line-soft pt-3.5">{children}</div>}
       <div className="mt-4 border-t border-line-soft pt-3.5 text-[0.78125rem] text-muted">
         {m.budget_note({ timezone: plan.meta.timezone, date: fmtDay(parseLocal(plan.meta.generated)) })}

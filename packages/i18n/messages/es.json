@@ -3498,5 +3498,15 @@
   "aside_course_hint": "Sus sesiones pendientes salen del plan y del presupuesto; lo hecho se queda. Puedes retomar el curso: sus sesiones se colocan de nuevo desde hoy.",
   "calendars_over": "Terminados y aparcados ({count})",
   "history_aside": "Curso aparcado: {name}",
-  "history_picked_up": "Curso retomado: {name}"
+  "history_picked_up": "Curso retomado: {name}",
+  "routine_new": "Nueva rutina",
+  "routine_name": "Nombre",
+  "routine_length": "Duración",
+  "routine_counts": "Cuenta en las horas de la semana",
+  "routine_counts_hint": "Actívalo para estudio, como leer: sus horas suman a la semana y a su límite. Desactívalo para el gimnasio: el bloque ocupa el tiempo y no suma nada.",
+  "routine_add": "Añadir rutina",
+  "routine_days_error": "Elige al menos un día.",
+  "routines_heading": "Rutinas",
+  "routine_week": "{done} de {planned} esta semana",
+  "routine_mark": "Marcar hecho: {name}"
 }

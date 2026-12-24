@@ -12,6 +12,8 @@ import {
   isCustomEvent,
   isSession,
   isKindChoice,
+  isRoutine,
+  markRoutine,
   freeSlots,
   nowMinsk,
   overlapping,
@@ -62,6 +64,7 @@ import {
   PartMark,
   planWithBusyDay,
   RepeatScopeDialog,
+  RoutineCounts,
   SessionBrief,
   SittingBar,
   sittingLabel,
@@ -160,6 +163,13 @@ interface Props {
 }
 
 const whenOf = (slot: FreeSlot) => `${fmtDay(slot.s)} ${hm(slot.s)}–${hm(slot.e)}`
+
+/** The change that marks the routine's repeat on `on` done, or takes the mark back from the one that carries it. */
+function markRoutineHere(routine: PlanEvent, on: string | null, done: boolean): PlanChange {
+  if (!routine.rrule || on === null) return { type: 'event.patch', uid: routine.uid, patch: { done } }
+  const shown = repeatOn(routine, on)
+  return markRoutine({ ...routine, s: parseLocal(shown.start), e: parseLocal(shown.end) }, done)
+}
 
 /**
  * One event: what it is, and for an editable plan every way to change it. It is open while it has an `event` or a
@@ -613,6 +623,15 @@ export function EventDialog({
                 }
               />
             )}
+            {canEdit && isRoutine(event) && !asking && (
+              <Button
+                className={`flex items-center gap-1.5 ${event.done ? '' : 'border-done text-done-ink'}`}
+                disabled={busy}
+                icon={event.done ? undefined : <Check size={15} aria-hidden />}
+                label={event.done ? m.mark_not_done() : m.mark_done()}
+                onClick={() => void run(markRoutineHere(event, day, !event.done))}
+              />
+            )}
             {canEdit && (
               <Button primary onClick={() => setEditing(true)}>
                 {m.edit()}
@@ -744,6 +763,15 @@ export function EventDialog({
           {ownOverlaps.length > 0 && (
             <div className="mt-2.5">
               <OverlapNote overlaps={ownOverlaps} />
+            </div>
+          )}
+          {canEdit && isRoutine(event) && (
+            <div className="mt-3">
+              <RoutineCounts
+                checked={event.counts === true}
+                disabled={busy}
+                onChange={(counts) => void run({ type: 'event.patch', uid: event.uid, patch: { counts } })}
+              />
             </div>
           )}
           {canEdit && switches && (

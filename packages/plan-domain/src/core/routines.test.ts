@@ -29,7 +29,7 @@ const shown = (edits: PlanEdits) => applyEdits(fixtureBase, edits).plan
 const add = (edits: PlanEdits, ...events: NewEvent[]) =>
   applyChange(fixtureBase, edits, { type: 'events.add', events }, NOW)
 
-// RTN-counts, RTN-not-a-course, RTN-done-quiet, RTN-time-away, RTN-placers (docs/specs/routines.md)
+// RTN-counts, RTN-not-a-course, RTN-done, RTN-time-away, RTN-placers (docs/specs/routines.md)
 test('a counting routine takes room in the week and a non-counting one does not; neither is ever late, carried or in the queue', () => {
   const before = weeklyHours(fixtureBase)[WEEK] ?? 0
   const queue = queueOrder(fixtureBase).map((c) => c.id)

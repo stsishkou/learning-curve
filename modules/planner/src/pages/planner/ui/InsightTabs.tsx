@@ -3,6 +3,7 @@ import type { Occurrence, Plan, PlanChange, PlanEvent } from '@lc/plan-domain'
 import { Hint, Segmented } from '@lc/ui'
 import { useState, type ReactNode } from 'react'
 
+import { RoutinesList } from '../../../features/manage-calendars'
 import { BudgetPanel } from '../../../widgets/budget-panel'
 import { CourseProgress } from '../../../widgets/course-progress'
 import { GoalLadder } from '../../../widgets/goal-ladder'
@@ -34,6 +35,8 @@ interface Props {
   onReschedule?: (() => void) | undefined
   /** Present where the plan can be changed: lowers the week */
   onCapacity?: ((changes: PlanChange[]) => Promise<void>) | undefined
+  /** Present where the plan can be changed: marks a routine's occurrence done */
+  onRoutine?: ((changes: PlanChange[]) => Promise<void>) | undefined
   /** What the Week tab shows right under the week's hours */
   children?: ReactNode
 }
@@ -55,6 +58,7 @@ export function InsightTabs({
   onReview,
   onReschedule,
   onCapacity,
+  onRoutine,
   children,
 }: Props) {
   const [tab, setTab] = useState<Tab>('week')
@@ -85,6 +89,7 @@ export function InsightTabs({
             lead={children}
             onReschedule={onReschedule}
             onCapacity={onCapacity}
+            routines={<RoutinesList plan={plan} week={weekStart} onChange={onRoutine} />}
             now={now}
           >
             <GoalLadder plan={plan} weekStart={weekStart} onReview={onReview} />

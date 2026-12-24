@@ -3428,5 +3428,15 @@
   "aside_course_hint": "Its open sessions leave the plan and the budget; what was done stays. You can pick the course up again: its sessions are placed anew from today.",
   "calendars_over": "Finished and set aside ({count})",
   "history_aside": "Course set aside: {name}",
-  "history_picked_up": "Course picked up again: {name}"
+  "history_picked_up": "Course picked up again: {name}",
+  "routine_new": "New routine",
+  "routine_name": "Name",
+  "routine_length": "Length",
+  "routine_counts": "Counts toward my weekly hours",
+  "routine_counts_hint": "On for study such as reading: its hours join the week and its budget. Off for the gym: the block takes the time and adds nothing.",
+  "routine_add": "Add routine",
+  "routine_days_error": "Choose at least one day.",
+  "routines_heading": "Routines",
+  "routine_week": "{done} of {planned} this week",
+  "routine_mark": "Mark done: {name}"
 }

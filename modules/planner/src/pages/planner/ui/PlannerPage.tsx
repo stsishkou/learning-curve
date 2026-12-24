@@ -93,7 +93,7 @@ import { GoalDraftsBar, GoalDraftsDialog, draftedSessions, draftsText } from '..
 import { describeStep, HistoryDialog } from '../../../features/history'
 import { ShortcutsDialog } from '../../../features/keyboard-shortcuts'
 import { LogDoneDialog, ResizedDoneDialog, UnloggedBar, type ResizedDone } from '../../../features/log-done'
-import { CalendarsDialog, NewCourseDialog } from '../../../features/manage-calendars'
+import { CalendarsDialog, NewCourseDialog, RoutineDialog } from '../../../features/manage-calendars'
 import { FileBanner, PlanFileReader, type PlanLibrary } from '../../../features/open-plan-file'
 import { ModuleResult, useDismissedReviews } from '../../../features/plan-reviews'
 import { CountdownDialog, DaysOffDialog, ImportAwayDialog, SettingsDialog } from '../../../features/plan-settings'
@@ -1595,6 +1595,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                   onSelect={select}
                   onReview={() => dialogs.show('review')}
                   onCapacity={canEdit ? session.changeAll : undefined}
+                  onRoutine={canEdit ? session.changeAll : undefined}
                   onReschedule={
                     canEdit && weekStart + 7 * DAY > (today ?? weekStart)
                       ? () => setReschedule({ from: ymd(Math.max(weekStart, today ?? weekStart)) })
@@ -1729,6 +1730,12 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         onClose={() => dialogs.hide('course')}
         intake={abilities?.intake}
         around={placeBusy}
+      />
+      <RoutineDialog
+        now={now}
+        open={canEdit && dialogs.isOpen('routine')}
+        onApply={session.changeAll}
+        onClose={() => dialogs.hide('routine')}
       />
       <CountdownDialog
         plan={plan}
