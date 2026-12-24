@@ -1,6 +1,6 @@
 import { isSession, topicOf, type Plan, type PlanEvent } from '../core'
-import { noteKeyOf, type SessionNote } from './note'
-import { sectionOf, type NoteSection } from './sections'
+import { noteKeyOf } from './note'
+import type { NoteSection } from './sections'
 
 const byStart = (a: PlanEvent, b: PlanEvent) => a.start.localeCompare(b.start)
 
@@ -40,28 +40,13 @@ export function sessionOfKey(plan: Plan, key: string): PlanEvent | null {
   )
 }
 
-/** What the last part left for this one: where it said to start, and which session said it. */
+/** The newest note of the course a session follows: the session that wrote it, and an excerpt of it. */
 export interface LastTime {
   key: string
   title: string
   start: string
-  /** The Next section of that session's note */
+  /** Its Next section, else its Key notes, else its Done, else its text */
   text: string
-}
-
-/** The Next section of the latest connected session before `uid`'s that has one; null when none does. */
-export function fromLastTime(plan: Plan, notes: ReadonlyMap<string, SessionNote>, uid: string): LastTime | null {
-  const event = plan.events.find((e) => e.uid === uid)
-  if (!event) return null
-  const keys = connectedKeys(plan, uid)
-  for (let i = keys.indexOf(noteKeyOf(event)) - 1; i >= 0; i -= 1) {
-    const key = keys[i]
-    const note = key === undefined ? undefined : notes.get(key)
-    const text = note ? sectionOf(note.markdown, 'next') : ''
-    const session = key === undefined ? null : sessionOfKey(plan, key)
-    if (key !== undefined && text && session) return { key, title: session.title, start: session.start, text }
-  }
-  return null
 }
 
 /**

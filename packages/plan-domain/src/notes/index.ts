@@ -7,7 +7,7 @@ export {
   type DebriefKind,
   type SessionPrep,
 } from './brief'
-export { afterFinish, connectedKeys, fromLastTime, moduleOf, sessionOfKey, type LastTime } from './connected'
+export { afterFinish, connectedKeys, moduleOf, sessionOfKey, type LastTime } from './connected'
 export {
   importRows,
   noteFiles,

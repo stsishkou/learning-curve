@@ -37,7 +37,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { planSummary } from '../../../shared/lib'
 import { sittingLabel } from '../../../shared/ui'
-import type { NotesSource } from '../../../widgets/session-notes'
+import { DEBRIEF_SETTLED_KEY, type NotesSource } from '../../../widgets/session-notes'
 import type { FocusSource } from '../model/use-shared-watch'
 import { FocusPage } from './FocusPage'
 
@@ -98,6 +98,7 @@ const clearFocus = () => {
 }
 const fresh = () => {
   clearFocus()
+  localStorage.removeItem(DEBRIEF_SETTLED_KEY)
   return clearFocus
 }
 /** The stopwatch of the open session, paused at `banked` ms */
@@ -1473,7 +1474,10 @@ export const NoteLineWhileTimed: Story = {
   },
 }
 
-/** Finish in the middle of a module asks one line: where to start next time. Enter keeps it under Next. */
+/**
+ * Finish long before the planned end is a session that stopped: it asks where, and Enter keeps the line under Next
+ * (NOTE-debrief-one, NOTE-debrief-filed).
+ */
 export const AfterFinishAsksWhereToStart: Story = {
   args: { session: SECOND_PART, notes: notesSource() },
   beforeEach: fresh,
@@ -1482,30 +1486,38 @@ export const AfterFinishAsksWhereToStart: Story = {
     await userEvent.click(canvas.getByRole('button', { name: START }))
     await userEvent.click(canvas.getByRole('button', { name: PAUSE }))
     await userEvent.click(canvas.getByRole('button', { name: FINISH }))
-    const line = await canvas.findByRole('textbox', { name: m.notes_finish_next() })
+    const line = await canvas.findByRole('textbox', { name: m.debrief_stopped() })
     await expect(line).toHaveFocus()
     // The question's card has the field's own colour, so the field takes the card's surround.
     await expect(getComputedStyle(line).backgroundColor).not.toBe(backdropOf(line))
     await userEvent.keyboard('начать с §4{Enter}')
     await expect(args.notes?.append).toHaveBeenCalledWith(SECOND_PART, 'next', 'начать с §4', expect.any(String))
-    await waitFor(() => expect(canvas.queryByRole('textbox', { name: m.notes_finish_next() })).toBeNull())
+    await waitFor(() => expect(canvas.queryByRole('textbox', { name: m.debrief_stopped() })).toBeNull())
   },
 }
 
-/** At a module's last part Finish asks for its key thing instead; Esc leaves the note as it is. */
+/**
+ * A session timed to its planned end, at a module's last part, asks what could be explained; Esc leaves the note as
+ * it is and the session is not asked again (NOTE-debrief-once).
+ */
 export const AfterTheLastPartEscSkips: Story = {
   args: { session: open.uid, notes: notesSource() },
-  beforeEach: fresh,
+  beforeEach: () => {
+    const cleanup = fresh()
+    timing(parseLocal(open.end) - parseLocal(open.start))
+    return cleanup
+  },
   play: async ({ canvasElement, args }) => {
     await expect(afterFinish(fixturePlan, open.uid)).toBe('key')
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: START }))
     await userEvent.click(canvas.getByRole('button', { name: PAUSE }))
     await userEvent.click(canvas.getByRole('button', { name: FINISH }))
-    await expect(await canvas.findByRole('textbox', { name: m.notes_finish_key() })).toHaveFocus()
+    await expect(await canvas.findByRole('textbox', { name: m.debrief_explain() })).toHaveFocus()
     await userEvent.keyboard('{Escape}')
-    await expect(canvas.queryByRole('textbox', { name: m.notes_finish_key() })).toBeNull()
+    await expect(canvas.queryByRole('textbox', { name: m.debrief_explain() })).toBeNull()
     await expect(args.notes?.append).not.toHaveBeenCalled()
+    await expect(localStorage.getItem(DEBRIEF_SETTLED_KEY)).toContain(open.uid)
   },
 }
 

@@ -17,6 +17,8 @@ interface Props {
   /** Stores the change. Rejects with the reason when it cannot be stored: the dialog shows it */
   onChange: (change: PlanChange) => Promise<void>
   onClose: () => void
+  /** Called with the sessions just marked done, once stored; not when only times were filled in */
+  onDone?: ((uids: string[]) => void) | undefined
 }
 
 /**
@@ -25,9 +27,19 @@ interface Props {
  * taken back is marked done without one, as a choice the dialog counts. Given sessions that are all done already,
  * it only fills in the times that are chosen.
  */
-export function LogDoneDialog({ plan, uids, onChange, onClose }: Props) {
+export function LogDoneDialog({ plan, uids, onChange, onClose, onDone }: Props) {
   const { value, open, generation } = useKept(uids.length > 0 ? uids : null, (a, b) => a.join() === b.join())
-  return <Rows key={generation} plan={plan} uids={value ?? []} open={open} onChange={onChange} onClose={onClose} />
+  return (
+    <Rows
+      key={generation}
+      plan={plan}
+      uids={value ?? []}
+      open={open}
+      onChange={onChange}
+      onClose={onClose}
+      onDone={onDone}
+    />
+  )
 }
 
 /**
@@ -76,7 +88,7 @@ function useFocusBack(open: boolean) {
 
 const plannedOf = (e: PlanEvent) => (parseLocal(e.end) - parseLocal(e.start)) / MINUTE
 
-function Rows({ plan, uids, open, onChange, onClose }: Props & { open: boolean }) {
+function Rows({ plan, uids, open, onChange, onClose, onDone }: Props & { open: boolean }) {
   const sessions = uids.flatMap((uid) => plan.events.find((e) => e.uid === uid) ?? [])
   const filling = sessions.every((e) => e.done)
   // A done session keeps what it has: only an open one is given its plan to start from.
@@ -100,6 +112,7 @@ function Rows({ plan, uids, open, onChange, onClose }: Props & { open: boolean }
     setError('')
     try {
       await onChange({ type: 'events.done', uids: marked, done: true, ...(timed.length ? { actual: times } : {}) })
+      if (!filling) onDone?.(marked)
       onClose()
     } catch (err) {
       setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))

@@ -1,9 +1,10 @@
 import { m } from '@lc/i18n/messages'
 import type { Plan } from '@lc/plan-domain'
-import { afterFinish, noteHeading, type NoteSection } from '@lc/plan-domain/notes'
+import { debriefFor, noteHeading, type DebriefKind, type NoteSection } from '@lc/plan-domain/notes'
 import { Button, INPUT } from '@lc/ui'
 import { useEffect, useId, useState } from 'react'
 
+import { debriefSettled, settleDebrief } from '../model/debrief-settled'
 import type { Notes } from '../model/use-notes'
 import { noteLocale } from '../model/use-notes'
 
@@ -75,26 +76,42 @@ export function TimedNoteLine({ notes, uid }: { notes: Notes; uid: string }) {
   )
 }
 
+const QUESTION: Readonly<Record<DebriefKind, () => string>> = {
+  idea: () => m.debrief_idea(),
+  explain: () => m.debrief_explain(),
+  stopped: () => m.debrief_stopped(),
+  hardest: () => m.debrief_hardest(),
+  resume: () => m.notes_finish_next(),
+}
+
 interface PromptProps {
   notes: Notes
+  /** The plan with the session done, so an early end shows in it */
   plan: Plan
-  /** The session Finish just logged */
+  /** The session that just ended */
   uid: string
   /** The line is stored, or skipped */
   onClose: () => void
 }
 
 /**
- * After Finish, one optional line: where to start next time in the middle of a module, its key thing at its last
- * part. Enter stores it, Esc or Skip leaves the note as it is; the time is logged either way.
+ * When a session ends, one question chosen by rule (`debriefFor`) and one optional line under the section it names.
+ * Enter stores the line, Esc or Skip leaves the note as it is; either way the session is not asked about again, and
+ * nothing counts it. The time is logged whatever is answered.
  */
-export function FinishNotePrompt({ notes, plan, uid, onClose }: PromptProps) {
-  const section = afterFinish(plan, uid) ?? 'next'
-  const line = useLine(notes, uid, section)
+export function DebriefPrompt({ notes, plan, uid, onClose }: PromptProps) {
+  const debrief = debriefFor(plan, notes.byKey, uid)
+  const line = useLine(notes, uid, debrief?.section ?? 'next')
   const id = useId()
-  async function keep() {
-    if (await line.send()) onClose()
+  const [settled] = useState(() => debriefSettled(uid))
+  function close() {
+    settleDebrief(uid)
+    onClose()
   }
+  async function keep() {
+    if (await line.send()) close()
+  }
+  if (!debrief || settled) return null
   return (
     <form
       className="grid w-full max-w-[520px] gap-1.5 rounded-xl bg-surface-2 p-3 text-left"
@@ -104,12 +121,12 @@ export function FinishNotePrompt({ notes, plan, uid, onClose }: PromptProps) {
       }}
     >
       <label htmlFor={id} className="text-[0.875rem] font-medium">
-        {section === 'key' ? m.notes_finish_key() : m.notes_finish_next()}
+        {QUESTION[debrief.kind]()}
       </label>
       <div className="flex items-center gap-2">
         <input
           id={id}
-          // Finish was the last press: the line is the one thing asked next.
+          // The end of a session was the last press: the line is the one thing asked next.
           // oxlint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
           // The card is the field's own surface-2: on it the field takes the page's surface, or only its border shows.
@@ -119,11 +136,11 @@ export function FinishNotePrompt({ notes, plan, uid, onClose }: PromptProps) {
           onKeyDown={(e) => {
             if (e.key !== 'Escape') return
             e.preventDefault()
-            onClose()
+            close()
           }}
         />
         <Button type="submit" primary disabled={!line.text.trim() || line.sending} label={m.notes_line_add()} />
-        <Button onClick={onClose}>{m.notes_skip()}</Button>
+        <Button onClick={close}>{m.notes_skip()}</Button>
       </div>
       <p className="text-[0.78125rem] text-muted" role={line.error ? 'alert' : undefined}>
         {line.error || m.notes_finish_hint()}

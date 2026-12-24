@@ -47,7 +47,6 @@ import {
   startAgainOffer,
   type CoursePace,
 } from '@lc/plan-domain/insights'
-import { fromLastTime, recallFor } from '@lc/plan-domain/notes'
 import {
   Button,
   calendarColor,
@@ -72,7 +71,6 @@ import { FinishCards, useCourseFinish } from '../../../features/results/course-f
 import { planSummary, useAnswered, useFillHeight, useNow } from '../../../shared/lib'
 import {
   ScreenButtons,
-  SessionBrief,
   SittingBar,
   sittingLabel,
   ReturnCard,
@@ -81,9 +79,8 @@ import {
 } from '../../../shared/ui'
 import { Hourglass, SandStrip } from '../../../widgets/hourglass'
 import {
-  FinishNotePrompt,
-  LastTimeNote,
-  RecallQuestions,
+  DebriefPrompt,
+  SessionPrepPanel,
   TimedNoteLine,
   useNotes,
   type NotesSource,
@@ -315,8 +312,6 @@ export function FocusPage(props: Props) {
   // The bar reaches the plan or the likely length, whichever is longer, so the tick for the likely one fits on it.
   const span = Math.max(planned, likely ?? 0)
   const linkedBar = linked && groupBar(linked)
-  const last = notes && session ? fromLastTime(plan, notes.byKey, session.uid) : null
-  const recalled = notes && session ? recallFor(plan, notes.byKey, session.uid) : []
   // The minutes of the sittings before this one come first on the bar, before the stopwatch's.
   const earlier = (linked?.doneMinutes ?? 0) * MINUTE
   const share = (ms: number) => `${(ms / (earlier + span)) * 100}%`
@@ -944,27 +939,15 @@ export function FocusPage(props: Props) {
                       </p>
                     </div>
                   )}
-                  <div className="mx-auto mt-3 grid max-w-[520px] justify-items-stretch gap-2.5 text-left empty:hidden">
-                    <SessionBrief
-                      key={session.uid}
-                      event={session}
-                      density="focus"
-                      links={!linkOnTop}
-                      onDecide={canEdit ? onChange : undefined}
-                    />
-                    {last && <LastTimeNote last={last} />}
-                    {notes && (
-                      <RecallQuestions
-                        items={recalled}
-                        review={session.kind === 'review'}
-                        onAnswer={
-                          notes.canWrite
-                            ? (item, verdict) => notes.recall(session.uid, item.key, item.text, verdict)
-                            : undefined
-                        }
-                      />
-                    )}
-                  </div>
+                  <SessionPrepPanel
+                    className="mx-auto mt-3 max-w-[520px]"
+                    plan={plan}
+                    event={session}
+                    notes={notes}
+                    density="focus"
+                    links={!linkOnTop}
+                    onDecide={canEdit ? onChange : undefined}
+                  />
                 </div>
 
                 <div
@@ -1217,10 +1200,10 @@ export function FocusPage(props: Props) {
             )}
             <FinishCards plan={plan} shown={finishes.shown} onClose={finishes.close} />
             {notes?.canWrite && logged && prompt === logged.uid && (
-              <FinishNotePrompt
+              <DebriefPrompt
                 key={logged.uid}
                 notes={notes}
-                plan={plan}
+                plan={afterFinish}
                 uid={logged.uid}
                 onClose={() => setPrompt(null)}
               />

@@ -1,10 +1,10 @@
 import { earlyEnd, isSession, sessionBrief, type Plan, type PlanEvent, type SessionBrief } from '../core'
-import { connectedKeys, moduleOf, sessionOfKey, type LastTime } from './connected'
+import { afterFinish, moduleOf, connectedKeys, sessionOfKey, type LastTime } from './connected'
 import { noteKeyOf, type SessionNote } from './note'
 import { recallFor, type RecallItem } from './recall'
 import { sectionOf, type NoteSection } from './sections'
 
-/** At most this many questions stand in a brief: the rest wait, nothing counts them (LOOP-prep-questions) */
+/** At most this many questions stand in a brief: the rest wait, nothing counts them (LOOP-prep-three) */
 export const PREP_QUESTIONS = 3
 const EXCERPT_LINES = 5
 const EXCERPT_CHARS = 400
@@ -109,9 +109,6 @@ export function debriefFor(plan: Plan, notes: ReadonlyMap<string, SessionNote>, 
   if (!event || !isSession(event)) return null
   if (event.unfinished === true || earlyEnd(event) !== null) return pick('stopped')
   if (plan.meta.quiet !== true && prepFor(plan, notes, uid)?.questions.length) return pick('hardest')
-  const keys = connectedKeys(plan, uid)
-  const at = keys.indexOf(noteKeyOf(event))
-  const later = keys.slice(at + 1).some((key) => sessionOfKey(plan, key)?.kind !== 'review')
-  if (!later) return pick('explain')
-  return pick(at === 0 ? 'idea' : 'resume')
+  if (afterFinish(plan, uid) === 'key') return pick('explain')
+  return pick(connectedKeys(plan, uid).indexOf(noteKeyOf(event)) === 0 ? 'idea' : 'resume')
 }

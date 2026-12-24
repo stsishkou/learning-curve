@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
 import type { Plan } from '../core'
-import { debriefFor, prepFor } from './brief'
+import { debriefFor, lastNoteFor, prepFor } from './brief'
 import { notesByKey, type SessionNote } from './note'
 import { planOf, session } from './testing'
 
@@ -49,4 +49,21 @@ test('the end of a session asks the one question its situation calls for, and qu
 
   expect(debriefFor(plan, bare, 'missing')).toBeNull()
   expect(prepFor(plan, bare, 'missing')).toBeNull()
+})
+
+test('the last note is the module’s own before a newer one, its Next before its other sections, and never the session’s own', () => {
+  const day = planOf([
+    session('intro', 'Intro', '2026-12-08T19:00'),
+    ...events.slice(0, 3),
+    session('t2b', 'Tools (2/3)', '2026-12-09T20:00', { from: 't2' }),
+    session('other', 'Other (1/1)', '2026-12-08T08:00', { calendar: 'd' }),
+  ])
+  const notes = notesByKey([
+    note('intro', '## Next\n\n- newer, other module\n'),
+    note('other', '## Next\n\n- another course\n'),
+    note('t1', '## Done\n\n- 18:00 read\n\n## Key notes\n\n- one tool, one job\n'),
+    note('t2', '## Next\n\n- mine\n'),
+  ])
+  expect(lastNoteFor(day, notes, 't2b')).toMatchObject({ key: 't1', text: '- one tool, one job' })
+  expect(lastNoteFor(day, notes, 't1')).toBeNull()
 })

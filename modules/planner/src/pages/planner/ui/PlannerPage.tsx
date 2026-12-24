@@ -146,7 +146,14 @@ import { FreeWindows } from '../../../widgets/free-windows'
 import { MonthGrid } from '../../../widgets/month-grid'
 import { closeLine, NowNext } from '../../../widgets/now-next'
 import { Runway } from '../../../widgets/runway'
-import { NotesDialog, SessionNotes, useNotes, type NotesSource } from '../../../widgets/session-notes'
+import {
+  DebriefPrompt,
+  NotesDialog,
+  SessionNotes,
+  SessionPrepPanel,
+  useNotes,
+  type NotesSource,
+} from '../../../widgets/session-notes'
 import { WeekGrid, type Landing } from '../../../widgets/week-grid'
 import { YearGrid } from '../../../widgets/year-grid'
 import { buildActions, type DialogName } from '../model/build-actions'
@@ -540,6 +547,27 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   const seenWeeks = useSeenWeeks()
   const finishCards = (home: boolean, className = 'mt-3') => (
     <FinishCards plan={wholePlan} shown={finishes.shown} onClose={finishes.close} home={home} className={className} />
+  )
+  // The session a tick just marked done, while the one question its end asks waits; skipped, it is gone for good.
+  const [debrief, setDebrief] = useState<string | null>(null)
+  const prep = (uid: string) => {
+    const event = wholePlan.events.find((e) => e.uid === uid)
+    return event ? (
+      <SessionPrepPanel
+        className="mt-2.5"
+        plan={wholePlan}
+        event={event}
+        notes={notes}
+        density="card"
+        links
+        onDecide={canEdit ? session.change : undefined}
+      />
+    ) : null
+  }
+  const debriefCard = notes?.canWrite && debrief && (
+    <div className="mt-3 empty:hidden">
+      <DebriefPrompt key={debrief} notes={notes} plan={wholePlan} uid={debrief} onClose={() => setDebrief(null)} />
+    </div>
   )
   const [unloggedHidden, setUnloggedHidden] = useState(false)
   // Done sessions without a time, in date order: the pace cannot count them until their time is filled in.
@@ -1332,7 +1360,13 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             onFocus={onFocus}
             actions={dayActions}
             sayClose={false}
-            moment={finishCards(true)}
+            prep={prep}
+            moment={
+              <>
+                {finishCards(true)}
+                {debriefCard}
+              </>
+            }
           >
             {unfinishedIn(true)}
           </NowNext>
@@ -1620,7 +1654,13 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                   onFocus={onFocus}
                   actions={sessionActions}
                   sayClose={false}
-                  moment={finishCards(false)}
+                  prep={prep}
+                  moment={
+                    <>
+                      {finishCards(false)}
+                      {debriefCard}
+                    </>
+                  }
                 >
                   {unfinishedIn(false)}
                 </NowNext>
@@ -1884,6 +1924,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         plan={wholePlan}
         uids={logDone}
         onChange={session.change}
+        onDone={(uids) => setDebrief(uids.length === 1 ? (uids[0] ?? null) : null)}
         onClose={() => {
           setLogDone([])
           if (search.fill) onSearchChange({ fill: undefined })

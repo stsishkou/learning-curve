@@ -52,6 +52,7 @@ import {
 import { fixtureEdited, fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
 import { pullStep } from '@lc/plan-domain/focus'
 import { conflictOffers, restRatio } from '@lc/plan-domain/insights'
+import type { SessionNote } from '@lc/plan-domain/notes'
 import { travelOutcome } from '@lc/plan-domain/protocol'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
 import type { OtherCalendar } from '@lc/plan-domain/sync'
@@ -71,6 +72,7 @@ import { expect, fireEvent, fn, spyOn, userEvent, waitFor, within } from 'storyb
 
 import type { CalendarSyncSource, CalendarSyncStatus } from '../../../features/calendar-sync'
 import { awayKindName, daysText } from '../../../shared/ui'
+import { DEBRIEF_SETTLED_KEY, type NotesSource } from '../../../widgets/session-notes'
 import type { PlannerSearch } from '../model/search'
 import { FULL_DAY_KEY } from '../model/use-planner-view'
 import { RUNWAY_KEY } from '../model/use-runway-open'
@@ -3560,5 +3562,75 @@ export const AMeetingLandedOnASession: Story = {
       ]),
     )
     await waitFor(() => expect(notices.querySelector('[data-conflict]')).toBeNull())
+  },
+}
+
+const BRIEFED = 'certs-016@learning-curve'
+const noteWritten = (key: string, markdown: string, updated: string): SessionNote => ({
+  key,
+  markdown,
+  created: updated,
+  updated,
+  revision: 1,
+})
+/** The part before the briefed one left where to start, and the lab before it left a question with its answer. */
+const briefNotes = (): NotesSource => ({
+  notes: [
+    noteWritten('certs-014@learning-curve', '## Дальше\n\n- начать с деплоя в Cloud Run\n', '2026-12-01T12:00:00.000Z'),
+    noteWritten(
+      'certs-015@learning-curve',
+      '## Вопросы\n\n- Зачем отдельный сервисный аккаунт?\n  → Права ограничены его ролью.\n',
+      '2026-12-02T10:00:00.000Z',
+    ),
+  ],
+  canWrite: true,
+  save: async (key, markdown) =>
+    Promise.resolve({ ok: true, note: noteWritten(key, markdown, '2026-12-02T14:00:00.000Z') }),
+  append: fn(async (uid: string) => Promise.resolve(noteWritten(uid, '', '2026-12-02T14:00:00.000Z'))),
+  recall: fn(async (_uid: string, key: string) => Promise.resolve(noteWritten(key, '', '2026-12-02T14:00:00.000Z'))),
+  previewImport: async () => Promise.resolve([]),
+  applyImport: async () => Promise.resolve([]),
+})
+
+/**
+ * Before the next session the card shows what to start with: the module's link, the part before it, and the person's
+ * own question; Start is the button under it. Marking the session done asks one question, which the answer fills
+ * into the session's note, under Next. A skipped question is not asked again for that session.
+ */
+export const TodayBriefsThenAsksOnce: Story = {
+  globals: DESKTOP,
+  args: { abilities: { notes: briefNotes(), focus: fn() } },
+  beforeEach: () => {
+    localStorage.removeItem(DEBRIEF_SETTLED_KEY)
+    const restore = clockAt(parseLocal('2026-12-03T11:00'))()
+    return () => {
+      restore()
+      localStorage.removeItem(DEBRIEF_SETTLED_KEY)
+    }
+  },
+  play: async ({ args, canvasElement }) => {
+    const card = within(await within(canvasElement).findByRole('region', { name: m.brief_title() }, { timeout: 5000 }))
+    await expect(card.getByRole('link', { name: m.open_module() })).toBeVisible()
+    const last = within(canvasElement).getByRole('region', { name: m.notes_from_last_time() })
+    await expect(last).toHaveTextContent('начать с деплоя в Cloud Run')
+    const asked = within(canvasElement).getByRole('region', { name: m.recall_title() })
+    await expect(asked).toHaveTextContent('Зачем отдельный сервисный аккаунт?')
+    await userEvent.click(
+      within(canvasElement).getAllByRole('button', { name: m.focus_start_this() })[0] ?? canvasElement,
+    )
+    await expect(args.abilities?.focus).toHaveBeenCalledWith(BRIEFED, true)
+
+    await userEvent.click(within(canvasElement).getAllByRole('button', { name: m.mark_done() })[0] ?? canvasElement)
+    const dialog = within(canvasElement.ownerDocument.body).getByRole('dialog')
+    await userEvent.click(await within(dialog).findByRole('button', { name: m.mark_done() }))
+    const field = await within(canvasElement).findByRole('textbox', { name: m.debrief_hardest() })
+    await userEvent.type(field, 'про роль аккаунта{Enter}')
+    await expect(args.abilities?.notes?.append).toHaveBeenCalledWith(
+      BRIEFED,
+      'next',
+      'про роль аккаунта',
+      expect.any(String),
+    )
+    await waitFor(() => expect(within(canvasElement).queryByRole('textbox', { name: m.debrief_hardest() })).toBeNull())
   },
 }

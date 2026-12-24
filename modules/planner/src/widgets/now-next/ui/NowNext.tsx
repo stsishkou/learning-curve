@@ -37,6 +37,8 @@ interface Props {
   actions?: SessionActions | undefined
   /** A further section of the card, under today's events */
   children?: ReactNode
+  /** What stands before the session the card shows starts (its brief); the card adds nothing of its own to it */
+  prep?: ((uid: string) => ReactNode) | undefined
   /** A moment to show under today's close, such as a course just finished */
   moment?: ReactNode
   /**
@@ -125,6 +127,7 @@ export function NowNext({
   onFocus,
   actions,
   children,
+  prep,
   moment,
   layout = 'panel',
   calendarId,
@@ -269,7 +272,7 @@ export function NowNext({
             <span className="mt-1 block pl-[18px] text-[0.78125rem] text-muted tabular-nums">
               {startOfDay(shown.s) === today ? m.today() : fmtDay(shown.s)}, {hm(shown.s)}–{hm(shown.e)}
             </span>
-            {isSession(shown) && (
+            {isSession(shown) && !prep && (
               <span className="mt-1 block pl-[18px] empty:hidden">
                 <SessionBrief event={shown} density="line" />
               </span>
@@ -283,6 +286,7 @@ export function NowNext({
               </span>
             )}
           </button>
+          {prep && isSession(shown) && prep(shown.uid)}
           {((onFocus && canFocus(shown)) || doneNow) && (
             <div className="mt-3 flex flex-wrap gap-2">
               {onFocus && canFocus(shown) && (
