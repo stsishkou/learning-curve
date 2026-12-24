@@ -1304,6 +1304,7 @@
   "shift_day_later": "+1\u00a0día",
   "shift_week_earlier": "−1\u00a0semana",
   "shift_count": "Sesiones que se moverán: {count}",
+  "shift_count_deadline": "Sesiones que se moverán: {count}, y la fecha límite",
   "reschedule": "Reprogramar",
   "reschedule_hint": "Desplaza las sesiones pendientes por días u horas, o reprograma uno o varios cursos: más sesiones al día para terminar antes, menos para aliviar las semanas, o de forma pareja hasta su fecha límite. Las sesiones hechas no se mueven; cualquier cambio se puede deshacer desde el historial.",
   "reschedule_mode": "Qué hacer",

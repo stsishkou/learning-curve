@@ -1234,6 +1234,7 @@
   "shift_day_later": "+1\u00a0day",
   "shift_week_earlier": "−1\u00a0week",
   "shift_count": "Sessions that will move: {count}",
+  "shift_count_deadline": "Sessions that will move: {count}, and the deadline",
   "reschedule": "Reschedule",
   "reschedule_hint": "Move the open sessions by days or hours, or reschedule one course or several: more sessions a day to finish sooner, fewer to ease the weeks, or evenly up to its deadline. Done sessions stay; every change can be undone from the history.",
   "reschedule_mode": "What to do",

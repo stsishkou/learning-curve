@@ -200,7 +200,10 @@ export const MoveSeveralCalendars: Story = {
     ])
     await userEvent.click(all)
     await expect(body.getByRole('checkbox', { name: nameOf('hfllm') })).not.toBeChecked()
-    await expect(body.getByText(m.shift_count({ count: openIn(fixturePlan.calendars.map((c) => c.id)) }))).toBeVisible()
+    // The deadline goes with the course, so the line says so: its list counts it too.
+    await expect(
+      body.getByText(m.shift_count_deadline({ count: openIn(fixturePlan.calendars.map((c) => c.id)) })),
+    ).toBeVisible()
   },
 }
 

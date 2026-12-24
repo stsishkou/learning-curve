@@ -838,7 +838,7 @@ function RescheduleForm({
               <Button onClick={() => fill(-7, 0)}>{m.shift_week_earlier()}</Button>
             </div>
             <p className="text-[0.84375rem] text-muted" role="status">
-              {m.shift_count({ count })}
+              {follows ? m.shift_count_deadline({ count }) : m.shift_count({ count })}
             </p>
             {moved}
             <RuleWarningList warnings={warnings} />
