@@ -4,9 +4,9 @@ import { fixtureBase } from '../fixtures'
 import { courseTarget } from '../insights/schedule'
 import { applyChange, type PlanChange } from './changes'
 import { addDays, parseLocal } from './dates'
-import { deadlineEvent } from './deadlines'
+import { deadlineEvent, examOf } from './deadlines'
 import { applyEdits, emptyEdits, type PlanEdits } from './edits'
-import { examOf, isRecall } from './exam'
+import { isRecall } from './exam'
 import { weekBudget, weeklyHours } from './weekly-hours'
 
 const NOW = Date.parse('2026-11-23T09:00:00Z')

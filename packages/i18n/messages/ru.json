@@ -227,6 +227,37 @@
   "to_deadline": "до дедлайна",
   "deadline_today": "дедлайн сегодня",
   "deadline_passed": "дедлайн прошёл",
+  "exam_kind_label": "Вид дедлайна",
+  "exam_kind_finish": "Закончить к",
+  "exam_kind_exam": "Экзамен",
+  "exam_margin": "Дней на повторение перед ним",
+  "exam_hint": "Новый материал заканчивается до {date}. В дни после него планируются три коротких повторения, за 7, 3 и 1\u00a0день до экзамена; они двигаются вместе с ним.",
+  "exam_on": "Экзамен: {date}",
+  "exam_material_by": "Материал к {date}",
+  "exam_material_row": "Материал к",
+  "exam_line": "{name}: экзамен {date}; материал заканчивается до {material}.",
+  "to_exam": "до экзамена",
+  "exam_today": "экзамен сегодня",
+  "exam_passed": "экзамен был {date}",
+  "target_material": "к концу материала, {date}",
+  "recall_empty_review": "В заметках этого модуля нечего возвращать. Назови его цель по памяти, затем сверься с материалом; «Составить вопросы» в заметке подготовит их на следующий раз.",
+  "days_to_exam": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "день до экзамена",
+        "countPlural=few": "дня до экзамена",
+        "countPlural=many": "дней до экзамена",
+        "countPlural=*": "дня до экзамена"
+      }
+    }
+  ],
   "runway_no_spare": "без запаса",
   "deadline_on": "Дедлайн: {date}",
   "edit": "Изменить",

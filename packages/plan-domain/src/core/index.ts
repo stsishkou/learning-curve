@@ -27,10 +27,12 @@ export {
   deadlineEvent,
   deadlineOf,
   deadlinesAhead,
+  examOf,
   nextDeadline,
   type Countdown,
+  type Exam,
 } from './deadlines'
-export { RECALL_GAPS, aimOf, defaultMargin, examOf, isRecall, recallSessions, type Exam } from './exam'
+export { RECALL_GAPS, aimDayOf, aimOf, defaultMargin, isRecall, recallSessions } from './exam'
 export { queueOrder, queueRank } from './queue'
 export {
   COURSE_STATES,

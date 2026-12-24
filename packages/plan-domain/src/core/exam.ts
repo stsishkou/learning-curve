@@ -1,6 +1,6 @@
 import { sessionBrief } from './brief'
-import { DAY, HOUR, addDays, parseLocal, startOfDay, toLocalString } from './dates'
-import { deadlineOf } from './deadlines'
+import { DAY, HOUR, parseLocal, startOfDay, toLocalString } from './dates'
+import { deadlineOf, examOf } from './deadlines'
 import { applyEdits, type PlanEdits } from './edits'
 import { freeSlots } from './free-slot'
 import { isSession } from './progress'
@@ -17,23 +17,6 @@ export const RECALL_UID = 'recall-'
 
 export const isRecall = (e: Pick<PlanEvent, 'uid'>): boolean => e.uid.startsWith(RECALL_UID)
 
-/** The two dates of a course whose deadline is an exam. */
-export interface Exam {
-  /** The exam's day, `YYYY-MM-DD`: the deadline's own */
-  day: string
-  /** The days before it that are kept for recall */
-  margin: number
-  /** The day the material must end before, as a deadline's day is: `day` less `margin` */
-  materialBy: string
-}
-
-/** The exam of a calendar; null when it has no deadline or its deadline is not an exam. */
-export function examOf(plan: Plan, calendar: string): Exam | null {
-  const margin = plan.calendars.find((c) => c.id === calendar)?.exam?.margin
-  const day = deadlineOf(plan, calendar)
-  return margin === undefined || day === null ? null : { day, margin, materialBy: addDays(day, -margin) }
-}
-
 /**
  * The day new material must end before: an exam's material-by day, else the deadline; null without a deadline. Seen
  * `from` a day on or after the material-by day, the exam's own day: a margin that is gone cannot be aimed at, and the
@@ -43,6 +26,15 @@ export function aimOf(plan: Plan, calendar: string, from?: string): string | nul
   const exam = examOf(plan, calendar)
   if (!exam) return deadlineOf(plan, calendar)
   return from !== undefined && exam.materialBy <= from ? exam.day : exam.materialBy
+}
+
+/**
+ * The day a re-balance aims at when the person's field says `typed`: for an exam, its own day typed or left as it
+ * stood is the day its material must end before, any other day typed is taken as it is (EXAM-rebalance).
+ */
+export function aimDayOf(plan: Plan, calendar: string, typed: string, from: string): string {
+  const exam = examOf(plan, calendar)
+  return exam?.day === typed ? (aimOf(plan, calendar, from) ?? typed) : typed
 }
 
 const byStart = (a: PlanEvent, b: PlanEvent) => a.start.localeCompare(b.start)

@@ -304,6 +304,25 @@ export const PlannedFinishFromThePanel: Story = {
   },
 }
 
+/**
+ * A deadline is made an exam in the course panel: the draft shows the two dates, the exam as a square on the lane and
+ * the day its material must end before as a tick; Apply stores it as one step.
+ */
+export const DeadlineMadeAnExam: Story = {
+  play: async ({ args, canvasElement }) => {
+    await select(canvasElement, CERTS)
+    await userEvent.selectOptions(panel(canvasElement).getByLabelText(m.exam_kind_label()), 'exam')
+    await expect(await panel(canvasElement).findByText(m.exam_material_row())).toBeVisible()
+    await waitFor(() => expect(canvasElement.querySelector('[data-deadline][data-exam]')).not.toBeNull())
+    await expect(canvasElement.querySelector('[data-material-by]')).not.toBeNull()
+    const apply = await applyButton(canvasElement)
+    await waitFor(() => expect(apply).toBeEnabled())
+    await userEvent.click(apply)
+    await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledTimes(1))
+    await expect(args.onChangeAll).toHaveBeenCalledWith([{ type: 'calendar.exam', id: 'certs', exam: {} }])
+  },
+}
+
 /** Discard drops the draft: the plan is drawn as it is and nothing was stored. */
 export const DiscardDropsTheDraft: Story = {
   play: async ({ args, canvasElement }) => {

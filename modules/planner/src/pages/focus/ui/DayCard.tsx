@@ -1,6 +1,16 @@
-import { fmtDuration, fmtHours } from '@lc/i18n/format'
+import { fmtDay, fmtDuration, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { hm, isSession, outcomeOf, type Occurrence, type Plan, type PlanChange } from '@lc/plan-domain'
+import {
+  countdown,
+  hm,
+  isSession,
+  outcomeOf,
+  parseLocal,
+  type Occurrence,
+  type Plan,
+  type PlanChange,
+  ymd,
+} from '@lc/plan-domain'
 import type { DayEase, EasedDay, LateDay } from '@lc/plan-domain/focus'
 import { dayClose, dayLoad, dayRows, lighterDay } from '@lc/plan-domain/insights'
 import { calendarColor, Check, Dot } from '@lc/ui'
@@ -109,6 +119,9 @@ export function DayCard(props: Props) {
     if (await onChange?.(back)) setMoved(null)
   }
 
+  // An exam is named plainly, in the muted ink at every distance: nearing it changes nothing about the colour.
+  const next = countdown(plan, now)
+  const exam = next?.exam && next.day !== null && next.day >= ymd(now) ? next : null
   return (
     <section aria-label={m.today_title()}>
       <h2 className="flex flex-wrap items-baseline justify-between gap-x-3 text-[0.75rem] font-semibold tracking-wide text-muted uppercase">
@@ -119,6 +132,15 @@ export function DayCard(props: Props) {
           </span>
         )}
       </h2>
+      {exam?.exam && exam.day !== null && (
+        <p className="mt-1.5 text-[0.8125rem] text-muted" data-exam-line>
+          {m.exam_line({
+            name: plan.calendars.find((c) => c.id === exam.calendar)?.name ?? '',
+            date: fmtDay(parseLocal(`${exam.day}T00:00`)),
+            material: fmtDay(parseLocal(`${exam.exam.materialBy}T00:00`)),
+          })}
+        </p>
+      )}
       {onChange && <LateOffer late={late} busy={busy} lastStep={lastStep} onMove={onChange} onMoveBack={onMoveBack} />}
       {rows.length === 0 && <p className="mt-2 text-[0.8125rem] text-muted">{m.today_none()}</p>}
       <ul className="mt-2 grid gap-0.5">

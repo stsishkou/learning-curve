@@ -2,7 +2,8 @@ import { fmtDay, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { addDays, DAY, parseLocal, type RuleWarning } from '@lc/plan-domain'
 import { laneSpare, stepLaneMove, type CalendarLane, type LaneChange } from '@lc/plan-domain/insights'
-import { Button, calendarColor, Dot, FIELD, X } from '@lc/ui'
+import { Button, calendarColor, Dot, FIELD, INPUT, X } from '@lc/ui'
+import { useId } from 'react'
 
 import { DateField, RuleWarningList } from '../../../shared/ui'
 import { deadlineEdit, type CourseEdit } from '../model/course-steps'
@@ -42,7 +43,12 @@ const day = (ymd: string) => parseLocal(`${ymd}T00:00`)
 const datesOf = (lane: CalendarLane) =>
   m.timeline_dates({ from: fmtShort(day(lane.first)), to: fmtShort(day(lane.last)) })
 const deadlineText = (lane: CalendarLane) =>
-  lane.deadline === null ? m.timeline_no_deadline() : fmtDay(day(lane.deadline))
+  lane.deadline === null
+    ? m.timeline_no_deadline()
+    : lane.exam
+      ? m.exam_on({ date: fmtDay(day(lane.deadline)) })
+      : fmtDay(day(lane.deadline))
+const materialText = (lane: CalendarLane) => (lane.exam ? fmtDay(day(lane.exam.materialBy)) : '—')
 const plannedText = (lane: CalendarLane) =>
   lane.calendar.finish === undefined ? m.timeline_no_deadline() : fmtDay(day(lane.calendar.finish))
 
@@ -83,6 +89,63 @@ function Fact({ label, now, draft }: FactProps) {
         </td>
       )}
     </tr>
+  )
+}
+
+interface ExamKindProps {
+  lane: CalendarLane
+  after: CalendarLane | undefined
+  edit: CourseEdit | undefined
+  onEdit: (patch: CourseEdit | null) => void
+}
+
+/** "Finish by" or "Exam on", and the days an exam keeps for recall: the exam's recall sessions are placed by the plan. */
+function ExamKind({ lane, after, edit, onEdit }: ExamKindProps) {
+  const ids = useId()
+  const shown = after ?? lane
+  const exam = edit?.exam === undefined ? shown.exam !== undefined : edit.exam !== null
+  return (
+    <div className="grid gap-1.5">
+      <div className={FIELD}>
+        <label htmlFor={`${ids}-kind`}>{m.exam_kind_label()}</label>
+        <select
+          id={`${ids}-kind`}
+          className={INPUT}
+          value={exam ? 'exam' : 'finish'}
+          onChange={(e) => {
+            const toExam = e.target.value === 'exam'
+            if (toExam === (lane.exam !== undefined)) onEdit({ exam: undefined })
+            else onEdit({ exam: toExam ? {} : null })
+          }}
+        >
+          <option value="finish">{m.exam_kind_finish()}</option>
+          <option value="exam">{m.exam_kind_exam()}</option>
+        </select>
+      </div>
+      {exam && (
+        <>
+          <div className={FIELD}>
+            <label htmlFor={`${ids}-margin`}>{m.exam_margin()}</label>
+            <input
+              id={`${ids}-margin`}
+              className={INPUT}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={60}
+              value={shown.exam?.margin ?? ''}
+              onChange={(e) => {
+                const margin = Number.parseInt(e.target.value, 10)
+                if (Number.isInteger(margin) && margin >= 1 && margin <= 60) onEdit({ exam: { margin } })
+              }}
+            />
+          </div>
+          {shown.exam && (
+            <p className="text-[0.75rem] text-muted">{m.exam_hint({ date: fmtDay(day(shown.exam.materialBy)) })}</p>
+          )}
+        </>
+      )}
+    </div>
   )
 }
 
@@ -142,6 +205,9 @@ export function CoursePanel(props: Props) {
         <tbody>
           <Fact label={m.timeline_row_dates()} now={datesOf(lane)} draft={after && datesOf(after)} />
           <Fact label={m.reschedule_deadline()} now={deadlineText(lane)} draft={after && deadlineText(after)} />
+          {(lane.exam ?? after?.exam) && (
+            <Fact label={m.exam_material_row()} now={materialText(lane)} draft={after && materialText(after)} />
+          )}
           <Fact label={m.timeline_row_planned_finish()} now={plannedText(lane)} draft={after && plannedText(after)} />
           <Fact label={m.timeline_row_plan_gap()} now={spareOf(lane)} draft={after && spareOf(after)} />
           {(lane.pause ?? after?.pause) && (
@@ -224,6 +290,7 @@ export function CoursePanel(props: Props) {
                 {m.timeline_deadline_moves()}
               </label>
             )}
+            {deadline && <ExamKind lane={lane} after={after} edit={edit} onEdit={onEdit} />}
             {deadline && (
               // A deadline only the draft has is dropped from the draft; one the plan has is removed.
               <Button onClick={() => onEdit({ deadline: lane.deadline === null ? undefined : null })}>

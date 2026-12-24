@@ -167,20 +167,32 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
   const planGap = scheduleStatus(plan, now ?? deadline, calendar.id).planGap
   // The deadline's own day is no spare day: the hatching ends where that day starts (SC-deadline-day).
   const spare = planGap !== null && planGap > 0 ? planGap : 0
+  const exam = target.exam ?? null
+  const materialBy = exam ? parseLocal(`${exam.materialBy}T00:00`) : null
+  // The hatching of spare days ends where the day the material must end before starts.
+  const aim = materialBy ?? deadline
   const deadlineText = [
-    m.deadline_on({ date: fmtDay(deadline) }),
+    exam ? m.exam_on({ date: fmtDay(deadline) }) : m.deadline_on({ date: fmtDay(deadline) }),
     ...(planGap === null || planGap < 0 ? [] : [spare ? m.timeline_spare({ days: spare }) : m.runway_no_spare()]),
   ].join(' · ')
   const today = now === null ? null : startOfDay(now)
   const ahead = today === null ? [] : deadlinesAhead(plan, today).filter((d) => d.calendar !== calendar.id)
   const daysText =
     days === null
-      ? m.to_deadline()
+      ? exam
+        ? m.to_exam()
+        : m.to_deadline()
       : days > 0
-        ? m.days_to_deadline({ count: days })
+        ? exam
+          ? m.days_to_exam({ count: days })
+          : m.days_to_deadline({ count: days })
         : days === 0
-          ? m.deadline_today()
-          : m.deadline_passed()
+          ? exam
+            ? m.exam_today()
+            : m.deadline_today()
+          : exam
+            ? m.exam_passed({ date: fmtDay(deadline) })
+            : m.deadline_passed()
   // On a phone the line keeps one of the two lateness notes, so they share a row with the way to fix it; the card
   // shows both.
   const behind = (line: boolean) =>
@@ -250,8 +262,13 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
           </span>
           {/* Its own item of the row, so when the line is narrow the name gives way and the day keeps its room. */}
           <span className="-ml-1.5 flex-none text-[0.8125rem] font-semibold whitespace-nowrap">
-            · {fmtDay(deadline)}
+            · {exam ? m.exam_on({ date: fmtDay(deadline) }) : fmtDay(deadline)}
           </span>
+          {exam && materialBy !== null && (
+            <span className="flex-none text-[0.8125rem] whitespace-nowrap text-muted max-lg:hidden">
+              · {m.exam_material_by({ date: fmtDay(materialBy) })}
+            </span>
+          )}
           {/* Beside the page title the line can be narrow: the bar steps aside before the words do. */}
           <div className="relative mx-2 hidden h-1.5 min-w-[120px] flex-1 md:@min-[34rem]:block">
             <div className="absolute inset-0 overflow-hidden rounded bg-line-soft">
@@ -336,8 +353,15 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
           >
             <span className="size-2 flex-none rounded-full" style={{ background: color }} aria-hidden />
             <span className="truncate">{calendar.name}</span>
-            <span className="-ml-0.5 flex-none">· {fmtDay(deadline)}</span>
+            <span className="-ml-0.5 flex-none">
+              · {exam ? m.exam_on({ date: fmtDay(deadline) }) : fmtDay(deadline)}
+            </span>
           </span>
+          {exam && materialBy !== null && (
+            <p className="text-[0.8125rem] text-muted">
+              {m.exam_line({ name: calendar.name, date: fmtDay(deadline), material: fmtDay(materialBy) })}
+            </p>
+          )}
           {onConfigure && (
             <Button
               className="flex items-center gap-1.5 py-1! text-[0.8125rem]"
@@ -372,9 +396,17 @@ export function Runway({ plan, now, onSelect, onConfigure, onFollow, onReschedul
               data-spare
               className="absolute inset-y-0 bg-[repeating-linear-gradient(135deg,transparent_0_5px,var(--line)_5px_7px)]"
               style={{
-                left: x(deadline - spare * DAY),
-                width: `calc(${x(deadline)} - ${x(deadline - spare * DAY)})`,
+                left: x(aim - spare * DAY),
+                width: `calc(${x(aim)} - ${x(aim - spare * DAY)})`,
               }}
+            />
+          )}
+          {materialBy !== null && (
+            <i
+              data-material-by
+              aria-hidden
+              className="absolute inset-y-0 -ml-px w-0.5 bg-ink/70"
+              style={{ left: x(materialBy) }}
             />
           )}
         </div>

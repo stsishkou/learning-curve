@@ -70,12 +70,18 @@ export function SessionNotes({ plan, event, notes, expanded }: Props) {
     const session = sessionOfKey(plan, k)
     return written && session && written.markdown.trim() ? [{ key: k, session, note: written }] : []
   })
+  // A review has no note of its own to draft questions from: its module's notes are what it goes back to.
+  const promptNote =
+    event.kind === 'review' && !note?.markdown.trim()
+      ? others.map((o) => o.note.markdown.trim()).join('\n\n')
+      : (note?.markdown ?? '')
   const size = expanded ? 'text-[0.9375rem]/[1.6]' : 'text-[0.875rem]/[1.55]'
   return (
     <div className="mt-3.5 grid gap-2.5">
       {last && <LastTimeNote last={last} />}
       <RecallQuestions
         items={recalled}
+        review={event.kind === 'review'}
         onAnswer={notes.canWrite ? (item, verdict) => notes.recall(event.uid, item.key, item.text, verdict) : undefined}
       />
       <section className="grid gap-1.5" aria-labelledby={titleId}>
@@ -133,7 +139,7 @@ export function SessionNotes({ plan, event, notes, expanded }: Props) {
             })}
           </p>
         )}
-        <TutorPrompt plan={plan} event={event} note={note?.markdown ?? ''} />
+        <TutorPrompt plan={plan} event={event} note={promptNote} />
       </section>
       {others.some((o) => o.key !== key) && (
         <details className="group rounded-[10px] border border-line px-3.5 py-2">

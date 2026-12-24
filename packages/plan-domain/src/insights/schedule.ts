@@ -1,6 +1,5 @@
 import { addDays, DAY, parseLocal, ymd } from '../core/dates'
-import { deadlineOf } from '../core/deadlines'
-import { examOf } from '../core/exam'
+import { deadlineOf, examOf } from '../core/deadlines'
 import { isDone, isSession, plannedHours } from '../core/progress'
 import type { Plan, PlanEvent } from '../core/types'
 

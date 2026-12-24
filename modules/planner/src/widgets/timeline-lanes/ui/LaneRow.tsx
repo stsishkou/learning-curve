@@ -46,6 +46,7 @@ const MARK: Record<LaneSessionState, string> = {
 }
 const FADE = 24
 const DIAMOND = 'absolute top-1/2 size-2.5 -translate-1/2 rotate-45 rounded-[2px]'
+const SQUARE = 'absolute top-1/2 size-2.5 -translate-1/2 rounded-[2px]'
 
 type Cut = 'start' | 'end' | 'both'
 
@@ -83,8 +84,11 @@ export function LaneRow(props: Props) {
   const end = dayMs(lane.last) + DAY
   const deadline = lane.deadline === null ? null : dayMs(lane.deadline)
   const planned = lane.target?.kind === 'planned' ? dayMs(lane.target.day) : null
-  // Where the course's allowed days end: the start of its deadline day, or the end of its planned finish.
-  const limit = deadline ?? (planned === null ? null : planned + DAY)
+  const exam = lane.exam ?? null
+  const materialBy = exam === null ? null : dayMs(exam.materialBy)
+  // Where the course's allowed days end: the start of the day its material must end before, of its deadline day, or
+  // the end of its planned finish.
+  const limit = materialBy ?? deadline ?? (planned === null ? null : planned + DAY)
   const from = scale.at(start)
   const to = scale.at(end)
   const cut: Cut | undefined = from < 0 ? (to > 100 ? 'both' : 'start') : to > 100 ? 'end' : undefined
@@ -201,6 +205,13 @@ export function LaneRow(props: Props) {
             ) : (
               <div data-bar data-cut={cut} className={bar} style={{ ...span(scale, start, end), ...fadeOf(cut) }} />
             )}
+            {materialBy !== null && deadline !== null && deadline > materialBy && (
+              <div
+                data-recall-margin
+                className={`${BAND} bg-[color-mix(in_srgb,var(--c)_10%,transparent)]`}
+                style={span(scale, materialBy, deadline)}
+              />
+            )}
             {limit !== null && limit > end && (
               <div
                 className={`${BAND} bg-[repeating-linear-gradient(135deg,transparent_0_4px,var(--line)_4px_6px)]`}
@@ -269,20 +280,33 @@ export function LaneRow(props: Props) {
               {...handles}
               describedBy={keysHint}
               deadline={lane.deadline}
+              exam={exam !== null}
               onDeadline={(day) => onDeadline(calendar.id, day)}
             />
           ) : (
             deadline !== null && (
               <span
                 data-deadline
+                data-exam={exam !== null || undefined}
                 role="img"
-                aria-label={m.deadline_on({ date: fmtDay(deadline) })}
-                data-tip={m.deadline_on({ date: fmtDay(deadline) })}
-                className={`${DIAMOND} bg-ink ring-2 ring-surface`}
+                aria-label={exam ? m.exam_on({ date: fmtDay(deadline) }) : m.deadline_on({ date: fmtDay(deadline) })}
+                data-tip={exam ? m.exam_on({ date: fmtDay(deadline) }) : m.deadline_on({ date: fmtDay(deadline) })}
+                // A square for an exam, a diamond for a "finish by": the shape says which, not the colour.
+                className={`${exam ? SQUARE : DIAMOND} bg-ink ring-2 ring-surface`}
                 style={{ left: `${scale.at(deadline)}%` }}
               />
             )
           ))}
+        {materialBy !== null && (
+          <span
+            data-material-by
+            role="img"
+            aria-label={m.exam_material_by({ date: fmtDay(materialBy) })}
+            data-tip={m.exam_material_by({ date: fmtDay(materialBy) })}
+            className="absolute inset-y-3 -ml-px w-0 border-l-2 border-ink/70"
+            style={{ left: `${scale.at(materialBy)}%` }}
+          />
+        )}
         {planned !== null && (
           // Dashed, not a diamond: a day the course is meant to end by, which no rule holds it to.
           <span

@@ -217,6 +217,35 @@
   "to_deadline": "hasta la fecha límite",
   "deadline_today": "la fecha límite es hoy",
   "deadline_passed": "la fecha límite ya pasó",
+  "exam_kind_label": "Tipo de fecha límite",
+  "exam_kind_finish": "Terminar antes de",
+  "exam_kind_exam": "Examen el",
+  "exam_margin": "Días reservados para repasar antes",
+  "exam_hint": "El material nuevo termina antes del {date}. En los días siguientes se planean tres repasos cortos, 7, 3 y 1\u00a0días antes del examen, y se mueven con él.",
+  "exam_on": "Examen: {date}",
+  "exam_material_by": "Material hasta el {date}",
+  "exam_material_row": "Material hasta",
+  "exam_line": "{name}: examen el {date}; el material termina antes del {material}.",
+  "to_exam": "hasta el examen",
+  "exam_today": "el examen es hoy",
+  "exam_passed": "el examen fue el {date}",
+  "target_material": "hasta el fin del material, {date}",
+  "recall_empty_review": "No hay nada escrito que traer de este módulo. Di su objetivo de memoria y compruébalo con el material; «Preparar preguntas» en la nota crea algunas para la próxima vez.",
+  "days_to_exam": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "día hasta el examen",
+        "countPlural=*": "días hasta el examen"
+      }
+    }
+  ],
   "runway_no_spare": "sin margen",
   "deadline_on": "Fecha límite: {date}",
   "edit": "Editar",

@@ -255,8 +255,9 @@ export function DeadlineHandle({
   today,
   describedBy,
   deadline: day0,
+  exam,
   onDeadline,
-}: SliderProps & { deadline: string; onDeadline: (day: string) => void }) {
+}: SliderProps & { deadline: string; exam: boolean; onDeadline: (day: string) => void }) {
   const deadline = dayMs(day0)
   const nudge = useNudge({
     days: scale.days,
@@ -285,7 +286,7 @@ export function DeadlineHandle({
         aria-valuenow={valueOf(scale, day)}
         aria-valuetext={fmtDay(day)}
         aria-describedby={describedBy}
-        data-tip={m.deadline_on({ date: fmtDay(day) })}
+        data-tip={exam ? m.exam_on({ date: fmtDay(day) }) : m.deadline_on({ date: fmtDay(day) })}
         className={`${HANDLE} z-[15] -ml-3 grid place-items-center`}
         style={{ left: `${clampPct(scale.at(day))}%` }}
         onPointerDown={nudge.onPointerDown}
@@ -295,7 +296,11 @@ export function DeadlineHandle({
         onKeyDown={nudge.onKeyDown}
         onBlur={nudge.onBlur}
       >
-        <i data-deadline className="size-2.5 rotate-45 rounded-[2px] bg-ink ring-2 ring-surface" />
+        <i
+          data-deadline
+          data-exam={exam || undefined}
+          className={`size-2.5 rounded-[2px] bg-ink ring-2 ring-surface ${exam ? '' : 'rotate-45'}`}
+        />
       </span>
       {nudge.offset !== 0 && (
         <Tip at={scale.at(day)}>

@@ -217,6 +217,35 @@
   "to_deadline": "until the deadline",
   "deadline_today": "the deadline is today",
   "deadline_passed": "the deadline has passed",
+  "exam_kind_label": "Deadline kind",
+  "exam_kind_finish": "Finish by",
+  "exam_kind_exam": "Exam on",
+  "exam_margin": "Days kept for recall before it",
+  "exam_hint": "New material ends before {date}. In the days after it three short reviews are planned, 7, 3 and 1\u00a0days before the exam, and they move with it.",
+  "exam_on": "Exam: {date}",
+  "exam_material_by": "Material by {date}",
+  "exam_material_row": "Material by",
+  "exam_line": "{name}: exam on {date}; the material ends before {material}.",
+  "to_exam": "until the exam",
+  "exam_today": "the exam is today",
+  "exam_passed": "the exam was on {date}",
+  "target_material": "to the end of the material, {date}",
+  "recall_empty_review": "Nothing is written to bring back from this module. Say its goal from memory, then check it against the material; “Draft questions” in the note makes some for next time.",
+  "days_to_exam": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "day until the exam",
+        "countPlural=*": "days until the exam"
+      }
+    }
+  ],
   "runway_no_spare": "no spare days",
   "deadline_on": "Deadline: {date}",
   "edit": "Edit",

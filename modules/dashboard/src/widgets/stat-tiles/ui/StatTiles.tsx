@@ -68,6 +68,27 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
           ? m.dash_forecast_vs_target({ verdict })
           : m.dash_forecast_vs_target_week({ share: weekly, verdict })
 
+  const deadlineNote =
+    gap !== null && deadline !== null
+      ? vsTarget({
+          verdict: gapText(gap, course?.target ?? null, quiet),
+        }) + noRange
+      : forecast !== null && forecast.basis !== null && finish === null
+        ? noDateText(forecast.week)
+        : deadline !== null
+          ? fmtDay(deadline)
+          : undefined
+  // An exam says both dates, plainly: the forecast above is against the day its material must end before.
+  const exam = target?.exam
+  const dated =
+    exam && deadline !== null
+      ? [
+          deadlineNote,
+          `${m.exam_on({ date: fmtDay(deadline) })} · ${m.exam_material_by({ date: fmtDay(parseLocal(`${exam.materialBy}T00:00`)) })}`,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : deadlineNote
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
       <Tile label={m.dash_progress()} to={CARD_ID.courses} className="col-span-2 lg:col-span-1">
@@ -117,21 +138,7 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
           </span>
         )}
       </Tile>
-      <Tile
-        label={m.dash_deadline()}
-        to={CARD_ID.forecast}
-        note={
-          gap !== null && deadline !== null
-            ? vsTarget({
-                verdict: gapText(gap, course?.target ?? null, quiet),
-              }) + noRange
-            : forecast !== null && forecast.basis !== null && finish === null
-              ? noDateText(forecast.week)
-              : deadline !== null
-                ? fmtDay(deadline)
-                : undefined
-        }
-      >
+      <Tile label={m.dash_deadline()} to={CARD_ID.forecast} note={dated}>
         {daysLeft === null ? '—' : m.dash_days({ count: Math.max(0, daysLeft) })}
       </Tile>
     </div>

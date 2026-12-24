@@ -956,6 +956,7 @@ export function FocusPage(props: Props) {
                     {notes && (
                       <RecallQuestions
                         items={recalled}
+                        review={session.kind === 'review'}
                         onAnswer={
                           notes.canWrite
                             ? (item, verdict) => notes.recall(session.uid, item.key, item.text, verdict)

@@ -146,6 +146,11 @@ Features built after the guide's pinned commit that no chapter tells.
   Its third part (`docs/specs/session-notes-questions.md`, `docs/specs/session-loop.md` LOOP-recall-review,
   branch `feat/b-features`): a question written in a note returns in the module's own reviews, its mark kept with
   the note and no scheduler of its own, under the ruling that reviews are calendar sessions and never a queue.
+- **A deadline that is an exam** (area: Planning rules)
+  Source: `docs/specs/exam.md`; `calendar.exam`, `examOf`, `aimOf` and `keepRecall` in `plan-domain/src/core`, the post-step
+  that places recall sessions beside `keepWeekPlans` (24 Dec 2026, branch `feat/b-features`).
+  Visual: a sequence of one deadline made an exam, from the panel's kind select through `calendar.exam` to the margin and the
+  three reviews spaced back from the date.
 - **Several events picked and moved as one** (area: Planner)
   Source: `docs/multi-select-research.md`, `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`,
   `docs/specs/event-selection.md`; commits `81c9bb7` (one `events.move` for a group), `aaf293a`, `96a6cff`,

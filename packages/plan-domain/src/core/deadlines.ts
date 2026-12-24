@@ -1,6 +1,6 @@
 import type { PlanChange } from './changes'
 import { overCourseIds } from './course-life'
-import { ymd } from './dates'
+import { addDays, ymd } from './dates'
 import { queueRank } from './queue'
 import type { Plan, PlanEvent } from './types'
 
@@ -56,6 +56,30 @@ export interface Countdown {
   calendar: string
   day: string | null
   chosen: boolean
+  /** The exam the day belongs to, with the day its material must end before; absent for a plain deadline */
+  exam?: Exam
+}
+
+/** The two dates of a course whose deadline is an exam. */
+export interface Exam {
+  /** The exam's day, `YYYY-MM-DD`: the deadline's own */
+  day: string
+  /** The days before it that are kept for recall */
+  margin: number
+  /** The day the material must end before, as a deadline's day is: `day` less `margin` */
+  materialBy: string
+}
+
+/** The exam of a calendar; null when it has no deadline or its deadline is not an exam. */
+export function examOf(plan: Plan, calendar: string): Exam | null {
+  const margin = plan.calendars.find((c) => c.id === calendar)?.exam?.margin
+  const day = deadlineOf(plan, calendar)
+  return margin === undefined || day === null ? null : { day, margin, materialBy: addDays(day, -margin) }
+}
+
+const examPart = (plan: Plan, calendar: string): { exam?: Exam } => {
+  const exam = examOf(plan, calendar)
+  return exam ? { exam } : {}
 }
 
 /**
@@ -65,10 +89,10 @@ export interface Countdown {
 export function countdown(plan: Plan, now: number): Countdown | null {
   const named = plan.meta.countdown
   if (named && plan.calendars.some((c) => c.id === named)) {
-    return { calendar: named, day: deadlineOf(plan, named), chosen: true }
+    return { calendar: named, day: deadlineOf(plan, named), chosen: true, ...examPart(plan, named) }
   }
   const next = nextDeadline(plan, now)
-  return next && { ...next, chosen: false }
+  return next && { ...next, chosen: false, ...examPart(plan, next.calendar) }
 }
 
 /**

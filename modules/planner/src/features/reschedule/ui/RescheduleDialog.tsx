@@ -2,6 +2,7 @@ import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   addDays,
+  aimDayOf,
   deadlineChange,
   deadlineOf,
   parseLocal,
@@ -261,9 +262,10 @@ function RescheduleForm({
   const courseDeadline = (id: string) => deadlines[id] ?? deadlineOf(plan, id) ?? ''
   const steady = new Set(order.filter((id) => !(courseDeadline(id) > from) && keepsUp(plan, id, from, paces[id])))
   // A deadline on or before the first day cannot be aimed at: it is kept, but not sent.
-  const due = deadline > from ? deadline : ''
+  const aimed = calendar ? aimDayOf(plan, calendar, deadline, from) : deadline
+  const due = aimed > from ? aimed : ''
   const lastDay = calendar ? (movingSessions(plan, { calendar, from }).at(-1)?.start.slice(0, 10) ?? '') : ''
-  const finish = finishBy ?? (deadline ? addDays(deadline, -1) : lastDay)
+  const finish = finishBy ?? (aimed ? addDays(aimed, -1) : lastDay)
   const finishable = finish !== '' && finish >= from
   const perDay = RHYTHM_OPTIONS.find((p) => p.key === rhythm)?.perDay ?? 1
   const known = calendar !== '' && currentRhythm(plan, calendar, from) !== null

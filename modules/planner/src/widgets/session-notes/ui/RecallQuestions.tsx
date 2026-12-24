@@ -9,6 +9,8 @@ import { MarkdownText } from '../../../shared/ui'
 
 interface Props {
   items: readonly RecallItem[]
+  /** The session is a review: with nothing to bring back it says what to do with the time (EXAM-empty-review) */
+  review?: boolean | undefined
   /** Absent where the notes are read only: the questions show, and nothing can be marked */
   onAnswer?: ((item: RecallItem, verdict: 'got' | 'again') => Promise<unknown>) | undefined
 }
@@ -19,10 +21,19 @@ const itemId = (item: RecallItem) => `${item.key}\n${item.id}`
  * The open questions of the notes a session brings back, question first: the answer stays hidden until it is asked
  * for, and Got it or Again says how it went. It is shown only where a session opens; nothing counts it elsewhere.
  */
-export function RecallQuestions({ items, onAnswer }: Props) {
+export function RecallQuestions({ items, review, onAnswer }: Props) {
   const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set())
   const [failed, setFailed] = useState<{ id: string; reason: string } | null>(null)
-  if (!items.length) return null
+  if (!items.length) {
+    return review ? (
+      <p
+        data-recall-empty
+        className="rounded-[10px] border border-line bg-surface-2 px-3.5 py-2.5 text-[0.8125rem] text-muted"
+      >
+        {m.recall_empty_review()}
+      </p>
+    ) : null
+  }
   async function answer(item: RecallItem, verdict: 'got' | 'again') {
     setFailed(null)
     try {

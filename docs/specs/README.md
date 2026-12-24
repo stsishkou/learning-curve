@@ -42,6 +42,7 @@ How to write, change and review them: the `rule-specs` skill, `.claude/skills/ru
 | [rewards.md](rewards.md) | REW | How the plan answers what the person did: the streak of weeks with a spare week, the card of a finished course, and the close of the day |
 | [capacity.md](capacity.md) | CAP | What a person can do varies: a light day or a day off in one press, a week at a fraction of the budget, and the weeks after sick leave never filled past their capacity |
 | [course-life.md](course-life.md) | LIFE | A course's life: upcoming, active, done or set aside, read from its sessions where it can be; setting aside and picking up; the courses that count; the lists that fold the courses that are over; the logbook of finished ones |
+| [exam.md](exam.md) | EXAM | A deadline that is an exam: its kind and margin, the material-by day every forecast and re-balance aims at, and the recall sessions placed in the days before it |
 
 Specs not written yet, in the order the work is likely to need them:
 
