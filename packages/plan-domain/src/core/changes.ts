@@ -48,7 +48,7 @@ import {
   type EventPatch,
   type PlanEdits,
 } from './edits'
-import { defaultMargin, keepRecall } from './exam'
+import { defaultMargin, keepRecall, marginLeft } from './exam'
 import { weekReview } from './goals'
 import { isKindChoice, isRoutine, isSystemCalendar, PERSONAL_CALENDAR, takesKind, type KindChoice } from './kinds'
 import { cleanLabel, hasLabel, labelList, sameLabel } from './labels'
@@ -1427,7 +1427,11 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
       const day =
         deadlineOf(applyEdits(base, next).plan, change.id) ??
         fail('An exam is a deadline of a kind: give the course a deadline first')
-      const margin = change.exam.margin ?? defaultMargin(applyEdits(base, next).plan, change.id, day)
+      const margin = marginLeft(
+        change.exam.margin ?? defaultMargin(applyEdits(base, next).plan, change.id, day),
+        day,
+        now,
+      )
       next.exams = { ...rest, [change.id]: { margin } }
       break
     }

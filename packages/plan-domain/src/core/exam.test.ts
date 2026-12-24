@@ -6,7 +6,7 @@ import { applyChange, type PlanChange } from './changes'
 import { addDays, parseLocal } from './dates'
 import { deadlineEvent, examOf } from './deadlines'
 import { applyEdits, emptyEdits, type PlanEdits } from './edits'
-import { isRecall } from './exam'
+import { isRecall, recallRoom } from './exam'
 import { weekBudget, weeklyHours } from './weekly-hours'
 
 const NOW = Date.parse('2026-11-23T09:00:00Z')
@@ -58,4 +58,19 @@ test('an exam deadline places its recall sessions spaced back from the date insi
   const plain = apply([{ type: 'calendar.exam', id: calendar, exam: null }], moved)
   expect(recalls(plain)).toEqual([])
   expect(plain.exams).toBeUndefined()
+})
+
+test('an exam close to today keeps only the days left, so its material is never due before today, and says how many recalls fit', () => {
+  const milestone = applyEdits(fixtureBase, emptyEdits()).plan.events.find((e) => e.kind === 'milestone')
+  if (!milestone) throw new Error('the fixture has a deadline')
+  const { calendar } = milestone
+  const day = milestone.start.slice(0, 10)
+  const close = Date.parse(`${addDays(day, -5)}T09:00:00Z`)
+
+  for (const exam of [{}, { margin: 20 }]) {
+    const edits = applyChange(fixtureBase, emptyEdits(), { type: 'calendar.exam', id: calendar, exam }, close)
+    const shown = examOf(applyEdits(fixtureBase, edits).plan, calendar)
+    expect(shown).toEqual({ day, margin: 5, materialBy: addDays(day, -5) })
+  }
+  expect([recallRoom(5), recallRoom(2), recallRoom(0), recallRoom(7), recallRoom(30)]).toEqual([2, 1, 0, 3, 3])
 })

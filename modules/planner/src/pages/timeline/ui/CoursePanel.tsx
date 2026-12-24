@@ -1,6 +1,6 @@
 import { fmtDay, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { addDays, DAY, parseLocal, type RuleWarning } from '@lc/plan-domain'
+import { addDays, DAY, parseLocal, recallRoom, type RuleWarning } from '@lc/plan-domain'
 import { laneSpare, stepLaneMove, type CalendarLane, type LaneChange } from '@lc/plan-domain/insights'
 import { Button, calendarColor, Dot, FIELD, INPUT, X } from '@lc/ui'
 import { useId } from 'react'
@@ -92,6 +92,12 @@ function Fact({ label, now, draft }: FactProps) {
   )
 }
 
+// The least a margin is when it is left out (EXAM-margin): a draft with less was cut to the days left.
+const DEFAULT_MARGIN_FLOOR = 7
+
+const recallText = (count: number) =>
+  count >= 3 ? m.exam_recall_3() : count === 2 ? m.exam_recall_2() : count === 1 ? m.exam_recall_1() : m.exam_recall_0()
+
 interface ExamKindProps {
   lane: CalendarLane
   after: CalendarLane | undefined
@@ -141,7 +147,15 @@ function ExamKind({ lane, after, edit, onEdit }: ExamKindProps) {
             />
           </div>
           {shown.exam && (
-            <p className="text-[0.75rem] text-muted">{m.exam_hint({ date: fmtDay(day(shown.exam.materialBy)) })}</p>
+            <p className="text-[0.75rem] text-muted">
+              {m.exam_hint({ date: fmtDay(day(shown.exam.materialBy)) })} {recallText(recallRoom(shown.exam.margin))}
+              {edit?.exam && shown.exam.margin < (edit.exam.margin ?? DEFAULT_MARGIN_FLOOR) && (
+                <>
+                  {' '}
+                  <span data-margin-cut>{m.exam_margin_cut({ margin: shown.exam.margin })}</span>
+                </>
+              )}
+            </p>
           )}
         </>
       )}

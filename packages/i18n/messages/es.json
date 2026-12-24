@@ -221,7 +221,7 @@
   "exam_kind_finish": "Terminar antes de",
   "exam_kind_exam": "Examen el",
   "exam_margin": "Días reservados para repasar antes",
-  "exam_hint": "El material nuevo termina antes del {date}. En los días siguientes se planean tres repasos cortos: una semana, tres días y un día antes del examen; se mueven con él.",
+  "exam_hint": "El material nuevo termina antes del {date}.",
   "exam_on": "Examen: {date}",
   "exam_material_by": "Material hasta el {date}",
   "exam_material_row": "Material hasta",
@@ -3718,5 +3718,10 @@
   "settings_unsaved": "Cambios sin guardar",
   "settings_leave_title": "¿Salir sin guardar los ajustes?",
   "settings_leave_text": "Algunos campos no están guardados: si sales, se restablecen.",
-  "tick_marked": "Marcada como hecha: {title}"
+  "tick_marked": "Marcada como hecha: {title}",
+  "exam_recall_3": "En los días siguientes se planean tres repasos cortos: una semana, tres días y un día antes del examen; se mueven con él.",
+  "exam_recall_2": "En los días siguientes se planean dos repasos cortos: tres días y un día antes del examen; se mueven con él.",
+  "exam_recall_1": "En los días siguientes se planea un repaso corto: un día antes del examen; se mueve con él.",
+  "exam_recall_0": "No habrá repasos: quedan muy pocos días antes del examen.",
+  "exam_margin_cut": "Se dejan {margin} d: no quedan más días antes del examen."
 }

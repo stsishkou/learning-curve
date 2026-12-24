@@ -221,7 +221,7 @@
   "exam_kind_finish": "Finish by",
   "exam_kind_exam": "Exam on",
   "exam_margin": "Days kept for recall before it",
-  "exam_hint": "New material ends before {date}. In the days after it three short reviews are planned: a week, three days and a day before the exam; they move with it.",
+  "exam_hint": "New material ends before {date}.",
   "exam_on": "Exam: {date}",
   "exam_material_by": "Material by {date}",
   "exam_material_row": "Material by",
@@ -3648,5 +3648,10 @@
   "settings_unsaved": "Unsaved changes",
   "settings_leave_title": "Leave without saving the settings?",
   "settings_leave_text": "Some fields are not saved: leaving resets them.",
-  "tick_marked": "Marked done: {title}"
+  "tick_marked": "Marked done: {title}",
+  "exam_recall_3": "In the days after it three short reviews are planned: a week, three days and a day before the exam; they move with it.",
+  "exam_recall_2": "In the days after it two short reviews are planned: three days and a day before the exam; they move with it.",
+  "exam_recall_1": "In the days after it one short review is planned: a day before the exam; it moves with it.",
+  "exam_recall_0": "No reviews will be planned: too few days are left before the exam.",
+  "exam_margin_cut": "Kept {margin} d: there are no more days before the exam."
 }

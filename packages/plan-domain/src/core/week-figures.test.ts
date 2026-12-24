@@ -21,7 +21,7 @@ function planOf(events: Plan['events'], extra: Partial<Plan> = {}, meta: Partial
     ...fixturePlan,
     ...extra,
     events,
-    meta: { ...base, weeklyBudget: undefined, weeklyBudgetHours: 12, holidays: [], ...meta },
+    meta: { ...base, weeklyBudgetHours: 12, holidays: [], ...meta },
   }
 }
 
@@ -46,6 +46,16 @@ test("a week's figures keep done, planned, capacity and its Monday's plan apart,
 
 test("a reviewed week's figures are the ones its review kept (WF-reviewed)", () => {
   const events = [at('2026-12-07', true)]
-  const note = { week: '2026-12-07', note: '', planned: 5, done: 3, spent: 3, missed: 2, skipped: 0 }
+  const note = {
+    week: '2026-12-07',
+    note: '',
+    planned: 5,
+    done: 3,
+    spent: 3,
+    missed: 2,
+    skipped: 0,
+    goals: 0,
+    goalsMet: 0,
+  }
   expect(weekFigures(planOf(events, { weekNotes: [note] }), MONDAY)).toMatchObject({ done: 3, planned: 5 })
 })

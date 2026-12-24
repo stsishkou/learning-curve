@@ -33,7 +33,7 @@ export {
   type Countdown,
   type Exam,
 } from './deadlines'
-export { RECALL_GAPS, aimDayOf, aimOf, defaultMargin, isRecall, recallSessions } from './exam'
+export { RECALL_GAPS, aimDayOf, aimOf, defaultMargin, isRecall, marginLeft, recallRoom, recallSessions } from './exam'
 export { queueOrder, queueRank } from './queue'
 export {
   COURSE_STATES,

@@ -25,6 +25,12 @@ in `docs/specs/session-loop.md` (LOOP-recall-review).
 - **EXAM-margin** (holds) The default margin is a tenth of the course's span, from its first session to the exam, and at
   least 7 days; the person may change it (1 to 60) and the screens show the material-by day it gives.
   Pin: `packages/plan-domain/src/core/exam.ts` "export function defaultMargin(plan: Plan, calendar: string, examDay: string): number"
+- **EXAM-margin-left** (holds) A margin is never longer than the days left before the exam, whether it is typed or left to the
+  default, so the material-by day is never before today and no lateness is shown at once; the draft shows the days kept and
+  says they were cut, and its hint says how many recall sessions the margin has room for (three from 7 days, two from 3, one
+  from 1, none below), the weeks' hours and the course's modules permitting.
+  Pin: `packages/plan-domain/src/core/exam.test.ts` "an exam close to today keeps only the days left, so its material is never due before today, and says how many recalls fit"
+  Why: the audit of 24 Dec 2026 (finding 9): an exam five days away drafted "material by" two days ago, "late 7 d", no sessions, and a hint promising three recalls.
 - **EXAM-protocol** (holds) A chat or a tool sets the kind with `calendar.exam`; the schema, the guide and `parseChange` say
   it together, and the guide says never to add or move the recall sessions by hand.
   Pin: `packages/plan-domain/src/protocol/schema.test.ts` "the guide lists every change an update may carry in its table"

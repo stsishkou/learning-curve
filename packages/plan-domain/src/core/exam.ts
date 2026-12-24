@@ -1,5 +1,5 @@
 import { sessionBrief } from './brief'
-import { DAY, HOUR, parseLocal, startOfDay, toLocalString, ymd } from './dates'
+import { DAY, HOUR, parseLocal, startOfDay, toLocalString, toMinsk, ymd } from './dates'
 import { deadlineOf, examOf } from './deadlines'
 import { applyEdits, type PlanEdits } from './edits'
 import { freeSlots } from './free-slot'
@@ -48,6 +48,18 @@ export function defaultMargin(plan: Plan, calendar: string, examDay: string): nu
   const span = first ? Math.round((parseLocal(`${examDay}T00:00`) - startOfDay(parseLocal(first.start))) / DAY) : 0
   return Math.max(MIN_MARGIN, Math.round(span / 10))
 }
+
+/**
+ * The margin an exam can keep: what was asked, cut to the days left before the exam, so the material-by day is never
+ * before today (EXAM-margin-left). `now` is an instant; an exam today or past keeps one day.
+ */
+export function marginLeft(asked: number, examDay: string, now: number): number {
+  const left = Math.round((parseLocal(`${examDay}T00:00`) - startOfDay(toMinsk(now))) / DAY)
+  return Math.max(1, Math.min(asked, left))
+}
+
+/** How many recall sessions a margin has room for, before the course's modules and the weeks' hours limit them (EXAM-recall). */
+export const recallRoom = (margin: number): number => RECALL_GAPS.filter((gap) => gap <= margin).length
 
 // A title that names its course first, as in a calendar of two courses, keeps it first.
 export const reviewPrefix = (module: string): string => module.replace(/^([^—]+— )?/, '$1Повтор: ')
