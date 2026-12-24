@@ -69,15 +69,17 @@ export function DraftBar(props: Props) {
 interface AppliedProps {
   /** Changes stored by the last Apply */
   count: number
+  /** Words for a press that is not a draft, where the count alone does not say what happened */
+  text?: string | undefined
   onUndo: () => void
   onDismiss: () => void
 }
 
 /** Says the draft was stored and offers to take all of it back. */
-export function AppliedBar({ count, onUndo, onDismiss }: AppliedProps) {
+export function AppliedBar({ count, text, onUndo, onDismiss }: AppliedProps) {
   return (
     <div className={BAR} role="status">
-      <span className="min-w-0 flex-1 truncate">{m.timeline_applied({ count })}</span>
+      <span className="min-w-0 flex-1 truncate">{text ?? m.timeline_applied({ count })}</span>
       <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onUndo}>
         {m.undo()}
       </button>

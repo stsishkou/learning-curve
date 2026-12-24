@@ -31,7 +31,7 @@ and then, and either keeping the lot as one step or leaving with nothing changed
   raise one.
   Pin: `packages/plan-domain/src/insights/what-if.test.ts` "levers become ordinary changes, finishes and chances move with them, and a lever the plan cannot make is left out (WIF-levers, WIF-chance, WIF-left-out)"
 - **WIF-busy** (question) Whether the scenario reads the busy time of the person's other calendars, as Reschedule does.
-  Options: (a) today: it does not, so a session may land where a meeting stands and Keep gives a plan the person can
+  Options: (a) today: it does not, so a session may land where a meeting stands and Apply gives a plan the person can
   still re-balance, and the sandbox stays in memory and fast; (b) it reads the busy feed through the port, as a
   re-balance does, and a recompute waits on the feed.
 - **WIF-nothing-stored** (holds) Working a scenario out stores no edit and no step; the same levers over the same
@@ -47,7 +47,7 @@ and then, and either keeping the lot as one step or leaving with nothing changed
   without the advice, and is shown only when a course has one: with thin history (FO-thin) the table shows dates only.
   Pin: `packages/plan-domain/src/insights/what-if.test.ts` "levers become ordinary changes, finishes and chances move with them, and a lever the plan cannot make is left out (WIF-levers, WIF-chance, WIF-left-out)"
 - **WIF-cost** (holds) A scenario is worked out on a press of **Показать**, never as a lever is typed; changing a lever
-  marks the table as old and holds **Оставить** until the next press.
+  marks the table as old and holds **Применить** until the next press.
   Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const WhatIfShowsDatesThenKeepsOneStep"
   Why: a recompute is the placers and a thousand futures per course; on the owner's copied plan it is measured in
   `.claude/skills/planner-scheduling/features/placement/what-if.md`.
@@ -63,13 +63,21 @@ and then, and either keeping the lot as one step or leaving with nothing changed
 
 - **WIF-leave** (holds) Leaving a scenario stores nothing and leaves the plan, its edits and its history as they were.
   Pin: `packages/plan-service/src/services/what-if.test.ts` "a what-if moves the finishes and stores nothing; kept, it is one named step that undo takes back (WIF-dates, WIF-leave, WIF-keep)"
-- **WIF-keep** (holds) **Оставить** stores the scenario's changes as one step of the history named by the person's
+- **WIF-keep** (holds) **Применить** stores the scenario's changes as one step of the history named by the person's
   words ("What if: …", cut to 60 characters), over the revision the scenario was worked out on, and one undo takes the
   whole scenario back; a plan written since is refused as stale, storing nothing.
   Pin: `packages/plan-service/src/services/what-if.test.ts` "a what-if moves the finishes and stores nothing; kept, it is one named step that undo takes back (WIF-dates, WIF-leave, WIF-keep)"
   Why: each change is a step of the history (HIS-road-walk), so the run is folded into one (HIS-fold-here).
+- **WIF-count** (holds) The bar after Apply counts the changes the one step holds, the number Undo in the toolbar asks
+  about, and its Undo takes back that one step; a course set aside names the course and where it went.
+  Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const WhatIfShowsDatesThenKeepsOneStep"
+  Why: the audit of 24 Dec 2026 (finding 20): the bar said one change, the toolbar two.
+- **WIF-hours-lever** (holds) An hours lever starts two hours under the plan's weekly hours, says what they are now, and is
+  offered once: a figure at or over them moves no session (WIF-left-out), so the lever never starts there.
+  Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const WhatIfShowsDatesThenKeepsOneStep"
+  Why: it started at two thirds without saying so (finding 20).
 - **WIF-session** (holds) The levers stand in the browser tab's session storage, so a reload brings them back but not
-  the table; Leave and Keep forget them, and nothing of a scenario goes to the server until Keep.
+  the table; «Не применять» and Apply forget them, and nothing of a scenario goes to the server until Apply.
   Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const WhatIfShowsDatesThenKeepsOneStep"
 - **WIF-advice** (holds) The forecast card's advice for a later date or another course set aside opens Courses with
   What if open, that lever filled in and worked out once (`?whatIf=`, dropped from the address when taken); its advice

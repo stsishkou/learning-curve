@@ -2326,7 +2326,7 @@
   "history_labels_set": "Labels changed: {name}",
   "history_finish_set": "Planned finish: {name}",
   "course_pause": "Pause course",
-  "course_pause_hint": "The course's sessions stay off these days while the other courses go on. It is not time away.",
+  "course_pause_hint": "The course's sessions are not placed on these days and go on as before afterwards; other courses are not touched. The course stays in the plan: «Set course aside» takes it out.",
   "course_pause_from": "Paused from",
   "course_pause_to": "to",
   "course_pause_add": "Pause",
@@ -3530,7 +3530,7 @@
   "conflict_reschedule": "Reschedule…",
   "whatif_open": "What if",
   "whatif_title": "What if",
-  "whatif_intro": "Stack a few changes, press Show and read every course's finish date as it would be. Nothing is stored until you keep it.",
+  "whatif_intro": "Stack a few changes, press Show and read every course's finish date as it would be. Nothing is stored until you press Apply.",
   "whatif_add": "Add a change",
   "whatif_add_pick": "Choose…",
   "whatif_kind_hours": "Hours a week",
@@ -3547,8 +3547,8 @@
   "whatif_remove": "Remove: {change}",
   "whatif_show": "Show",
   "whatif_working": "Working it out…",
-  "whatif_keep": "Keep this",
-  "whatif_leave": "Leave",
+  "whatif_keep": "Apply this",
+  "whatif_leave": "Don’t apply",
   "whatif_flip": "The timeline shows",
   "whatif_flip_now": "Now",
   "whatif_flip_then": "If this",
@@ -3653,5 +3653,7 @@
   "exam_recall_2": "In the days after it two short reviews are planned: three days and a day before the exam; they move with it.",
   "exam_recall_1": "In the days after it one short review is planned: a day before the exam; it moves with it.",
   "exam_recall_0": "No reviews will be planned: too few days are left before the exam.",
-  "exam_margin_cut": "Kept {margin} d: there are no more days before the exam."
+  "exam_margin_cut": "Kept {margin} d: there are no more days before the exam.",
+  "whatif_hours_now": "now {hours}",
+  "aside_done": "“{name}” is set aside: it is in the “Set aside” list at the bottom of the page."
 }

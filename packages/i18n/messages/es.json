@@ -2396,7 +2396,7 @@
   "history_labels_set": "Etiquetas cambiadas: {name}",
   "history_finish_set": "Fin previsto: {name}",
   "course_pause": "Pausar curso",
-  "course_pause_hint": "Las sesiones del curso no se ponen en esos días y los demás cursos siguen. No es tiempo fuera.",
+  "course_pause_hint": "Las sesiones del curso no se colocan en esos días y luego siguen como antes; los demás cursos no cambian. El curso sigue en el plan: «Aparcar el curso» lo saca de él.",
   "course_pause_from": "En pausa desde",
   "course_pause_to": "hasta",
   "course_pause_add": "Pausar",
@@ -3600,7 +3600,7 @@
   "conflict_reschedule": "Replanificar…",
   "whatif_open": "Y si",
   "whatif_title": "Y si",
-  "whatif_intro": "Apila unos cambios, pulsa «Mostrar» y lee la fecha de fin de cada curso tal como sería. No se guarda nada hasta que lo conserves.",
+  "whatif_intro": "Apila unos cambios, pulsa «Mostrar» y lee la fecha de fin de cada curso tal como sería. No se guarda nada hasta que pulses «Aplicar».",
   "whatif_add": "Añadir un cambio",
   "whatif_add_pick": "Elegir…",
   "whatif_kind_hours": "Horas a la semana",
@@ -3617,8 +3617,8 @@
   "whatif_remove": "Quitar: {change}",
   "whatif_show": "Mostrar",
   "whatif_working": "Calculando…",
-  "whatif_keep": "Conservar",
-  "whatif_leave": "Descartar",
+  "whatif_keep": "Aplicar",
+  "whatif_leave": "No aplicar",
   "whatif_flip": "La línea de tiempo muestra",
   "whatif_flip_now": "Ahora",
   "whatif_flip_then": "Si es así",
@@ -3723,5 +3723,7 @@
   "exam_recall_2": "En los días siguientes se planean dos repasos cortos: tres días y un día antes del examen; se mueven con él.",
   "exam_recall_1": "En los días siguientes se planea un repaso corto: un día antes del examen; se mueve con él.",
   "exam_recall_0": "No habrá repasos: quedan muy pocos días antes del examen.",
-  "exam_margin_cut": "Se dejan {margin} d: no quedan más días antes del examen."
+  "exam_margin_cut": "Se dejan {margin} d: no quedan más días antes del examen.",
+  "whatif_hours_now": "ahora {hours}",
+  "aside_done": "«{name}» queda aparcado: está en la lista «Aparcados», al final de la página."
 }

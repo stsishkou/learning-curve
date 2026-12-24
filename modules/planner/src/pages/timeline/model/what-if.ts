@@ -59,7 +59,8 @@ export function newLever(kind: WhatIfLever['kind'], plan: Plan, now: number): Wh
   const course = first?.id ?? ''
   switch (kind) {
     case 'hours':
-      return { kind, perWeek: Math.max(0.5, Math.floor(plan.meta.weeklyBudgetHours * (2 / 3) * 2) / 2) }
+      // The lever only takes hours away (more of them moves nothing), so the least it can say is a step under now.
+      return { kind, perWeek: Math.max(0.5, plan.meta.weeklyBudgetHours - 2) }
     case 'off':
       return { kind, from: monday, to: addDays(monday, 13) }
     case 'lighter':

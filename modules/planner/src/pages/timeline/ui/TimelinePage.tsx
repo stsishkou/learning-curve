@@ -97,7 +97,9 @@ export function TimelinePage(props: Props) {
   const [reviewing, setReviewing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [applied, setApplied] = useState<number | null>(null)
+  // What the last Apply stored: its changes as the bar counts them, the history steps Undo takes back (a kept
+  // what-if folds its changes into one step), and the words when the count alone does not say it.
+  const [applied, setApplied] = useState<{ count: number; steps: number; text?: string } | null>(null)
   const [more, setMore] = useState<string | null>(null)
   const [dialog, setDialog] = useState<'course' | 'calendars' | null>(null)
   // Whether the plan's last step was made in the dialog, which can then take it back.
@@ -239,7 +241,7 @@ export function TimelinePage(props: Props) {
       await onChangeAll(draft.changes)
       draft.discard()
       setReviewing(false)
-      setApplied(count)
+      setApplied({ count, steps: count })
     } catch (err) {
       setError(m.save_failed({ reason: reasonOf(err) }))
     } finally {
@@ -257,11 +259,11 @@ export function TimelinePage(props: Props) {
   }
 
   /** A press of the page itself, stored at once: only a course's dates go through the draft. */
-  async function store(one: PlanChange): Promise<boolean> {
+  async function store(one: PlanChange, text?: string): Promise<boolean> {
     setError(null)
     try {
       await onChangeAll([one])
-      setApplied(1)
+      setApplied({ count: 1, steps: 1, ...(text === undefined ? {} : { text }) })
       return true
     } catch (err) {
       setError(m.save_failed({ reason: reasonOf(err) }))
@@ -270,7 +272,8 @@ export function TimelinePage(props: Props) {
   }
 
   async function setAside(calendar: string) {
-    if (await store({ type: 'calendar.aside', id: calendar, aside: true })) setSelected(null)
+    const name = plan.calendars.find((c) => c.id === calendar)?.name ?? calendar
+    if (await store({ type: 'calendar.aside', id: calendar, aside: true }, m.aside_done({ name }))) setSelected(null)
   }
 
   const step = view.history.steps[view.history.cursor - 1]
@@ -338,9 +341,9 @@ export function TimelinePage(props: Props) {
           initial={levers}
           onLevers={changeLevers}
           autoShow={autoShow}
-          onKept={() => {
+          onKept={(changes) => {
             changeLevers(null)
-            setApplied(1)
+            setApplied({ count: changes, steps: 1 })
           }}
           onLeave={() => changeLevers(null)}
         />
@@ -449,7 +452,12 @@ export function TimelinePage(props: Props) {
         />
       ) : (
         applied !== null && (
-          <AppliedBar count={applied} onUndo={() => void undo(applied)} onDismiss={() => setApplied(null)} />
+          <AppliedBar
+            count={applied.count}
+            text={applied.text}
+            onUndo={() => void undo(applied.steps)}
+            onDismiss={() => setApplied(null)}
+          />
         )
       )}
 
@@ -501,7 +509,7 @@ export function TimelinePage(props: Props) {
             open={dialog === 'course'}
             onApply={async (stored) => {
               await onChangeAll(stored)
-              setApplied(stored.length)
+              setApplied({ count: stored.length, steps: stored.length })
             }}
             onClose={() => setDialog(null)}
             intake={props.intake}
@@ -519,7 +527,7 @@ export function TimelinePage(props: Props) {
           onApply={async (stored) => {
             await onChangeAll(stored)
             if (more !== null) draft.set(more, null)
-            setApplied(stored.length)
+            setApplied({ count: stored.length, steps: stored.length })
           }}
           onClose={() => setMore(null)}
         />

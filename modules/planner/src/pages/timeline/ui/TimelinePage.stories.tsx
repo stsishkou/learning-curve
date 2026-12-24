@@ -1,4 +1,4 @@
-import { fmtDay } from '@lc/i18n/format'
+import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   addDays,
@@ -32,6 +32,7 @@ import { calendarLanes, lanesRange, whatIfReport, whatIfScenario, type WhatIfLev
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import { rebalanceChange, type RebalanceRequest, type RebalanceResult } from '@lc/plan-domain/rebalance'
 import { AppBar } from '@lc/ui'
+import { asRead } from '@lc/ui/testing'
 import {
   changedInThisTheme,
   clearIconsOnly,
@@ -1169,6 +1170,11 @@ export const WhatIfShowsDatesThenKeepsOneStep: Story = {
     // Open again, show, keep: one step, named, and one Undo takes it back.
     await userEvent.click(canvas.getByRole('button', { name: m.whatif_open() }))
     const again = within(await canvas.findByRole('region', { name: m.whatif_title() }))
+    // A budget is one number: once there is an hours lever, the list does not offer another, and says what it is read against.
+    await expect(again.getByRole('option', { name: m.whatif_hours() })).toBeDisabled()
+    await expect(
+      again.getByText(asRead(m.whatif_hours_now({ hours: fmtHours(plan.meta.weeklyBudgetHours) }))),
+    ).toBeVisible()
     await userEvent.click(again.getByRole('button', { name: m.whatif_show() }))
     await again.findByRole('table', { name: m.whatif_table() })
     await userEvent.click(again.getByRole('button', { name: m.whatif_keep() }))

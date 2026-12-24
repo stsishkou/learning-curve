@@ -1,4 +1,4 @@
-import { fmtDay } from '@lc/i18n/format'
+import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { diffPlans, hiddenCalendarIds, parseLocal, type Plan } from '@lc/plan-domain'
 import {
@@ -36,8 +36,8 @@ interface Props {
   onLevers: (levers: WhatIfLever[]) => void
   /** Works the levers out once on opening: they came from a link that already says what to look at */
   autoShow: boolean
-  /** The scenario was kept as one step */
-  onKept: () => void
+  /** Called once the scenario is stored, with how many changes the one step holds */
+  onKept: (changes: number) => void
   onLeave: () => void
 }
 
@@ -105,7 +105,7 @@ export function WhatIfPanel({ plan, now, source, initial, onLevers, autoShow, on
     setError('')
     try {
       await source.keep(levers, scenarioName(levers, plan), explored.over)
-      onKept()
+      onKept(explored.changes.length)
     } catch (err) {
       setError(m.save_failed({ reason: reasonOf(err) }))
       setWorking(false)
@@ -161,6 +161,7 @@ export function WhatIfPanel({ plan, now, source, initial, onLevers, autoShow, on
             <LeverFields
               lever={lever}
               courses={courses}
+              budget={plan.meta.weeklyBudgetHours}
               onChange={(next) => update(items.map((item) => (item.id === id ? { id, lever: next } : item)))}
             />
             <Button
@@ -189,7 +190,7 @@ export function WhatIfPanel({ plan, now, source, initial, onLevers, autoShow, on
           >
             <option value="">{m.whatif_add_pick()}</option>
             {KINDS.map((kind) => (
-              <option key={kind} value={kind}>
+              <option key={kind} value={kind} disabled={kind === 'hours' && levers.some((l) => l.kind === 'hours')}>
                 {kindName(kind)}
               </option>
             ))}
@@ -259,9 +260,11 @@ function date(label: string, value: string, set: (next: string) => void) {
 function LeverFields(props: {
   lever: WhatIfLever
   courses: { id: string; name: string }[]
+  /** The week's hours as the plan has them now, which an hours lever is read against */
+  budget: number
   onChange: (lever: WhatIfLever) => void
 }) {
-  const { lever, courses, onChange } = props
+  const { lever, courses, budget, onChange } = props
   const course = (value: string, set: (next: string) => void) => (
     <label className={`${FIELD} flex items-center gap-2`}>
       <span className="sr-only">{m.whatif_course()}</span>
@@ -279,6 +282,7 @@ function LeverFields(props: {
       return (
         <>
           <HoursField value={lever.perWeek} onChange={(perWeek) => onChange({ ...lever, perWeek })} />
+          <span className="text-muted">{m.whatif_hours_now({ hours: fmtHours(budget) })}</span>
           {date(m.whatif_from(), lever.from ?? '', (from) => onChange({ ...lever, from }))}
         </>
       )
