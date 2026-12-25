@@ -246,6 +246,23 @@ test('sessions go around the busy time they are given (PL-busy-reads)', () => {
   ])
 })
 
+test('sessions keep to the study windows of their day, one past midnight included (PL-course-windows)', () => {
+  const studyTime = [
+    { day: 1, from: '09:00', to: '10:00' },
+    { day: 1, from: '23:00', to: '01:00' },
+  ]
+  const modules = [{ title: 'Intro', minutes: 360, kind: 'study' as const }]
+  // Wednesday has no window: picked all the same, it takes the start time.
+  expect(slots(planOf([], { studyTime }), input({ start: '09:00', perDay: 3, modules }))).toEqual([
+    '2026-11-30T09:00–10:00 Intro (1/6)',
+    '2026-11-30T23:00–00:00 Intro (2/6)',
+    '2026-12-01T00:00–01:00 Intro (3/6)',
+    '2026-12-02T09:00–10:00 Intro (4/6)',
+    '2026-12-02T10:00–11:00 Intro (5/6)',
+    '2026-12-02T11:00–12:00 Intro (6/6)',
+  ])
+})
+
 test('the weekly budget and the day limit hold', () => {
   const plan = planOf([busy('full', '2026-11-30T09:00', '2026-11-30T19:00')], { dayLimit: 11 })
   // Ten hours on Monday leave one under the day limit, and two under the budget of the week.

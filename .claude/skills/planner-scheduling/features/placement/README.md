@@ -36,7 +36,7 @@ Which rules each placer reads. "No" means a session can land where the room forb
 |---|---|---|---|---|---|---|---|
 | Re-balance | `packages/plan-domain/src/rebalance/` | Reschedule → Re-balance, MCP `rebalance_calendar` | yes, one window each first | yes, per course | yes | yes | yes, and courses in priority: the nearest deadline, then the queue order (SC-queue-reads) |
 | Free slot | `packages/plan-domain/src/core/free-slot.ts` | the event card's Move, the Today card, the week review, MCP `find_free_time` and `GET /api/plan-free-time` | yes | yes | yes | yes, with an over-budget offer; one click takes it | **no** (and, only when switched on, the owner's good hours order a day's starts: GH-tie) |
-| New course | `packages/plan-domain/src/core/course-plan.ts` (`planCourse`) | the New course dialog | **no**: days and a start time from the dialog | yes | yes | yes | yes, in list order |
+| New course | `packages/plan-domain/src/core/course-plan.ts` (`planCourse`) | the New course dialog | yes (25 Dec, PL-course-windows), from the dialog's start time on; a day picked without a window takes the start time alone | yes | yes | yes | yes, in list order |
 | Catch-up | `packages/plan-domain/src/insights/replan.ts` (`catchUpScenarios`) | the Catch up dialog | **no**: a weekday pattern | yes | **no** | reports it | yes |
 | Start again | `startAgainOffer` in `packages/plan-domain/src/insights/replan.ts`, the `push` scenario as one `events.move` | the card in the Plan page's notices and above Today's day | as catch-up | as catch-up | as catch-up | as catch-up | as catch-up |
 | Shift | `events.shift` in `packages/plan-domain/src/core/changes.ts` | Reschedule → Shift, the timeline | **no** | **no**: the guide says to fix those by hand | **no** | **no** | yes, all move together |
@@ -85,26 +85,25 @@ Details: [rebalance.md](rebalance.md), [free-slot.md](free-slot.md) and [conflic
 ## Open
 
 1. **Free slot ignores course order.** It can place part 1/3 after part 2/3 (260314f5). Size S.
-2. **New course ignores the study windows.** Size S.
-3. **Catch-up ignores the study windows and the day limit.** Size S.
-4. **Shift ignores blocked days and study windows.** Moving by calendar time is the point of a shift. Its preview could still name each session that lands on a blocked day or outside the windows, and offer to re-balance them. Size S.
-5. **The offer after a take ahead shows only in the planner.** A take ahead is pressed in the Mac app, which says nothing of it; the menu could open the planner on the offer. Needs Swift and the planner link. Size S.
-6. **An event that must not move.** Shift later pushes every event with a reminder. A `fixed` flag on the event would survive the calendar sync, as `kind` and `reminder` do; reading `availability` needs no new field but says a different thing. `mayBePushed` in `postpone.ts` is the one place to change. Owner, 8 Dec. Size S.
-7. **Shift later only in the Mac app.** The browser's reminders and the planner's window have no button for it; the rule is on the server. Size S.
-8. **A refused press is silent on the Mac.** The server's reason shows only under Settings → Connection, "Last problem"; the owner took a refused shift for a broken button (8 Dec). The card could say why. Size S.
+2. **Catch-up ignores the study windows and the day limit.** Size S.
+3. **Shift ignores blocked days and study windows.** Moving by calendar time is the point of a shift. Its preview could still name each session that lands on a blocked day or outside the windows, and offer to re-balance them. Size S.
+4. **The offer after a take ahead shows only in the planner.** A take ahead is pressed in the Mac app, which says nothing of it; the menu could open the planner on the offer. Needs Swift and the planner link. Size S.
+5. **An event that must not move.** Shift later pushes every event with a reminder. A `fixed` flag on the event would survive the calendar sync, as `kind` and `reminder` do; reading `availability` needs no new field but says a different thing. `mayBePushed` in `postpone.ts` is the one place to change. Owner, 8 Dec. Size S.
+6. **Shift later only in the Mac app.** The browser's reminders and the planner's window have no button for it; the rule is on the server. Size S.
+7. **A refused press is silent on the Mac.** The server's reason shows only under Settings → Connection, "Last problem"; the owner took a refused shift for a broken button (8 Dec). The card could say why. Size S.
 
-9. **Start again's threshold and its landing.** Three sessions over two days is a guess to review with real use; the push lands the first missed day on the next planned study day, not on today, and reads no study windows or day limit (item 3). The Progress page's Catch up tile still offers only Catch-up. Size S.
+8. **Start again's threshold and its landing.** Three sessions over two days is a guess to review with real use; the push lands the first missed day on the next planned study day, not on today, and reads no study windows or day limit (item 2). The Progress page's Catch up tile still offers only Catch-up. Size S.
 
-10. **The early-finish offer shows only on Focus, and the shortened block only in the week.** The Mac timer's finish
+9. **The early-finish offer shows only on Focus, and the shortened block only in the week.** The Mac timer's finish
     flow has no place for a line after Finish (its card closes), so it would need a "free N min" row in the Today view
     beside MAC-day-done, reading `earlyOffer` through a new field of the snapshot (a protocol change with the Swift
     decoder); the day card, agenda and timeline still draw the planned slot. Size S–M.
-11. **Free slot and the unfinished row count the freed time as taken** until the planned end: the stored end is the
+10. **Free slot and the unfinished row count the freed time as taken** until the planned end: the stored end is the
     plan (PL-early-end). Reading `earlyEnd` in `occurrences` for a done session would free it for every placer. Size S.
 
 ## Trajectory
 
-1. **One room service** in `plan-domain/core`, grown out of `rebalance/room.ts`. It answers two questions: "may this session take this slot?" and "what are the free slots on this day?". Every placer asks it, so the placers differ only in how they choose. Open items 1–3 then close together, and each placer gets windows past midnight and the study day of a session (`studyDayOf`) with them; today only re-balance and free slot read those.
+1. **One room service** in `plan-domain/core`, grown out of `rebalance/room.ts`. It answers two questions: "may this session take this slot?" and "what are the free slots on this day?". Every placer asks it, so the placers differ only in how they choose. Open items 1 and 2 then close together, and each placer gets windows past midnight and the study day of a session (`studyDayOf`) with them; today only re-balance and free slot read those.
 2. **`events.slide`** on that service (time-off stage D).
 3. **A test shared by every placer:** generated plans in which no placer ever puts a session on a blocked day, outside the windows, or over the day limit.
 

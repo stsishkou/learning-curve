@@ -5,6 +5,7 @@ import { DAY, HOUR, mondayOf, parseLocal, toLocalString, weekday, ymd } from './
 import type { SessionKind } from './kinds'
 import { occurrences } from './occurrences'
 import { studyHoursOn } from './rules'
+import { windowsByDay, type WindowSpan } from './study-window'
 import type { Plan } from './types'
 import { weekBudget, weeklyHours } from './weekly-hours'
 
@@ -188,7 +189,7 @@ export interface CoursePlan {
   unplaced: number
 }
 
-/** A session never runs past this hour. */
+/** A session never runs past this hour on a day without study windows. */
 const DAY_END = 22
 const STEP = HOUR / 2
 const SEARCH_DAYS = 366
@@ -446,6 +447,18 @@ function clockOf(time: string): number {
   return hours * HOUR + minutes * 60_000
 }
 
+/**
+ * Where a day's sessions may go, wall-clock ms: its study windows from the start time on. A day picked with no window,
+ * or a start time after the last one closes, is the person's own word: the hours from the start time to `DAY_END`.
+ */
+function spansFrom(day: number, start: string, windows: readonly WindowSpan[] = []): { s: number; e: number }[] {
+  const s = day + clockOf(start)
+  const inside = windows
+    .map((w) => ({ s: Math.max(s, day + w.open * 60_000), e: day + w.close * 60_000 }))
+    .filter((span) => span.e - span.s >= STEP)
+  return inside.length ? inside : [{ s, e: day + DAY_END * HOUR }]
+}
+
 /** The first start from `from` on, in half-hour steps, that leaves `length` clear of `taken` and ends by `end`. */
 function firstFree(from: number, length: number, taken: { s: number; e: number }[], end: number): number | null {
   for (let s = Math.ceil(from / STEP) * STEP; s + length <= end; s += STEP) {
@@ -457,7 +470,7 @@ function firstFree(from: number, length: number, taken: { s: number; e: number }
 /**
  * A new course as one `course.add`: a session an hour of every module, the length rounded up to whole hours and
  * the parts numbered, a lab one two-hour block. Sessions go in order on the chosen weekdays from the first day,
- * from the start time on, only where the time is free (of the plan and of the `busy` time of the person's calendars),
+ * from the start time on and inside the day's study windows (`spansFrom`), only where the time is free (of the plan and of the `busy` time of the person's calendars),
  * never on a holiday, never past the weekly budget or the day limit, and never before `now`. The deadline, when given,
  * comes as the course's milestone.
  */
@@ -468,27 +481,34 @@ export function planCourse(plan: Plan, input: CourseInput, now: number, busy: re
   const added = new Map<string, number>()
   const off = blockedDays(plan)
   const first = parseLocal(`${input.firstDay}T00:00`)
+  const windows = windowsByDay(plan.meta.studyTime ?? [])
   const sessions: NewSession[] = []
+  const placed: { s: number; e: number }[] = []
   let next = 0
 
   for (let day = first; next < blocks.length && day < first + SEARCH_DAYS * DAY; day += DAY) {
     if (!input.weekdays.includes(weekday(day)) || off.has(ymd(day))) continue
     const week = ymd(mondayOf(day))
+    const spans = spansFrom(day, input.start, windows.get(weekday(day)))
+    // A window past midnight reaches into the next day: what is busy there takes its time too.
+    const until = Math.max(day + DAY, ...spans.map((span) => span.e))
     const taken = [
-      ...occurrences(plan, day, day + DAY, NO_CALENDARS).filter((o) => !o.allDay && o.availability !== 'free'),
-      ...busy.filter((b) => !b.allDay && b.s < day + DAY && b.e > day),
+      ...occurrences(plan, day, until, NO_CALENDARS).filter((o) => !o.allDay && o.availability !== 'free'),
+      ...busy.filter((b) => !b.allDay && b.s < until && b.e > day),
+      ...placed,
     ].map(({ s, e }) => ({ s, e }))
     let studied = dayLimit === undefined ? 0 : studyHoursOn(plan, ymd(day))
-    let from = Math.max(day + clockOf(input.start), now)
+    let from = now
     for (let count = 0; count < input.perDay; count++) {
       const block = blocks[next]
       if (!block) break
       const inWeek = added.get(week) ?? 0
       if ((planned[week] ?? 0) + inWeek + block.hours > weekBudget(plan, parseLocal(`${week}T00:00`))) break
       if (dayLimit !== undefined && studied + block.hours > dayLimit) break
-      const s = firstFree(from, block.hours * HOUR, taken, day + DAY_END * HOUR)
-      if (s === null) break
-      const e = s + block.hours * HOUR
+      const length = block.hours * HOUR
+      const s = spans.map((span) => firstFree(Math.max(from, span.s), length, taken, span.e)).find((at) => at !== null)
+      if (s === undefined) break
+      const e = s + length
       const session: NewSession = {
         title: block.title,
         start: toLocalString(s),
@@ -501,6 +521,7 @@ export function planCourse(plan: Plan, input: CourseInput, now: number, busy: re
       if (block.stated !== null) session.stated = Math.max(1, Math.round(block.stated))
       sessions.push(session)
       taken.push({ s, e })
+      placed.push({ s, e })
       added.set(week, inWeek + block.hours)
       studied += block.hours
       from = e

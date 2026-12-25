@@ -92,6 +92,12 @@ const TIME_FORMAT = /^\d{2}:\d{2}$/
 const READ_WEEKS = 8
 const MAX_WEEKS = 56
 const NO_AIM: ModuleAim = { goal: '', link: '' }
+/** The days the plan studies on, picked at first; Monday to Friday for a plan that names no study time */
+const studyDays = ({ meta }: Plan) =>
+  meta.studyTime?.length ? [...new Set(meta.studyTime.map((w) => w.day))] : WORKDAYS
+/** The start offered: when the earliest study window opens, else the hour the sessions keep */
+const firstStart = (plan: Plan) =>
+  plan.meta.studyTime?.map((w) => w.from).toSorted((a, b) => a.localeCompare(b))[0] ?? defaultStudyHours(plan).from
 const numberIn = (text: string) => Number(text.trim().replace(',', '.'))
 
 function hostOf(address: string): string {
@@ -138,8 +144,8 @@ function CourseForm({
   // Where the caret goes back once a mark has changed the text
   const marked = useRef<MarkedLines | null>(null)
   const [firstDay, setFirstDay] = useState(() => ymd(now + DAY))
-  const [weekdays, setWeekdays] = useState<readonly number[]>(WORKDAYS)
-  const [start, setStart] = useState(() => defaultStudyHours(plan).from)
+  const [weekdays, setWeekdays] = useState<readonly number[]>(() => studyDays(plan))
+  const [start, setStart] = useState(() => firstStart(plan))
   const [perDay, setPerDay] = useState(1)
   const [deadline, setDeadline] = useState('')
   const [busy, setBusy] = useState(false)

@@ -37,6 +37,11 @@ ruled here). Re-balance and its room are in
   Pin: `packages/plan-domain/src/core/free-slot.test.ts` "an event that is not study is not held to the day limit"
   Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a session longer than the day limit fits no day within it, so the free slot offers none"
   Why: the owner, 14 Dec (ruling 17): the one click takes "the nearest slot within the day limit".
+- **PL-course-windows** (holds) New course puts sessions inside the study windows of each picked day, from the start time
+  on, past midnight where a window runs past it. A day picked that has no window, and a start time after the last
+  window closes, take the hours from the start time to 22:00: the person chose them. The form opens with the plan's
+  study days picked and the start of its earliest window.
+  Pin: `packages/plan-domain/src/core/course-plan.test.ts` "sessions keep to the study windows of their day, one past midnight included (PL-course-windows)"
 - **PL-later-only** (holds) A session that has not started is offered later times only, never its own or an earlier
   one; a take ahead is how a session comes earlier.
   Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a session that has not started is offered a later time, never its own or an earlier one"
