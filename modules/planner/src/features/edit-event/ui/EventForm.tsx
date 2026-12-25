@@ -80,7 +80,7 @@ const TALL = 'max-md:min-h-11'
 const CONTROL = `${INPUT} ${TALL}`
 const CHECK = 'flex items-center gap-2 text-[0.84375rem] max-md:min-h-11'
 const SWITCH =
-  'relative h-5 w-9 flex-none cursor-pointer appearance-none rounded-full bg-line transition-colors duration-150 before:absolute before:top-0.5 before:left-0.5 before:size-4 before:rounded-full before:bg-surface before:transition-transform before:duration-150 checked:bg-ink checked:before:translate-x-4'
+  'relative h-5 min-h-0 w-9 flex-none cursor-pointer appearance-none rounded-full bg-line transition-colors duration-150 before:absolute before:top-0.5 before:left-0.5 before:size-4 before:rounded-full before:bg-surface before:transition-transform before:duration-150 checked:bg-ink checked:before:translate-x-4'
 const CHIP =
   'rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-[0.8125rem] text-muted transition-colors duration-150 hover:text-ink max-md:min-h-11 max-md:px-1 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg disabled:cursor-default'
 

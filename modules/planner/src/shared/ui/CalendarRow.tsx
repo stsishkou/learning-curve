@@ -48,8 +48,9 @@ export function CalendarRow({ name, style, shown, onToggle, onSolo, detail, acti
         <span className="relative mt-px grid size-4 flex-none">
           <input
             type="checkbox"
-            // Filled when shown, a ring when not, as a calendar's dot is; the tick takes the surface's colour.
-            className="size-4 cursor-pointer appearance-none rounded-[5px] border-2 border-cal bg-transparent checked:bg-cal"
+            // Filled when shown, a ring when not, as a calendar's dot is; the tick takes the surface's colour. The row
+            // is the target, so the box keeps its drawn size and not the least size of a bare check box.
+            className="size-4 min-h-0 min-w-0 cursor-pointer appearance-none rounded-[5px] border-2 border-cal bg-transparent checked:bg-cal"
             checked={shown}
             onChange={change}
           />
