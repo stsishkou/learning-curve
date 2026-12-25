@@ -618,10 +618,10 @@ html:active-view-transition-type(lc-axis-y) {
   }
 }
 
-/* A check box or a radio is at least as big as a finger's smallest allowed target. */
+/* A check box or a radio is at least the smallest allowed target; inside a label, the label is the target and the box keeps its size. */
 @layer base {
-  input[type='checkbox'],
-  input[type='radio'] {
+  input:is([type='checkbox'], [type='radio']):not(label *),
+  label:has(> input:is([type='checkbox'], [type='radio'])) {
     min-width: 24px;
     min-height: 24px;
   }

@@ -79,7 +79,8 @@ stopwatch's rules are in the tests of `packages/plan-domain/src/focus/`.
 - **PH-targets** (holds) On every page a pointer target is at least 24 × 24 px, and at least 44 × 44 px under a coarse
   pointer or a phone's width for the app bar's sections and gear, the buttons and links of a row and the Focus
   buttons; a small control keeps its look and its hit area grows (`hit`), and the time pickers' parts of Settings are
-  24 px, so its pages need no sideways scroll at 390 px.
+  24 px, so its pages need no sideways scroll at 390 px. A check box or a radio inside a label keeps its drawn size:
+  the label is the target.
   Pin: `packages/ui/src/theme.css` "@utility hit {"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheAttentionRowTakesAFinger"
   Why: Settings had 85 of 160 controls under 24 px (`docs/product-gaps-research.md` §2, 10 and 11).
