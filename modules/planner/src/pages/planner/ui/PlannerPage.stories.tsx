@@ -2261,7 +2261,9 @@ export const CoursesAboutToStartAskForMore: Story = {
     })
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
     await userEvent.click(within(card).getByRole('button', { name: m.start_check_queue() }))
-    await expect(args.abilities?.whatIf).toHaveBeenCalledWith('queue')
+    await expect(args.abilities?.whatIf).toHaveBeenCalledWith('queue', undefined)
+    await userEvent.click(within(card).getByRole('button', { name: m.start_check_both() }))
+    await expect(args.abilities?.whatIf).toHaveBeenLastCalledWith('queue', expect.stringMatching(/^hours:/))
     await userEvent.click(within(card).getByRole('button', { name: m.start_check_keep() }))
     await waitFor(() => expect(notices.querySelector('[data-start-check]')).toBeNull())
   },
@@ -3510,6 +3512,7 @@ export const TheCalendarStaysPutFromShowToLanded: Story = {
  */
 export const FocusFollowsAShownChange: Story = {
   globals: DESKTOP,
+  beforeEach: () => clockAt(fixtureNow)(),
   args: {
     url: urlAt({}),
     plan: {

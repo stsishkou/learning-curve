@@ -1,7 +1,14 @@
 import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { addDays, DAY, deadlineOf, mondayOf, parseLocal, ymd, type Plan, type PlanChange } from '@lc/plan-domain'
-import { calendarLanes, parseLevers, type LeftOut, type WhatIfLever, type WhatIfReport } from '@lc/plan-domain/insights'
+import {
+  calendarLanes,
+  parseLevers,
+  type LeftOut,
+  type WhatIfLever,
+  type WhatIfReport,
+  type WhatIfSide,
+} from '@lc/plan-domain/insights'
 
 /** What the host answers for a scenario worked out over the plan as it is; nothing is stored by it */
 export interface WhatIfExplored {
@@ -101,9 +108,13 @@ export function leverText(lever: WhatIfLever, plan: Plan): string {
   }
 }
 
+/** The levers of a scenario in one line. */
+export const leversText = (levers: readonly WhatIfLever[], plan: Plan): string =>
+  levers.map((lever) => leverText(lever, plan)).join(', ')
+
 /** The name the kept step gets: "What if: 8 h a week, time off 1 Feb–14 Feb". */
 export const scenarioName = (levers: readonly WhatIfLever[], plan: Plan): string =>
-  m.whatif_name({ changes: levers.map((lever) => leverText(lever, plan)).join(', ') })
+  m.whatif_name({ changes: leversText(levers, plan) })
 
 /** The text for a lever that could not be made, in the words of its reason. */
 export function leftText(left: LeftOut, levers: readonly WhatIfLever[], plan: Plan): string {
@@ -118,3 +129,15 @@ export function leftText(left: LeftOut, levers: readonly WhatIfLever[], plan: Pl
   } satisfies Record<LeftOut['reason'], string>
   return m.whatif_left({ change: lever ? leverText(lever, plan) : '', reason: reasons[left.reason] })
 }
+
+/** The days a finish moves, in words. */
+export const shiftText = (days: number) =>
+  days === 0
+    ? m.whatif_shift_same()
+    : days > 0
+      ? m.whatif_shift_later({ count: days })
+      : m.whatif_shift_earlier({ count: -days })
+
+/** Where a finish stands against its date; null without one. */
+export const standingText = (side: WhatIfSide) =>
+  side.spare === null ? null : side.spare >= 0 ? m.whatif_before_date() : m.whatif_after_date({ count: -side.spare })

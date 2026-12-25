@@ -75,7 +75,7 @@ this spec reads the same simulated futures against a deadline. Where the chance 
 ## Where it shows
 
 - **FO-detail** (holds) The chance stands in a card under **Подробно**, first in **Темп и сроки**; the answer at the top of
-  Progress stays about this week (PRG-answer).
+  Progress has no chance in it: it names this week and the forecast's day (PRG-answer).
   Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const SectionsUnderHeadings"
   Why: an answer that opened on a chance of missing a date would be the page the burnout and the anxious reader lose.
 - **FO-quiet** (holds) With quiet mode on the card is not drawn.

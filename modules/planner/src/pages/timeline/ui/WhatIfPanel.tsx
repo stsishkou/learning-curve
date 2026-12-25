@@ -9,7 +9,6 @@ import {
   WHAT_IF_LEVERS_MOST,
   type WhatIfLever,
   type WhatIfRow,
-  type WhatIfSide,
 } from '@lc/plan-domain/insights'
 import { Button, FIELD, INPUT, Segmented } from '@lc/ui'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
@@ -18,13 +17,17 @@ import { DateField } from '../../../shared/ui'
 import { TimelineChart } from '../../../widgets/timeline-lanes'
 import {
   leftText,
+  leversText,
   leverText,
   newLever,
   openCourses,
   scenarioName,
+  shiftText,
+  standingText,
   type WhatIfExplored,
   type WhatIfSource,
 } from '../model/what-if'
+import { WhatIfCompare } from './WhatIfCompare'
 
 interface Props {
   plan: Plan
@@ -34,11 +37,20 @@ interface Props {
   /** The levers it opens with; after that it holds them and reports each change */
   initial: WhatIfLever[]
   onLevers: (levers: WhatIfLever[]) => void
+  /** Levers to put by as the first option before that, when a link asks for the two side by side (WIF-compare) */
+  against?: WhatIfLever | undefined
   /** Works the levers out once on opening: they came from a link that already says what to look at */
   autoShow: boolean
   /** Called once the scenario is stored, with how many changes the one step holds */
   onKept: (changes: number) => void
   onLeave: () => void
+}
+
+/** Levers worked out, with their key to tell whether they were edited since */
+interface Answer {
+  key: string
+  levers: WhatIfLever[]
+  explored: WhatIfExplored
 }
 
 const KINDS: WhatIfLever['kind'][] = ['hours', 'off', 'lighter', 'queue', 'aside', 'deadline']
@@ -74,17 +86,20 @@ const kindName = (kind: WhatIfLever['kind']): string => {
  * then, with the timeline drawing either. Nothing is stored until Keep, which stores the whole as one step (WIF-keep);
  * Leave stores nothing (WIF-leave).
  */
-export function WhatIfPanel({ plan, now, source, initial, onLevers, autoShow, onKept, onLeave }: Props) {
+export function WhatIfPanel({ plan, now, source, initial, against, onLevers, autoShow, onKept, onLeave }: Props) {
   const quiet = plan.meta.quiet === true
   const courses = useMemo(() => openCourses(plan, now), [plan, now])
   const [items, setItems] = useState(() => initial.map((lever) => ({ id: crypto.randomUUID(), lever })))
   const levers = useMemo(() => items.map((item) => item.lever), [items])
-  const [answer, setAnswer] = useState<{ key: string; explored: WhatIfExplored } | null>(null)
+  const [answer, setAnswer] = useState<Answer | null>(null)
+  // The option put by to compare with, with the plan it was worked out on
+  const [putBy, setPutBy] = useState<Answer | null>(null)
   const [working, setWorking] = useState(false)
   const [error, setError] = useState('')
   const [view, setView] = useState<'now' | 'then'>('now')
   const key = JSON.stringify(levers)
   const old = answer !== null && answer.key !== key
+  const compared = putBy !== null && answer !== null && putBy.key !== answer.key ? putBy : null
   const explored = answer?.explored
 
   async function show() {
@@ -94,7 +109,11 @@ export function WhatIfPanel({ plan, now, source, initial, onLevers, autoShow, on
     setError('')
     try {
       const result = await source.explore(levers)
-      setAnswer({ key: asked, explored: result })
+      // A plan written in between would set two options worked out on different plans side by side.
+      if (putBy && putBy.explored.over !== result.over) {
+        setPutBy({ ...putBy, explored: await source.explore(putBy.levers) })
+      }
+      setAnswer({ key: asked, levers, explored: result })
       setView('then')
     } catch (err) {
       setError(m.whatif_failed({ reason: reasonOf(err) }))
@@ -117,12 +136,32 @@ export function WhatIfPanel({ plan, now, source, initial, onLevers, autoShow, on
   }
 
   const first = useRef(true)
-  const showOnce = useEffectEvent(() => void show())
+  const showBoth = async (other: WhatIfLever) => {
+    setWorking(true)
+    try {
+      const one = [other]
+      setPutBy({ key: JSON.stringify(one), levers: one, explored: await source.explore(one) })
+      setAnswer({ key, levers, explored: await source.explore(levers) })
+      setView('then')
+    } catch (err) {
+      setError(m.whatif_failed({ reason: reasonOf(err) }))
+    } finally {
+      setWorking(false)
+    }
+  }
+  const showOnce = useEffectEvent(() => void (against ? showBoth(against) : show()))
   useEffect(() => {
     if (!first.current) return
     first.current = false
     if (autoShow) showOnce()
   }, [autoShow])
+
+  function swap() {
+    if (!putBy || !answer || old) return
+    setPutBy(answer)
+    setAnswer(putBy)
+    update(putBy.levers.map((lever) => ({ id: crypto.randomUUID(), lever })))
+  }
 
   function update(next: typeof items) {
     setItems(next)
@@ -154,6 +193,27 @@ export function WhatIfPanel({ plan, now, source, initial, onLevers, autoShow, on
         </Button>
       </div>
       <p className="text-[0.8125rem] text-muted">{m.whatif_intro()}</p>
+
+      {putBy && (
+        <div
+          role="group"
+          aria-label={m.whatif_variant_first()}
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line px-3 py-2 text-[0.875rem]"
+        >
+          <p className="mr-auto">
+            <span className="font-medium">{m.whatif_variant_first()}:</span> {leversText(putBy.levers, plan)}
+          </p>
+          {compared && (
+            <Button disabled={old || working} onClick={swap}>
+              {m.whatif_compare_swap()}
+            </Button>
+          )}
+          <Button onClick={() => setPutBy(null)}>{m.whatif_compare_drop()}</Button>
+          <p className="basis-full text-[0.8125rem] text-muted">
+            {compared ? m.whatif_compare_which() : m.whatif_compare_about()}
+          </p>
+        </div>
+      )}
 
       <ul className="grid gap-2" aria-label={m.whatif_levers()}>
         {items.map(({ id, lever }) => (
@@ -203,6 +263,11 @@ export function WhatIfPanel({ plan, now, source, initial, onLevers, autoShow, on
         <Button primary disabled={working || levers.length === 0} onClick={() => void show()}>
           {working ? m.whatif_working() : m.whatif_show()}
         </Button>
+        {answer && !old && !putBy && (
+          <Button disabled={working} onClick={() => setPutBy(answer)}>
+            {m.whatif_compare()}
+          </Button>
+        )}
       </div>
 
       <div role="status" className="grid gap-1 text-[0.8125rem]">
@@ -221,8 +286,20 @@ export function WhatIfPanel({ plan, now, source, initial, onLevers, autoShow, on
 
       {explored && (
         <div className={`grid gap-3 ${old ? 'opacity-60' : ''}`} aria-busy={working}>
-          <Results rows={explored.report.rows} chances={explored.report.chances} quiet={quiet} />
-          <p className="text-[0.8125rem] text-muted">{m.whatif_moved({ count: explored.report.moved })}</p>
+          {compared ? (
+            <WhatIfCompare
+              quiet={quiet}
+              variants={[
+                { name: leversText(compared.levers, plan), report: compared.explored.report },
+                { name: leversText(answer.levers, plan), report: explored.report },
+              ]}
+            />
+          ) : (
+            <>
+              <Results rows={explored.report.rows} chances={explored.report.chances} quiet={quiet} />
+              <p className="text-[0.8125rem] text-muted">{m.whatif_moved({ count: explored.report.moved })}</p>
+            </>
+          )}
           {!quiet && !explored.report.chances && explored.report.rows.length > 0 && (
             <p className="text-[0.8125rem] text-muted">{m.whatif_thin()}</p>
           )}
@@ -431,20 +508,10 @@ function Results({ rows, chances, quiet }: { rows: WhatIfRow[]; chances: boolean
   )
 }
 
-const shiftText = (days: number) =>
-  days === 0
-    ? m.whatif_shift_same()
-    : days > 0
-      ? m.whatif_shift_later({ count: days })
-      : m.whatif_shift_earlier({ count: -days })
-
-const standing = (side: WhatIfSide) =>
-  side.spare === null ? null : side.spare >= 0 ? m.whatif_before_date() : m.whatif_after_date({ count: -side.spare })
-
 /** Against its date, now and then; the date too when the change moved it. */
 function DateCell({ row }: { row: WhatIfRow }) {
-  const was = standing(row.now)
-  const will = row.aside ? null : standing(row.after)
+  const was = standingText(row.now)
+  const will = row.aside ? null : standingText(row.after)
   if (was === null && will === null && !row.deadlineMoved) return <>–</>
   return (
     <>

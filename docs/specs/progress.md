@@ -12,11 +12,15 @@ where you study in `docs/specs/session-loop.md`, and what red means in `docs/spe
 
 - **PRG-answer** (holds) Progress opens on one statement before any chart, about this week alone: on track while the
   week is met or its open sessions still to come could meet its bar (`weekOutlook`), otherwise its done hours of its
-  plan with the rest free to move; then the week's done hours of its plan, and the day the target course ends. A week
-  with nothing planned says so. The plan-wide distance (Сделано к плану) and the gap to a target stay on their tiles
+  plan with the rest free to move; then the week's done hours of its plan, and the target course by name with the day
+  its forecast ends (the date the cards below show). A forecast that misses the course's target adds the last day that
+  still makes it, in plain grey and with no count of days; quiet mode leaves that out. A week with nothing planned says so. The plan-wide distance (Сделано к плану) and the gap to a target stay on their tiles
   under **Подробно**.
   Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const OpensOnTheAnswer: Story"
   Pin: `packages/plan-domain/src/insights/streak.test.ts` "the answer's week is on track while its sessions still to come could meet its bar, whatever the plan behind it (PRG-answer)"
+  Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const OnTrackThisWeekButLateForTheDeadline"
+  Why: `docs/next-features-research.md` §3, 2026-12-25: the week read as on plan while the forecast of the same course
+  said a day late.
   Why: `docs/product-gaps-research.md` §2 row 15 and B10, 2026-12-24: the page is 4,000 px of analyst charts and reads as
   one to a beginner or an anxious learner (P6, P11); `docs/experience-review.md` X2 proposed the answer first.
 - **PRG-detail** (holds) Every card, the tiles and the table of weeks stand under one disclosure, **Подробно**, closed

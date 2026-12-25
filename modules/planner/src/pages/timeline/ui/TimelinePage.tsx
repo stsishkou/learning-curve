@@ -62,6 +62,8 @@ interface Props {
   whatIf?: WhatIfSource | undefined
   /** A lever a link asks What if to open with (the forecast's advice), and told once the page has taken it */
   whatIfHandOver?: WhatIfLever | undefined
+  /** Another lever to set beside it as the first option (WIF-compare) */
+  whatIfAgainst?: WhatIfLever | undefined
   onWhatIfHandOverTaken?: (() => void) | undefined
   /** Present when the host can work out a re-balance: a course can then be given a new finish */
   rebalance?: Rebalance | undefined
@@ -108,6 +110,7 @@ export function TimelinePage(props: Props) {
   // The levers of an open What if, null while it is closed; a tab keeps them across a reload (WIF-session).
   const [levers, setLevers] = useState<WhatIfLever[] | null>(null)
   const [autoShow, setAutoShow] = useState(false)
+  const [against, setAgainst] = useState<WhatIfLever>()
   const around = useDeadlineBusy(plan, now, props.busy, props.others)
 
   const { whatIf: whatIfSource } = props
@@ -115,7 +118,13 @@ export function TimelinePage(props: Props) {
     if (!whatIfSource) return
     const saved = savedLevers() ?? []
     const handed = props.whatIfHandOver
-    if (handed) {
+    if (handed && props.whatIfAgainst) {
+      // Two options are compared as the link names them: a lever kept from before would stand in one of them alone.
+      setLevers([handed])
+      setAgainst(props.whatIfAgainst)
+      setAutoShow(true)
+      props.onWhatIfHandOverTaken?.()
+    } else if (handed) {
       // Hours and the order of the courses are said once: the link's word stands in for the one kept.
       const once = handed.kind === 'hours' || handed.kind === 'queue'
       const kept = once ? saved.filter((lever) => lever.kind !== handed.kind) : saved
@@ -129,6 +138,10 @@ export function TimelinePage(props: Props) {
   function changeLevers(next: WhatIfLever[] | null) {
     setLevers(next)
     saveLevers(next)
+    if (next === null) {
+      setAgainst(undefined)
+      setAutoShow(false)
+    }
   }
 
   const { preview } = draft
@@ -344,6 +357,7 @@ export function TimelinePage(props: Props) {
           initial={levers}
           onLevers={changeLevers}
           autoShow={autoShow}
+          against={against}
           onKept={(count) => {
             changeLevers(null)
             setApplied({ count, steps: 1 })

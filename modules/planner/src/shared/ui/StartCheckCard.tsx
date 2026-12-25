@@ -7,13 +7,14 @@ import { Button } from '@lc/ui'
 interface Props {
   check: StartCheck
   /** Opens What if with the way out worked out; nothing is stored by it */
-  onLook: (lever: WhatIfLever) => void
+  onLook: (lever: WhatIfLever, against?: WhatIfLever) => void
   onKeep: () => void
 }
 
 /** Courses about to start that ask for more than the last weeks held, and the ways out to look at (WIF-start-check). */
 export function StartCheckCard({ check, onLook, onKeep }: Props) {
   const { courses, from, asks, least, most, weeks, levers } = check
+  const [one, two] = levers
   const did = least === most ? fmtHours(most) : `${fmtHours(least)}–${fmtHours(most)}`
   return (
     <section
@@ -38,6 +39,11 @@ export function StartCheckCard({ check, onLook, onKeep }: Props) {
           </li>
         ))}
       </ul>
+      {one && two && (
+        <Button primary className="hit mt-2.5" onClick={() => onLook(two, one)}>
+          {m.start_check_both()}
+        </Button>
+      )}
       <p className="mt-2 text-muted">{m.start_check_unstored()}</p>
       <button type="button" className="hit mt-2 font-semibold text-focus hover:underline" onClick={onKeep}>
         {m.start_check_keep()}

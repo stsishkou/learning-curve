@@ -37,7 +37,7 @@ function TimelineRoute() {
   const router = useRouter()
   const navigate = Route.useNavigate()
   const { view, feed } = Route.useLoaderData()
-  const { expanded, whatIf } = Route.useSearch()
+  const { expanded, whatIf, whatIfAgainst } = Route.useSearch()
   const [dirty, setDirty] = useState(false)
   // The page asks itself before the browser leaves it; this holds a move to another section of the app, not a change
   // of this page's own state such as Expand.
@@ -84,7 +84,10 @@ function TimelineRoute() {
           : undefined
       }
       whatIfHandOver={whatIf === undefined ? undefined : (leverOfHandOver(whatIf) ?? undefined)}
-      onWhatIfHandOverTaken={() => void navigate({ search: (prev) => ({ ...prev, whatIf: undefined }), replace: true })}
+      whatIfAgainst={whatIfAgainst === undefined ? undefined : (leverOfHandOver(whatIfAgainst) ?? undefined)}
+      onWhatIfHandOverTaken={() =>
+        void navigate({ search: (prev) => ({ ...prev, whatIf: undefined, whatIfAgainst: undefined }), replace: true })
+      }
       rebalance={rebalance}
       onOpenNotes={() => void navigate({ to: '/', search: { open: 'notes' } })}
       onDraftChange={setDirty}

@@ -1,7 +1,7 @@
 import { fmtCapacity, fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { countdown, mondayOf, weekFigures, type Plan } from '@lc/plan-domain'
-import { paceForecast, weekOutlook } from '@lc/plan-domain/insights'
+import { addDays, countdown, mondayOf, parseLocal, weekFigures, ymd, type Plan } from '@lc/plan-domain'
+import { courseTarget, gapTo, paceForecast, weekOutlook } from '@lc/plan-domain/insights'
 import { useMemo } from 'react'
 
 import { useQuiet } from '../../../shared/lib'
@@ -14,21 +14,28 @@ interface Props {
 
 /**
  * What the page is for, in one plain statement before any chart: whether this week can still be met, the hours of the
- * week and where the course ends (PRG-answer). Nothing here is the plan-wide distance; its tile has that.
+ * week, and where the course ends by the forecast the cards below show, with the day it has to end by when it does not
+ * make it (PRG-answer). Nothing here is the plan-wide distance; its tile has that.
  */
 export function Answer({ plan, now }: Props) {
   const quiet = useQuiet()
   const facts = useMemo(() => {
     if (now === null) return null
-    const target = countdown(plan, now)
+    const calendar = countdown(plan, now)?.calendar
+    const finish = paceForecast(plan, now, calendar).finish
+    const target = calendar === undefined ? null : courseTarget(plan, calendar)
+    const late = target !== null && finish !== null && gapTo(target, ymd(finish)) < 0
     return {
       week: weekOutlook(plan, now),
       figures: weekFigures(plan, mondayOf(now)),
-      finish: paceForecast(plan, now, target?.calendar).finish,
+      finish,
+      course: plan.calendars.find((c) => c.id === calendar)?.name ?? null,
+      // A deadline's own day is already too late (`gapTo`), so the day named is the one before it.
+      last: late ? parseLocal(`${addDays(target.day, target.kind === 'deadline' ? -1 : 0)}T00:00`) : null,
     }
   }, [plan, now])
   if (facts === null) return null
-  const { week, figures, finish } = facts
+  const { week, figures, finish, course, last } = facts
   const title =
     week.plan === 0
       ? m.dash_answer_empty()
@@ -55,7 +62,13 @@ export function Answer({ plan, now }: Props) {
         </p>
       )}
       {finish !== null && (
-        <p className="text-[0.875rem] text-muted">{m.dash_answer_finish({ date: fmtDay(finish) })}</p>
+        <p className="text-[0.875rem] text-muted">
+          {course === null
+            ? m.dash_answer_finish({ date: fmtDay(finish) })
+            : last !== null && !quiet
+              ? m.dash_answer_finish_late({ name: course, date: fmtDay(finish), last: fmtDay(last) })
+              : m.dash_answer_finish_course({ name: course, date: fmtDay(finish) })}
+        </p>
       )}
     </div>
   )

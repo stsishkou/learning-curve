@@ -234,8 +234,11 @@ export interface PlannerAbilities {
    * page is to start its stopwatch as it opens, as Continue now does
    */
   focus?: ((uid: string, start?: boolean | 'reopen') => void) | undefined
-  /** Present when the host has the Courses page: opens What if there with the lever this word names (`leverHandOver`) */
-  whatIf?: ((lever: string) => void) | undefined
+  /**
+   * Present when the host has the Courses page: opens What if there with the lever this word names (`leverHandOver`),
+   * beside another as the first option when given
+   */
+  whatIf?: ((lever: string, against?: string) => void) | undefined
   /** Present when the host keeps the person's notes on their sessions: the card of a session shows and edits them */
   notes?: NotesSource | undefined
   /**
@@ -1226,9 +1229,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             bar: (
               <StartCheckCard
                 check={starting}
-                onLook={(lever) => {
+                onLook={(lever, against) => {
                   const word = leverHandOver(lever)
-                  if (word !== null) openWhatIf(word)
+                  const other = against && leverHandOver(against)
+                  if (word !== null) openWhatIf(word, other ?? undefined)
                 }}
                 onKeep={() => startAnswered.add(starting.key)}
               />

@@ -1,9 +1,10 @@
+import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { HOUR, parseLocal, shownPlan, toLocalString, type Plan, type PlanEvent } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import { studyHoursOffer } from '@lc/plan-domain/insights'
 import { knowledgeMap } from '@lc/plan-domain/notes'
-import { changedInThisTheme, clearIconsOnly, fakeFullscreen, paintingStored } from '@lc/ui/testing'
+import { asRead, changedInThisTheme, clearIconsOnly, fakeFullscreen, paintingStored } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -42,6 +43,14 @@ const detailIs = (open: boolean) => () => {
 
 /** A message told with the count 77 as a pattern for any count. */
 const counted = (phrase: string) => new RegExp(phrase.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('77', '\\d+'))
+
+/** The first deadline brought to 20 December, before the last of the course's sessions */
+const tightPlan: Plan = {
+  ...fixturePlan,
+  events: fixturePlan.events.map((e) =>
+    e.calendar === 'certs' && e.kind === 'milestone' ? { ...e, start: '2026-12-20T00:00', end: '2026-12-20T00:00' } : e,
+  ),
+}
 
 const meta = {
   title: 'Dashboard/Page/DashboardPage',
@@ -82,6 +91,19 @@ export const OpensOnTheAnswer: Story = {
     await userEvent.click(page.getByText(m.dash_detail()))
     await expect(page.getByRole('heading', { level: 3, name: m.dash_streak() })).toBeVisible()
     await expect(localStorage.getItem(DETAIL_KEY)).toBe('1')
+  },
+}
+
+/**
+ * A week on track in a course that will not make its deadline: the answer names the course, the day it ends and the
+ * last day it may, so it never says less than the forecast under it (PRG-answer).
+ */
+export const OnTrackThisWeekButLateForTheDeadline: Story = {
+  args: { plan: tightPlan, now: fixtureNow },
+  play: async ({ canvasElement }) => {
+    const answer = await within(canvasElement).findByRole('group', { name: m.dash_answer() })
+    await expect(answer).toHaveTextContent(m.dash_answer_on_track())
+    await expect(answer).toHaveTextContent(asRead(fmtDay(parseLocal('2026-12-19T00:00'))))
   },
 }
 

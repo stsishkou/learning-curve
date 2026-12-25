@@ -1218,3 +1218,32 @@ export const WhatIfOpensFromAHandOver: Story = {
     await expect(within(table).getByText(m.whatif_aside_row())).toBeVisible()
   },
 }
+
+/** A link sets two options side by side; swapped, the other is the one Apply stores, and dropped, one table stays (WIF-compare). */
+export const WhatIfComparesTwoOptions: Story = {
+  globals: { viewport: { value: 'phone375', isRotated: false } },
+  args: {
+    whatIfHandOver: { kind: 'queue' },
+    whatIfAgainst: { kind: 'aside', calendar: 'hfllm' },
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    const what = within(await canvas.findByRole('region', { name: m.whatif_title() }))
+    const table = await what.findByRole('table', { name: m.whatif_compare_table() })
+    await expect(within(table).getAllByRole('columnheader')).toHaveLength(4)
+    // Both options are on a phone's screen at once.
+    await expect(table.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth)
+    await expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth)
+    await expect(within(table).getAllByRole('columnheader').at(3)).toHaveTextContent(m.whatif_name_queue())
+    await userEvent.click(what.getByRole('button', { name: m.whatif_compare_swap() }))
+    await expect(within(table).getAllByRole('columnheader').at(2)).toHaveTextContent(m.whatif_name_queue())
+    await userEvent.click(what.getByRole('button', { name: m.whatif_keep() }))
+    await waitFor(() =>
+      expect(args.whatIf?.keep).toHaveBeenCalledWith(
+        [{ kind: 'aside', calendar: 'hfllm' }],
+        expect.any(String),
+        expect.any(String),
+      ),
+    )
+  },
+}

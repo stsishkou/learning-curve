@@ -60,6 +60,11 @@ and then, and either keeping the lot as one step or leaving with nothing changed
   Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const WhatIfShowsDatesThenKeepsOneStep"
   Why: a recompute is the placers and a thousand futures per course; on the owner's copied plan it is measured in
   `.claude/skills/planner-scheduling/features/placement/what-if.md`.
+- **WIF-compare** (holds) A scenario worked out can be put by as option 1 while the levers are changed into option 2:
+  one table then shows each course's finish now and in both, with the days between, its date and its chance as the
+  single table has them, and the sessions each moves. Apply stores option 2 alone; one press swaps the two, another
+  drops option 1. Both are worked out on one revision of the plan. Option 1 is not kept across a reload.
+  Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const WhatIfComparesTwoOptions"
 - **WIF-chart** (holds) The timeline's chart in the panel draws the scenario's plan, over the plan as it is, and a
   switch flips it between now and then on one scale.
   Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const WhatIfShowsDatesThenKeepsOneStep"
@@ -73,7 +78,8 @@ and then, and either keeping the lot as one step or leaving with nothing changed
 - **WIF-start-check** (holds) When a course not yet begun has its first session within the next 14 days, and the four
   weeks from it ask on average for at least a quarter and an hour more than the last three or four worked weeks got
   done, Plan says so once for that start: the courses, the day, the hours asked and the least and most done. It offers
-  What if with one lever filled in: the hours really done, from that day, or one course after another. «Оставить как
+  What if with one lever filled in: the hours really done, from that day, or one course after another; or with the two
+  side by side (WIF-compare). «Оставить как
   есть» is remembered on the device for that start. In quiet mode nothing is said (FO-quiet).
   Pin: `packages/plan-domain/src/insights/start-check.test.ts` "courses about to start are held against the weeks really done, and each way out keeps the order of a course (WIF-start-check, WIF-one-by-one, WIF-order)"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const CoursesAboutToStartAskForMore"

@@ -34,6 +34,9 @@ Reviewed: 2026-12-25 at 44a3184d. Source of truth: `docs/specs/what-if.md` (WIF)
 - **The check before courses start** (`startCheck`, `StartCheckCard`, WIF-start-check): Plan compares the first four
   weeks with the hours really done and opens this panel with one lever (`?whatIf=hours:…`, `?whatIf=queue`).
 
+- **Two options side by side** (`WhatIfCompare`, WIF-compare): one put by, one edited; the start check's card opens both
+  (`?whatIf=…&whatIfAgainst=…`).
+
 ## Rules that hold
 
 WIF-levers, WIF-left-out, WIF-hours-from, WIF-one-by-one, WIF-order, WIF-busy, WIF-start-check, WIF-nothing-stored, WIF-dates, WIF-chance, WIF-cost, WIF-chart, WIF-quiet,
