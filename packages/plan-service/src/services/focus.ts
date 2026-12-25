@@ -1,9 +1,11 @@
-import { isSession, toMinsk, type Plan, type UserId } from '@lc/plan-domain'
+import { isSession, toMinsk, ymd, type BusyBlock, type Plan, type UserId } from '@lc/plan-domain'
 import {
   EMPTY_FOCUS,
   finishStep,
   focusSnapshot,
+  lastPutOff,
   postponeSteps,
+  postponeTo,
   pullStep,
   reduceFocus,
   reopenStep,
@@ -20,12 +22,16 @@ import type { PlanPorts, PlanRevision } from '../ports'
 import { fail, ok, type Result } from '../result'
 import { placeOf } from './place'
 import type { PlanService } from './plans'
+import { takenFrom } from './taken'
 
 /** How often a watched plan's revision is read, to notice a write by another process */
 const PLAN_POLL_MS = 3_000
 
 /** How long an opened planner waits for a timer to come: the menu-bar app asks again every 3 s after a start */
 const ARRIVAL_WAIT_MS = 10_000
+
+/** How long the time taken outside the plan is reused before it is read again */
+const TAKEN_FOR_MS = 10 * 60_000
 
 /** What a command comes to. */
 export interface FocusReply {
@@ -96,16 +102,37 @@ export function createFocusService(ports: PlanPorts, plans: PlanService): FocusS
     return ok({ plan: view.value.plan, owner })
   }
 
-  const snapshotOf = (plan: Plan, state: FocusState, canCommand: boolean) => {
+  // The time taken outside the plan as last read, for a put-off to another day. A press never waits for a calendar
+  // that is slow to answer: the read goes on beside it, and its first answer makes a fresh snapshot.
+  const taken = new Map<UserId, { at: number; blocks: BusyBlock[] }>()
+  async function readTaken(actor: Actor, owner: UserId, now: number): Promise<void> {
+    const before = taken.get(owner)
+    if (before && now - before.at < TAKEN_FOR_MS) return
+    taken.set(owner, { at: now, blocks: before?.blocks ?? [] })
+    try {
+      const place = await placeOf(ports, actor)
+      if (!place.ok) return
+      const blocks = await takenFrom(ports, place.value, ymd(toMinsk(now)))
+      taken.set(owner, { at: now, blocks })
+      if (!before && blocks.length > 0) ports.focusFeed.publish(owner)
+    } catch {
+      // The blocks of the last read stand until the next one.
+    }
+  }
+
+  const snapshotOf = (plan: Plan, state: FocusState, owner: UserId | null) => {
     const now = ports.clock.now()
-    return focusSnapshot(plan, state, now, canCommand, studyProgress(plan, toMinsk(now)))
+    const progress = studyProgress(plan, toMinsk(now))
+    const busy = owner === null ? [] : taken.get(owner)?.blocks
+    return focusSnapshot(plan, state, now, owner !== null, progress, busy)
   }
 
   const view: FocusService['view'] = async (actor) => {
     const opened = await open(actor)
     if (!opened.ok) return opened
     const { plan, owner } = opened.value
-    return ok(snapshotOf(plan, owner === null ? EMPTY_FOCUS : await ports.focus.read(owner), owner !== null))
+    if (owner !== null) void readTaken(actor, owner, ports.clock.now())
+    return ok(snapshotOf(plan, owner === null ? EMPTY_FOCUS : await ports.focus.read(owner), owner))
   }
 
   /** Stores `next` over the state read at `expected`, tells the watchers, and answers the snapshot after it. */
@@ -142,7 +169,7 @@ export function createFocusService(ports: PlanPorts, plans: PlanService): FocusS
   async function begin(actor: Actor, owner: UserId, plan: Plan): Promise<Result<FocusSnapshot, PlanFailure>> {
     arrived.delete(owner)
     const state = await ports.focus.read(owner)
-    const now = snapshotOf(plan, state, true)
+    const now = snapshotOf(plan, state, owner)
     const uid = state.watch?.uid ?? now.current
     const still = (state.watch?.startedAt ?? null) === null && now.block?.kind !== 'rest'
     if (!still || uid === null || !plan.events.some((e) => e.uid === uid && isSession(e) && !e.done)) return ok(now)
@@ -179,12 +206,15 @@ export function createFocusService(ports: PlanPorts, plans: PlanService): FocusS
       if (command.type === 'postpone') {
         if (!plan.events.some((e) => e.uid === command.uid && !e.done)) return fail(NOT_OPEN)
         if (state.watch?.uid === command.uid) return fail(BEING_TIMED)
-        const steps = postponeSteps(plan, command.uid, toMinsk(at), command.minutes, {
-          push: command.push === true,
-          timed: state.watch?.uid ?? null,
-        })
+        const timed = state.watch?.uid ?? null
+        const to = 'to' in command ? postponeTo(plan, command.uid, toMinsk(at), command.to, timed) : null
+        const steps =
+          'to' in command
+            ? to && [to]
+            : postponeSteps(plan, command.uid, toMinsk(at), command.minutes, { push: command.push === true, timed })
         if (!steps) return fail(NOT_MOVABLE)
-        const moved = await plans.apply(actor, steps)
+        const again = lastPutOff(state, command.uid, at) !== undefined
+        const moved = await plans.apply(actor, steps, { putOff: { uid: command.uid, again } })
         if (!moved.ok) return moved
       }
       if (command.type === 'reopen') {
@@ -202,12 +232,12 @@ export function createFocusService(ports: PlanPorts, plans: PlanService): FocusS
         const snapshot = await stored(actor, owner, reduceFocus(state, command, at), state.revision)
         return snapshot.ok ? ok({ snapshot: snapshot.value }) : snapshot
       }
-      if (!state.watch) return ok({ snapshot: snapshotOf(plan, state, true) })
+      if (!state.watch) return ok({ snapshot: snapshotOf(plan, state, owner) })
       const { uid } = state.watch
       const session = plan.events.find((e) => e.uid === uid && isSession(e) && !e.done)
       if (!session) return fail(NOT_OPEN)
       const step = finishStep(state, session, command.as, at)
-      if (step.kind === 'idle') return ok({ snapshot: snapshotOf(plan, state, true) })
+      if (step.kind === 'idle') return ok({ snapshot: snapshotOf(plan, state, owner) })
       if (step.kind === 'confirm') {
         const snapshot = await stored(actor, owner, step.next, state.revision)
         if (!snapshot.ok) return snapshot

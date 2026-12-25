@@ -420,28 +420,6 @@
         }
       }
     },
-    "A button on the card that moves the event itself about this much later in the plan, to the nearest five minutes.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Кнопка на карточке, которая переносит само событие в плане примерно на столько позже, до ближайших пяти минут."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A button on the card that moves the event itself about this much later in the plan, to the nearest five minutes."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un botón en la tarjeta que mueve el propio evento en el plan más o menos este tiempo, al múltiplo de cinco minutos más cercano."
-          }
-        }
-      }
-    },
     "A label of the day": {
       "localizations": {
         "ru": {
@@ -6246,6 +6224,204 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS pedirá permiso una vez."
+          }
+        }
+      }
+    },
+    "A button on the card that moves the event itself about this much later in the plan. Put off again the same day, it moves 30 min, then 1 h, then 2 h; past the last study hours it goes to the next free time on another day.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A button on the card that moves the event itself about this much later in the plan. Put off again the same day, it moves 30 min, then 1 h, then 2 h; past the last study hours it goes to the next free time on another day."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un botón en la tarjeta que mueve el propio evento en el plan más o menos este tiempo. Si lo aplazas otra vez el mismo día, se mueve 30 min, luego 1 h y luego 2 h; pasadas las últimas horas de estudio, va al próximo hueco libre de otro día."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кнопка на карточке, которая переносит само событие в плане примерно на столько позже. Если отложить его снова в тот же день, оно сдвинется на 30 мин, потом на 1 ч, потом на 2 ч; когда учебные часы дня кончаются, оно уходит на ближайшее свободное время в другой день."
+          }
+        }
+      }
+    },
+    "Later · %lld min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later · %lld min"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más tarde · %lld min"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Позже · %lld мин"
+          }
+        }
+      }
+    },
+    "Later · %lld h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later · %lld h"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más tarde · %lld h"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Позже · %lld ч"
+          }
+        }
+      }
+    },
+    "Shift later · %lld min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shift later · %lld min"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desplazar · %lld min"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сдвинуть · %lld мин"
+          }
+        }
+      }
+    },
+    "Shift later · %lld h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shift later · %lld h"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desplazar · %lld h"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сдвинуть · %lld ч"
+          }
+        }
+      }
+    },
+    "Move it about %lld h later": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move it about %lld h later"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover unas %lld h más tarde"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перенести примерно на %lld ч позже"
+          }
+        }
+      }
+    },
+    "Move it about %lld h later, and what follows out of its way": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move it about %lld h later, and what follows out of its way"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover unas %lld h más tarde y desplazar lo que viene después"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перенести примерно на %lld ч позже и сдвинуть то, что идёт следом"
+          }
+        }
+      }
+    },
+    "To %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На %@"
+          }
+        }
+      }
+    },
+    "Today's study hours end before that. Move it to the next free time on another day.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's study hours end before that. Move it to the next free time on another day."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las horas de estudio de hoy acaban antes. Mover al próximo hueco libre de otro día."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Учебные часы сегодня кончаются раньше. Перенести на ближайшее свободное время в другой день."
           }
         }
       }

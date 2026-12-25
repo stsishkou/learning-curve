@@ -62,6 +62,8 @@ export interface HistoryStep extends StepLine {
   folded?: number | undefined
   /** The changes folded into this one, oldest first; fewer than `folded` for a history trimmed before 16 Dec 2026 */
   inside?: StepLine[] | undefined
+  /** The event this step put off from its reminder: the next put-off of it joins the step */
+  putOff?: string | undefined
 }
 
 export interface StoredStep extends HistoryStep {
@@ -128,6 +130,9 @@ export const slotLength = (start: string, end: string) => parseLocal(end) - pars
 
 /** How many changes undoing the step takes back */
 export const stepSize = (step: HistoryStep) => 1 + (step.folded ?? 0)
+
+/** `stepSize` as an undo counts it before it asks: put-offs of one event in a row are one change to the person */
+export const undoSize = (step: HistoryStep) => (step.putOff === undefined ? stepSize(step) : 1)
 
 export const emptyHistory = (origin: PlanEdits = emptyEdits()): PlanHistory => ({
   version: 1,
@@ -370,6 +375,7 @@ function keptAfter(kept: number, removed: Removal[]): number | undefined {
  * `mark`ed change (an update) becomes one every time it is not kept yet: no step records that it came from an update.
  * A change made before the end of the tidied steps forgets what the tidy cleared: those steps could no longer be put
  * back under it.
+ * A put-off made `again` the same day joins the step of the one before it when nothing came between them.
  */
 export function recordChange(
   history: PlanHistory,
@@ -379,6 +385,7 @@ export function recordChange(
   source?: StepSource,
   now = Date.now(),
   mark?: AutoPoint,
+  putOff?: { uid: string; again: boolean },
 ): PlanHistory {
   const calendar = calendarOf(before, change)
   const was = slotLeft(before, change)
@@ -389,6 +396,7 @@ export function recordChange(
     ...(source ? { source } : {}),
     ...(calendar ? { calendar } : {}),
     ...(was ? { was } : {}),
+    ...(putOff ? { putOff: putOff.uid } : {}),
     edits: after,
     key: editsKey(after),
   }
@@ -401,8 +409,16 @@ export function recordChange(
     last && point && !isKept(last) && pointBefore(last) !== point
       ? [...applied.slice(0, -1), { ...last, auto: point }]
       : applied
-  const { origin, steps, removed } = withinLimit(history.origin, withinKeptLimit([...marked, step]))
   const tidied = restorable(history)
+  const joins =
+    last !== undefined &&
+    putOff?.again === true &&
+    last.putOff === putOff.uid &&
+    !isKept(last) &&
+    undone.length === 0 &&
+    applied.length > (tidied?.kept ?? 0)
+  const list = joins ? [...applied.slice(0, -1), foldInto(last, step)] : [...marked, step]
+  const { origin, steps, removed } = withinLimit(history.origin, withinKeptLimit(list))
   const kept = tidied && keptAfter(tidied.kept, removed)
   const cleared = tidied && kept !== undefined ? { ...tidied, kept } : undefined
   const { cleared: _cleared, ...rest } = history
@@ -526,12 +542,13 @@ export function sessionTrail(view: HistoryView, uid: string): TrailStop[] {
 /** How many applied changes moved the event `uid`, back to a slot it had included */
 export const sessionMoves = (view: HistoryView, uid: string): number => movesOf(view, uid).length
 
-const shownStep = ({ name, auto, folded, inside, ...step }: StoredStep): HistoryStep => ({
+const shownStep = ({ name, auto, folded, inside, putOff, ...step }: StoredStep): HistoryStep => ({
   ...lineOf(step),
   ...(name === undefined ? {} : { name }),
   ...(auto ? { auto } : {}),
   ...(folded ? { folded } : {}),
   ...(inside?.length ? { inside } : {}),
+  ...(putOff === undefined ? {} : { putOff }),
 })
 
 export function historyView(history: PlanHistory): HistoryView {
@@ -583,6 +600,7 @@ function parseStep(raw: unknown): StoredStep {
     ...(isAutoPoint(raw.auto) ? { auto: raw.auto } : {}),
     ...(typeof raw.folded === 'number' && Number.isInteger(raw.folded) && raw.folded > 0 ? { folded: raw.folded } : {}),
     ...(inside.length ? { inside } : {}),
+    ...(typeof raw.putOff === 'string' ? { putOff: raw.putOff } : {}),
     edits: parseEdits(raw.edits),
     ...(typeof raw.key === 'string' && raw.key ? { key: raw.key } : {}),
   }

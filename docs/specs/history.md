@@ -199,7 +199,7 @@ switch for character shortcuts is in [keys.md](keys.md).
   Why: a point's number names another step once the history moved on.
 - **HIS-undo-asks** (holds) Undo or redo of a fold, from the toolbar or with Ctrl/⌘ Z, asks once in the undo bar,
   saying how many changes it takes back or brings, and inside the History window Ctrl/⌘ Z asks in the strip instead;
-  undo and redo of any other step are made at once.
+  undo and redo of any other step are made at once, a row of put-offs too (MAC-mark-put-off-step).
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const UndoOfAFoldAsks"
   Pin: `modules/planner/src/features/history/ui/HistoryDialog.stories.tsx` "export const WeeksFoldAndAMoveSaysWhatItTakes"
   Why: one Undo must not take back 40 changes under the name of one (design, Intent and R6).

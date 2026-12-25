@@ -31,12 +31,31 @@ public struct Reminder: Equatable, Sendable {
         if case .session(let session) = reason { session.state == .event } else { false }
     }
 
-    /// What Later sends: put the event off by about `minutes`, and with `push` what would then lie under it. nil
-    /// for a block, which has nothing in the plan to move, for a session on the stopwatch, and for a reader.
-    public func later(in snapshot: FocusSnapshot, minutes: Int, push: Bool = false) -> FocusPress? {
-        guard snapshot.canCommand, minutes > 0, case .session(let session) = reason,
+    /// What Later does next. `first` is the step this Mac keeps for the first put-off of a day; the planner names the
+    /// ones after it. nil for a block, which has nothing in the plan to move, for a session on the stopwatch, for a
+    /// reader, and with no first step.
+    public func putOff(in snapshot: FocusSnapshot, first: Int) -> PutOff? {
+        guard snapshot.canCommand, first > 0, case .session(let session) = reason,
             snapshot.state.watch?.uid != session.uid
         else { return nil }
-        return .postpone(uid: session.uid, minutes: minutes, push: push)
+        let minutes = session.putOff?.minutes ?? first
+        if let next = session.putOff?.next, let until = session.putOff?.until.flatMap(MinskDay.moment),
+            let start = MinskDay.moment(session.start)
+        {
+            // Counted as the planner counts a put-off: from the press, or from a start still ahead.
+            let from = start - min(0, left)
+            if from + Double(minutes) * 60_000 >= until { return .to(next) }
+        }
+        return .minutes(minutes)
+    }
+
+    /// What Later sends: put the event off as `putOff` says, and with `push` what would then lie under it. A move to
+    /// another day pushes nothing.
+    public func later(in snapshot: FocusSnapshot, first: Int, push: Bool = false) -> FocusPress? {
+        guard case .session(let session) = reason, let putOff = putOff(in: snapshot, first: first) else { return nil }
+        return switch putOff {
+        case .minutes(let minutes): .postpone(uid: session.uid, minutes: minutes, push: push)
+        case .to(let start): .postponeTo(uid: session.uid, start: start)
+        }
     }
 }

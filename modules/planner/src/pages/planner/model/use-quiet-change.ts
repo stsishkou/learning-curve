@@ -1,5 +1,5 @@
 import { m } from '@lc/i18n/messages'
-import { stepSize, type PlanChange } from '@lc/plan-domain'
+import { undoSize, type PlanChange } from '@lc/plan-domain'
 import { useState } from 'react'
 
 import { describeWhole } from '../../../features/history'
@@ -38,7 +38,7 @@ export function useQuietChange(session: PlanSession) {
   /** Moves the plan to `to`, which the control names as `named` changes, asking first when the steps hold more */
   const move = (to: number, named: number) => {
     if (asking !== null) return
-    const count = steps.slice(Math.min(to, cursor), Math.max(to, cursor)).reduce((sum, s) => sum + stepSize(s), 0)
+    const count = steps.slice(Math.min(to, cursor), Math.max(to, cursor)).reduce((sum, s) => sum + undoSize(s), 0)
     if (count > named) setAsked({ at: here, to, move: { redo: to > cursor, count } })
     else quietly(session.travel(to))
   }

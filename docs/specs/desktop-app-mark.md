@@ -75,7 +75,8 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
 - **MAC-mark-put-away-sign** (holds) The card of an event that is no session shows a check as its sign.
   Pin: `apps/apple/Mac/ReminderMark/Reminder+Card.swift` "if hidesOnPress { return ("Put it away", "checkmark") }"
 - **MAC-mark-put-off** (holds) The card of an event's reminder has a Later button, unless Settings switch it off. It asks
-  the server to put the event off by the minutes set there (5, 10, 15 or 30; 10 as the app comes). The server counts
+  the server to put the event off by the minutes set there (5, 10, 15 or 30; 10 as the app comes), or by those of
+  MAC-mark-grows; the button names them. The server counts
   them from the press, or from the event's start when that is still ahead, takes the nearest five minutes that is
   later than both and keeps the event's length; a repeat moves for that day only. It refuses a session on the stopwatch,
   a finished session and an event with its reminder off. A block's reminder and a reader
@@ -89,10 +90,33 @@ and what a press on it does. The rest of the app is in `desktop-app.md`, whose t
   Pin: `packages/plan-service/src/services/focus.test.ts` "a session on the stopwatch, or one that is not open, is not put off"
   Pin: `packages/plan-service/src/services/focus.test.ts` "an event that is no session is put off too"
   Why: the owner, 2026-12-07: Later is expected to move the event itself, not only to hide its mark.
+- **MAC-mark-grows** (holds) Put off again the same day, an event moves by the first of 30 minutes, 1 hour and 2 hours
+  that is more than the last time, and by 2 hours from there on. The count is the server's, for each event; starting the
+  event or the next day, which begins at 05:00, begins it again. A pushed event is not counted.
+  Pin: `packages/plan-domain/src/focus/protocol.test.ts` "a session put off grows its next step and names the evening’s end and the next free day"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func laterGrowsAndLeavesTheDayPastItsStudyHours"
+  Why: the owner, 2026-12-26: "each next put-off could extend timeout". On 24 December one pair of sessions was put off
+  18 times in six hours, ten minutes each (`docs/put-off-loop-research.md`).
+- **MAC-mark-other-day** (holds) When a session's next start would come at or after the end of its study day's last
+  window, the card offers in place of Later and Shift later the next free slot of a later day, by its day and hour, and
+  the press moves the session there. The slot is the placers' own (PL-slot-windows), around the other calendars as last
+  read. It is not offered for an event that is no session, on a day without study windows, for a session that already
+  stands after the last window, or with no free slot: those go on by minutes.
+  Pin: `packages/plan-domain/src/focus/protocol.test.ts` "a session put off grows its next step and names the evening’s end and the next free day"
+  Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func laterGrowsAndLeavesTheDayPastItsStudyHours"
+  Pin: `apps/apple/Mac/ReminderMark/MarkView.swift` "To \(Self.moment(start))"
+  Why: an evening that slips by the hour takes the night; a start inside the window may still end after it
+  (MAC-mark-past-midnight).
+- **MAC-mark-put-off-step** (holds) Put-offs of one event in a row on one day are one step of history: Undo takes the
+  event back to where it stood before the first, without asking (HIS-undo-asks). The step lists each of them. A change
+  between two, an undo or a name given to the step ends the row.
+  Pin: `packages/plan-service/src/services/focus.test.ts` "put-offs in a row are one step, and one undo takes the session back to where it first stood"
+  Pin: `packages/plan-domain/src/core/history.ts` "export const undoSize"
+  Why: put-offs took 41 of the 100 steps Undo keeps.
 - **MAC-mark-shift** (holds) Beside Later the card has a Shift later button, unless Settings switch it or Later off.
   It asks for the same move with `push`, and the server then also moves what MAC-mark-shift-chain names.
   Pin: `apps/apple/FocusKit/Tests/FocusKitTests/ReminderBoardTests.swift` "func shiftLaterAsksForThePush"
-  Pin: `apps/apple/Mac/ReminderMark/MarkView.swift` "if state.movable, settings.markShift {"
+  Pin: `apps/apple/Mac/ReminderMark/MarkView.swift` "if settings.markShift {"
   Why: the owner, 2026-12-08: a shift moves "appropriatelly all events in a row to avoid overflow".
 - **MAC-mark-shift-chain** (holds) With `push`, an event of that day that a moved event now lies over, and did not lie
   over before the press, starts where that event ends and keeps its length; it is then a moved event itself. An event

@@ -10,12 +10,15 @@ import {
   toMinsk,
   ymd,
   type AwayKind,
+  type BusyBlock,
   type Plan,
   type PlanEvent,
   type Reminder,
   type StudyProgress,
 } from '../core'
 import { blockOf } from './blocks'
+import { mayBePushed } from './postpone'
+import { putOffOf, type FocusPutOff } from './put-off'
 import { focusQueue, sessionToTime } from './queue'
 import { elapsedAt, type FocusState } from './state'
 
@@ -45,6 +48,8 @@ export interface FocusSession {
   allDay: boolean
   /** The event's own reminder: minutes before its start, or `off`; absent, it takes the lead a screen keeps */
   reminder?: Reminder
+  /** In `today`, for who may command: what the next put-off may be; absent, the screen's own first step and no limit */
+  putOff?: FocusPutOff
 }
 
 /** The block under way, as data: a screen works out how much of it has run from its own reading of the time. */
@@ -99,13 +104,17 @@ export interface FocusSnapshot {
 
 const plannedMs = (event: PlanEvent) => parseLocal(event.end) - parseLocal(event.start)
 
-/** The snapshot of `plan` and `state` at `now`, UTC epoch ms; `progress` is carried as given. */
+/**
+ * The snapshot of `plan` and `state` at `now`, UTC epoch ms; `progress` is carried as given, and `busy`, the time taken
+ * outside the plan, is what a put-off to another day goes around.
+ */
 export function focusSnapshot(
   plan: Plan,
   state: FocusState,
   now: number,
   canCommand: boolean,
   progress?: StudyProgress,
+  busy: readonly BusyBlock[] = [],
 ): FocusSnapshot {
   const { watch } = state
   const lists = focusQueue(plan, toMinsk(now))
@@ -131,10 +140,16 @@ export function focusSnapshot(
   }
   const day = startOfDay(toMinsk(now))
   // A repeat is written once in the plan, on its first day: the row carries the hours of today's.
-  const today = occurrences(plan, day, day + DAY, hiddenCalendarIds(plan)).map(({ s, e, ...event }) =>
-    // What began on an earlier day is on today from its first minute: a screen sorts the day's rows by their start.
-    row({ ...event, start: toLocalString(Math.max(s, day)), end: toLocalString(e) }),
-  )
+  const today = occurrences(plan, day, day + DAY, hiddenCalendarIds(plan)).map((o) => {
+    const { s, e, ...event } = o
+    const putOff =
+      canCommand && mayBePushed(event, watch?.uid ?? null) ? putOffOf(plan, state, o, now, busy) : undefined
+    return {
+      // What began on an earlier day is on today from its first minute: a screen sorts the day's rows by their start.
+      ...row({ ...event, start: toLocalString(Math.max(s, day)), end: toLocalString(e) }),
+      ...(putOff ? { putOff } : {}),
+    }
+  })
   const current = sessionToTime(lists, {
     now: toMinsk(now),
     picked: undefined,

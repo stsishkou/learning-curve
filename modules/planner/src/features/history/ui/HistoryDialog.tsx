@@ -6,7 +6,7 @@ import {
   HISTORY_KEEP_DAYS,
   historyFindings,
   KEPT_LIMIT,
-  stepSize,
+  undoSize,
   tidyPreview,
   toMinsk,
   type HistoryRoad,
@@ -172,7 +172,7 @@ export function HistoryDialog({
     if (to < 0 || to > steps.length) return
     const between = steps[Math.min(to, cursor)]
     if (to === cursor) setPicked(null)
-    else if (Math.abs(to - cursor) === 1 && between && stepSize(between) === 1) {
+    else if (Math.abs(to - cursor) === 1 && between && undoSize(between) === 1) {
       setPicked(null)
       void go(to)
     } else setPicked(to)

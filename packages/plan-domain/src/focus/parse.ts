@@ -2,6 +2,7 @@ import { AWAY_KINDS, isReminder, type ProgressDay, type StudyProgress } from '..
 import { isGlassMode, type FocusRhythm, type Sitting } from './blocks'
 import type { FinishAs, FocusCommand } from './commands'
 import { POSTPONE_MINUTES } from './postpone'
+import type { FocusPutOff, PutOffs } from './put-off'
 import type { FocusAway, FocusBlock, FocusSession, FocusSnapshot } from './snapshot'
 import { EMPTY_FOCUS, type FocusState, type FocusWatch } from './state'
 
@@ -45,6 +46,9 @@ function finishAs(value: unknown): FinishAs | undefined {
   return { recalled }
 }
 
+const LOCAL = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/
+const isLocal = (value: unknown): value is string => typeof value === 'string' && LOCAL.test(value)
+
 /** A command read from outside. Throws an `Error` whose message names the field at fault. */
 export function parseFocusCommand(input: unknown): FocusCommand {
   if (!isFields(input)) throw new Error('A command must be an object')
@@ -66,8 +70,14 @@ export function parseFocusCommand(input: unknown): FocusCommand {
     case 'skip':
       return { ...head, type }
     case 'postpone': {
-      const { uid, minutes, push } = input
+      const { uid, minutes, push, to } = input
       if (typeof uid !== 'string' || uid === '') throw new Error('uid must name an event')
+      if (to !== undefined) {
+        if (!isLocal(to) || minutes !== undefined || push !== undefined) {
+          throw new Error('to must be a start like 2026-12-02T09:30, without minutes or push')
+        }
+        return { ...head, type, uid, to }
+      }
       if (typeof minutes !== 'number' || !POSTPONE_MINUTES.some((allowed) => allowed === minutes)) {
         throw new Error(`minutes must be one of ${POSTPONE_MINUTES.join(', ')}`)
       }
@@ -98,6 +108,14 @@ export function parseFocusCommand(input: unknown): FocusCommand {
   }
 }
 
+/** The put-offs of a state; undefined when they cannot be read: losing the count only starts it again. */
+function putOffsOf(value: unknown): PutOffs | undefined {
+  if (!isFields(value) || typeof value['day'] !== 'string' || !isFields(value['last'])) return undefined
+  const last: Record<string, number> = {}
+  for (const [uid, minutes] of Object.entries(value['last'])) if (isCount(minutes)) last[uid] = minutes
+  return { day: value['day'], last }
+}
+
 /** A state that is whole, or null: `parseFocusState` turns null into the empty state, a snapshot refuses it. */
 function stateOf(input: unknown): FocusState | null {
   if (!isFields(input)) return null
@@ -107,11 +125,24 @@ function stateOf(input: unknown): FocusState | null {
   const watch = input['watch'] === null ? null : watchOf(input['watch'])
   const sitting = input['sitting'] === null ? null : sittingOf(input['sitting'])
   if ((input['watch'] !== null && !watch) || (input['sitting'] !== null && !sitting)) return null
-  return { revision, watch, rhythm, sitting }
+  const putOffs = putOffsOf(input['putOffs'])
+  return { revision, watch, rhythm, sitting, ...(putOffs ? { putOffs } : {}) }
 }
 
 /** A stored state, read leniently: one that cannot be read whole is the empty state, as if none was stored. */
 export const parseFocusState = (input: unknown): FocusState => stateOf(input) ?? EMPTY_FOCUS
+
+function putOffRow(value: unknown): FocusPutOff | null {
+  if (!isFields(value)) return null
+  const { minutes, until, next } = value
+  if (minutes !== undefined && !isCount(minutes)) return null
+  if ((until !== undefined && !isLocal(until)) || (next !== undefined && !isLocal(next))) return null
+  return {
+    ...(minutes === undefined ? {} : { minutes }),
+    ...(until === undefined ? {} : { until }),
+    ...(next === undefined ? {} : { next }),
+  }
+}
 
 function sessionOf(value: unknown): FocusSession | null {
   if (!isFields(value)) return null
@@ -138,7 +169,9 @@ function sessionOf(value: unknown): FocusSession | null {
     state,
     allDay,
   }
-  return reminder === undefined ? row : { ...row, reminder }
+  const putOff = value['putOff'] === undefined ? undefined : putOffRow(value['putOff'])
+  if (putOff === null) return null
+  return { ...row, ...(reminder === undefined ? {} : { reminder }), ...(putOff ? { putOff } : {}) }
 }
 
 function blockOfFields(value: unknown): FocusBlock | null {

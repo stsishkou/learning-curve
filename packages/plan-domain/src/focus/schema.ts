@@ -37,6 +37,12 @@ const STATE = {
     watch: { anyOf: [{ type: 'null' }, WATCH] },
     rhythm: RHYTHM,
     sitting: { anyOf: [{ type: 'null' }, SITTING] },
+    putOffs: {
+      type: 'object',
+      required: ['day', 'last'],
+      additionalProperties: false,
+      properties: { day: { type: 'string' }, last: { type: 'object', additionalProperties: count } },
+    },
   },
 } as const
 
@@ -73,6 +79,11 @@ const SESSIONS = {
       state: { enum: ['open', 'done', 'skipped', 'event'] },
       allDay: { type: 'boolean' },
       reminder: { oneOf: [{ const: 'off' }, { type: 'integer', minimum: 0, maximum: REMINDER_MAX }] },
+      putOff: {
+        type: 'object',
+        additionalProperties: false,
+        properties: { minutes: count, until: local, next: local },
+      },
     },
   },
 } as const
@@ -186,6 +197,7 @@ export const FOCUS_COMMAND_SCHEMA = {
       { uid: { type: 'string', minLength: 1 }, minutes: { enum: [...POSTPONE_MINUTES] }, push: { const: true } },
       ['uid', 'minutes'],
     ),
+    command('postpone', { uid: { type: 'string', minLength: 1 }, to: local }, ['uid', 'to']),
     command('finish', {
       as: {
         anyOf: [

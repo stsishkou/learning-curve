@@ -95,24 +95,53 @@ struct MarkView: View {
                 )
             )
         }
-        if state.movable {
+        switch state.putOff {
+        case nil: break
+        case .minutes(let minutes):
             controls.append(
                 MarkCardControl(
-                    id: "later", title: "Later", symbol: "arrow.clockwise",
-                    effect: Text("Move it about \(settings.markLater) min later"), action: later
+                    id: "later", title: Self.later(minutes), symbol: "arrow.clockwise",
+                    effect: minutes < 60
+                        ? Text("Move it about \(minutes) min later") : Text("Move it about \(minutes / 60) h later"),
+                    action: later
                 )
             )
-        }
-        if state.movable, settings.markShift {
+            if settings.markShift {
+                controls.append(
+                    MarkCardControl(
+                        id: "shift", title: Self.shift(minutes), symbol: "arrow.right.to.line",
+                        effect: minutes < 60
+                            ? Text("Move it about \(minutes) min later, and what follows out of its way")
+                            : Text("Move it about \(minutes / 60) h later, and what follows out of its way"),
+                        action: shift
+                    )
+                )
+            }
+        case .to(let start):
             controls.append(
                 MarkCardControl(
-                    id: "shift", title: "Shift later", symbol: "arrow.right.to.line",
-                    effect: Text("Move it about \(settings.markLater) min later, and what follows out of its way"),
-                    action: shift
+                    id: "later", title: "To \(Self.moment(start))", symbol: "calendar",
+                    effect: Text("Today's study hours end before that. Move it to the next free time on another day."),
+                    action: later
                 )
             )
         }
         return controls
+    }
+
+    private static func later(_ minutes: Int) -> LocalizedStringKey {
+        minutes < 60 ? "Later · \(minutes) min" : "Later · \(minutes / 60) h"
+    }
+
+    private static func shift(_ minutes: Int) -> LocalizedStringKey {
+        minutes < 60 ? "Shift later · \(minutes) min" : "Shift later · \(minutes / 60) h"
+    }
+
+    /// The day and the hour of a start as the plan writes it, in this Mac's words
+    private static func moment(_ start: String) -> String {
+        guard let at = MinskDay.moment(start), let minsk = TimeZone(secondsFromGMT: 3 * 3600) else { return start }
+        return Date(timeIntervalSince1970: at / 1000)
+            .formatted(Date.FormatStyle(timeZone: minsk).weekday(.abbreviated).day().hour().minute())
     }
 
     private func toggleCard() {

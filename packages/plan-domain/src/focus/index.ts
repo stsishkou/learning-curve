@@ -14,7 +14,16 @@ export {
 } from './blocks'
 export { finishRecord, loggedMinutes, longRun, type FinishRecord, type LongRun } from './finish'
 export { nextUp, type NextUp } from './next-up'
-export { lateDay, POSTPONE_MINUTES, mayBePushed, postponeSteps, type LateDay, type PostponeOptions } from './postpone'
+export {
+  lateDay,
+  POSTPONE_MINUTES,
+  mayBePushed,
+  postponeSteps,
+  postponeTo,
+  type LateDay,
+  type PostponeOptions,
+} from './postpone'
+export { lastPutOff, type FocusPutOff, type PutOffs } from './put-off'
 export { earlyOffer, type EarlyOffer } from './early'
 export { easeDay, type DayEase, type EasedDay } from './light'
 export { pullStep } from './pull'

@@ -12,8 +12,8 @@ import {
   type PlanEvent,
 } from '../core'
 
-/** The minutes an event may be put off by in one press */
-export const POSTPONE_MINUTES = [5, 10, 15, 30] as const
+/** The minutes an event may be put off by in one press: a screen's first step up to 30, the growing ones after it */
+export const POSTPONE_MINUTES = [5, 10, 15, 30, 60, 120] as const
 
 /** An event put off starts on this grid, as a sitting does */
 const STEP = 5 * 60_000
@@ -84,6 +84,33 @@ function pushedAfter(plan: Plan, first: Occurrence, start: number, until: number
   return moves
 }
 
+/** What a press at `now` on `uid` moves: a repeat's occurrence of today, else the event. Null when it may not move. */
+function pressedOf(plan: Plan, uid: string, now: number, timed: string | null): Occurrence | null {
+  const today = startOfDay(now)
+  const single = plan.events.find((e) => e.uid === uid)
+  if (!single) return null
+  const pressed: Occurrence | undefined = single.rrule
+    ? occurrences(plan, today, today + DAY, hiddenCalendarIds(plan)).find((e) => e.uid === uid)
+    : { ...single, s: parseLocal(single.start), e: parseLocal(single.end) }
+  return pressed && mayBePushed(pressed, timed) ? pressed : null
+}
+
+/**
+ * The change that puts the event `uid` off to `to`, a Minsk wall-clock start later than its own and than `now`, its
+ * length kept. Null when it may not be moved, or `to` is no such moment.
+ */
+export function postponeTo(
+  plan: Plan,
+  uid: string,
+  now: number,
+  to: string,
+  timed: string | null = null,
+): PlanChange | null {
+  const event = pressedOf(plan, uid, now, timed)
+  const start = parseLocal(to)
+  return event && start > Math.max(now, event.s) ? changeOf([{ event, start }]) : null
+}
+
 /** `postponeSteps` before it is one change: the event put off first, then each one it pushes. Null when it may not move. */
 function postponeMoves(
   plan: Plan,
@@ -92,13 +119,8 @@ function postponeMoves(
   minutes: number,
   { push = false, timed = null }: PostponeOptions,
 ): Move[] | null {
-  const today = startOfDay(now)
-  const single = plan.events.find((e) => e.uid === uid)
-  if (!single) return null
-  const pressed: Occurrence | undefined = single.rrule
-    ? occurrences(plan, today, today + DAY, hiddenCalendarIds(plan)).find((e) => e.uid === uid)
-    : { ...single, s: parseLocal(single.start), e: parseLocal(single.end) }
-  if (!pressed || !mayBePushed(pressed, timed)) return null
+  const pressed = pressedOf(plan, uid, now, timed)
+  if (!pressed) return null
   const from = Math.max(now, pressed.s)
   const near = Math.round((from + minutes * 60_000) / STEP) * STEP
   const start = near > from ? near : near + STEP

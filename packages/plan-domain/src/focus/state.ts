@@ -1,4 +1,5 @@
 import { RHYTHM_DEFAULT, type FocusRhythm, type Sitting } from './blocks'
+import type { PutOffs } from './put-off'
 
 /** What the stopwatch holds. Times are UTC epoch ms on the server's clock. */
 export interface FocusWatch {
@@ -20,6 +21,8 @@ export interface FocusState {
   watch: FocusWatch | null
   rhythm: FocusRhythm
   sitting: Sitting | null
+  /** Absent while nothing was put off */
+  putOffs?: PutOffs
 }
 
 export const EMPTY_FOCUS: FocusState = { revision: 0, watch: null, rhythm: RHYTHM_DEFAULT, sitting: null }

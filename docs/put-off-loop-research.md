@@ -7,6 +7,9 @@ can reach the planner.
 Every fact is marked: **computed** from `plan.json` and `history.json`, **code** read in the source, **read** at its
 source, **snippet** (search result only), **inferred**. The order in §1 is a judgement.
 
+Built on 2026-12-26, in the owner's shape: rows 1, 2 and 4 of §1 as a put-off that grows (MAC-mark-grows,
+MAC-mark-other-day, MAC-mark-put-off-step in `docs/specs/desktop-app-mark.md`), without "stop asking today".
+
 ## 1. The choice
 
 | # | What | Size | Why |

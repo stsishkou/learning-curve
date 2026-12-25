@@ -337,6 +337,25 @@ test('a shift moves the session and the event after it, and one undo puts both b
   expect(undone.plan.events.find((e) => e.uid === after.uid)).toMatchObject({ start: session.end })
 })
 
+test('put-offs in a row are one step, and one undo takes the session back to where it first stood', async () => {
+  const { services, send, ports, time } = setup()
+  const session = await hourLong(ports)
+  const steps = value(await services.plans.view(LOCAL_ACTOR)).history.steps.length
+  const first = value(await send({ type: 'postpone', uid: session.uid, minutes: 10 }))
+  time.now += 5 * MINUTE
+  const second = value(
+    await send({ type: 'postpone', uid: session.uid, minutes: 30, revision: first.snapshot.state.revision }),
+  )
+  const day = toLocalString(parseLocal(session.start) + 24 * 60 * MINUTE)
+  value(await send({ type: 'postpone', uid: session.uid, to: day, revision: second.snapshot.state.revision }))
+  const { history, plan } = value(await services.plans.view(LOCAL_ACTOR))
+  expect(plan.events.find((e) => e.uid === session.uid)?.start).toBe(day)
+  expect(history.steps).toHaveLength(steps + 1)
+  expect(history.steps.at(-1)).toMatchObject({ putOff: session.uid, folded: 2 })
+  const undone = value(await services.plans.travel(LOCAL_ACTOR, steps))
+  expect(undone.plan.events.find((e) => e.uid === session.uid)).toMatchObject({ start: session.start })
+})
+
 test('an event that is no session is put off too', async () => {
   const { services, send, ports } = setup()
   const { calendar } = await hourLong(ports)

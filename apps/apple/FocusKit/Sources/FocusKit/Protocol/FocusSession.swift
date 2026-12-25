@@ -18,6 +18,8 @@ public struct FocusSession: Codable, Equatable, Identifiable, Sendable {
     public var allDay = false
     /// The event's own reminder; nil when it takes the lead this Mac keeps
     public var reminder: SessionReminder?
+    /// What the next put-off may be; nil for the first step this Mac keeps, and from an older planner
+    public var putOff: FocusPutOff?
 
     public var id: String { uid }
 
@@ -51,5 +53,6 @@ extension FocusSession {
         state = try fields.decodeIfPresent(SessionState.self, forKey: .state) ?? .open
         allDay = try fields.decodeIfPresent(Bool.self, forKey: .allDay) ?? false
         reminder = try fields.decodeIfPresent(SessionReminder.self, forKey: .reminder)
+        putOff = try fields.decodeIfPresent(FocusPutOff.self, forKey: .putOff)
     }
 }

@@ -197,18 +197,18 @@ import Testing
         let timed = session(uid, after: 5, in: running)
         let reminder = { (reason: ReminderReason) in Reminder(reason: reason, id: "x", left: 0, lead: 0) }
         #expect(
-            reminder(.session(next)).later(in: running, minutes: 10) == .postpone(uid: "next", minutes: 10, push: false)
+            reminder(.session(next)).later(in: running, first: 10) == .postpone(uid: "next", minutes: 10, push: false)
         )
         let gym = session("gym", after: 5, in: running, state: .event)
         #expect(
-            reminder(.session(gym)).later(in: running, minutes: 10) == .postpone(uid: "gym", minutes: 10, push: false)
+            reminder(.session(gym)).later(in: running, first: 10) == .postpone(uid: "gym", minutes: 10, push: false)
         )
-        #expect(reminder(.session(next)).later(in: running, minutes: 0) == nil)
-        #expect(reminder(.session(timed)).later(in: running, minutes: 10) == nil)
-        #expect(reminder(.work).later(in: running, minutes: 10) == nil)
-        #expect(reminder(.rest).later(in: running, minutes: 10) == nil)
+        #expect(reminder(.session(next)).later(in: running, first: 0) == nil)
+        #expect(reminder(.session(timed)).later(in: running, first: 10) == nil)
+        #expect(reminder(.work).later(in: running, first: 10) == nil)
+        #expect(reminder(.rest).later(in: running, first: 10) == nil)
         let reader: FocusSnapshot = try Fixtures.decode("snapshot-reader")
-        #expect(reminder(.session(next)).later(in: reader, minutes: 10) == nil)
+        #expect(reminder(.session(next)).later(in: reader, first: 10) == nil)
     }
 
     @Test func shiftLaterAsksForThePush() throws {
@@ -216,12 +216,27 @@ import Testing
         let next = session("next", after: 5, in: running)
         let reminder = { (reason: ReminderReason) in Reminder(reason: reason, id: "x", left: 0, lead: 0) }
         #expect(
-            reminder(.session(next)).later(in: running, minutes: 10, push: true)
+            reminder(.session(next)).later(in: running, first: 10, push: true)
                 == .postpone(uid: "next", minutes: 10, push: true)
         )
-        #expect(reminder(.work).later(in: running, minutes: 10, push: true) == nil)
+        #expect(reminder(.work).later(in: running, first: 10, push: true) == nil)
         let reader: FocusSnapshot = try Fixtures.decode("snapshot-reader")
-        #expect(reminder(.session(next)).later(in: reader, minutes: 10, push: true) == nil)
+        #expect(reminder(.session(next)).later(in: reader, first: 10, push: true) == nil)
+    }
+
+    @Test func laterGrowsAndLeavesTheDayPastItsStudyHours() throws {
+        // The planner's own words for a session put off once today, whose evening ends at 15:00.
+        let snapshot: FocusSnapshot = try Fixtures.decode("snapshot-put-off")
+        let row = try #require(snapshot.today.first { $0.putOff?.minutes != nil })
+        let start = try #require(MinskDay.moment(row.start))
+        let later = { (now: Double) in
+            Reminder(reason: .session(row), id: "x", left: start - now, lead: 0).later(in: snapshot, first: 10)
+        }
+        #expect(later(start - 5 * minute) == .postpone(uid: row.uid, minutes: 30, push: false))
+        let next = try #require(row.putOff?.next)
+        let until = try #require(row.putOff?.until.flatMap(MinskDay.moment))
+        #expect(later(until - 30 * minute) == .postponeTo(uid: row.uid, start: next))
+        #expect(later(until - 31 * minute) == .postpone(uid: row.uid, minutes: 30, push: false))
     }
 
     @Test func aReaderSendsNothing() throws {

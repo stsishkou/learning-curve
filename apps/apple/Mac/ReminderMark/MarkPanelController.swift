@@ -57,8 +57,8 @@ final class MarkPanelController {
         guard let reminder = due() else { return hide() }
         let fresh = state.reminder?.id != reminder.id
         state.reminder = reminder
-        let movable = model.focus.snapshot.flatMap { reminder.later(in: $0, minutes: model.settings.markLater) } != nil
-        if state.movable != movable { state.movable = movable }
+        let putOff = model.focus.snapshot.flatMap { reminder.putOff(in: $0, first: model.settings.markLater) }
+        if state.putOff != putOff { state.putOff = putOff }
         let startable = model.focus.snapshot.flatMap { reminder.press(in: $0) } != nil
         if state.startable != startable { state.startable = startable }
         if fresh || panel?.isVisible != true { show(fresh: fresh) }
@@ -257,7 +257,7 @@ final class MarkPanelController {
 
     private func later(push: Bool = false) {
         guard let reminder = state.reminder, let snapshot = model.focus.snapshot,
-            let press = reminder.later(in: snapshot, minutes: model.settings.markLater, push: push)
+            let press = reminder.later(in: snapshot, first: model.settings.markLater, push: push)
         else { return }
         self.press = nil
         model.press(press)

@@ -74,7 +74,7 @@ struct ReminderSettingsView: View {
                         }
                     } label: {
                         Text("Later")
-                        Text("A button on the card that moves the event itself about this much later in the plan, to the nearest five minutes.")
+                        Text("A button on the card that moves the event itself about this much later in the plan. Put off again the same day, it moves 30 min, then 1 h, then 2 h; past the last study hours it goes to the next free time on another day.")
                     }
                     Toggle(isOn: $settings.markShift) {
                         Text("Shift later")

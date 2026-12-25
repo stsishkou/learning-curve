@@ -114,6 +114,7 @@ export {
   sessionTrail,
   slotLength,
   stepSize,
+  undoSize,
   travel,
   withKeys,
   type AutoPoint,

@@ -113,7 +113,7 @@ enum Snapshots {
                         for up in [false, true] where !up || name == "session" {
                             let both = mark(left: 252, hovered: true)
                             both.reminder = Reminder(reason: .session(session), id: "picture", left: 252_000, lead: 600_000)
-                            both.movable = true
+                            both.putOff = .minutes(30)
                             both.startable = true
                             both.cardPlace = CardPlace(opensUp: up)
                             write(

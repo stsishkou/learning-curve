@@ -70,7 +70,8 @@ about the plan. The hints read the snapshot's `progress`; a planner older than t
 While an event with a reminder is about to start, or a block is ending, a small breathing mark sits at a random place
 of the desktop and grows louder as the time runs out; the pointer opens its card and a click does what it reminds of.
 The card can put the event off (Later), or put it off and push what it would then lie over (Shift later); the server
-works out both. The card is short by default, and a switch in its head opens it in full, with the event's details
+works out both. Each put-off of the same day is longer than the last, and past the evening's study hours Later goes to
+the next free slot of another day: the snapshot's `putOff` says which, so the button names it before the press. The card is short by default, and a switch in its head opens it in full, with the event's details
 and a line per control that says what it does. Its head lies over the mark, so the switch stays under the pointer
 whichever way the card opens (`FocusKit/Reminders/CardPlace.swift`). The panel is never the active window, so
 SwiftUI's own hover does not work there: the controller hands the card the pointer's place, and each control lights

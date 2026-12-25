@@ -12,7 +12,7 @@ public struct FocusCommand: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case type, revision, at, uid, watch, rhythm, pull, minutes, push
+        case type, revision, at, uid, watch, rhythm, pull, minutes, push, to
         case finishAs = "as"
     }
 
@@ -34,6 +34,10 @@ public struct FocusCommand: Codable, Equatable, Sendable {
         case "break": press = .takeBreak
         case "skip": press = .skip
         case "postpone":
+            if let start = try container.decodeIfPresent(String.self, forKey: .to) {
+                press = .postponeTo(uid: try container.decode(String.self, forKey: .uid), start: start)
+                return
+            }
             press = .postpone(
                 uid: try container.decode(String.self, forKey: .uid),
                 minutes: try container.decode(Int.self, forKey: .minutes),
@@ -77,6 +81,10 @@ public struct FocusCommand: Codable, Equatable, Sendable {
             try container.encode(uid, forKey: .uid)
             try container.encode(minutes, forKey: .minutes)
             if push { try container.encode(true, forKey: .push) }
+        case .postponeTo(let uid, let start):
+            try container.encode("postpone", forKey: .type)
+            try container.encode(uid, forKey: .uid)
+            try container.encode(start, forKey: .to)
         }
     }
 }

@@ -66,6 +66,8 @@ export interface ApplyOptions {
   readonly source?: StepSource | undefined
   /** The revision of the view they were worked out on: a plan written since answers `stale`, storing nothing */
   readonly over?: PlanRevision | undefined
+  /** The change puts this event off from its reminder; `again`, not for the first time that day */
+  readonly putOff?: { readonly uid: string; readonly again: boolean } | undefined
 }
 
 /** What an update would do, worked out on the plan at `revision`. */
@@ -340,7 +342,7 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
       return ok(ports.host.writable() ? await ports.plans.revision(place.value.id) : null)
     },
 
-    apply: (actor, changes, { source, over } = {}) =>
+    apply: (actor, changes, { source, over, putOff } = {}) =>
       writeAndTell(actor, async () => {
         const stored = await owned(actor)
         if (!stored.ok) return stored
@@ -359,7 +361,7 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
           }
           // A calendar app's round is not marked: its own point stands before a run of its edits, not before each round.
           const mark = index === 0 && changes.length > 1 && source === undefined ? 'update' : undefined
-          history = recordChange(history, before, change, edits, source, now, mark)
+          history = recordChange(history, before, change, edits, source, now, mark, putOff)
         }
         return store(stored.value, edits, history)
       }),

@@ -1,6 +1,7 @@
 import { parseLocal, toMinsk, type PlanChange, type PlanEvent } from '../core'
 import { clampMinutes, REST_MINUTES, rhythmOf, WORK_MINUTES, type FocusRhythm, type Sitting } from './blocks'
 import { finishRecord, longRun, type LongRun } from './finish'
+import { withPutOff } from './put-off'
 import { elapsedAt, stoppedAt, type FocusState, type FocusWatch } from './state'
 
 /** How a long run is logged: all of it as measured, or the minutes the person recalls */
@@ -28,6 +29,8 @@ export type FocusCommand = { revision: number; at: number } &
      * it; the stopwatch itself stays as it is
      */
     | { type: 'postpone'; uid: string; minutes: number; push?: true }
+    /** Puts the event off to `to`, the start on a later day a snapshot named: what the button said is what happens */
+    | { type: 'postpone'; uid: string; to: string }
   )
 
 /** A new work block from the stopwatch's time at `at` */
@@ -82,6 +85,7 @@ function changed(
     case 'skip':
       return watch ? { sitting: turned(watch, at) } : {}
     case 'postpone':
+    // `reduceFocus` counts it.
     // The caller stores `reopenStep`: the time to put back is the plan's.
     case 'reopen':
       return {}
@@ -98,7 +102,16 @@ export const reduceFocus = (
   state: FocusState,
   command: Exclude<FocusCommand, { type: 'finish' }>,
   at: number,
-): FocusState => ({ ...state, ...changed(state, command, at), revision: state.revision + 1 })
+): FocusState => {
+  const { putOffs: _before, ...next } = { ...state, ...changed(state, command, at), revision: state.revision + 1 }
+  const putOffs =
+    command.type === 'postpone'
+      ? withPutOff(state, command.uid, 'to' in command ? null : command.minutes, at)
+      : command.type === 'start'
+        ? withPutOff(state, command.uid, null, at)
+        : state.putOffs
+  return putOffs ? { ...next, putOffs } : next
+}
 
 /**
  * The stopwatch of a done `session` taken up again at `at`: the time that was logged, stopped. Its first start is the

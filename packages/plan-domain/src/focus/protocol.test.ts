@@ -3,13 +3,14 @@
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { describe, expect, test } from 'vitest'
 
-import { toMinsk, type DayEntry, type Plan, type PlanEvent } from '../core'
+import { parseLocal, toMinsk, type DayEntry, type Plan, type PlanEvent } from '../core'
 import { fixtureNow, fixturePlan, itemAt } from '../fixtures'
 import { reduceFocus } from './commands'
 import commands from './fixtures/commands.json'
 import withAway from './fixtures/snapshot-away.json'
 import idle from './fixtures/snapshot-idle.json'
 import withProgress from './fixtures/snapshot-progress.json'
+import withPutOff from './fixtures/snapshot-put-off.json'
 import reader from './fixtures/snapshot-reader.json'
 import resting from './fixtures/snapshot-resting.json'
 import runningSnapshot from './fixtures/snapshot-running.json'
@@ -217,6 +218,48 @@ describe('the snapshot', () => {
     expect(() => parseFocusSnapshot({ ...idle, away: [{ day: '2026-12-02', kind: 'gym', blocks: true }] })).toThrow(
       /away/,
     )
+  })
+
+  test('a session put off grows its next step and names the evening’s end and the next free day', () => {
+    const studyTime = [3, 4].flatMap((day) => [
+      { day, from: '09:30', to: '10:30' },
+      { day, from: '13:00', to: '19:00' },
+    ])
+    const open = fixturePlan.events.find((e) => e.start.startsWith('2026-12-02') && e.uid !== first.uid && !e.allDay)
+    const session: PlanEvent = {
+      ...(open ?? first),
+      uid: 'late',
+      kind: 'study',
+      start: '2026-12-02T17:00',
+      end: '2026-12-02T18:00',
+    }
+    const plan: Plan = {
+      ...fixturePlan,
+      meta: { ...fixturePlan.meta, studyTime },
+      events: [...fixturePlan.events.filter((e) => !e.start.startsWith('2026-12-03')), session],
+    }
+    const put = (state: FocusState, minutes: number, at = NOW) =>
+      reduceFocus(state, { type: 'postpone', uid: 'late', minutes, revision: 0, at }, at)
+    const next = (state: FocusState, at = NOW) =>
+      focusSnapshot(plan, state, at, true).today.find((row) => row.uid === 'late')?.putOff
+    const once = put(EMPTY_FOCUS, 10)
+    const day = { until: '2026-12-02T19:00', next: '2026-12-03T13:00' }
+    expect(next(EMPTY_FOCUS)).toEqual(day)
+    expect(next(once)).toEqual({ ...day, minutes: 30 })
+    expect(next(put(once, 30))?.minutes).toBe(60)
+    expect(next(put(put(once, 30), 60))?.minutes).toBe(120)
+    expect(next(put(put(once, 60), 120))?.minutes).toBe(120)
+    // Started, or on the next day, it begins again.
+    expect(next(reduceFocus(once, { type: 'start', uid: 'late', revision: 0, at: NOW }, NOW))).toBeUndefined()
+    expect(put(once, 10, NOW + 24 * 60 * MINUTE).putOffs?.day).toBe('2026-12-03')
+    const busy = [{ s: parseLocal('2026-12-03T12:00'), e: parseLocal('2026-12-03T14:00'), allDay: false, title: 'x' }]
+    const around = focusSnapshot(plan, once, NOW, true, undefined, busy).today.find((row) => row.uid === 'late')
+    expect(around?.putOff?.next).toBe('2026-12-03T14:00')
+
+    const snapshot = focusSnapshot(plan, once, NOW, true)
+    expect(snapshot).toEqual(withPutOff)
+    expect(validSnapshot(snapshot), JSON.stringify(validSnapshot.errors)).toBe(true)
+    expect(parseFocusSnapshot(structuredClone(snapshot))).toEqual(snapshot)
   })
 
   test('a work block says where on the stopwatch it began', () => {
