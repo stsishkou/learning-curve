@@ -13,8 +13,8 @@ export interface Facts {
   serve: unknown
   /** The addresses a process listens on at `port`, as lsof prints them: `127.0.0.1`, `[::1]`, `*` */
   listeners: string[]
-  /** Vite's client script answers on `port`: the dev server, not the built one */
-  devServer: boolean
+  /** Vite's client script answers on `port`: the dev server, not the built one; null when it gave no answer in time */
+  devServer: boolean | null
 }
 
 export type Level = 'ok' | 'warn' | 'fail'
@@ -106,6 +106,12 @@ export function verdicts({ port, status, serve, listeners, devServer }: Facts): 
         `:${port} is the Vite dev server, which hands out raw workspace files through /@fs/, calendar tokens ` +
           'included: serve the built server only (pnpm run build, then HOST=127.0.0.1 pnpm start)',
       )
+    else if (devServer === null)
+      say(
+        'fail',
+        'PH-built-only',
+        `:${port} did not answer in time, so it may be the Vite dev server: check again before serving it`,
+      )
     else say('ok', 'PH-built-only', `:${port} is not the Vite dev server`)
   }
 
@@ -167,12 +173,13 @@ function readJson(command: string, args: string[]): unknown {
 }
 
 /** Whether Vite's client script answers on the port: only the dev server serves it. */
-async function isDevServer(port: number): Promise<boolean> {
+async function isDevServer(port: number): Promise<boolean | null> {
   try {
-    const response = await fetch(`http://localhost:${port}/@vite/client`, { signal: AbortSignal.timeout(2000) })
+    const response = await fetch(`http://localhost:${port}/@vite/client`, { signal: AbortSignal.timeout(5000) })
     return response.ok && (response.headers.get('content-type') ?? '').includes('javascript')
   } catch {
-    return false
+    // A process does listen there: no answer says nothing about what it is.
+    return null
   }
 }
 

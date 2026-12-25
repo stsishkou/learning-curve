@@ -138,6 +138,11 @@ app) is in `calendar-sync-from.md`.
   connection's account at the next round, and from no other.
   Pin: `packages/plan-service/src/services/calendar-sync/service.test.ts` "unticking a calendar deletes its copy in that connection only"
   Pin: `packages/plan-domain/src/sync/calendar-sync.test.ts` "an unticked calendar is dropped and its events are neither written nor removed one by one"
+- **SYNC-moved-out** (holds) An event moved in the plan from a calendar a connection receives to one it does not is
+  deleted from that connection's account at the next round; while an edit made to it there waits for an answer it stays.
+  Pin: `packages/plan-domain/src/sync/calendar-sync.test.ts` "an event moved into a calendar that is not sent leaves the app, unless its edit there waits for an answer"
+  Why: the owner's own Outlook, 26 Dec 2026: an entry moved to «Личное», which is unticked, stayed in the course's
+  calendar there.
 - **SYNC-one-way** (holds) In a One-way planner's calendar, an event of the planner's edited or deleted in the
   account is written back as the plan has it, nothing is taken into the plan or held for review, and an event the
   planner did not make is left as it is.

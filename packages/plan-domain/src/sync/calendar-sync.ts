@@ -141,9 +141,14 @@ export function planPush(
   const kept = new Set<string>()
   for (const event of plan.events) {
     kept.add(event.uid)
-    // A calendar no longer sent is dropped whole below, its events with it.
-    if (!sent.has(event.calendar)) continue
     const calendar = state.calendars[event.calendar]?.id
+    if (!sent.has(event.calendar)) {
+      // A calendar no longer sent is dropped whole below, its events with it; one moved into it from a calendar that
+      // is sent would stay behind there, so it goes alone.
+      const left = state.events[event.uid]
+      if (left && left.calendar !== calendar && !frozen.has(event.uid)) out.remove.push({ uid: event.uid, row: left })
+      continue
+    }
     if (!calendar || frozen.has(event.uid)) continue
     const written = writtenOf(event, plan)
     const row = state.events[event.uid]

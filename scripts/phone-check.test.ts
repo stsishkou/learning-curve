@@ -83,6 +83,7 @@ describe('phone:check', () => {
     assert.deepEqual(of(found, 'PH-built-only'), ['fail'])
     assert.match(failed(found)[0]?.text ?? '', /dev server.*\/@fs\//)
     assert.deepEqual(of(verdicts(facts()), 'PH-built-only'), ['ok'])
+    assert.deepEqual(of(verdicts(facts({ devServer: null })), 'PH-built-only'), ['fail'])
   })
 
   it('says nothing of the dev server while nothing listens on the port', () => {

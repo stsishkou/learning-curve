@@ -229,6 +229,25 @@ test('an unticked calendar is dropped and its events are neither written nor rem
   }
 })
 
+test('an event moved into a calendar that is not sent leaves the app, unless its edit there waits for an answer', () => {
+  const kept = session.calendar
+  const off = itemAt(fixturePlan.calendars.filter((c) => c.id !== kept))
+  const state = synced({
+    ...fixturePlan,
+    calendars: fixturePlan.calendars.filter((c) => c.id !== off.id),
+    events: fixturePlan.events.filter((e) => e.calendar !== off.id),
+  })
+  const plan = {
+    ...fixturePlan,
+    events: fixturePlan.events.map((e) => (e.uid === session.uid ? { ...e, calendar: off.id } : e)),
+  }
+  const choices: SyncChoices = { calendars: { [off.id]: 'off' }, sendNew: true, saved: true, shown: [] }
+  const push = planPush(plan, state, new Set(), choices)
+  expect(push.remove.map(({ uid, row }) => [uid, row.calendar])).toEqual([[session.uid, `c-${kept}`]])
+  expect([push.insert, push.move, push.drop]).toEqual([[], [], []])
+  expect(planPush(plan, state, new Set([session.uid]), choices).remove).toEqual([])
+})
+
 test('a new plan calendar is made only where new calendars are sent', () => {
   const state = synced(fixturePlan)
   const added: PlanCalendar = { id: 'new-one', name: 'New', color: '#000000', isNew: false }
