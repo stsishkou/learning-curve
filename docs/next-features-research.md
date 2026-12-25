@@ -4,6 +4,9 @@ Written 2026-12-25 at `e3e6bf5d`. The earlier notes each went deep on one subjec
 built. This one goes across: the owner's stored plan and its last 100 history steps (§2), one walk through the whole
 product on a copy of the plan (§3), and a sweep of fields that are not study planners (§4). §1 is the choice.
 
+Corrected on 2026-12-26 by `docs/put-off-loop-research.md`: about half of the moves in §2.3 are put-offs from a reminder,
+and the starts on time in §2.5 follow from them.
+
 Every fact is marked: **computed** from `plan.json` and `history.json`, **code** read in the source, **walked** in a
 browser, **snippet** (search result or abstract only), **recalled** (not checked this time). The order in §1 is a
 judgement.
