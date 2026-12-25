@@ -915,10 +915,11 @@ const slideOffer = {
     windows: [],
     repair: 'slide' as const,
   },
+  moves,
   report: report({ finish: '2027-02-23' }),
 }
 
-/** With a session not marked, the answer offers the slide beside the search, and one press asks for it instead. */
+/** With a session not marked, the answer carries the slide beside the search, and one press takes it instead. */
 export const SlideTheTopics: Story = {
   args: { rebalance: fn(async () => ({ ...result(), repairs: [slideOffer] })) },
   play: async ({ args, canvasElement }) => {
@@ -929,10 +930,49 @@ export const SlideTheTopics: Story = {
       expect(body.getByText(m.reschedule_slide_offer({ day: fmtDay(day('2027-02-23')) }))).toBeVisible(),
     )
     await userEvent.click(body.getByRole('button', { name: m.reschedule_how_slide() }))
-    await waitFor(() =>
-      expect(args.rebalance).toHaveBeenLastCalledWith(fixturePlan, expect.objectContaining({ repair: 'slide' })),
-    )
     await waitFor(() => expect(body.getByText(m.reschedule_slide_hint())).toBeVisible())
+    await expect(body.getByText(ends('2027-02-23'))).toBeVisible()
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_apply() }))
+    await expect(args.onApply).toHaveBeenCalled()
+  },
+}
+
+/**
+ * Up to three plans to choose from by the same numbers: the one asked for, the soonest end, and the fewest moves, which
+ * comes a moment later as it is a search of its own. A press takes one, and Apply stores its moves (RB-shapes).
+ */
+export const ThreePlansToChooseFrom: Story = {
+  args: {
+    rebalance: fn(async (_plan: Plan, request: RebalanceRequest) =>
+      request.repair === 'fewest-moves'
+        ? { moves: moves.slice(0, 1), report: report({ finish: '2027-02-22', moved: 1 }) }
+        : {
+            ...result(),
+            repairs: [
+              {
+                kind: 'soonest' as const,
+                request: { ...request, repair: 'soonest' as const },
+                moves: moves.map((move) => ({ ...move, start: `${FROM}T09:00`, end: `${FROM}T10:00` })),
+                report: report({ finish: '2027-01-20', peakDay: 4 }),
+              },
+            ],
+          },
+    ),
+  },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceLlm(canvasElement)
+    const cards = within(await body.findByRole('group', { name: m.shape_title() }))
+    await expect(cards.getByRole('button', { name: new RegExp(m.shape_asked()) })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await userEvent.click(cards.getByRole('button', { name: new RegExp(m.shape_soonest()) }))
+    await waitFor(() => expect(body.getByText(ends('2027-01-20'))).toBeVisible())
+    await userEvent.click(await cards.findByRole('button', { name: new RegExp(m.shape_fewest_moves()) }))
+    await waitFor(() => expect(body.getByText(ends('2027-02-22'))).toBeVisible())
+    await userEvent.click(body.getByRole('button', { name: m.reschedule_apply() }))
+    await expect(args.onApply).toHaveBeenCalledWith([expect.objectContaining({ moves: moves.slice(0, 1) })])
   },
 }
 

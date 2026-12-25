@@ -2,7 +2,16 @@ import type { PlanChange } from '../core/changes'
 import { DAY, MOVES_UPDATE, count, hours, list, nullable, object, type Schema } from '../core/json-schema'
 import { rebalanceChange } from './change'
 import { gainOf, type RebalanceGain } from './gain'
-import type { CourseReport, RebalanceAnswer, RebalanceOptionKind, RebalanceReport, RebalanceRequest } from './types'
+import {
+  REPAIRS,
+  type CourseReport,
+  type RebalanceAnswer,
+  type RebalanceOptionKind,
+  type RebalancePace,
+  type RebalanceRepair,
+  type RebalanceReport,
+  type RebalanceRequest,
+} from './types'
 
 /** A re-balance as a tool or a route answers it: the update to store, what it buys, and the ways to get more. */
 export interface RebalanceReply {
@@ -12,6 +21,10 @@ export interface RebalanceReply {
   report: RebalanceReport
   /** With several courses, each one's report in order of priority; `report` is then the whole */
   courses?: CourseReport[]
+  /** For one course, where it would end at each rhythm */
+  paces?: RebalancePace[]
+  /** The named answers that would do in place of this one: a request with `repair` gives the update of each */
+  repairs?: { kind: RebalanceRepair; gain: RebalanceGain; report: RebalanceReport }[]
   options?: { kind: RebalanceOptionKind; gain: RebalanceGain; report: RebalanceReport; request: RebalanceRequest }[]
 }
 
@@ -22,6 +35,10 @@ export function rebalanceReply(answer: RebalanceAnswer, calendar: string): Rebal
     gain: gainOf(answer.report),
     report: answer.report,
     ...(answer.courses ? { courses: answer.courses } : {}),
+    ...(answer.paces ? { paces: answer.paces } : {}),
+    ...(answer.repairs
+      ? { repairs: answer.repairs.map(({ kind, report }) => ({ kind, gain: gainOf(report), report })) }
+      : {}),
     ...(answer.options
       ? { options: answer.options.map((option) => ({ ...option, gain: gainOf(option.report) })) }
       : {}),
@@ -126,9 +143,23 @@ export const REBALANCE_REPLY_SCHEMA: Schema = object(
       object({ calendar: { type: 'string' }, report: REPORT }),
       'With several courses, each one in order of priority; `report` is then the whole',
     ),
+    paces: list(
+      object({
+        perDay: { type: 'number', description: 'Sessions a study day' },
+        finish: nullable(DAY),
+        peakWeek: hours('Study hours of the heaviest week'),
+        late: count('Sessions on or after the deadline'),
+        unplaced: count('Sessions that found no room'),
+      }),
+      'For one course, where it would end at each rhythm, worked out without a solve',
+    ),
+    repairs: list(
+      object({ kind: { enum: REPAIRS }, gain: GAIN, report: REPORT }),
+      'The named answers that would do in place of this one; ask again with `repair` for the update of one',
+    ),
     options: list(
       object({
-        kind: { enum: ['over-budget', 'saturday', 'weekend', 'longer-days', 'unfrozen', 'slide'] },
+        kind: { enum: ['over-budget', 'saturday', 'weekend', 'longer-days', 'unfrozen'] },
         gain: GAIN,
         report: REPORT,
         request: { type: 'object', description: 'The re-balance request with that room added' },
@@ -136,5 +167,5 @@ export const REBALANCE_REPLY_SCHEMA: Schema = object(
       'Ways to get more from the re-balance, best first; only when `options` was asked for',
     ),
   },
-  ['courses', 'options'],
+  ['courses', 'paces', 'repairs', 'options'],
 )

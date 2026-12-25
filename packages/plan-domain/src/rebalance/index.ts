@@ -12,6 +12,7 @@ export { defaultStudyHours, studyTimeOf, windowsOn, WORK_DAYS } from '../core/st
 export { gainOf, type RebalanceGain } from './gain'
 export { courseRequest, coursesOf, currentRhythm, frozenUntil, nearestRhythm, parseRebalanceRequest } from './request'
 export {
+  REPAIRS,
   RHYTHMS,
   soundSlot,
   type CourseReport,
@@ -28,11 +29,12 @@ export {
   type RebalanceRequest,
   type RebalanceResult,
   type RebalanceTarget,
+  type RepairOffer,
   type RoomWeek,
   type SlotFault,
 } from './types'
 export type { SessionSplit } from '../core/changes'
-export { MAX_SESSIONS, planRebalance } from './plan'
+export { MAX_SESSIONS, planRebalance, sameAnswer } from './plan'
 export { rebalanceOptions, roomierRequests } from './options'
 export { rebalanceChange } from './change'
 export { movingSessions } from './request'

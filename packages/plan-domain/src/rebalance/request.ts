@@ -7,6 +7,7 @@ import { defaultStudyHours, studyTimeOf } from '../core/study-time'
 import { isHalfHourClock, parseStudyTime, studyDayOf, windowsByDay } from '../core/study-window'
 import type { Plan, PlanEvent, StudyWindow } from '../core/types'
 import {
+  REPAIRS,
   RHYTHMS,
   type RebalanceCourse,
   type RebalanceFreeze,
@@ -83,8 +84,9 @@ export function parseRebalanceRequest(value: unknown, plan: Plan): RebalanceRequ
 
 function repairOf(value: unknown): Pick<RebalanceRequest, 'repair'> {
   if (value === undefined || value === null) return {}
-  if (value !== 'slide') throw new Error('repair is "slide" or left out')
-  return { repair: value }
+  const repair = REPAIRS.find((name) => name === value)
+  if (!repair) throw new Error('repair is "slide", "soonest", "fewest-moves" or left out')
+  return { repair }
 }
 
 function freezeOf(value: unknown): Pick<RebalanceRequest, 'freeze'> {
@@ -104,6 +106,13 @@ export const coursesOf = (request: RebalanceRequest): RebalanceCourse[] => [
   { calendar: request.calendar, target: request.target, deadline: request.deadline },
   ...(request.also ?? []),
 ]
+
+/** The request with every course that has a date held to it, whatever rhythm it names. */
+export function towardsDates(request: RebalanceRequest, dated: (calendar: string) => boolean): RebalanceRequest {
+  const aim = <T extends RebalanceCourse>(course: T): T =>
+    dated(course.calendar) ? { ...course, target: { mode: 'deadline' } } : course
+  return { ...aim(request), ...(request.also ? { also: request.also.map((course) => aim(course)) } : {}) }
+}
 
 /** The request as one of its courses sees it: that course alone, with the shared first day, hours and budget. */
 export const courseRequest = (request: RebalanceRequest, course: RebalanceCourse): RebalanceRequest => {

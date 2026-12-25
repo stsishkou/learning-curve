@@ -53,7 +53,8 @@ const NOTHING_TAKEN: Taken = { used: new Map(), labs: new Set(), weeks: new Map(
  * without room is never made up for with a crunch after it.
  *
  * `taken` is the room courses of a higher priority already use. A sitting in `joined` belongs to the session before
- * it: it aims at that one's day and does not move the rhythm on.
+ * it: it aims at that one's day and does not move the rhythm on. `aims` puts a session at a study day of its own (a
+ * position in `room.days`) in place of the rhythm's; null leaves it to the rhythm.
  *
  * Returns the index of each session's day, or null for a session that finds none; the sessions after it find none
  * either, as the model leaves out only the tail of a course.
@@ -66,6 +67,7 @@ export function rhythmDays(
   anchor = 0,
   taken: Taken = NOTHING_TAKEN,
   joined: Joined = NONE_JOINED,
+  aims?: readonly (number | null)[],
 ): (number | null)[] {
   const used = new Map(taken.used)
   const labs = new Set(taken.labs)
@@ -73,11 +75,11 @@ export function rhythmDays(
   const out: (number | null)[] = []
   let previous = 0
   let next = anchor
-  for (const e of sessions) {
+  for (const [i, e] of sessions.entries()) {
     const own = room.own.get(e.uid)
     const keep = own?.outside ? own.day : null
     const continues = joined.has(e.uid) && out.length > 0
-    const aim = continues ? previous : Math.floor(next + EPSILON)
+    const aim = continues ? previous : (aims?.[i] ?? Math.floor(next + EPSILON))
     const at =
       out.at(-1) === null
         ? -1
@@ -258,6 +260,32 @@ function lastDayOf(
   return after === -1 ? Number.POSITIVE_INFINITY : (room.days[after + MARGIN - 1]?.index ?? Number.POSITIVE_INFINITY)
 }
 
+/**
+ * Each session on the day it stands on, or on the first one after it where it fits; one whose slot is at fault, or
+ * that stands on or after the date, on the first day it fits after the one before it.
+ */
+function standingDays(
+  room: Room,
+  sessions: PlanEvent[],
+  request: RebalanceRequest,
+  taken: Taken,
+  joined: Joined,
+): (number | null)[] {
+  const at = new Map(room.days.map((d, k) => [d.day, k]))
+  const aims = sessions.map((e) => {
+    const day = room.own.get(e.uid)?.day ?? ''
+    const late = room.deadline !== null && day >= room.deadline
+    return room.causes.has(e.uid) || late ? null : (at.get(day) ?? null)
+  })
+  return rhythmDays(room, sessions, request, 0, 0, taken, joined, aims)
+}
+
+/** The last study day (its index) a session stands on now: to stay there, it needs the day in the model. */
+const lastOwn = (room: Room, sessions: PlanEvent[]): number => {
+  const days = new Set(sessions.map((e) => room.own.get(e.uid)?.day))
+  return room.days.findLast((d) => days.has(d.day))?.index ?? 0
+}
+
 /** The room the model needs for one course: its days up to `lastDayOf`. */
 export function reachOf(room: Room, sessions: PlanEvent[], request: RebalanceRequest): Room {
   const last = lastDayOf(room, request, earliestDays(room, sessions, request), targetDays(room, sessions, request))
@@ -296,7 +324,8 @@ export function courseModels(
     const asked = courseRequest(request, course)
     const seen = roomFor(room, course.calendar)
     const own = sessions.filter((e) => e.calendar === course.calendar)
-    const targets = targetDays(seen, own, asked, taken, joined)
+    const fewest = request.repair === 'fewest-moves'
+    const targets = (fewest ? standingDays : targetDays)(seen, own, asked, taken, joined)
     const left = earliestDays(seen, own, asked, taken, joined)
     const start = placedCount(targets) === placedCount(left) ? targets : left
     taken = take(taken, seen, own, start)
@@ -307,7 +336,7 @@ export function courseModels(
       earliest: earliestDays(seen, own, asked, NOTHING_TAKEN, joined),
       targets,
       start,
-      last: lastDayOf(seen, asked, left, targets),
+      last: Math.max(lastDayOf(seen, asked, left, targets), fewest ? lastOwn(seen, own) : 0),
     }
   })
 }
@@ -349,11 +378,15 @@ export function buildModel(
  * then each course's own aim (late towards a deadline, the rhythm at a rhythm), over the budget, the even pace of the
  * courses towards a deadline, then the heaviest week and day, staying put and the earliest days for all. With one
  * course these are the levels of its mode.
+ *
+ * With `fewestMoves` staying put comes right after the date and the budget, and no rhythm is aimed at: a session leaves
+ * its day only for one of them, for the room, or for the order of its course.
  */
 export function buildCourses(
   room: Room,
   courses: CourseModel[],
   overBudget: boolean,
+  fewestMoves = false,
 ): { model: Omit<LpModel, 'objective'>; levels: LpTerm[][]; start: Record<string, number> } {
   const variables: LpVariable[] = []
   const constraints: LpConstraint[] = []
@@ -480,16 +513,18 @@ export function buildCourses(
     options.filter(({ d }) => d.day === own).map(({ v }) => term(v, -1)),
   )
   const early = placed.map(({ i }) => term(`t_${i}`))
-  const levels = [
-    ...courses.map((_, c) => unplaced(c)),
-    ...courses.map((course, c) => (towards(course) ? late(c) : rhythm(c))),
-    over,
-    ...courses.map((course, c) => (towards(course) ? rhythm(c) : [])),
-    [term('Pw')],
-    [term('Pd')],
-    stay,
-    early,
-  ]
+  const levels = fewestMoves
+    ? [...courses.map((_, c) => unplaced(c)), ...courses.map((_, c) => late(c)), over, stay, early]
+    : [
+        ...courses.map((_, c) => unplaced(c)),
+        ...courses.map((course, c) => (towards(course) ? late(c) : rhythm(c))),
+        over,
+        ...courses.map((course, c) => (towards(course) ? rhythm(c) : [])),
+        [term('Pw')],
+        [term('Pd')],
+        stay,
+        early,
+      ]
   return {
     model: { variables, constraints },
     levels: levels.filter((level) => level.length > 0),

@@ -8,7 +8,7 @@ import {
   PREVIEW_RESULT_SCHEMA,
   UPDATE_SCHEMA,
 } from '@lc/plan-domain/protocol'
-import { REBALANCE_REPLY_SCHEMA } from '@lc/plan-domain/rebalance'
+import { REBALANCE_REPLY_SCHEMA, REPAIRS } from '@lc/plan-domain/rebalance'
 
 const DAY = String.raw`^\d{4}-\d{2}-\d{2}$`
 const HOUR = String.raw`^([01]\d|2[0-3]):(00|30)$`
@@ -363,9 +363,9 @@ export const TOOLS = [
         },
         repair: {
           type: 'string',
-          enum: ['slide'],
+          enum: REPAIRS,
           description:
-            "A named repair in place of the search, worked out by rule and the same every time. `slide`: each course keeps the days its sessions ahead stand on and its open sessions take them in order, so a session that is not marked done takes the next one's day and the course ends that much later; `mode`, `perDay`, `deadline` and `freeze` then shape nothing, and the report still counts what lands after the deadline. For one course the answer also carries `paces`: where it would end at each rhythm, with the heaviest week and the sessions after the deadline, worked out without a solve; show it when the person is choosing a rhythm. An answer without `repair` lists in `repairs` the ones that apply, each with its report: offer them to the person beside the full answer.",
+            "A named answer in place of the one `mode` asks for. `slide`, by rule and the same every time: each course keeps the days its sessions ahead stand on and its open sessions take them in order, so a session that is not marked done takes the next one's day and the course ends that much later; `mode`, `perDay`, `deadline` and `freeze` then shape nothing, and the report still counts what lands after the deadline. `soonest`, by rule too: every session on the first day it fits, inside the budget and the day limit, several courses in turn, each in proportion to its hours left; say the hours of its heaviest day. `fewest-moves`: every course with a deadline meets it, and then as few sessions as can be leave their day; it suits a plan that is mostly right. For one course the answer also carries `paces`: where it would end at each rhythm, with the heaviest week and the sessions after the deadline, worked out without a solve; show it when the person is choosing a rhythm. An answer without `repair` lists in `repairs` the slide and the soonest end when they apply and differ, each with its report: offer them to the person beside the full answer. The fewest moves is worked out only when named.",
         },
         also: {
           type: 'array',

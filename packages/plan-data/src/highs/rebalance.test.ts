@@ -1137,7 +1137,7 @@ describe('on the generated schedule of this repository', () => {
       windows: studyTimeOf(fixturePlan),
     }
     const searched = await rebalance(fixturePlan, request, now)
-    const [offer] = searched.repairs ?? []
+    const offer = searched.repairs?.find((r) => r.kind === 'slide')
     expect(offer).toMatchObject({ kind: 'slide', request: { repair: 'slide' }, report: { unplaced: 0 } })
     const slid = await rebalance(fixturePlan, { ...request, repair: 'slide' }, now)
     expect(slid.report).toEqual(offer?.report)
@@ -1150,6 +1150,66 @@ describe('on the generated schedule of this repository', () => {
     expect((to.get(moving.at(-1)?.uid ?? '') ?? '') > (days.at(-1) ?? '')).toBe(true)
     expect(new Set(Object.values(slid.report.causes).filter(soundSlot))).toEqual(new Set(['order']))
   }, 30_000)
+
+  test('the soonest end fills each day in order, several courses in turn, and is offered beside a search (RB-shapes, RB-soonest-share)', async () => {
+    // Two courses of four and eight hours, an hour a week each, in windows of two hours a day.
+    const weekly = (calendar: string, count: number) =>
+      Array.from({ length: count }, (_, i) =>
+        event(calendar, `${calendar}-${i}`, MONDAY + (i * 7 + (calendar === 'c0' ? 0 : 1)) * DAY + 11 * HOUR, HOUR),
+      )
+    const plan = planOf([...weekly('c0', 4), ...weekly('c1', 8)])
+    const request: RebalanceRequest = {
+      calendar: 'c0',
+      from: ymd(MONDAY),
+      target: { mode: 'rhythm', perDay: 1 / 2 },
+      overBudget: false,
+      windows: windowsOn([1, 2, 3, 4, 5], { from: '11:00', to: '13:00' }),
+      also: [{ calendar: 'c1', target: { mode: 'rhythm', perDay: 1 / 2 } }],
+    }
+    const searched = await rebalance(plan, request)
+    const offer = searched.repairs?.find((r) => r.kind === 'soonest')
+    if (!offer) throw new Error('no soonest answer')
+    expectShared(plan, request, offer)
+    const placed = withMoves(plan, offer.moves).events.toSorted((a, b) => a.start.localeCompare(b.start))
+    // Twelve hours in windows of two are six study days, and the longer course gets two hours for each one of the other.
+    expect(placed.map((e) => e.start.slice(8, 10)).join(' ')).toBe('07 07 08 08 09 09 10 10 11 11 14 14')
+    expect(placed.slice(0, 6).filter((e) => e.calendar === 'c0')).toHaveLength(2)
+    expect(offer.report.finish).toBe(ymd(MONDAY + 7 * DAY))
+    expect(new Set(Object.values(offer.report.causes))).toEqual(new Set(['sooner']))
+  }, 30_000)
+
+  test('the fewest moves meets the date and moves only what is at fault or past it (RB-shapes)', async () => {
+    const sessions = Array.from({ length: 8 }, (_, i) =>
+      event('c0', `f${i}`, MONDAY + i * 2 * DAY + (i > 2 ? DAY : 0) + 11 * HOUR, HOUR),
+    ).filter((e) => ![0, 6].includes(new Date(`${e.start.slice(0, 10)}T00:00Z`).getUTCDay()))
+    const deadline = sessions.at(-1)?.start.slice(0, 10) ?? ''
+    const plan = planOf(sessions)
+    const request: RebalanceRequest = {
+      calendar: 'c0',
+      from: ymd(MONDAY),
+      deadline,
+      target: { mode: 'rhythm', perDay: 1 },
+      overBudget: false,
+      windows: studyTimeOf(plan),
+    }
+    const asked = await rebalance(plan, request)
+    const fewest = await rebalance(plan, { ...request, repair: 'fewest-moves' })
+    // Only the last one stands on the date: it alone moves, where the rhythm re-lays the course.
+    expect(fewest.moves.map((move) => move.uid)).toEqual([sessions.at(-1)?.uid])
+    expect(fewest.report).toMatchObject({ late: 0, unplaced: 0, causes: { [sessions.at(-1)?.uid ?? '']: 'in-time' } })
+    expect(asked.report.moved).toBeGreaterThan(1)
+    expect(fewest.repairs).toBeUndefined()
+  }, 30_000)
+
+  test('a session kept outside the study hours stays, though the day has several windows (RB-keep-slot)', async () => {
+    const plan = planOf([event('c0', 'own', MONDAY + 11 * HOUR, HOUR)])
+    const windows = ['09:00', '13:00'].flatMap((from) =>
+      windowsOn([1, 2, 3, 4, 5], { from, to: `${String(Number(from.slice(0, 2)) + 1).padStart(2, '0')}:00` }),
+    )
+    const request = { ...rhythmRequest('c0', ymd(MONDAY), 1), windows }
+    const { moves } = await rebalance(plan, request)
+    expect(moves).toEqual([])
+  })
 
   test('the table of rhythms says where each would end, and a solve at that rhythm ends there', async () => {
     const sessions = Array.from({ length: 12 }, (_, i) =>

@@ -2,24 +2,18 @@ import { parseLocal } from '../core/dates'
 import type { PlanEvent } from '../core/types'
 import { HALF_HOUR, roomFor, type Room, type RoomDay } from './room'
 
-const hoursOf = (e: PlanEvent) => Math.ceil((parseLocal(e.end) - parseLocal(e.start)) / HALF_HOUR - 1e-9) / 2
+export const hoursOf = (e: PlanEvent) => Math.ceil((parseLocal(e.end) - parseLocal(e.start)) / HALF_HOUR - 1e-9) / 2
 
 const median = (values: number[]) => values.toSorted((a, b) => a - b).at(Math.floor(values.length / 2))
 
 /**
- * The days of a slide, for each session in the order given (each course in order of start); null where none is left.
- *
- * A course keeps the days its sessions still ahead stand on, and its open sessions take those days in order: with one
- * session missed, each takes the day of the one after it. The sessions left over go after the last day, as far apart
- * as the course's sessions usually stand. A day or a week that cannot take the session that comes to it passes it to
- * the next day that can, so the room, one lab a day and the budget hold as in any re-balance. No search: the same
- * plan gives the same days.
+ * What a placement by rule has put on each day and in each week so far, and whether one more session fits a day: the
+ * day's room, one lab a day and the week's budget, as in any re-balance.
  */
-export function slideDays(room: Room, sessions: PlanEvent[], now: number, overBudget: boolean): (string | null)[] {
+export function ledger(room: Room, overBudget: boolean) {
   const dayLoad = new Map<string, number>()
   const weekLoad = new Map<string, number>()
   const labs = new Set<string>()
-  const out = new Map<string, string | null>()
   const fits = (day: RoomDay, e: PlanEvent) => {
     const hours = hoursOf(e)
     if ((dayLoad.get(day.day) ?? 0) + hours > day.cap + 1e-9) return false
@@ -32,8 +26,22 @@ export function slideDays(room: Room, sessions: PlanEvent[], now: number, overBu
     dayLoad.set(day.day, (dayLoad.get(day.day) ?? 0) + hoursOf(e))
     weekLoad.set(day.week, (weekLoad.get(day.week) ?? 0) + hoursOf(e))
     if (e.kind === 'lab') labs.add(day.day)
-    out.set(e.uid, day.day)
   }
+  return { fits, take }
+}
+
+/**
+ * The days of a slide, for each session in the order given (each course in order of start); null where none is left.
+ *
+ * A course keeps the days its sessions still ahead stand on, and its open sessions take those days in order: with one
+ * session missed, each takes the day of the one after it. The sessions left over go after the last day, as far apart
+ * as the course's sessions usually stand. A day or a week that cannot take the session that comes to it passes it to
+ * the next day that can, so the room, one lab a day and the budget hold as in any re-balance. No search: the same
+ * plan gives the same days.
+ */
+export function slideDays(room: Room, sessions: PlanEvent[], now: number, overBudget: boolean): (string | null)[] {
+  const out = new Map<string, string | null>()
+  const { fits, take } = ledger(room, overBudget)
   for (const calendar of new Set(sessions.map((e) => e.calendar))) {
     const { days } = roomFor(room, calendar)
     const at = new Map(days.map((d, i) => [d.day, i]))
@@ -54,6 +62,7 @@ export function slideDays(room: Room, sessions: PlanEvent[], now: number, overBu
         continue
       }
       take(day, e)
+      out.set(e.uid, day.day)
       from = index
     }
   }

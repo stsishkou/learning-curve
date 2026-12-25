@@ -21,12 +21,15 @@ import {
   movingSessions,
   nearestRhythm,
   rebalanceChange,
+  sameAnswer,
   studyTimeOf,
   type RebalanceAnswer,
   type RebalanceOption,
   type RebalancePace,
+  type RebalanceRepair,
   type RebalanceReport,
   type RebalanceRequest,
+  type RepairOffer,
 } from '@lc/plan-domain/rebalance'
 import { Button, FIELD, INPUT, Modal, Segmented } from '@lc/ui'
 import { useId, useMemo, useState, type SubmitEvent } from 'react'
@@ -53,6 +56,7 @@ import { Compare } from './Compare'
 import { CourseCards } from './CourseCards'
 import { CourseOrder } from './CourseOrder'
 import { gainText, reasonText } from './report-text'
+import { ShapeCards } from './ShapeCards'
 
 interface Props {
   plan: Plan
@@ -250,7 +254,8 @@ function RescheduleForm({
     setFreeze,
     choose: chooseFreeze,
   } = useFreeze(preset?.mode === 'rebalance' ? preset.freeze : undefined)
-  const [sliding, setSliding] = useState(false)
+  // Which answer is taken: the one asked for, or a named one that stands beside it.
+  const [how, setHow] = useState<RebalanceRepair | 'search'>('search')
   const [aside, setAside] = useState<Aside<Rhythm> | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -316,22 +321,37 @@ function RescheduleForm({
   ])
   const request = useMemo<RebalanceRequest | null>(() => {
     if (!asked) return null
-    if (sliding) return { ...asked, repair: 'slide' }
     return freeze === 'none' ? asked : { ...asked, freeze }
-  }, [asked, freeze, sliding])
+  }, [asked, freeze])
   const outcome = useRebalance(rebalance, plan, request, open)
-  const { result } = outcome
+  const searched = outcome.result
   // A goal that is not met asks by itself what would meet it; one that is met, only when the person asks. Several
   // courses ask only when the person does: each option solves them all again.
-  const slide = result?.repairs?.find((r) => r.kind === 'slide')
   const short =
-    !sliding &&
-    !several &&
-    result !== null &&
-    !outcome.working &&
-    (result.report.unplaced > 0 || result.report.late > 0)
+    !several && searched !== null && !outcome.working && (searched.report.unplaced > 0 || searched.report.late > 0)
   const comparing = request !== null && (short || compared === JSON.stringify(request))
   const more = useRebalance(rebalance, plan, comparing ? request : null, open, true)
+  // The fewest moves is a search of its own: asked for once the answer is on screen, and after the options, as the host
+  // drops a question that waits when a newer one comes.
+  const fewestRequest = useMemo<RebalanceRequest | null>(
+    () =>
+      request && searched && !outcome.working && !more.working && (searched.report.moved || searched.report.unplaced)
+        ? { ...request, repair: 'fewest-moves' }
+        : null,
+    [request, searched, outcome.working, more.working],
+  )
+  const fewest = useRebalance(rebalance, plan, fewestRequest, open)
+  const offers = useMemo<RepairOffer[]>(() => {
+    const ruled = searched?.repairs ?? []
+    if (!searched || !fewestRequest || !fewest.result || fewest.working) return ruled
+    const { result: answer } = fewest
+    const same = answer.report.unplaced > 0 || [searched, ...ruled].some((other) => sameAnswer(other, answer))
+    return same ? ruled : [...ruled, { ...answer, kind: 'fewest-moves', request: fewestRequest }]
+  }, [searched, fewestRequest, fewest])
+  // A named answer that no longer stands, after a setting changed, leaves the one asked for.
+  const taken = offers.find((offer) => offer.kind === how)
+  const result: RebalanceAnswer | null = taken ?? searched
+  const slide = offers.find((offer) => offer.kind === 'slide')
   const notes = useMemo(
     () =>
       Object.fromEntries(
@@ -341,7 +361,7 @@ function RescheduleForm({
   )
   // The part left as it is holds every session the answer would move: said, with the way out, never a dead Apply.
   const held =
-    !sliding && freeze !== 'none' && result !== null && !outcome.working && result.report.moved === 0
+    how !== 'slide' && freeze !== 'none' && result !== null && !outcome.working && result.report.moved === 0
       ? (result.report.kept ?? 0)
       : 0
   const lead = several ? (order[0] ?? '') : calendar
@@ -397,15 +417,16 @@ function RescheduleForm({
     keepOutside,
     overBudget,
     freeze,
-    sliding,
+    how: taken?.kind ?? 'search',
     ownOrder,
     deadlines,
     paces,
   }
   const shownOutcome = result && outcomeOfAnswer(result.report, preview?.after ?? plan, dayOf(from))
+  const askedKey = JSON.stringify(taken?.request ?? request)
   const putAside = () => {
     if (request && shownOutcome && !outcome.working) {
-      setAside({ settings, asked: JSON.stringify(request), plan, outcome: shownOutcome })
+      setAside({ settings, asked: askedKey, plan, outcome: shownOutcome })
     }
   }
   function bringBack({ settings: was }: Aside<Rhythm>) {
@@ -419,7 +440,7 @@ function RescheduleForm({
     setKeepOutside(was.keepOutside)
     setOverBudget(was.overBudget)
     setFreeze(was.freeze)
-    setSliding(was.sliding)
+    setHow(was.how)
     setOwnOrder(was.ownOrder)
     setDeadlines(was.deadlines)
     setPaces(was.paces)
@@ -433,7 +454,7 @@ function RescheduleForm({
     (besides ? (
       <Compare
         aside={besides}
-        current={besides.asked === JSON.stringify(request) ? null : { settings, outcome: shownOutcome }}
+        current={besides.asked === askedKey ? null : { settings, outcome: shownOutcome }}
         now={outcomeNow(result.report, plan, dayOf(from))}
         working={outcome.working}
         rhythmLabel={(key) => RHYTHM_OPTIONS.find((p) => p.key === key)?.label() ?? key}
@@ -449,6 +470,17 @@ function RescheduleForm({
       )
     ))
 
+  const cards = searched && (
+    <ShapeCards
+      asked={searched.report}
+      evenly={!several && aim === 'rhythm' ? null : m.shape_even()}
+      offers={offers.filter((offer) => offer.kind !== 'slide')}
+      value={taken?.kind ?? 'search'}
+      working={outcome.working}
+      onChange={setHow}
+    />
+  )
+
   /** Takes the room an option adds, for this re-balance: the plan's own study time and budget stay as they are. */
   function use(option: RebalanceOption) {
     // What it changes is seen against the answer it was offered for.
@@ -456,7 +488,7 @@ function RescheduleForm({
     setWindows(option.request.windows)
     setOverBudget(option.request.overBudget)
     setFreeze(option.request.freeze ?? 'none')
-    setSliding(option.request.repair === 'slide')
+    setHow('search')
   }
   const hoursStep: PlanChange | null =
     rebalancing && saveHours && (edited || !kept) && !studyTimeProblem(windows)
@@ -554,20 +586,20 @@ function RescheduleForm({
         <input type="checkbox" checked={overBudget} onChange={(e) => setOverBudget(e.target.checked)} />
         {m.reschedule_over_budget({ hours: plan.meta.weeklyBudgetHours })}
       </label>
-      {(sliding || slide) && (
+      {slide && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.84375rem] text-ink" data-how>
           <span>{m.reschedule_how()}</span>
           <Segmented
             label={m.reschedule_how()}
-            value={sliding ? 'slide' : 'search'}
+            value={how === 'slide' ? 'slide' : 'search'}
             options={[
               { value: 'search', label: m.reschedule_rebalance() },
               { value: 'slide', label: m.reschedule_how_slide() },
             ]}
-            onChange={(how) => setSliding(how === 'slide')}
+            onChange={setHow}
           />
           <span className="basis-full text-[0.8125rem] text-muted">
-            {sliding || !slide?.report.finish
+            {how === 'slide' || !slide.report.finish
               ? m.reschedule_slide_hint()
               : m.reschedule_slide_offer({ day: fmtDay(dayOf(slide.report.finish)) })}
           </span>
@@ -718,10 +750,11 @@ function RescheduleForm({
                 </div>
               )}
               {room}
-              {request && <Summary {...outcome} />}
+              {cards}
+              {request && <Summary {...outcome} result={result} />}
               {compare}
               {held > 0 && <Held count={held} onMove={() => setFreeze('none')} />}
-              {request && result && !outcome.working && (
+              {request && result && !taken && !outcome.working && (
                 <Options
                   answer={comparing ? more.result : null}
                   working={comparing && more.working}
@@ -764,10 +797,13 @@ function RescheduleForm({
                 </label>
               )}
               {room}
-              {request && <CourseCards plan={plan} {...outcome} steady={steady} queueSaved={queueStep !== null} />}
+              {cards}
+              {request && (
+                <CourseCards plan={plan} {...outcome} result={result} steady={steady} queueSaved={queueStep !== null} />
+              )}
               {compare}
               {held > 0 && <Held count={held} onMove={() => setFreeze('none')} />}
-              {request && result && !outcome.working && (
+              {request && result && !taken && !outcome.working && (
                 <Options
                   answer={comparing ? more.result : null}
                   working={comparing && more.working}
@@ -979,8 +1015,6 @@ function Options({ answer, working, base, budget, canAsk, onAsk, onUse }: Option
         return m.reschedule_option_longer_days()
       case 'unfrozen':
         return m.reschedule_option_unfrozen()
-      case 'slide':
-        return m.reschedule_how_slide()
       default:
         return option.kind satisfies never
     }

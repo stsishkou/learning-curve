@@ -101,6 +101,11 @@ Stages so far:
   offers it in `repairs`, the dialog under `How` (RB-slide-offered).
 - **A table of rhythms** (22 Dec, R4): `paces` on a one-course answer, without a solve (`paces.ts`, RB-paces); the
   dialog's `PaceTable` under the rhythms.
+- **Three plans to choose from** (25 Dec, R4; RB-shapes, RB-soonest-share): `repair` takes `soonest` (`soonest.ts`, by
+  rule, instant, carried by every answer in `repairs` with its moves) and `fewest-moves` (the program with `stay` right
+  after the date and the budget, started from where the sessions stand, `standingDays`). The dialog's `ShapeCards` shows
+  them; it asks for the fewest moves once the answer is on screen, as four courses together take 4 to 5 s. Taking a
+  card asks nothing. A session kept outside the hours no longer leaves its slot for a free window.
 - **What if** (23 Dec): an answer can be put aside and compared with the next one and the plan as it stands
   (`ui/Compare.tsx`, `model/aside.ts`, `lateNights` in `insights/study-hours.ts`; RB-compare to RB-compare-nights). It
   asks the solver nothing new. Not built: the comparison on the calendar, where **Показать в календаре** shows one.
@@ -130,18 +135,16 @@ K1–K13 are the picks of `docs/rebalance-creative-approaches-research.md`, whic
 - **C. Even days where a date is met.** A date that cannot be met is spread week by week (Now). Not built:
   K4's counting levels. Measured 22 Dec: three courses that meet one date hold 0 or 1 session a day each, already
   even, so the levels wait for a plan that shows uneven days there. Size S–M.
-- **D. No dense mode asked for on purpose.** Dense appears only when a date is missed. Two shapes, Even and Dense,
-  Dense being `earliestDays` in queue order with each day's load shown before Apply (N3, rulings 1 and 3); the limits
-  that may give way as ticks of one request in a stated order, not four what-ifs (N4, ruling 2). Size M each.
-- **E. A lower course gets what is left.** In one request Practical Python waited five weeks, then ran three a day
-  (RB-several-calendars is strict). A share by hours left, outside the date aim, needs ruling 3. Size M.
+- **D. The limits as ticks of one request.** The shapes are built (Now). Left: an hour more a day, Saturday, the week's
+  budget and Sunday as ticks in that order, the mildest that suffices used and named, not four what-ifs (N4, ruling 2).
+  Size M.
 - **F. A lock on a session, and a change accepted in part.** The top voted fix among rivals' users (63 votes; 23
   likes). The second half is item 8's "a row cannot be dropped". A frozen near part is the lock without clicks, and
   a hold made by dragging in the preview is the partial accept (K5, K11; ruling 7). Size M.
 - **G. The solver is the only repair.** Offer the small named ones first, each instant and the same every time:
   triage of past sessions, slide the content along the course's own slots, a stated catch-up period, slide the
-  course; then up to three named answers, one of them Fewest moves (K6, K7; rulings 6 and 8). Size S each.
-  The slide is built (Now). The rest of K6 already exists outside the dialog: `How to catch up`
+  course; (K6; ruling 8). Size S each.
+  The slide and the named answers are built (Now). The rest of K6 already exists outside the dialog: `How to catch up`
   (`catchUpScenarios` in `insights/replan.ts`: keep, push the whole plan, make it up in the coming weeks, re-plan
   to the deadline), `Find a free slot` for one session, `Skip` and the done mark. Left, and the owner's to rule:
   one list for both dialogs, since the push there and the slide here are two placers for one idea
@@ -158,7 +161,7 @@ K1–K13 are the picks of `docs/rebalance-creative-approaches-research.md`, whic
 9. **A verdict before the form.** The dialog now says what a result buys, and when it buys nothing (RB-gain, RB-no-gain, RB-nothing-to-change), but only after a mode, a calendar and a rhythm are chosen. Say how the course stands first: on time or late against its deadline or planned finish, and whether the gentlest plan to the deadline moves anything (R1). Source: 6 Dec. Size S–M.
 10. **The form asks for a rhythm, whose cost is known only after a click.** One step slower ends the same course 57 days later, 13 sessions past its deadline. Show worked-out plans priced against the plan as it is, and options that change the aim, not only the room (R2, R3). Source: 6 Dec. Size M.
 11. **Nothing is remembered and nothing is named.** Every field is rebuilt on each open; the course's stored planned finish is not read. Keep the last choice with the course, and offer named starts (R6). Source: 6 Dec. Size S–M.
-12. **Every re-balance re-flows the whole course.** The rhythm ranks above staying put (RB-aims-rhythm), so 24 of 24 moves read "to keep the rhythm". A repair aim, the fewest moves, is what a self-repairing plan proposes (R5). Needs a ruling and a rule. Source: 6 Dec. Size M.
+12. **The fewest moves is a card, not the default.** The answer asked for still re-lays the whole course (RB-aims-rhythm). Built as a named answer 25 Dec (RB-shapes); making it what the dialog opens with needs a ruling. Size S.
 13. **The solver does not know a topic,** so the parts of one can land weeks apart (R8, after the topic thread in [Calendar views](../calendar-views.md)). Asked for as an option on 22 Dec; measured then: three courses spread to one date tear 15 of 26 topics, none of HF Agents' seven as the plan stands. Count first, then the sittings rule with "next day" for a part after the first, then a level (N5). Needs ruling 4. Size S, then M.
 14. **A finish typed part by part asks the solver for each date on the way.** Since the fields are React Aria's (9 Dec), typing `12` into the month sends January first, and the timeline's Finish by asks a re-balance for it. The older answers are dropped (`TimelinePage.stories.tsx`, "Stale answer is dropped"), but each still runs the solver. Ask once the field is left or after a pause. The deadline of each course row in a re-balance of several does the same. Size S.
 15. **A sitting is cut only by shape.** A session late only because other sessions took the long windows stays whole and late (design call, 14 Dec). Size S once asked for.
@@ -176,8 +179,7 @@ brackets is taken as recommended there):
   `Pd`'s place. Closes Open C.
 - **R3, small repairs first:** K5's frozen part (ruling 7: this week), K6's repairs and scope (ruling 8: offered,
   never by itself), and the count of torn topics. None needs the solver. Opens Open G.
-- **R4, shapes to choose:** K8's table, then Even, Soonest and Fewest moves as cards (rulings 1 and 6), a share
-  each in Soonest (ruling 3), the limits as ticks (ruling 2). Closes Open D and E.
+- **R4, shapes to choose:** built 25 Dec but for the limits as ticks (ruling 2, Open D).
 - **R5, the topic and steering by hand:** K10 (ruling 4), K11's drag and hold, the lock (N7). Closes Open F and 13.
 - **R6, slack:** K12 and K13 (ruling 10: not by default; ruling 9: unnamed courses stay).
 

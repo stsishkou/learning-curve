@@ -2,7 +2,7 @@ import type { BusyBlock } from '../core/busy'
 import { clockMinutes, endClock, parseStudyTime, spanOf } from '../core/study-window'
 import type { Plan, StudyWindow } from '../core/types'
 import type { Solve } from './lp'
-import { planRebalance } from './plan'
+import { searchRebalance } from './plan'
 import type { RebalanceOption, RebalanceOptionKind, RebalanceReport, RebalanceRequest, RebalanceResult } from './types'
 
 const SATURDAY = 6
@@ -49,7 +49,7 @@ function hourLonger(w: StudyWindow, windows: StudyWindow[]): StudyWindow {
 
 /** The requests that add room to `request`, each in one way; a way the request already uses is left out. */
 export function roomierRequests(request: RebalanceRequest): { kind: RebalanceOptionKind; request: RebalanceRequest }[] {
-  // A repair is not a search for room: more room changes nothing it does.
+  // A named answer is taken as it is: more room is asked for from the answer it stands beside.
   if (request.repair) return []
   const { windows } = request
   const has = (day: number) => windows.some((w) => w.day === day)
@@ -96,7 +96,7 @@ export async function rebalanceOptions(
     let result: RebalanceResult
     try {
       // oxlint-disable-next-line no-await-in-loop -- one solve at a time: a solve takes the thread
-      result = await planRebalance(plan, wider.request, now, busy, solve)
+      result = await searchRebalance(plan, wider.request, now, busy, solve)
     } catch {
       continue
     }

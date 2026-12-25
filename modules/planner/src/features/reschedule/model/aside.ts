@@ -1,6 +1,6 @@
 import type { Plan, StudyWindow } from '@lc/plan-domain'
 import { lateNights } from '@lc/plan-domain/insights'
-import type { RebalanceReport } from '@lc/plan-domain/rebalance'
+import type { RebalanceRepair, RebalanceReport } from '@lc/plan-domain/rebalance'
 
 import type { FreezeChoice } from './use-freeze'
 
@@ -17,7 +17,8 @@ export interface Settings<Rhythm extends string = string> {
   keepOutside: boolean
   overBudget: boolean
   freeze: FreezeChoice
-  sliding: boolean
+  /** The answer taken: the one asked for, or a named one beside it */
+  how: RebalanceRepair | 'search'
   ownOrder: string[] | null
   deadlines: Record<string, string>
   paces: Record<string, number>

@@ -129,6 +129,16 @@ The targets, the deadlines and the frozen part shape nothing in it; the report s
 deadline. A searched answer lists the slide in `repairs` with its report while a session of the request is not
 marked (RB-slide-offered), and the dialog shows it under `How`: it is offered, never done unasked (ruling 8).
 
+**Two more named answers.** `repair: 'soonest'` skips step 2 as well: `soonestDays` (`soonest.ts`) puts each session on
+the first day it fits after the one before it. For one course nothing ends sooner; several courses take turns, the
+next session being of the course with the smallest share of its hours placed (RB-soonest-share). It takes under 20 ms,
+so every answer carries it in `repairs`. `repair: 'fewest-moves'` is a search with its levels in another order: nothing
+left out, nothing late (each course with a date is held to it), the least over the budget, the most sessions on the
+day they stand on, then the earliest days. It aims at no rhythm, starts from where the sessions stand
+(`standingDays`), and step 3 leaves a session in its slot rather than spread the day over its windows. On the owner's
+courses it takes 0.2 to 0.4 s for one and 4 to 5 s for four together, so it is worked out only when a request names
+it; the dialog does so once the answer asked for is on screen (RB-shapes).
+
 The dialog opens with this week frozen and remembers another choice per browser (RB-frozen-default,
 `use-freeze.ts`); a tool freezes nothing unless asked, so the answers of existing callers do not change.
 

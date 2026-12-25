@@ -10,16 +10,19 @@ import { buildCourses, courseModels, readDays, type Joined } from './model'
 import { paceTable } from './paces'
 import { placeDay, type UsualStart } from './placement'
 import { reportOf, wholeOf } from './report'
-import { courseRequest, coursesOf, frozenUntil, movingSessions } from './request'
+import { courseRequest, coursesOf, frozenUntil, movingSessions, towardsDates } from './request'
 import { HALF_HOUR, roomFor, roomOf, type Room } from './room'
 import { slideDays } from './slide'
+import { soonestDays } from './soonest'
 import { linkedSittings, sittingsOf, type Split } from './split'
 import {
   soundSlot,
-  type RebalanceOption,
+  type MoveCause,
+  type RebalanceRepair,
   type RebalanceReport,
   type RebalanceRequest,
   type RebalanceResult,
+  type RepairOffer,
 } from './types'
 
 /** The most sessions one re-balance takes: beyond it the program stops being quick to solve */
@@ -61,13 +64,13 @@ function usualStarts(plan: Plan, request: RebalanceRequest): UsualStart {
 }
 
 /** Step 3 on every day: the slots, and the room each day lacked for the sessions it could not take. */
-function place(room: Room, sessions: PlanEvent[], days: (string | null)[], usual: UsualStart) {
+function place(room: Room, sessions: PlanEvent[], days: (string | null)[], usual: UsualStart, keep = false) {
   const slots = new Map<string, SessionMove>()
   const short = new Map<string, { hours: number; lab: boolean }>()
   for (const day of room.days) {
     const here = sessions.filter((_, i) => days[i] === day.day)
     if (!here.length) continue
-    const { placed, failed } = placeDay(day, here, usual, room.own)
+    const { placed, failed } = placeDay(day, here, usual, room.own, keep)
     for (const slot of placed) slots.set(slot.uid, slot)
     if (failed.length) {
       short.set(day.day, {
@@ -107,6 +110,7 @@ async function solveRounds(
   solve: Solve,
   joined?: Joined,
 ): Promise<Solved> {
+  const fewest = request.repair === 'fewest-moves'
   let room = start
   let solved: OrderedSolution = { values: {}, provenBest: true, gap: 0 }
   let slots: (SessionMove | null)[] = sessions.map(() => null)
@@ -117,10 +121,15 @@ async function solveRounds(
       model,
       levels,
       start: from,
-    } = buildCourses({ ...room, days: room.days.filter((d) => d.index <= last) }, courses, request.overBudget)
+    } = buildCourses(
+      { ...room, days: room.days.filter((d) => d.index <= last) },
+      courses,
+      request.overBudget,
+      request.repair === 'fewest-moves',
+    )
     // oxlint-disable-next-line no-await-in-loop -- each round solves the room the round before it lowered
     solved = await solveInOrder(model, levels, solve, { start: from })
-    const result = place(room, sessions, readDays(solved.values, room, sessions).days, usual)
+    const result = place(room, sessions, readDays(solved.values, room, sessions).days, usual, fewest)
     ;({ slots } = result)
     if (!result.short.size) break
     room = lowered(room, result.short)
@@ -155,14 +164,6 @@ function tally(missed: { out: boolean; late: boolean }[], sessions: PlanEvent[],
 const sessionsOf = (plan: Plan, request: RebalanceRequest, now: number): PlanEvent[] =>
   coursesOf(request).flatMap((course) => movingSessions(plan, { calendar: course.calendar, from: request.from }, now))
 
-/**
- * Re-balances the courses of a request in one room: room (step 1), which session on which day as an integer program
- * solved level by level with the injected `solve` (step 2), and the start times (step 3). `docs/rebalancing.md`
- * explains each step.
- *
- * `moves` lists only the sessions whose slot changes, so asking twice moves nothing the second time. With several
- * courses, `courses` gives each one's report, and `report` is the whole.
- */
 /**
  * The sessions without those the request's `freeze` holds. Of each course it holds the sessions at the head that are
  * still ahead, on or before the last frozen day and in a sound slot: the first one that is not ends the run, so a
@@ -207,15 +208,58 @@ const following = (report: RebalanceReport): RebalanceReport => ({
   causes: Object.fromEntries(Object.entries(report.causes).map(([uid, c]) => [uid, soundSlot(c) ? 'order' : c])),
 })
 
-/** The answer of the repair `slide`: the days by rule (`slideDays`), the times as in any re-balance. */
-function slid(plan: Plan, request: RebalanceRequest, now: number, busy: BusyBlock[]): RebalanceResult {
-  const sessions = sessionsOf(plan, request, now)
-  const start = roomOf(plan, request, sessions, now, busy)
+const FULL: ReadonlySet<MoveCause> = new Set<MoveCause>(['day-full', 'week-full', 'in-time'])
+
+/**
+ * The causes of an answer that aims at no rhythm: a session with a sound slot that went earlier did so to end sooner,
+ * when that is the aim; any other made way for one that moved, unless its day or week has no room.
+ */
+function unpaced(report: RebalanceReport, moved: SessionMove[], earlier: ReadonlySet<string>): RebalanceReport {
+  const causes = moved.map(({ uid }): [string, MoveCause] => {
+    const cause = report.causes[uid] ?? 'order'
+    if (!soundSlot(cause)) return [uid, cause]
+    return [uid, earlier.has(uid) ? 'sooner' : FULL.has(cause) ? cause : 'order']
+  })
+  return { ...report, causes: { ...report.causes, ...Object.fromEntries(causes) } }
+}
+
+/** `answer` with the causes of `unpaced`, in the whole and in each course. */
+function withoutPace(answer: RebalanceResult, sessions: PlanEvent[], sooner: boolean): RebalanceResult {
+  const before = new Map(sessions.map((e) => [e.uid, e]))
+  const earlier = new Set(
+    sooner ? answer.moves.filter((m) => m.start < (before.get(m.uid)?.start ?? '')).map((m) => m.uid) : [],
+  )
+  const of = (calendar: string) => answer.moves.filter((m) => before.get(m.uid)?.calendar === calendar)
+  return {
+    ...answer,
+    report: unpaced(answer.report, answer.moves, earlier),
+    ...(answer.courses
+      ? { courses: answer.courses.map((c) => ({ ...c, report: unpaced(c.report, of(c.calendar), earlier) })) }
+      : {}),
+  }
+}
+
+/** The sessions a re-balance moves, with what its `freeze` holds left out. */
+interface Open {
+  sessions: PlanEvent[]
+  holds?: Map<string, string>
+  kept?: Kept
+}
+
+/** An answer without a search: the days by rule, the times as in any re-balance. */
+function ruled(
+  plan: Plan,
+  request: RebalanceRequest,
+  now: number,
+  busy: BusyBlock[],
+  { sessions, holds, kept }: Open,
+  daysOf: (room: Room) => (string | null)[],
+): RebalanceResult {
   const usual = usualStarts(plan, request)
-  let room = start
+  let room = roomOf(plan, request, sessions, now, busy, holds)
   let slots: (SessionMove | null)[] = sessions.map(() => null)
   for (let round = 1; round <= ROUNDS; round++) {
-    const result = place(room, sessions, slideDays(room, sessions, now, request.overBudget), usual)
+    const result = place(room, sessions, daysOf(room), usual)
     ;({ slots } = result)
     if (!result.short.size) break
     room = lowered(room, result.short)
@@ -225,7 +269,15 @@ function slid(plan: Plan, request: RebalanceRequest, now: number, busy: BusyBloc
     return slot && (slot.start !== e.start || slot.end !== e.end) ? [slot] : []
   })
   const solved = { values: {}, provenBest: true, gap: 0 }
-  const answer = answerOf({ plan, request, room, sessions, slots, moves, solved, joined: linkedSittings(sessions) })
+  const joined = linkedSittings(sessions)
+  return answerOf({ plan, request, room, sessions, slots, moves, solved, joined, ...(kept ? { kept } : {}) })
+}
+
+/** The answer of the repair `slide` (`slideDays`). It moves whole courses, the frozen part too. */
+function slid(plan: Plan, request: RebalanceRequest, now: number, busy: BusyBlock[]): RebalanceResult {
+  const sessions = sessionsOf(plan, request, now)
+  const days = (room: Room) => slideDays(room, sessions, now, request.overBudget)
+  const answer = ruled(plan, request, now, busy, { sessions }, days)
   return {
     ...answer,
     report: following(answer.report),
@@ -233,14 +285,66 @@ function slid(plan: Plan, request: RebalanceRequest, now: number, busy: BusyBloc
   }
 }
 
-/** The slide as a repair of `request`, offered while one of its sessions is not marked and the slide places them all. */
-function repairsOf(plan: Plan, request: RebalanceRequest, now: number, busy: BusyBlock[]): RebalanceOption[] {
-  if (!sessionsOf(plan, request, now).some((e) => parseLocal(e.start) <= now)) return []
-  const repair: RebalanceRequest = { ...request, repair: 'slide' }
-  const { report } = slid(plan, repair, now, busy)
-  return report.unplaced ? [] : [{ kind: 'slide', request: repair, report }]
+/** Every session on the first day it fits (`soonestDays`). */
+function soonest(plan: Plan, request: RebalanceRequest, now: number, busy: BusyBlock[]): RebalanceResult {
+  const open = withoutFrozen(plan, request, sessionsOf(plan, request, now), now, busy)
+  const days = (room: Room) => soonestDays(room, open.sessions, request.overBudget)
+  return withoutPace(ruled(plan, request, now, busy, open, days), open.sessions, true)
 }
 
+/** The answer of a named repair. */
+async function repaired(
+  plan: Plan,
+  request: RebalanceRequest & { repair: RebalanceRepair },
+  now: number,
+  busy: BusyBlock[],
+  solve: Solve,
+): Promise<RebalanceResult> {
+  if (request.repair === 'slide') return slid(plan, request, now, busy)
+  if (request.repair === 'soonest') return soonest(plan, request, now, busy)
+  const { courses } = roomOf(plan, request, [], now, busy)
+  const dated = towardsDates(request, (calendar) => typeof courses?.get(calendar)?.deadline === 'string')
+  const answer = await searched(plan, dated, now, busy, solve)
+  return withoutPace(answer, sessionsOf(plan, request, now), false)
+}
+
+const slotsOf = ({ moves, splits = [] }: Pick<RebalanceResult, 'moves' | 'splits'>) =>
+  JSON.stringify([moves.map((move) => `${move.uid} ${move.start}`).toSorted(), splits])
+
+/** True when two answers to one plan leave every session in the same place. */
+export const sameAnswer = (
+  a: Pick<RebalanceResult, 'moves' | 'splits'>,
+  b: Pick<RebalanceResult, 'moves' | 'splits'>,
+): boolean => slotsOf(a) === slotsOf(b)
+
+/**
+ * The named answers beside `answer` that take no search: the slide, while a session of the request is not marked
+ * (RB-slide-offered), and the soonest end (RB-shapes). The fewest moves is a search of its own, so it is only named
+ * by a request.
+ */
+function repairsOf(
+  plan: Plan,
+  request: RebalanceRequest,
+  answer: RebalanceResult,
+  now: number,
+  busy: BusyBlock[],
+): RepairOffer[] {
+  const sessions = sessionsOf(plan, request, now)
+  if (!sessions.length) return []
+  const offers: RepairOffer[] = []
+  const add = (kind: RebalanceRepair, work: typeof slid) => {
+    const asked = { ...request, repair: kind }
+    const offer = work(plan, asked, now, busy)
+    if (!offer.report.unplaced && ![answer, ...offers].some((other) => sameAnswer(other, offer))) {
+      offers.push({ kind, request: asked, ...offer })
+    }
+  }
+  if (sessions.some((e) => parseLocal(e.start) <= now)) add('slide', slid)
+  add('soonest', soonest)
+  return offers
+}
+
+/** The re-balance of `request` with what stands beside it: the named answers, and for one course the table of rhythms. */
 export async function planRebalance(
   plan: Plan,
   request: RebalanceRequest,
@@ -248,14 +352,34 @@ export async function planRebalance(
   busy: BusyBlock[],
   solve: Solve,
 ): Promise<RebalanceResult> {
-  if (request.repair === 'slide') return slid(plan, request, now, busy)
-  const repairs = repairsOf(plan, request, now, busy)
-  const answer = await searched(plan, request, now, busy, solve)
+  const answer = await searchRebalance(plan, request, now, busy, solve)
+  if (request.repair) return answer
+  const repairs = repairsOf(plan, request, answer, now, busy)
   const open = request.also?.length ? [] : sessionsOf(plan, request, now)
   const paces = open.length ? paceTable(roomOf(plan, request, open, now, busy), open, request) : []
   return { ...answer, ...(repairs.length ? { repairs } : {}), ...(paces.length ? { paces } : {}) }
 }
 
+/** The re-balance of `request` alone. */
+export async function searchRebalance(
+  plan: Plan,
+  request: RebalanceRequest,
+  now: number,
+  busy: BusyBlock[],
+  solve: Solve,
+): Promise<RebalanceResult> {
+  const { repair } = request
+  return repair ? repaired(plan, { ...request, repair }, now, busy, solve) : searched(plan, request, now, busy, solve)
+}
+
+/**
+ * Re-balances the courses of a request in one room: room (step 1), which session on which day as an integer program
+ * solved level by level with the injected `solve` (step 2), and the start times (step 3). `docs/rebalancing.md`
+ * explains each step.
+ *
+ * `moves` lists only the sessions whose slot changes, so asking twice moves nothing the second time. With several
+ * courses, `courses` gives each one's report, and `report` is the whole.
+ */
 async function searched(
   plan: Plan,
   request: RebalanceRequest,

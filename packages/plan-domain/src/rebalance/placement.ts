@@ -19,7 +19,7 @@ export type UsualStart = (calendar: string, weekday: number) => number | undefin
  * Each session starts after the one before it in its course ends, and takes whole half hours of the day's free slots;
  * sessions of different courses never meet but keep no order between them. A choice is
  * taken only when the sessions after it still fit, each at its earliest start, so an early session's slot never
- * shuts out the rest of the day. Among those, the one that leaves the day's sessions in the most study windows wins,
+ * shuts out the rest of the day. With `keep` that is all; otherwise, among those, the one that leaves the day's sessions in the most study windows wins,
  * the order above breaking ties: a window takes a second session only when the others are full. A session that
  * finds no room is returned as failed, never squeezed in.
  */
@@ -28,6 +28,7 @@ export function placeDay(
   sessions: PlanEvent[],
   usual: UsualStart,
   own: Room['own'],
+  keep = false,
 ): { placed: SessionMove[]; failed: PlanEvent[] } {
   const dayStart = parseLocal(`${day.day}T00:00`)
   const free = new Set(day.slots)
@@ -78,18 +79,20 @@ export function placeDay(
   /**
    * How many windows the day's sessions use when the sessions from `k` on follow, each after the one before it in its
    * course, taking the first window no session holds yet where the rest still fits after it, else its earliest start;
-   * null when they do not fit.
+   * null when they do not fit. A slot outside the study hours counts as a window of its own.
    */
   const windowsUsed = (k: number, ends: Ends, taken: Set<number>, used: Set<number>): number | null => {
     const left = new Set(taken)
     const using = new Set(used)
     let last = ends
+    let outsides = 0
     for (const [j, e] of sessions.slice(k).entries()) {
       const length = lengthOf(e)
       const previous = after(last, e)
       const outside = outsideOf(e)
       if (outside && outside.start >= previous) {
         last = ending(last, e, outside.end)
+        outsides += 1
         continue
       }
       const open = day.slots.filter((s) => s >= previous && fits(s, length, left))
@@ -108,7 +111,7 @@ export function placeDay(
       last = ending(last, e, start + length)
     }
     using.delete(-1)
-    return using.size
+    return using.size + outsides
   }
 
   const placed: SessionMove[] = []
@@ -146,14 +149,14 @@ export function placeDay(
     const keeps = stays && fitting[0]?.start === current.start
     const base = keeps ? mine : used
     const spread = (c: { start: number; inside: boolean }) =>
-      windowsUsed(
+      (windowsUsed(
         k + 1,
         ending(ends, e, c.start + length),
         leaving(c),
         c.inside ? new Set([...base, windowOf(c.start)]) : base,
-      ) ?? 0
+      ) ?? 0) + (c.inside ? 0 : 1)
     const widest =
-      spans.length > 1 && fitting.length > 1
+      spans.length > 1 && fitting.length > 1 && !(keep && keeps)
         ? fitting.reduce<{ c: (typeof fitting)[number]; n: number } | null>((best, c) => {
             const n = spread(c)
             return best === null || n > best.n ? { c, n } : best

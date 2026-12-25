@@ -96,6 +96,19 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   while a session of the request is not marked and the slide places them all, and the dialog offers it under `How`.
   Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SlideTheTopics:"
   Why: the owner's ruling 8, 22 Dec: offered as a named repair, never automatic.
+- **RB-shapes** (holds) Beside the answer asked for the dialog shows up to two named ones as cards, by the same numbers
+  (the end, the course's fullest day, the moves, what is late), each only when every session has room in it and it
+  differs from the others: **As soon as possible**, every session on the first day it fits, inside the budget, the day
+  limit and the frozen part; and **Fewest moves**, where every course with a date meets it and then as few sessions as
+  can be leave their day. The answer asked for is the one taken until a card is pressed.
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "the soonest end fills each day in order, several courses in turn, and is offered beside a search (RB-shapes, RB-soonest-share)"
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "the fewest moves meets the date and moves only what is at fault or past it (RB-shapes)"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const ThreePlansToChooseFrom:"
+  Why: rulings 1 and 6 of the re-balance research, taken as recommended when the owner had stage R4 finished (25 Dec).
+- **RB-soonest-share** (holds) In a soonest answer of several courses each course gets room in proportion to the hours
+  it has left; the priority of the courses only breaks a tie.
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "the soonest end fills each day in order, several courses in turn, and is offered beside a search (RB-shapes, RB-soonest-share)"
+  Why: ruling 3, taken as recommended (25 Dec): in strict order the last course waits for weeks.
 - **RB-rhythms** (holds) A rhythm is 1/3, 1/2, 1, 3/2, 2 or 3 sessions per study day, and any other is refused.
   Pin: `packages/plan-domain/src/rebalance/request.test.ts` "refuses a rhythm that is not offered"
 - **RB-deadline-needed** (holds) Aiming at a deadline needs one, typed or the calendar's milestone, after the first day.
@@ -187,6 +200,7 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
 
 - **RB-keep-slot** (holds) A session whose day stays keeps its slot when the rest of the day still fits after it.
   Pin: `packages/plan-domain/src/rebalance/placement.test.ts` "keeps a session in its own slot when the rest of the day still fits after it"
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "a session kept outside the study hours stays, though the day has several windows (RB-keep-slot)"
   Yields to: RB-spread-windows
 - **RB-usual-start** (holds) A session that cannot keep its slot looks for a start in this order:
   1. the calendar's usual start on that weekday, in any window;

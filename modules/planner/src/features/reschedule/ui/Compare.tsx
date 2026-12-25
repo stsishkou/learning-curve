@@ -5,6 +5,7 @@ import { Button } from '@lc/ui'
 
 import { studyTimeText } from '../../../shared/ui'
 import type { Outcome, Settings } from '../model/aside'
+import { SHAPES } from './ShapeCards'
 
 const dayOf = (ymd: string) => parseLocal(`${ymd}T00:00`)
 
@@ -20,8 +21,8 @@ const courses = (s: Settings) => JSON.stringify([s.ownOrder, s.deadlines, s.pace
 /** What `one` was asked with and `other` was not, in the words of the form's own fields. */
 function toldBy(one: Settings, other: Settings, rhythmLabel: (key: string) => string): string {
   const aimOf = (s: Settings) =>
-    s.sliding
-      ? m.reschedule_how_slide()
+    s.how !== 'search'
+      ? SHAPES[s.how]()
       : s.aim === 'rhythm'
         ? rhythmLabel(s.rhythm)
         : `${m.reschedule_finish_by()} ${fmtShort(dayOf(s.finish))}`

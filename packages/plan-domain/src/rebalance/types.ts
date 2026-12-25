@@ -46,14 +46,18 @@ export interface RebalanceRequest {
    */
   freeze?: RebalanceFreeze | undefined
   /**
-   * A named repair in place of the search. `slide`: each course keeps the days its sessions ahead stand on and its
+   * A named answer in place of the one the targets ask for. `slide`, by rule: each course keeps the days its sessions ahead stand on and its
    * open sessions take them in order, so a session not marked takes the next one's day and the course ends later.
-   * The targets, the deadlines and `freeze` shape nothing; the report still measures against the deadlines
+   * The targets, the deadlines and `freeze` shape nothing; the report still measures against the deadlines.
+   * `soonest`, by rule: every session on the first day it fits, several courses in turn, each in proportion to its
+   * hours left. `fewest-moves`, searched: every course with a date meets it, and then as few sessions as can be leave
+   * their day; the rhythms shape nothing
    */
   repair?: RebalanceRepair | undefined
 }
 
-export type RebalanceRepair = 'slide'
+export const REPAIRS = ['slide', 'soonest', 'fewest-moves'] as const
+export type RebalanceRepair = (typeof REPAIRS)[number]
 
 export type RebalanceFreeze = 'today' | 'week'
 
@@ -166,10 +170,11 @@ export interface RebalanceResult {
   /** Sessions split into sittings, as `event.split` splits them: the first part keeps the uid. Never in `moves` */
   splits?: SessionSplit[] | undefined
   /**
-   * The named repairs that would do in place of this answer, each worked out without a search: asking a repair's
-   * `request` gives its moves. Absent when none applies
+   * The named answers that would do in place of this one, each whole: every session has room in it, and its moves are
+   * not those of this answer or of another in the list. The fewest moves is not among them, as it is a search of its
+   * own: a request has to name it. Absent when none applies
    */
-  repairs?: RebalanceOption[] | undefined
+  repairs?: RepairOffer[] | undefined
   /** For a request of one course: where it would end at each rhythm, worked out without a solve */
   paces?: RebalancePace[] | undefined
 }
@@ -190,13 +195,19 @@ export interface RebalancePace {
  * A way to give a course more room than the request has: weeks over the budget, Saturday as a study day, the whole
  * weekend, an hour more on every study day, or nothing held by `freeze`
  */
-export type RebalanceOptionKind = 'over-budget' | 'saturday' | 'weekend' | 'longer-days' | 'unfrozen' | 'slide'
+export type RebalanceOptionKind = 'over-budget' | 'saturday' | 'weekend' | 'longer-days' | 'unfrozen'
 
 export interface RebalanceOption {
   kind: RebalanceOptionKind
   /** The request with that room added: asking it gives the moves behind `report` */
   request: RebalanceRequest
   report: RebalanceReport
+}
+
+/** A named answer beside the one asked for: the request that gives it, and the answer itself */
+export interface RepairOffer extends Omit<RebalanceResult, 'repairs' | 'paces'> {
+  kind: RebalanceRepair
+  request: RebalanceRequest
 }
 
 /** A re-balance and, when they were asked for, the ways to get more from it, best first */
