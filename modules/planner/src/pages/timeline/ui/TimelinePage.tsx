@@ -1,5 +1,14 @@
 import { m } from '@lc/i18n/messages'
-import { awayDays, DAY, hiddenCalendarIds, weekBudget, ymd, type PlanChange, type PlanView } from '@lc/plan-domain'
+import {
+  awayDays,
+  DAY,
+  hiddenCalendarIds,
+  weekBudget,
+  ymd,
+  type Plan,
+  type PlanChange,
+  type PlanView,
+} from '@lc/plan-domain'
 import {
   calendarLanes,
   clampLaneMove,
@@ -10,13 +19,15 @@ import {
   lanesRange,
   weekLoads,
   movedSessions,
+  WHAT_IF_LEVERS_MOST,
+  type WhatIfLever,
 } from '@lc/plan-domain/insights'
 import { Button, Hint, PAGE_TITLE, PAGE_WIDTH, PageHeading, Plus, useFullscreen, useShortcuts } from '@lc/ui'
-import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps } from 'react'
 
 import type { BusySource, OthersSource } from '../../../features/busy-overlay'
 import { describeWhole } from '../../../features/history'
-import { CalendarsDialog, CourseQueue, NewCourseDialog } from '../../../features/manage-calendars'
+import { CalendarsDialog, CourseLife, CourseQueue, NewCourseDialog } from '../../../features/manage-calendars'
 import { RescheduleDialog, type Rebalance } from '../../../features/reschedule'
 import { planSummary, useFillHeight, useNow } from '../../../shared/lib'
 import { awayColor, awayRuns, ScreenButtons } from '../../../shared/ui'
@@ -24,11 +35,14 @@ import { TimelineChart, type LaneEditing } from '../../../widgets/timeline-lanes
 import { deadlineEdit, fixedDeadlines, type CourseEdit } from '../model/course-steps'
 import { useDeadlineBusy } from '../model/use-deadline-busy'
 import { useTimelineDraft } from '../model/use-timeline-draft'
+import { newLever, saveLevers, savedLevers, type WhatIfSource } from '../model/what-if'
 import { CoursePanel } from './CoursePanel'
 import { CushionCard } from './CushionCard'
 import { AppliedBar, DraftBar } from './DraftBar'
 import { DraftReview } from './DraftReview'
 import { LeaveDraftDialog } from './LeaveDraftDialog'
+import { ReplayPanel } from './ReplayPanel'
+import { WhatIfPanel } from './WhatIfPanel'
 
 interface Props {
   /** The plan as the host holds it. Editing controls show only to its owner: courses can otherwise be picked and read */
@@ -42,12 +56,21 @@ interface Props {
   intake?: ComponentProps<typeof NewCourseDialog>['intake']
   /** Moves the plan to a point of its history. Resolves once `view` is fresh */
   onTravel: (cursor: number) => Promise<void>
+  /** The plan at a point of the history, worked out without storing anything: present, the page offers Replay */
+  planAt?: ((point: number) => Promise<Plan>) | undefined
+  /** Present when the host can work a what-if out and keep one: the page then offers What if */
+  whatIf?: WhatIfSource | undefined
+  /** A lever a link asks What if to open with (the forecast's advice), and told once the page has taken it */
+  whatIfHandOver?: WhatIfLever | undefined
+  onWhatIfHandOverTaken?: (() => void) | undefined
   /** Present when the host can work out a re-balance: a course can then be given a new finish */
   rebalance?: Rebalance | undefined
   /** Told whenever the page gets or loses a draft, so the host can hold its own navigation while there is one */
   onDraftChange?: ((dirty: boolean) => void) | undefined
   /** A navigation the host holds for the draft: the page asks whether to stay or drop the draft and go */
   leaving?: { onStay: () => void; onLeave: () => void } | undefined
+  /** Opens the session notes, which the logbook of finished courses points at */
+  onOpenNotes?: (() => void) | undefined
   /** The timeline takes the whole window, and the course panel shows only while a course is picked */
   expanded?: boolean | undefined
   /** Present when the host keeps `expanded`: the page then offers Expand */
@@ -74,12 +97,36 @@ export function TimelinePage(props: Props) {
   const [reviewing, setReviewing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [applied, setApplied] = useState<number | null>(null)
+  // What the last Apply stored: its changes as the bar counts them, the history steps Undo takes back (a kept
+  // what-if folds its changes into one step), and the words when the count alone does not say it.
+  const [applied, setApplied] = useState<{ count: number; steps: number; text?: string } | null>(null)
   const [more, setMore] = useState<string | null>(null)
   const [dialog, setDialog] = useState<'course' | 'calendars' | null>(null)
   // Whether the plan's last step was made in the dialog, which can then take it back.
   const [stepHere, setStepHere] = useState(false)
+  const [replaying, setReplaying] = useState(false)
+  // The levers of an open What if, null while it is closed; a tab keeps them across a reload (WIF-session).
+  const [levers, setLevers] = useState<WhatIfLever[] | null>(null)
+  const [autoShow, setAutoShow] = useState(false)
   const around = useDeadlineBusy(plan, now, props.busy, props.others)
+
+  const { whatIf: whatIfSource } = props
+  const restoreWhatIf = useEffectEvent(() => {
+    if (!whatIfSource) return
+    const saved = savedLevers() ?? []
+    const handed = props.whatIfHandOver
+    if (handed) {
+      setLevers([...saved, handed].slice(-WHAT_IF_LEVERS_MOST))
+      setAutoShow(true)
+      props.onWhatIfHandOverTaken?.()
+    } else if (saved.length) setLevers(saved)
+  })
+  useEffect(() => restoreWhatIf(), [])
+
+  function changeLevers(next: WhatIfLever[] | null) {
+    setLevers(next)
+    saveLevers(next)
+  }
 
   const { preview } = draft
   // A calendar hidden from the list has no lane; the draft still works on the whole plan.
@@ -194,7 +241,7 @@ export function TimelinePage(props: Props) {
       await onChangeAll(draft.changes)
       draft.discard()
       setReviewing(false)
-      setApplied(count)
+      setApplied({ count, steps: count })
     } catch (err) {
       setError(m.save_failed({ reason: reasonOf(err) }))
     } finally {
@@ -212,16 +259,21 @@ export function TimelinePage(props: Props) {
   }
 
   /** A press of the page itself, stored at once: only a course's dates go through the draft. */
-  async function store(one: PlanChange): Promise<boolean> {
+  async function store(one: PlanChange, text?: string): Promise<boolean> {
     setError(null)
     try {
       await onChangeAll([one])
-      setApplied(1)
+      setApplied({ count: 1, steps: 1, ...(text === undefined ? {} : { text }) })
       return true
     } catch (err) {
       setError(m.save_failed({ reason: reasonOf(err) }))
       return false
     }
+  }
+
+  async function setAside(calendar: string) {
+    const name = plan.calendars.find((c) => c.id === calendar)?.name ?? calendar
+    if (await store({ type: 'calendar.aside', id: calendar, aside: true }, m.aside_done({ name }))) setSelected(null)
   }
 
   const step = view.history.steps[view.history.cursor - 1]
@@ -240,34 +292,71 @@ export function TimelinePage(props: Props) {
           title={<h2 className={PAGE_TITLE}>{plan.meta.title}</h2>}
           summary={planSummary(plan)}
           actions={
-            canEdit && (
-              // A draft is drawn over the plan as it was: what would change the plan under it waits.
-              <>
-                <Button disabled={dirty} onClick={() => setDialog('calendars')}>
-                  {m.courses_manage()}
-                </Button>
+            // A draft is drawn over the plan as it was: what would change the plan under it waits.
+            <>
+              {whatIfSource && canEdit && (
                 <Button
-                  primary
-                  className="flex items-center gap-1.5"
-                  icon={<Plus size={15} aria-hidden />}
-                  label={m.new_course()}
-                  disabled={dirty}
-                  onClick={() => setDialog('course')}
-                />
-              </>
-            )
+                  disabled={dirty || replaying || levers !== null || now === null}
+                  onClick={() => now !== null && changeLevers([newLever('hours', plan, now)])}
+                >
+                  {m.whatif_open()}
+                </Button>
+              )}
+              {props.planAt && (
+                <Button disabled={dirty || replaying || levers !== null} onClick={() => setReplaying(true)}>
+                  {m.replay_open()}
+                </Button>
+              )}
+              {canEdit && (
+                <>
+                  <Button disabled={dirty} onClick={() => setDialog('calendars')}>
+                    {m.courses_manage()}
+                  </Button>
+                  <Button
+                    primary
+                    className="flex items-center gap-1.5"
+                    icon={<Plus size={15} aria-hidden />}
+                    label={m.new_course()}
+                    disabled={dirty}
+                    onClick={() => setDialog('course')}
+                  />
+                </>
+              )}
+            </>
           }
         />
       )}
 
       {error !== null && !dirty && (
-        <p className="text-[13.5px] text-today-ink" role="alert">
+        <p className="text-[0.84375rem] text-today-ink" role="alert">
           {error}
         </p>
       )}
 
-      {range ? (
-        <div className={`grid grid-cols-1 items-start gap-4 ${lane ? 'lg:grid-cols-[minmax(0,1fr)_340px]' : ''}`}>
+      {levers !== null && whatIfSource ? (
+        <WhatIfPanel
+          plan={plan}
+          now={now}
+          source={whatIfSource}
+          initial={levers}
+          onLevers={changeLevers}
+          autoShow={autoShow}
+          onKept={(count) => {
+            changeLevers(null)
+            setApplied({ count, steps: 1 })
+          }}
+          onLeave={() => changeLevers(null)}
+        />
+      ) : replaying && props.planAt ? (
+        <ReplayPanel
+          present={plan}
+          history={view.history}
+          planAt={props.planAt}
+          now={now}
+          onClose={() => setReplaying(false)}
+        />
+      ) : range ? (
+        <div className={`grid grid-cols-1 items-start gap-4 ${lane ? 'lg:grid-cols-[minmax(0,1fr)_21.25rem]' : ''}`}>
           <div ref={chartBox} className="min-w-0">
             <TimelineChart
               height={fill}
@@ -282,7 +371,7 @@ export function TimelinePage(props: Props) {
                       expandHint={m.timeline_expand_hint()}
                       onToggleExpanded={toggleExpanded}
                       fullscreen={fullscreen.supported ? fullscreen : undefined}
-                      className="py-1! text-[13px]"
+                      className="py-1! text-[0.8125rem]"
                     />
                   )}
                 </>
@@ -315,13 +404,14 @@ export function TimelinePage(props: Props) {
                 onStartOn={editable && selected !== null ? (day) => startOn(selected, day) : undefined}
                 canRebalance={rebalance !== undefined}
                 onMore={editable && selected !== null ? () => setMore(selected) : undefined}
+                onAside={editable && !dirty && selected !== null ? () => void setAside(selected) : undefined}
                 onClose={() => setSelected(null)}
               />
             </div>
           )}
         </div>
       ) : (
-        <p className="rounded-2xl border border-line bg-surface px-5 py-10 text-center text-[14px] text-muted">
+        <p className="rounded-2xl border border-line bg-surface px-5 py-10 text-center text-[0.875rem] text-muted">
           {m.timeline_empty()}
         </p>
       )}
@@ -342,6 +432,8 @@ export function TimelinePage(props: Props) {
         </div>
       )}
 
+      {!wide && <CourseLife plan={plan} onChange={canEdit ? store : undefined} onOpenNotes={props.onOpenNotes} />}
+
       {dirty ? (
         <DraftBar
           courses={draft.courses.size}
@@ -360,7 +452,12 @@ export function TimelinePage(props: Props) {
         />
       ) : (
         applied !== null && (
-          <AppliedBar count={applied} onUndo={() => void undo(applied)} onDismiss={() => setApplied(null)} />
+          <AppliedBar
+            count={applied.count}
+            text={applied.text}
+            onUndo={() => void undo(applied.steps)}
+            onDismiss={() => setApplied(null)}
+          />
         )
       )}
 
@@ -412,7 +509,7 @@ export function TimelinePage(props: Props) {
             open={dialog === 'course'}
             onApply={async (stored) => {
               await onChangeAll(stored)
-              setApplied(stored.length)
+              setApplied({ count: stored.length, steps: stored.length })
             }}
             onClose={() => setDialog(null)}
             intake={props.intake}
@@ -430,7 +527,7 @@ export function TimelinePage(props: Props) {
           onApply={async (stored) => {
             await onChangeAll(stored)
             if (more !== null) draft.set(more, null)
-            setApplied(stored.length)
+            setApplied({ count: stored.length, steps: stored.length })
           }}
           onClose={() => setMore(null)}
         />

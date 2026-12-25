@@ -36,7 +36,7 @@ const CLEAR_OF_COURSES = 0.08
 
 function Red() {
   return (
-    <div className="grid gap-2 text-[13px]">
+    <div className="grid gap-2 text-[0.8125rem]">
       {GROUNDS.map((ground) => (
         <p key={ground} className="rounded-md px-2 py-1 font-semibold text-today-ink" style={{ background: ground }}>
           <span data-ground>{ground}</span>

@@ -36,7 +36,7 @@ export interface OtherCalendarsService {
 const NONE: OtherCalendars = { calendars: [], events: [] }
 
 /** The other calendars of the plan `plan`, read from what each connection's last read kept. */
-async function othersOf(ports: PlanPorts, plan: PlanId, from: number, to: number): Promise<OtherCalendars> {
+export async function othersOf(ports: PlanPorts, plan: PlanId, from: number, to: number): Promise<OtherCalendars> {
   const connections = await ports.calendarSignIn.connections()
   const parts = await Promise.all(
     connections

@@ -69,18 +69,18 @@ function OpenCard({ event, calendar, anchor, onKeepAway, onClose }: Props & { ev
       }
       onClose={onClose}
     >
-      <div className="mt-3 grid gap-2 text-[14px]/[1.45]">
+      <div className="mt-3 grid gap-2 text-[0.875rem]/[1.45]">
         {calendar && (
           <p className="flex min-w-0 items-start gap-2" style={otherStyle(calendar.color ?? OTHER_GREY)}>
             <i aria-hidden className="mt-[5px] size-2.5 flex-none rounded-full bg-(--other)" />
             <span className="min-w-0 [overflow-wrap:anywhere]">{otherOrigin(calendar)}</span>
           </p>
         )}
-        <p className="text-[13px] text-pretty text-muted">{m.others_note({ app })}</p>
-        {event.free && <p className="text-[13px] text-pretty text-muted">{m.others_free()}</p>}
+        <p className="text-[0.8125rem] text-pretty text-muted">{m.others_note({ app })}</p>
+        {event.free && <p className="text-[0.8125rem] text-pretty text-muted">{m.others_free()}</p>}
         {keep && event.title && (
           <div className="grid gap-0.5">
-            <label className="flex items-start gap-2 text-[13.5px] max-md:min-h-11">
+            <label className="flex items-start gap-2 text-[0.84375rem] max-md:min-h-11">
               <input
                 type="checkbox"
                 className="mt-[3px] flex-none"
@@ -92,7 +92,7 @@ function OpenCard({ event, calendar, anchor, onKeepAway, onClose }: Props & { ev
                 {m.others_keep_named({ title: event.title, kind: AWAY_CATEGORIES.busy })}
               </span>
             </label>
-            <p id={noteId} className="pl-6 text-[12.5px] text-pretty text-muted">
+            <p id={noteId} className="pl-6 text-[0.78125rem] text-pretty text-muted">
               {m.others_keep_named_note()}
             </p>
           </div>

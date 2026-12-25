@@ -1,8 +1,9 @@
 import { dowShort, fmtDay, fmtHours, fmtMonthName, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, startOfDay, type Plan } from '@lc/plan-domain'
+import { DAY, mondayOf, startOfDay, type Plan } from '@lc/plan-domain'
 import { studyStreak, weekStreak, type StreakWeek, type StudyDay, type WeekStreak } from '@lc/plan-domain/insights'
 import { Flame, Hint } from '@lc/ui'
+import { useState } from 'react'
 
 import { Card, LegendKey, CARD_ID } from '../../../shared/ui'
 
@@ -10,6 +11,8 @@ interface Props {
   plan: Plan
   /** Wall-clock ms; null before the clock is known */
   now: number | null
+  /** Present when the host can change the plan: offers to pause the current week, or to count it again */
+  onPauseWeek?: ((monday: number, paused: boolean) => Promise<void>) | undefined
 }
 
 const DONE: readonly [string, string, string] = [
@@ -43,11 +46,13 @@ const STATE_WORD = {
   spare: () => m.streak_state_spare(),
   short: () => m.streak_state_short(),
   open: () => m.streak_state_open(),
+  paused: () => m.streak_state_paused(),
 } as const
 
 function weekLabel(week: StreakWeek): string {
   const dates = datesOf(week.monday)
   if (week.state === 'empty') return m.streak_week_empty({ dates })
+  if (week.state === 'paused') return m.streak_week_paused({ dates })
   return m.streak_week({ dates, done: fmtHours(week.done), bar: fmtHours(week.bar), state: STATE_WORD[week.state]() })
 }
 
@@ -58,14 +63,25 @@ const MARK: Record<StreakWeek['state'], string> = {
   open: 'border-[1.5px] border-dashed border-muted',
   short: '',
   empty: '',
+  paused: 'border-[1.5px] border-dotted border-muted',
 }
 
 function ThisWeek({ streak }: { streak: WeekStreak }) {
   const week = streak.thisWeek
   if (!week) return null
   if (week.state === 'empty') return <span>{m.streak_this_week_empty()}</span>
+  if (week.state === 'paused') return <span>{m.streak_this_week_paused()}</span>
   if (week.state === 'met') return <span>{m.streak_this_week_met({ done: fmtHours(week.done) })}</span>
-  return <span>{m.streak_this_week({ done: fmtHours(week.done), bar: fmtHours(week.bar) })}</span>
+  return (
+    <span>
+      {m.streak_this_week({
+        done: fmtHours(week.done),
+        bar: fmtHours(week.bar),
+        plan: fmtHours(week.plan),
+        capacity: fmtHours(week.budget),
+      })}
+    </span>
+  )
 }
 
 function Spare({ spare }: { spare: WeekStreak['spare'] }) {
@@ -78,7 +94,17 @@ function Spare({ spare }: { spare: WeekStreak['spare'] }) {
  * against its bar and the spare week, and every day of the plan as a cell, a column per week with the week's mark under
  * it. A run that ended reads as 0 beside the best, in ink: nothing points at the break.
  */
-export function StudyStreak({ plan, now }: Props) {
+export function StudyStreak({ plan, now, onPauseWeek }: Props) {
+  const [error, setError] = useState<string | null>(null)
+  async function pause(paused: boolean) {
+    if (!onPauseWeek || now === null) return
+    setError(null)
+    try {
+      await onPauseWeek(mondayOf(now), paused)
+    } catch (err) {
+      setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
+    }
+  }
   const days = now === null ? [] : studyStreak(plan, now).days
   const streak = now === null ? null : weekStreak(plan, now)
   const today = now === null ? null : startOfDay(now)
@@ -99,6 +125,7 @@ export function StudyStreak({ plan, now }: Props) {
           <LegendKey color={DONE[0]} shape="line" label={m.streak_legend_week()} />
           <LegendKey color={DONE[0]} shape="outline" label={m.streak_legend_spare()} />
           <LegendKey color="var(--muted)" shape="dashed" label={m.streak_legend_open()} />
+          <LegendKey color="var(--muted)" shape="dotted" label={m.streak_legend_paused()} />
         </span>
       }
     >
@@ -106,24 +133,38 @@ export function StudyStreak({ plan, now }: Props) {
         <div className="flex items-center gap-3" data-streak="run">
           <Flame size={30} aria-hidden className={streak?.current ? 'text-done-ink' : 'text-muted'} />
           <div>
-            <b className="block font-display text-[26px]/[1.1] font-semibold tabular-nums">
+            <b className="block font-display text-[1.625rem]/[1.1] font-semibold tabular-nums">
               {streak ? m.dash_weeks({ count: streak.current }) : '—'}
             </b>
-            <span className="text-[12.5px] text-muted">
+            <span className="text-[0.78125rem] text-muted">
               {streak ? m.streak_best({ weeks: m.dash_weeks({ count: streak.best }) }) : ''}
             </span>
           </div>
         </div>
         {streak && (
-          <p className="grid min-w-0 flex-1 basis-60 gap-0.5 text-[13px] text-muted" data-streak="lines">
+          <p className="grid min-w-0 flex-1 basis-60 gap-0.5 text-[0.8125rem] text-muted" data-streak="lines">
             <ThisWeek streak={streak} />
             <Spare spare={streak.spare} />
           </p>
         )}
+        {streak && onPauseWeek && now !== null && (
+          <button
+            type="button"
+            className="rounded-lg border border-line px-3 py-1.5 text-[0.8125rem] font-semibold hover:border-focus max-md:min-h-11"
+            onClick={() => void pause(streak.thisWeek?.state !== 'paused')}
+          >
+            {streak.thisWeek?.state === 'paused' ? m.streak_resume() : m.streak_pause()}
+          </button>
+        )}
       </div>
+      {error && (
+        <p className="mt-2 text-[0.8125rem] text-muted" role="alert">
+          {error}
+        </p>
+      )}
       <div className="mt-4 min-w-0 overflow-x-auto pb-1">
         <div className="flex gap-[3px]">
-          <div className="mt-[18px] mr-1 grid flex-none grid-rows-7 gap-[3px] text-[10.5px] text-muted" aria-hidden>
+          <div className="mt-[18px] mr-1 grid flex-none grid-rows-7 gap-[3px] text-[0.75rem] text-muted" aria-hidden>
             {weeks[0]?.days.map((d, i) => (
               <span key={d.day} className="flex items-center">
                 {i % 2 === 0 ? dowShort(d.day) : ''}
@@ -135,7 +176,7 @@ export function StudyStreak({ plan, now }: Props) {
             return (
               <div key={week.monday} className="grid max-w-[26px] min-w-5 flex-1 gap-[3px]">
                 {/* The month is named over the week it starts in. */}
-                <span className="h-[15px] text-[10.5px]/[15px] whitespace-nowrap text-muted" aria-hidden>
+                <span className="h-[15px] text-[0.75rem]/[15px] whitespace-nowrap text-muted" aria-hidden>
                   {i === 0 || new Date(week.monday).getUTCMonth() !== new Date(week.monday - 7 * DAY).getUTCMonth()
                     ? fmtMonthName(week.monday).slice(0, 3)
                     : ''}

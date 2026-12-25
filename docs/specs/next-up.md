@@ -14,7 +14,7 @@ wording they share with the day card. What a session says before it starts is in
 ## What it says
 
 - **NEXT-order** (holds) The chip says the first of these that holds: what is left of the session the stopwatch
-  holds; how long ago an open session began that nobody started; until when an event that is no session lasts; the
+  holds; the hour an open session is planned from when its time has come and nobody started it (never "began N minutes ago"); until when an event that is no session lasts; the
   next thing today; a day away and its last day; the next session on a later day, within three weeks. Past that there
   is no chip.
   Pin: `packages/plan-domain/src/focus/next-up.test.ts` "through a day: the hour, the gym, the gap, the countdown, the start, and the day after"

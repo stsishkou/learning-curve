@@ -85,7 +85,7 @@ export function CourseFinishCard({ plan, finish, burst, onClose, home = false }:
       aria-label={m.finish_title()}
       data-finish={finish.key}
       style={calendarColor(calendar?.color)}
-      className={`grid grid-cols-[auto_1fr_auto] items-start gap-x-3 rounded-xl border border-l-4 border-line-soft border-l-cal bg-surface py-3 pr-2 pl-3 ${home ? 'text-[15px]/[1.4]' : 'text-[13px]/[1.4]'}`}
+      className={`grid grid-cols-[auto_1fr_auto] items-start gap-x-3 rounded-xl border border-l-4 border-line-soft border-l-cal bg-surface py-3 pr-2 pl-3 ${home ? 'text-[0.9375rem]/[1.4]' : 'text-[0.8125rem]/[1.4]'}`}
     >
       <span className="relative grid size-7 place-items-center rounded-full bg-cal text-surface">
         <Check size={16} strokeWidth={3} aria-hidden className={burst ? 'lc-done-pop' : ''} />

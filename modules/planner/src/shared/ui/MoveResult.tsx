@@ -12,7 +12,13 @@ export type MoveOutcome = MovedTo | 'none' | null
  * it adds past the week's budget (PL-next-says-over), and, for a session longer than the day limit, why its day goes
  * past the limit and by how much (PL-next-longer). Mounted empty, so a screen reader hears each move.
  */
-export function MoveResult({ outcome, size = 'text-[12.5px]' }: { outcome: MoveOutcome; size?: string | undefined }) {
+export function MoveResult({
+  outcome,
+  size = 'text-[0.78125rem]',
+}: {
+  outcome: MoveOutcome
+  size?: string | undefined
+}) {
   return (
     <p
       className={outcome === null ? '' : `mt-2 ${size} ${outcome === 'none' ? 'text-today-ink' : 'text-muted'}`}

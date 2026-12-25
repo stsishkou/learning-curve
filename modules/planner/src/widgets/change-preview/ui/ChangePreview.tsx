@@ -67,7 +67,7 @@ function Price({
   moves: number
   short: boolean
 }) {
-  if (!price) return <p className="text-[13px] text-ink">{m.preview_moves({ count: moves })}</p>
+  if (!price) return <p className="text-[0.8125rem] text-ink">{m.preview_moves({ count: moves })}</p>
   const moving = price.courses.filter((course) => course.moved > 0 || course.late > 0)
   const courses = short ? moving.toSorted((a, b) => b.moved - a.moved).slice(0, 1) : moving
   const [only] = price.reports
@@ -78,7 +78,7 @@ function Price({
   const allPace = pace && causes.every((cause) => cause === 'pace')
   const nameOf = (id: string) => before.calendars.find((c) => c.id === id)
   return (
-    <div className="grid gap-1.5 text-[13px]" data-price>
+    <div className="grid gap-1.5 text-[0.8125rem]" data-price>
       <ul className="grid gap-1">
         {courses.map((course) => {
           const calendar = nameOf(course.calendar)
@@ -99,9 +99,11 @@ function Price({
                       : m.preview_finish({ day: dayText(course.finish), before: dayText(course.finishBefore) })}
                   </span>
                 )}
-                <span className="block text-[12.5px] text-muted">{m.reschedule_moves({ count: course.moved })}</span>
+                <span className="block text-[0.78125rem] text-muted">
+                  {m.reschedule_moves({ count: course.moved })}
+                </span>
                 {late && (
-                  <span className="block text-[12.5px] text-today-ink" data-red="late">
+                  <span className="block text-[0.78125rem] text-today-ink" data-red="late">
                     {m.preview_late({ day: dayText(course.deadline ?? ''), count: course.late })}
                   </span>
                 )}
@@ -111,17 +113,17 @@ function Price({
         })}
       </ul>
       {short && moving.length > 1 && (
-        <p className="text-[12.5px] text-muted">{m.and_more({ count: moving.length - 1 })}</p>
+        <p className="text-[0.78125rem] text-muted">{m.and_more({ count: moving.length - 1 })}</p>
       )}
-      {none && <p className="text-[12.5px] text-ink">{m.reschedule_gain_none()}</p>}
+      {none && <p className="text-[0.78125rem] text-ink">{m.reschedule_gain_none()}</p>}
       {!short && !none && pace && (
-        <p className="text-[12.5px] text-muted">{allPace ? m.preview_pace_all() : m.preview_pace()}</p>
+        <p className="text-[0.78125rem] text-muted">{allPace ? m.preview_pace_all() : m.preview_pace()}</p>
       )}
       {!short &&
         price.reasons
           .filter((reason) => !SAID_ELSEWHERE.has(reason.kind))
           .map((reason) => (
-            <p key={JSON.stringify(reason)} className="text-[12.5px] text-muted">
+            <p key={JSON.stringify(reason)} className="text-[0.78125rem] text-muted">
               {reasonText(reason)}
             </p>
           ))}
@@ -199,12 +201,12 @@ export function ChangePreview(props: Props) {
     </div>
   )
   const failed = stale ? (
-    <p className="text-[13px] text-today-ink" role="alert">
+    <p className="text-[0.8125rem] text-today-ink" role="alert">
       {m.preview_stale()}
     </p>
   ) : (
     error && (
-      <p className="text-[13px] text-today-ink" role="alert">
+      <p className="text-[0.8125rem] text-today-ink" role="alert">
         {m.proposal_failed({ reason: error })}
       </p>
     )
@@ -217,14 +219,14 @@ export function ChangePreview(props: Props) {
         data-preview="sheet"
         className="fixed inset-x-0 bottom-0 z-30 flex max-h-[60dvh] flex-col gap-2 rounded-t-2xl border-t border-line bg-surface px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_-12px_32px_rgb(10_16_30/0.22)] lg:hidden print:hidden"
       >
-        <h2 id={`${ids}-title`} ref={heading} tabIndex={-1} className="text-[14px] font-semibold outline-none">
+        <h2 id={`${ids}-title`} ref={heading} tabIndex={-1} className="text-[0.875rem] font-semibold outline-none">
           {m.preview_title()} <span className="font-normal text-muted">· {m.preview_unsaved()}</span>
         </h2>
         <Price before={before} price={price} moves={moves} short />
         <ChangeWeeks weeks={weeks} current={current} onChoose={onChooseWeek} variant="stepper" />
         <button
           type="button"
-          className="flex min-h-9 items-center justify-between rounded-lg px-2 text-[13px] font-medium text-ink hover:bg-surface-2"
+          className="flex min-h-9 items-center justify-between rounded-lg px-2 text-[0.8125rem] font-medium text-ink hover:bg-surface-2"
           aria-expanded={listOpen}
           aria-controls={`${ids}-list`}
           onClick={() => setListOpen(!listOpen)}
@@ -251,10 +253,10 @@ export function ChangePreview(props: Props) {
           only the list scrolls. */}
       <header className="grid gap-2 border-b border-line-soft px-4 pt-3.5 pb-3" data-preview-head>
         <div className="flex items-center gap-2">
-          <h2 id={`${ids}-title`} ref={heading} tabIndex={-1} className="text-[15px] font-semibold outline-none">
+          <h2 id={`${ids}-title`} ref={heading} tabIndex={-1} className="text-[0.9375rem] font-semibold outline-none">
             {m.preview_title()}
           </h2>
-          <span className="min-w-0 flex-1 text-[13px] text-muted">· {m.preview_unsaved()}</span>
+          <span className="min-w-0 flex-1 text-[0.8125rem] text-muted">· {m.preview_unsaved()}</span>
           <Hint title={m.help_preview_title()} text={m.help_preview()} />
         </div>
         <div className="max-h-48 overflow-y-auto" data-preview-price>
@@ -269,14 +271,14 @@ export function ChangePreview(props: Props) {
         <RuleWarningList warnings={preview.warnings} />
         {weeks.length > 0 && (
           <section aria-labelledby={`${ids}-weeks`} className="grid gap-1">
-            <h3 id={`${ids}-weeks`} className="px-1.5 text-[13px] font-semibold text-ink">
+            <h3 id={`${ids}-weeks`} className="px-1.5 text-[0.8125rem] font-semibold text-ink">
               {m.preview_weeks()}
             </h3>
             <ChangeWeeks weeks={weeks} current={current} onChoose={onChooseWeek} />
           </section>
         )}
         <section aria-labelledby={`${ids}-list`} className="grid gap-1">
-          <h3 id={`${ids}-list`} className="px-1.5 text-[13px] font-semibold text-ink">
+          <h3 id={`${ids}-list`} className="px-1.5 text-[0.8125rem] font-semibold text-ink">
             {m.reschedule_list({ count })}
           </h3>
           {list(4)}

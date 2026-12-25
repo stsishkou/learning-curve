@@ -22,6 +22,7 @@ import {
 } from '@lc/plan-domain/fixtures'
 import {
   MIN_WEEKS,
+  finishOdds,
   finishRange,
   forecastGap,
   paceForecast,
@@ -143,8 +144,20 @@ export const NoDeadline: Story = {
   },
 }
 
-/** Every done session took half as long again: the rest needs more hours than the plan holds, and the finish slips. */
-export const SlowerThanPlanned: Story = { args: { plan: logged(1.5) } }
+/**
+ * Every done session took half as long again: the rest needs more hours than the plan holds, and the finish slips. The
+ * hours it needs are an estimate and read as one: about, to the whole hour from ten (FO-estimate).
+ */
+export const SlowerThanPlanned: Story = {
+  args: { plan: logged(1.5) },
+  play: async ({ args, canvasElement }) => {
+    const { remaining, needed } = paceForecast(args.plan, fixtureNow, 'certs')
+    const about = Math.round(needed / (needed >= 10 ? 1 : 0.5)) * (needed >= 10 ? 1 : 0.5)
+    await expect(canvasElement.textContent).toContain(
+      m.dash_forecast_left_value({ planned: fmtHours(remaining), needed: fmtHours(about) }),
+    )
+  },
+}
 
 /** Sessions took three quarters of their slot: the work runs out before the last planned day. */
 export const FasterThanPlanned: Story = { args: { plan: logged(0.75) } }
@@ -185,7 +198,7 @@ export const OnePaceForDateAndRange: Story = {
     await expect(forecast.basis).toBe('all')
     const row = courseRow(canvasElement, args.plan, 'hfllm')
     const date = fmtShort(forecast.finish)
-    await expect(row.getByText(asRead(m.dash_forecast_range({ likely: date, late: date })))).toBeVisible()
+    await expect(row.getByText(asRead(m.dash_forecast_range_one({ date })))).toBeVisible()
     await expect(row.getByText(m.dash_forecast_range_all())).toBeVisible()
     await expect(courseRow(canvasElement, args.plan, 'certs').queryByText(m.dash_forecast_range_all())).toBeNull()
   },
@@ -258,7 +271,13 @@ export const WithRange: Story = {
     const lines = fixturePlan.calendars.flatMap((calendar) => {
       const range = finishRange(args.plan, fixtureNow, { calendar: calendar.id })
       if (!range || range.beyond) return []
-      return [asRead(m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) }))]
+      return [
+        asRead(
+          range.likely === range.late
+            ? m.dash_forecast_range_one({ date: fmtShort(range.likely) })
+            : m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) }),
+        ),
+      ]
     })
     await expect(lines.length).toBeGreaterThan(1)
     await Promise.all(lines.map((line) => expect(canvas.getAllByText(line)[0]).toBeVisible()))
@@ -302,13 +321,19 @@ export const ForecastAgainstTheTarget: Story = {
     await expect(rowOf('certs').getByText(asRead(m.target_deadline({ date: day('2026-12-30') })))).toBeVisible()
     await expect(
       rowOf('certs').getByText(
-        asRead(certs < 0 ? `▼ ${m.gap_late({ count: -certs })}` : `▲ ${m.gap_spare({ count: certs })}`),
+        asRead(
+          certs < 0
+            ? `▼ ${m.gap_late({ count: -certs })}`
+            : `▲ ${m.gap_spare({ count: certs })} · ${m.forecast_by_plan()}`,
+        ),
       ),
     ).toBeVisible()
     await expect(rowOf('hfllm').getByText(asRead(m.target_planned({ date: day('2027-02-28') })))).toBeVisible()
     await expect(
       rowOf('hfllm').getByText(
-        asRead(llm < 0 ? `▼ ${m.gap_late({ count: -llm })}` : `▲ ${m.gap_spare({ count: llm })}`),
+        asRead(
+          llm < 0 ? `▼ ${m.gap_late({ count: -llm })}` : `▲ ${m.gap_spare({ count: llm })} · ${m.forecast_by_plan()}`,
+        ),
       ),
     ).toBeVisible()
     // Without a target the forecast is measured against the course's own plan.
@@ -316,8 +341,8 @@ export const ForecastAgainstTheTarget: Story = {
       python < 0
         ? `▼ ${m.forecast_late({ count: -python })}`
         : python > 0
-          ? `▲ ${m.forecast_early({ count: python })}`
-          : `✓ ${m.forecast_on_time()}`
+          ? `▲ ${m.forecast_early({ count: python })} · ${m.forecast_by_plan()}`
+          : `✓ ${m.forecast_on_time()} · ${m.forecast_by_plan()}`
     await expect(rowOf('pypy').getByText(asRead(planVerdict))).toBeVisible()
     await expect(rowOf('pypy').queryByText(/дедлайн|плановому|deadline|planned finish/)).toBeNull()
   },
@@ -335,11 +360,34 @@ const justInTime: Plan = (() => {
   }
 })()
 
-/** Finishing on the last day before a deadline is on time and says there is nothing to spare (SC-no-spare). */
+/** Finishing on the last day before a deadline is on time and says there is nothing to spare (SC-no-spare); with no chance to back it, it says it is the plan's (FO-on-time). */
 export const OnTimeWithNoSpare: Story = {
   args: { plan: justInTime },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText(`✓ ${m.gap_no_spare()}`)).toBeVisible()
+    await expect(within(canvasElement).getByText(`✓ ${m.gap_no_spare()} · ${m.forecast_by_plan()}`)).toBeVisible()
+  },
+}
+
+const uneven = fixtureWorked([0.4, 1, 0.6, 1])
+const atRisk: Plan = {
+  ...uneven,
+  events: uneven.events.map((e) =>
+    e.calendar === 'certs' && e.kind === 'milestone' ? { ...e, start: '2026-12-25T00:00', end: '2026-12-25T23:59' } : e,
+  ),
+}
+
+/**
+ * A tick says the forecast's own goal is met: below 90 % the row leads with the chance and carries no tick, and the
+ * estimate of the hours left is said as about (FO-on-time, FO-estimate).
+ */
+export const BelowTheGoalLeadsWithTheChance: Story = {
+  args: { plan: atRisk, now: fixtureWorkedNow },
+  play: async ({ canvasElement }) => {
+    const percent = finishOdds(atRisk, fixtureWorkedNow).find((o) => o.calendar === 'certs')?.percent ?? null
+    await expect(percent).not.toBeNull()
+    await expect(percent ?? 100).toBeLessThan(90)
+    await expect(canvasElement.textContent).toContain(m.forecast_chance({ percent: percent ?? 0 }))
+    await expect(canvasElement.textContent).not.toContain('✓')
   },
 }
 

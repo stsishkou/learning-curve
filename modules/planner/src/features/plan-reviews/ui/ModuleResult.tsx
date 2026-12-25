@@ -45,7 +45,7 @@ export function ModuleResult({ offer, numbers, more, onPlan, onDismiss }: Props)
       (more > 0 ? ` · ${m.reviews_more({ count: more })}` : ''),
   })
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px]">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.84375rem]">
       <Check size={15} aria-hidden className="flex-none text-done-ink" />
       {/* One line from a tablet up, so the calendar under it keeps its room; the tooltip has the whole of it. */}
       <span className="min-w-0 flex-1 basis-[calc(100%-2rem)] md:basis-0 md:truncate" data-tip={`${head} · ${dates}`}>

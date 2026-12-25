@@ -10,6 +10,7 @@ import { googleConnector } from '../google'
 import { solveLp } from '../highs'
 import { icalBusyReader } from '../ical'
 import { outlookConnector } from '../outlook'
+import { webPushFrom } from '../webpush'
 import { createProcessFeed } from './feed'
 
 /** The environment variables that set a calendar app's OAuth client on a host */
@@ -45,7 +46,8 @@ function idsOf(connectors: Readonly<Record<CalendarProvider, CalendarConnector>>
  * files of `dir`, the iCal address of the person's own calendar, HiGHS, Google and Outlook, and the real clock. No
  * plan is public. `env` (`process.env`) may set `PLAN_READONLY=1` to switch writing off, `BUSY_ICS_URL` to fix the
  * busy-calendar address, and `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `OUTLOOK_CLIENT_ID` and
- * `OUTLOOK_CLIENT_SECRET` to set the OAuth clients.
+ * `OUTLOOK_CLIENT_SECRET` to set the OAuth clients, and `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` to
+ * turn reminders with the app closed on.
  */
 export function localPorts(options: { readonly dir: string; readonly env: Env }): PlanPorts {
   const { dir, env } = options
@@ -69,6 +71,9 @@ export function localPorts(options: { readonly dir: string; readonly env: Env })
     focusFeed: createProcessFeed(),
     notes: fs.notes,
     shares: fs.shares,
+    push: fs.push,
+    conflicts: fs.conflicts,
+    pusher: webPushFrom(env),
     backup: fs.backup,
     busy: icalBusyReader,
     coursePages: createCoursePages(),

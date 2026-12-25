@@ -61,7 +61,7 @@ interface Props {
 export function Compare({ aside, current, now, working, rhythmLabel, onSwap, onDrop }: Props) {
   if (!current) {
     return (
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-muted" role="status">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[0.8125rem] text-muted" role="status">
         <span className="min-w-0 flex-1 basis-60">{m.compare_waiting()}</span>
         <Button onClick={onDrop}>{m.compare_drop()}</Button>
       </div>
@@ -89,8 +89,8 @@ export function Compare({ aside, current, now, working, rhythmLabel, onSwap, onD
   return (
     <section className="grid gap-2 rounded-xl border border-line-soft px-3 py-2" data-compare aria-busy={working}>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left text-[13px] text-ink">
-          <caption className="pb-1 text-left text-[13.5px] font-medium">{m.compare_title()}</caption>
+        <table className="w-full border-collapse text-left text-[0.8125rem] text-ink">
+          <caption className="pb-1 text-left text-[0.84375rem] font-medium">{m.compare_title()}</caption>
           <thead>
             <tr>
               <th scope="col">
@@ -101,13 +101,13 @@ export function Compare({ aside, current, now, working, rhythmLabel, onSwap, onD
               </th>
               <th scope="col" className={HEAD}>
                 {m.compare_aside()}
-                <span className="block text-[12px] font-normal text-muted">
+                <span className="block text-[0.75rem] font-normal text-muted">
                   {toldBy(aside.settings, current.settings, rhythmLabel)}
                 </span>
               </th>
               <th scope="col" className={HEAD}>
                 {m.compare_current()}
-                <span className="block text-[12px] font-normal text-muted">
+                <span className="block text-[0.75rem] font-normal text-muted">
                   {toldBy(current.settings, aside.settings, rhythmLabel)}
                 </span>
               </th>

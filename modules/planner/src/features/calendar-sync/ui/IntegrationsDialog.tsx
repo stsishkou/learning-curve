@@ -45,15 +45,17 @@ function Row(props: {
     <li>
       <button
         type="button"
-        className="grid w-full grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl border border-line-soft px-3.5 py-2.5 text-left text-[14px] hover:bg-surface-2 active:scale-[0.99]"
+        className="grid w-full grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl border border-line-soft px-3.5 py-2.5 text-left text-[0.875rem] hover:bg-surface-2 active:scale-[0.99]"
         onClick={onOpen}
       >
         <span className="flex text-muted">{icon}</span>
         <span className="min-w-0">
           <span className="block font-medium text-pretty">{title}</span>
-          <span className={`block text-[12.5px] text-pretty ${alert ? 'text-today-ink' : 'text-muted'}`}>{detail}</span>
+          <span className={`block text-[0.78125rem] text-pretty ${alert ? 'text-today-ink' : 'text-muted'}`}>
+            {detail}
+          </span>
         </span>
-        <span className="flex items-center gap-0.5 text-[13px] font-medium whitespace-nowrap text-focus">
+        <span className="flex items-center gap-0.5 text-[0.8125rem] font-medium whitespace-nowrap text-focus">
           {action}
           <ChevronRight size={15} aria-hidden />
         </span>
@@ -110,7 +112,7 @@ export function ConnectionRows({
         <li key={`add-${provider}`}>
           <button
             type="button"
-            className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-left text-[13.5px] font-medium text-focus hover:bg-surface-2"
+            className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-left text-[0.84375rem] font-medium text-focus hover:bg-surface-2"
             onClick={() => onAdd(provider)}
           >
             <Plus {...ICON} />
@@ -122,8 +124,8 @@ export function ConnectionRows({
   )
 }
 
-const HEADING = 'mt-4 mb-1.5 text-[12px] font-semibold tracking-wide text-muted uppercase'
-const HINT = 'mb-2 text-[12.5px]/[1.45] text-pretty text-muted'
+const HEADING = 'mt-4 mb-1.5 text-[0.75rem] font-semibold tracking-wide text-muted uppercase'
+const HINT = 'mb-2 text-[0.78125rem]/[1.45] text-pretty text-muted'
 
 /**
  * The one place the plan meets other calendars: the accounts it is kept in, both ways, then what goes one way only

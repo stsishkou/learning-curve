@@ -1,11 +1,11 @@
-import { fmtHours, fmtShort } from '@lc/i18n/format'
+import { fmtCapacity, fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, weekBudget, type Plan, type PlanCalendar } from '@lc/plan-domain'
+import { DAY, weekBudget, weekFigures, type Plan, type PlanCalendar } from '@lc/plan-domain'
 import type { PlanStats } from '@lc/plan-domain/insights'
 import { calendarColor, Hint } from '@lc/ui'
 import { useRef, useState } from 'react'
 
-import { niceTicks, useWidth } from '../../../shared/lib'
+import { niceTicks, useQuiet, useWidth } from '../../../shared/lib'
 import { Card, ChartTip, HOVER_FILL, LegendKey, type Tip, BAND_FILL } from '../../../shared/ui'
 
 const HEIGHT = 240
@@ -61,6 +61,7 @@ const hoursOf = (byCalendar: Record<string, number>, ids: string[]) =>
 
 /** Planned hours of every week, split by calendar or by label, against the weekly budget. */
 export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: Props) {
+  const quiet = useQuiet()
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
   const [hover, setHover] = useState<number | null>(null)
@@ -91,6 +92,11 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
     (week) => week.planned > weekBudget(plan, week.monday) && (now === null || week.monday + 7 * DAY > now),
   )
 
+  const overText = (week: { monday: number; planned: number }) => {
+    const { capacity, reasons } = weekFigures(plan, week.monday)
+    return `${span(week.monday)} · ${m.dash_over_week({ hours: fmtHours(week.planned), capacity: fmtCapacity(capacity, reasons) })}`
+  }
+
   const hovered = hover === null ? null : weeks[hover]
   const tip: Tip | null =
     hover === null || !hovered
@@ -105,7 +111,10 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
             }),
             { label: m.dash_planned(), value: fmtHours(hovered.planned) },
             { label: m.dash_done(), value: fmtHours(hovered.done) },
-            { label: m.dash_budget_label(), value: fmtHours(weekBudget(plan, hovered.monday)) },
+            {
+              label: m.dash_budget_label(),
+              value: fmtCapacity(weekBudget(plan, hovered.monday), weekFigures(plan, hovered.monday).reasons),
+            },
           ],
         }
 
@@ -128,7 +137,12 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
             {ticks.map((tick) => (
               <g key={tick}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} stroke="var(--line-soft)" />
-                <text x={PAD.left - 8} y={y(tick) + 4} textAnchor="end" className="fill-muted text-[11px] tabular-nums">
+                <text
+                  x={PAD.left - 8}
+                  y={y(tick) + 4}
+                  textAnchor="end"
+                  className="fill-muted text-[0.75rem] tabular-nums"
+                >
                   {tick}
                 </text>
               </g>
@@ -167,7 +181,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
                       x={center(i)}
                       y={HEIGHT - 6}
                       textAnchor="middle"
-                      className={`text-[11px] ${current ? 'fill-ink font-semibold' : 'fill-muted'}`}
+                      className={`text-[0.75rem] ${current ? 'fill-ink font-semibold' : 'fill-muted'}`}
                     >
                       {fmtShort(week.monday)}
                     </text>
@@ -186,8 +200,8 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
               )
             })}
             {/* A week with weekdays off holds less, so the line steps down over it (RB-budget). */}
-            <path data-budget d={budgetLine} fill="none" stroke="var(--today)" />
-            <text x={width - PAD.right} y={y(budget) - 5} textAnchor="end" className="fill-muted text-[11px]">
+            <path data-budget d={budgetLine} fill="none" stroke={quiet ? 'var(--muted)' : 'var(--today)'} />
+            <text x={width - PAD.right} y={y(budget) - 5} textAnchor="end" className="fill-muted text-[0.75rem]">
               {m.dash_budget({ hours: fmtHours(budget) })}
             </text>
           </svg>
@@ -195,8 +209,8 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
         <ChartTip tip={tip} width={width} />
       </div>
       {over.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px]">
-          <span className="text-today-ink">{m.dash_over_weeks()}</span>
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[0.8125rem]">
+          <span className={quiet ? 'text-muted' : 'text-today-ink'}>{m.dash_over_weeks()}</span>
           {over.slice(0, NAMED).map((week) =>
             onReschedule ? (
               <button
@@ -207,11 +221,11 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
                 data-tip={m.reschedule_week({ week: span(week.monday) })}
                 onClick={() => onReschedule(week.monday)}
               >
-                {span(week.monday)} · {fmtHours(week.planned)}
+                {overText(week)}
               </button>
             ) : (
               <span key={week.monday} className="tabular-nums">
-                {span(week.monday)} · {fmtHours(week.planned)}
+                {overText(week)}
               </span>
             ),
           )}

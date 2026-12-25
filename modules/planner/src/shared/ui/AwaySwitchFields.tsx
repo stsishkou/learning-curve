@@ -9,8 +9,8 @@ interface Props {
   onChange: (next: AwaySwitches) => void
 }
 
-const CHECK = 'flex items-center gap-2 text-[13.5px] text-ink max-md:min-h-11'
-const HINT = 'pl-[1.6rem] text-[12.5px] text-muted'
+const CHECK = 'flex items-center gap-2 text-[0.84375rem] text-ink max-md:min-h-11'
+const HINT = 'pl-[1.6rem] text-[0.78125rem] text-muted'
 
 /**
  * The two switches of one item of time away: whether it counts as a day off and whether study may happen there, each

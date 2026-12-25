@@ -129,7 +129,7 @@ export function CalendarsDialog({
       size="wide"
       footer={
         <>
-          <span className="mr-auto flex items-center gap-2.5 text-[12.5px] text-muted">
+          <span className="mr-auto flex items-center gap-2.5 text-[0.78125rem] text-muted">
             {onOpenTrash && (
               <Button onClick={onOpenTrash}>
                 {m.trash()}
@@ -142,7 +142,10 @@ export function CalendarsDialog({
       }
       onClose={onClose}
     >
-      <div className={`mt-3.5 flex gap-2 text-[12px] font-medium text-muted max-md:hidden ${UNDER_NAME}`} aria-hidden>
+      <div
+        className={`mt-3.5 flex gap-2 text-[0.75rem] font-medium text-muted max-md:hidden ${UNDER_NAME}`}
+        aria-hidden
+      >
         <span className="min-w-0 flex-1">{m.field_calendar_name()}</span>
         <span className="w-40 flex-none" data-tip={m.calendar_short_hint()}>
           {m.field_calendar_short()}
@@ -187,7 +190,7 @@ export function CalendarsDialog({
                   />
                   <CoursePauses calendar={c} onChange={(pauses) => run({ type: 'calendar.pause', id: c.id, pauses })} />
                 </div>
-                <em className="flex-none pt-1 text-[12.5px] whitespace-nowrap text-muted not-italic tabular-nums">
+                <em className="flex-none pt-1 text-[0.78125rem] whitespace-nowrap text-muted not-italic tabular-nums">
                   {c.hidden ? `${m.calendar_hidden()} · ` : ''}
                   {m.events_count({ count: counts.get(c.id) ?? 0 })}
                 </em>
@@ -204,7 +207,7 @@ export function CalendarsDialog({
         )}
       </div>
       <section aria-label={m.calendars_outside()} className="mt-1 border-t border-line-soft pt-3">
-        <h3 className="mb-1.5 text-[13px] font-semibold text-muted">{m.calendars_outside()}</h3>
+        <h3 className="mb-1.5 text-[0.8125rem] font-semibold text-muted">{m.calendars_outside()}</h3>
         <ul className="grid gap-1">
           {system.map((c) => (
             <li key={c.id}>
@@ -217,8 +220,8 @@ export function CalendarsDialog({
                 onClear={counts.get(c.id) ? () => run({ type: 'calendar.clear', id: c.id }) : undefined}
               />
               <div className={`flex items-start gap-3 pt-1 pb-2 ${UNDER_NAME}`}>
-                <p className="min-w-0 flex-1 pt-1 text-[12.5px] text-muted">{m.calendar_system_hint()}</p>
-                <em className="flex-none pt-1 text-[12.5px] whitespace-nowrap text-muted not-italic tabular-nums">
+                <p className="min-w-0 flex-1 pt-1 text-[0.78125rem] text-muted">{m.calendar_system_hint()}</p>
+                <em className="flex-none pt-1 text-[0.78125rem] whitespace-nowrap text-muted not-italic tabular-nums">
                   {m.events_count({ count: counts.get(c.id) ?? 0 })}
                 </em>
               </div>
@@ -230,7 +233,7 @@ export function CalendarsDialog({
         {said}
       </p>
       <div className="mt-4 mb-1.5 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-[13px] font-semibold text-muted">{m.new_calendar()}</h3>
+        <h3 className="text-[0.8125rem] font-semibold text-muted">{m.new_calendar()}</h3>
         {onNewCourse && (
           <Button
             className="inline-flex items-center gap-1.5"
@@ -249,12 +252,12 @@ export function CalendarsDialog({
       <CourseQueue plan={plan} onChange={stored} focusTitle={at === 'queue'} />
       <LabelsSection plan={plan} onChange={run} />
       {error && (
-        <p className="mt-2 text-[13px] text-today-ink" role="alert">
+        <p className="mt-2 text-[0.8125rem] text-today-ink" role="alert">
           {error}
         </p>
       )}
       {undo && (
-        <p className="mt-3 flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2 text-[13.5px]" role="status">
+        <p className="mt-3 flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2 text-[0.84375rem]" role="status">
           <span className="min-w-0 flex-1 truncate">{undo.label}</span>
           <button
             type="button"

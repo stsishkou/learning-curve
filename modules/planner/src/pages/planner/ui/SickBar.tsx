@@ -21,7 +21,7 @@ export function SickBar({ name, busy, error, onStill, onBack }: Props) {
   return (
     <div
       data-sick
-      className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-surface px-3.5 py-2 text-[13.5px]"
+      className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-surface px-3.5 py-2 text-[0.84375rem]"
     >
       {/* Only the words are read when they change: a region round the buttons would read them too. */}
       <span className="min-w-0 flex-1" role="status">

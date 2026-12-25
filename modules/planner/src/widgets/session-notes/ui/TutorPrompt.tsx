@@ -1,9 +1,9 @@
 import { m } from '@lc/i18n/messages'
 import { sessionBrief, type Plan, type PlanEvent } from '@lc/plan-domain'
-import { Button, ExternalLink, GraduationCap } from '@lc/ui'
+import { Button, GraduationCap } from '@lc/ui'
 import { useId, useState } from 'react'
 
-import { CHATS } from '../../../shared/lib'
+import { CopyToChat } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -24,53 +24,51 @@ export function tutorPrompt(plan: Plan, event: PlanEvent, note: string): string 
   })
 }
 
+/** What to paste into a chat to get questions in the syntax a note reads back (`questionsOf`). */
+export function questionsPrompt(plan: Plan, event: PlanEvent, note: string): string {
+  const course = plan.calendars.find((c) => c.id === event.calendar)?.name ?? ''
+  return m.questions_prompt({ course, topic: event.title, note: note.trim() || m.tutor_no_note() })
+}
+
+type Panel = 'tutor' | 'questions'
+
 /**
- * One action from a session's note: a prompt for the person's own chat assistant, copied to the clipboard, and the
- * three chat apps to open it in. Nothing is sent from here and no key is held.
+ * Two actions from a session's note: a prompt for the person's own chat assistant, copied to the clipboard, and the
+ * three chat apps to open it in: to be tutored, or to draft questions for the note. Nothing is sent from here and no key is held.
  */
 export function TutorPrompt({ plan, event, note }: Props) {
-  const [open, setOpen] = useState(false)
-  const [copied, setCopied] = useState<'done' | 'failed' | null>(null)
+  const [open, setOpen] = useState<Panel | null>(null)
   const panelId = useId()
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(tutorPrompt(plan, event, note))
-      setCopied('done')
-    } catch {
-      setCopied('failed')
-    }
-  }
+  const toggle = (panel: Panel) => setOpen((now) => (now === panel ? null : panel))
   return (
     <div className="grid gap-2">
-      <Button
-        className="flex items-center gap-1.5 justify-self-start px-2.5 py-1 text-[13px]"
-        aria-expanded={open}
-        aria-controls={panelId}
-        icon={<GraduationCap size={14} aria-hidden />}
-        label={m.notes_tutor()}
-        onClick={() => setOpen((now) => !now)}
-      />
-      {open && (
-        <div id={panelId} className="grid gap-2 rounded-[10px] border border-line px-3.5 py-3 text-[13px]">
+      <div className="flex flex-wrap gap-2">
+        <Button
+          className="flex items-center gap-1.5 px-2.5 py-1 text-[0.8125rem]"
+          aria-expanded={open === 'tutor'}
+          aria-controls={open === 'tutor' ? panelId : undefined}
+          icon={<GraduationCap size={14} aria-hidden />}
+          label={m.notes_tutor()}
+          onClick={() => toggle('tutor')}
+        />
+        <Button
+          className="flex items-center gap-1.5 px-2.5 py-1 text-[0.8125rem]"
+          aria-expanded={open === 'questions'}
+          aria-controls={open === 'questions' ? panelId : undefined}
+          label={m.notes_questions()}
+          onClick={() => toggle('questions')}
+        />
+      </div>
+      {open === 'tutor' && (
+        <div id={panelId} className="grid gap-2 rounded-[10px] border border-line px-3.5 py-3 text-[0.8125rem]">
           <p className="text-muted">{m.notes_tutor_hint()}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button primary onClick={() => void copy()}>
-              {copied === 'done' ? m.copied() : copied === 'failed' ? m.copy_failed() : m.notes_tutor_copy()}
-            </Button>
-            <span className="text-muted">{m.ai_open_in()}</span>
-            {CHATS.map((chat) => (
-              <a
-                key={chat.name}
-                className="hit flex items-center gap-1.5 rounded-[10px] border border-line bg-surface px-3 py-1.5 font-medium hover:bg-surface-2"
-                href={chat.href}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => void copy()}
-              >
-                {chat.name} <ExternalLink size={13} aria-hidden />
-              </a>
-            ))}
-          </div>
+          <CopyToChat text={tutorPrompt(plan, event, note)} label={m.notes_tutor_copy()} />
+        </div>
+      )}
+      {open === 'questions' && (
+        <div id={panelId} className="grid gap-2 rounded-[10px] border border-line px-3.5 py-3 text-[0.8125rem]">
+          <p className="text-muted">{m.notes_questions_hint()}</p>
+          <CopyToChat text={questionsPrompt(plan, event, note)} label={m.notes_tutor_copy()} />
         </div>
       )}
     </div>

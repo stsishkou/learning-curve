@@ -1,4 +1,4 @@
-import { fmtDay, fmtHours, fmtRatio, fmtShort } from '@lc/i18n/format'
+import { fmtCapacity, fmtDay, fmtHours, fmtRatio, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
@@ -8,6 +8,7 @@ import {
   MIN_LOGGED,
   NOTE_MAX,
   parseLocal,
+  weekFigures,
   weekReview,
   ymd,
   type ModuleGoal,
@@ -15,11 +16,13 @@ import {
   type PlanChange,
   type PlanEvent,
 } from '@lc/plan-domain'
+import { weekDraft, type SessionNote, type WeekDraft } from '@lc/plan-domain/notes'
 import { ArrowRight, Button, calendarColor, Dot, INPUT, Menu, Modal } from '@lc/ui'
 import { useId, useState, type ReactNode } from 'react'
 
 import { useKept, type SessionActions } from '../../../shared/lib'
-import { MoveResult, type MoveOutcome } from '../../../shared/ui'
+import { CopyToChat, MoveResult, type MoveOutcome } from '../../../shared/ui'
+import { draftFacts, draftNote } from '../model/draft-text'
 
 interface Props {
   plan: Plan
@@ -33,6 +36,8 @@ interface Props {
   onNextWeek: () => void
   /** Present where the plan can be changed: what can be done to each missed session */
   actions?: SessionActions | undefined
+  /** The person's notes on their sessions, by key: the draft of a review takes the Key notes of the week's sessions */
+  notes?: ReadonlyMap<string, SessionNote> | undefined
   /** Present where the plan can be changed: keeps the review with its note. Rejects with the reason */
   onChange?: ((change: PlanChange) => Promise<void>) | undefined
   onClose: () => void
@@ -79,7 +84,7 @@ export function WeekReviewDialog({ monday: asked, now, ...rest }: Props) {
 
 function Goals({ plan, goals }: { plan: Plan; goals: ModuleGoal[] }) {
   return (
-    <ul className="mt-1.5 grid gap-1.5 text-[13.5px]">
+    <ul className="mt-1.5 grid gap-1.5 text-[0.84375rem]">
       {goals.map((goal) => {
         const met = goal.done === goal.sessions
         return (
@@ -100,8 +105,18 @@ function Goals({ plan, goals }: { plan: Plan; goals: ModuleGoal[] }) {
   )
 }
 
-function Review({ plan, monday, now, onCatchUp, actions, onChange, onClose }: Props & { monday: number; now: number }) {
+function Review({
+  plan,
+  monday,
+  now,
+  notes,
+  onCatchUp,
+  actions,
+  onChange,
+  onClose,
+}: Props & { monday: number; now: number }) {
   const review = weekReview(plan, monday, now)
+  const figures = weekFigures(plan, monday)
   const missed = plan.events
     .filter((e) => {
       const start = parseLocal(e.start)
@@ -118,13 +133,19 @@ function Review({ plan, monday, now, onCatchUp, actions, onChange, onClose }: Pr
       : accuracy.done
         ? `${m.dash_pace_logged({ logged: accuracy.logged, done: accuracy.done })} · ${m.dash_pace_wait({ count: MIN_LOGGED })}`
         : ''
-  const heading = 'mt-4 text-[12px] font-semibold tracking-wide text-muted uppercase'
+  const heading = 'mt-4 text-[0.75rem] font-semibold tracking-wide text-muted uppercase'
 
   return (
     <>
       <div className="mt-3.5 grid grid-cols-2 gap-2 md:grid-cols-4">
-        <Tile label={m.review_hours()} note={m.dash_of({ total: fmtHours(review.planned) })}>
-          {fmtHours(review.done)}
+        <Tile
+          label={m.review_hours()}
+          note={m.review_hours_note({
+            planned: fmtHours(figures.planned),
+            capacity: fmtCapacity(figures.capacity, figures.reasons),
+          })}
+        >
+          {fmtHours(figures.done)}
         </Tile>
         <Tile label={m.review_spent()} note={paceNote}>
           {fmtHours(review.spent)}
@@ -141,11 +162,11 @@ function Review({ plan, monday, now, onCatchUp, actions, onChange, onClose }: Pr
       {review.goals.length ? (
         <Goals plan={plan} goals={review.goals} />
       ) : (
-        <p className="mt-1.5 text-[13.5px] text-muted">{m.goals_week_none()}</p>
+        <p className="mt-1.5 text-[0.84375rem] text-muted">{m.goals_week_none()}</p>
       )}
 
       {review.missed > 0 && (
-        <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line px-3.5 py-2 text-[13.5px]">
+        <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line px-3.5 py-2 text-[0.84375rem]">
           <span className="min-w-0 flex-1 text-today-ink">
             {m.review_missed({ count: review.missed })}
             {review.skipped > 0 && <span className="text-muted"> · {m.review_skipped({ count: review.skipped })}</span>}
@@ -174,7 +195,9 @@ function Review({ plan, monday, now, onCatchUp, actions, onChange, onClose }: Pr
         </>
       )}
 
-      {onChange && <Note plan={plan} week={ymd(monday)} onChange={onChange} />}
+      {onChange && (
+        <Note plan={plan} monday={monday} draft={weekDraft(plan, notes ?? NO_NOTES, monday, now)} onChange={onChange} />
+      )}
     </>
   )
 }
@@ -196,20 +219,20 @@ function Missed({
         {sessions.map((e) => (
           <li
             key={e.uid}
-            className="flex min-w-0 items-center gap-2 text-[13.5px]"
+            className="flex min-w-0 items-center gap-2 text-[0.84375rem]"
             style={calendarColor(plan.calendars.find((c) => c.id === e.calendar)?.color)}
           >
             <Dot className="size-2 flex-none -translate-y-px" />
             <span className="min-w-0 flex-1 truncate" data-tip={e.title}>
               {e.title}
             </span>
-            <span className="flex-none text-[12.5px] text-muted tabular-nums">
+            <span className="flex-none text-[0.78125rem] text-muted tabular-nums">
               {fmtDay(parseLocal(e.start))} {hm(parseLocal(e.start))}
             </span>
             {actions && (
               <Menu
                 label={m.session_actions({ title: e.title })}
-                className="size-7! rounded-md! border-0! bg-transparent! text-[15px]! shadow-none!"
+                className="size-7! rounded-md! border-0! bg-transparent! text-[0.9375rem]! shadow-none!"
                 items={[
                   { id: 'done', label: m.mark_done(), run: () => actions.done(e.uid) },
                   { id: 'skip', label: m.skip_session(), run: () => actions.skip(e.uid) },
@@ -232,11 +255,30 @@ function Missed({
   )
 }
 
-/** One line on how the week went, kept with the week's numbers; saving again replaces it. */
-function Note({ plan, week, onChange }: { plan: Plan; week: string; onChange: (change: PlanChange) => Promise<void> }) {
+const NO_NOTES: ReadonlyMap<string, SessionNote> = new Map()
+
+/**
+ * A few lines on how the week went, kept with the week's numbers; saving again replaces it. A week without a kept
+ * review starts from the draft the rules make of it (WKR-start), which is stored only when kept.
+ */
+function Note({
+  plan,
+  monday,
+  draft,
+  onChange,
+}: {
+  plan: Plan
+  monday: number
+  draft: WeekDraft
+  onChange: (change: PlanChange) => Promise<void>
+}) {
   const id = useId()
+  const week = ymd(monday)
   const saved = plan.weekNotes?.find((note) => note.week === week)
-  const [text, setText] = useState(saved?.note ?? '')
+  // A review kept with no words is a kept set of numbers; it has nothing written for a draft to replace.
+  const written = saved !== undefined && saved.note.trim() !== ''
+  const [text, setText] = useState(written ? saved.note : draftNote(draft))
+  const [edited, setEdited] = useState(false)
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -260,20 +302,20 @@ function Note({ plan, week, onChange }: { plan: Plan; week: string; onChange: (c
         void save()
       }}
     >
-      <label htmlFor={id} className="text-[13px] font-medium">
+      <label htmlFor={id} className="text-[0.8125rem] font-medium">
         {m.review_note()}
       </label>
       <div className="flex flex-wrap gap-2">
-        <input
+        <textarea
           id={id}
-          className={`${INPUT} min-w-0 flex-1 basis-60`}
+          className={`${INPUT} min-w-0 flex-1 basis-60 resize-y`}
+          rows={4}
           value={text}
           maxLength={NOTE_MAX}
           placeholder={m.review_note_hint()}
-          autoComplete="off"
-          enterKeyHint="done"
           onChange={(e) => {
             setText(e.target.value)
+            setEdited(true)
             setStatus('')
           }}
         />
@@ -281,9 +323,13 @@ function Note({ plan, week, onChange }: { plan: Plan; week: string; onChange: (c
           {saved ? m.review_update() : m.review_save()}
         </Button>
       </div>
-      <p className="min-h-[1lh] text-[12.5px] text-muted" role="status">
-        {status}
+      <p className="min-h-[1lh] text-[0.78125rem] text-muted" role="status">
+        {status || (written || edited ? '' : m.review_draft_hint())}
       </p>
+      <CopyToChat
+        label={m.review_draft_ask()}
+        text={m.review_draft_prompt({ week: fmtShort(monday), facts: draftFacts(draft) })}
+      />
     </form>
   )
 }
@@ -291,9 +337,9 @@ function Note({ plan, week, onChange }: { plan: Plan; week: string; onChange: (c
 function Tile({ label, note, children }: { label: string; note: string; children: ReactNode }) {
   return (
     <div className="min-w-0 rounded-xl bg-bg px-3 py-2">
-      <div className="text-[11.5px] text-muted">{label}</div>
-      <div className="font-display text-[19px]/[1.25] font-semibold tabular-nums">{children}</div>
-      <div className="truncate text-[11.5px] text-muted">{note}</div>
+      <div className="text-[0.75rem] text-muted">{label}</div>
+      <div className="font-display text-[1.1875rem]/[1.25] font-semibold tabular-nums">{children}</div>
+      <div className="truncate text-[0.75rem] text-muted">{note}</div>
     </div>
   )
 }

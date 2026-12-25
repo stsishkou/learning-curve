@@ -1,6 +1,6 @@
 # Intake rules
 
-Reviewed: 2026-12-15 at e7f21ae. Prefix: IN. Why and how: `docs/course-intake-research.md`. Intent and open items:
+Reviewed: 2026-12-24 at f7211905. Prefix: IN. Why and how: `docs/course-intake-research.md`. Intent and open items:
 `docs/superpowers/specs/2026-12-14-v2-intake-design.md` and the planner-scheduling leaf `features/event-creation.md`.
 
 How New course fills its module list from a course's web page: which sites the server reads, how it fetches, what the
@@ -12,6 +12,8 @@ pool it comes from is `schedule.md` (SC-forecast-one-pool), and its label SC-one
 
 - **provider**: a site on the list in `plan-domain/src/intake/providers.ts`, recorded with its terms.
 - **read**: the server fetching a course's pages and answering a course draft, after a press of **Заполнить по ссылке**.
+- **pasted syllabus**: text a person copied from a page, a document or a school programme and pasted into New course; the
+  reader turns it into a course draft with no network and no model.
 - **course draft**: what a read answers: the course's name, modules and lessons with their links and lengths, and where they
   came from. It is never stored.
 - **lesson**: a line of the **Модули** text indented deeper than its first line; it belongs to the module above.
@@ -93,6 +95,44 @@ pool it comes from is `schedule.md` (SC-forecast-one-pool), and its label SC-one
 - **IN-shared-total** (holds) A course draft whose modules give no length but whose course gives a total shares the total
   among the modules by their lessons, rounded to 5 minutes, and is marked shared.
   Pin: `packages/plan-domain/src/intake/draft.test.ts` "a course total is shared among silent modules by their lessons, labs aside, to 5 minutes (IN-shared-total)"
+
+## Pasted text
+
+Why: the owner's persona sweep found intake covers four providers while a school syllabus is on none, and six
+providers are refused on their terms (`docs/product-gaps-research.md` §2 row 7, §4 row B6; MyStudyLife and Tiimo build
+a plan from a photo), 2026-12-24. Before it, the manual path was typing or pasting lines into **Модули**, where only
+`Title — 2h 30m` and `Title: 90 min` carry a length: numbering, headings, `1:30`, `Video • 8 min` and a table's
+column were read as titles of their own.
+
+- **IN-paste-reader** (holds) `readPasted` in `plan-domain/src/intake` turns pasted text into a course draft, pure: it
+  strips bullets and numbers (`1.`, `1)`, `1.2`), drops blank and noise lines (page numbers, counts such as
+  `3 videos • 2 readings`, `Show less`, a bare address), reads a length at a line's end or alone on the line after
+  it (`1h 30m`, `90 min`, `2 ч`, `45 мин`, `1,5 h`, `1:30`, `05:32`, `1:02:10`, `Video • 8 min`, a number after a tab),
+  groups the lines under a heading (`#`, `Week 2`, `Модуль 3`, `Sección 1`, `UNIT ONE`, a line ending in a colon) as
+  that module's lessons, nests `1.2` under `1`, takes a first plain line above marked items or headings as the name, and reads every time of two parts one way
+  for the whole paste: as minutes and seconds when any can only be that (a leading zero, a first part of 10 or more, or an
+  `h:mm:ss` elsewhere), else as hours and minutes; the draft reports how many it found and how it read them, and the
+  paste panel shows one switch with that guess selected, which re-reads the text and replaces the list it made.
+  Pin: `packages/plan-domain/src/intake/paste.test.ts` "a MOOC syllabus: weeks group their items, type lines give the lengths, the chrome is dropped (IN-paste-reader)"
+  Pin: `packages/plan-domain/src/intake/paste.test.ts` "a Spanish video course: sections, one reading for every two-part time, a length on the next line (IN-paste-reader)"
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const PasteASyllabus: Story"
+- **IN-paste-default** (holds) A line with no length takes the default minutes the person sets once, is counted in the
+  draft's `guessed`, and the form says the lengths are a guess the length factor will correct; a title line that
+  gives a total is shared among silent modules as for a read page (IN-shared-total), and a default of none leaves
+  lengths empty.
+  Pin: `packages/plan-domain/src/intake/paste.test.ts` "a school list in Russian: numbers stripped, lengths in four forms, the default for the rest, the exam kept (IN-paste-reader, IN-paste-default)"
+- **IN-paste-dialog** (holds) New course's **Вставить программу** path fills the name (when empty) and **Модули** from
+  the pasted draft through the same review as a read page (IN-fill, IN-source-line): a list with text is replaced only
+  after **Заменить**, the lines are editable text, and the course's link stays as typed.
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const PasteASyllabus: Story"
+- **IN-paste-refused** (holds) A refusal on terms, robots or an unknown site keeps its reason and gains
+  **Вставить программу** beside it, which opens the paste path with the course link kept; no page of a refused site is
+  fetched.
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const PasteASyllabus: Story"
+- **IN-paste-chat** (holds) **У меня фото или PDF** copies a request for the person's own chat (and opens Claude,
+  ChatGPT or Gemini) asking for plain lines in the form the paste reader takes; the person pastes the answer back. The
+  server calls no model and holds no key.
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const PasteASyllabus: Story"
 
 ## Packing
 

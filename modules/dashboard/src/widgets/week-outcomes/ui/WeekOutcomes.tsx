@@ -1,6 +1,6 @@
 import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, weekOutcomes, type Plan, type WeekOutcome } from '@lc/plan-domain'
+import { DAY, weekFigures, weekOutcomes, type Plan, type WeekOutcome } from '@lc/plan-domain'
 import { Button } from '@lc/ui'
 import { useMemo, useRef, useState } from 'react'
 
@@ -41,7 +41,7 @@ interface Props {
 export function WeekOutcomes({ plan, now, onReview }: Props) {
   const weeks = useMemo(() => (now === null ? [] : weekOutcomes(plan, now)), [plan, now])
   // The chart mounts with its box, so the box is there when its width is first measured.
-  return now !== null && weeks.length > 0 && <Outcomes weeks={weeks} now={now} onReview={onReview} />
+  return now !== null && weeks.length > 0 && <Outcomes plan={plan} weeks={weeks} now={now} onReview={onReview} />
 }
 
 /** A week's dates; where its review can be opened, they open it. */
@@ -59,7 +59,17 @@ function Week({ monday, onReview }: { monday: number; onReview: Props['onReview'
   )
 }
 
-function Outcomes({ weeks, now, onReview }: { weeks: WeekOutcome[]; now: number; onReview: Props['onReview'] }) {
+function Outcomes({
+  plan,
+  weeks,
+  now,
+  onReview,
+}: {
+  plan: Plan
+  weeks: WeekOutcome[]
+  now: number
+  onReview: Props['onReview']
+}) {
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
   const [hover, setHover] = useState<number | null>(null)
@@ -111,7 +121,12 @@ function Outcomes({ weeks, now, onReview }: { weeks: WeekOutcome[]; now: number;
             {ticks.map((tick) => (
               <g key={tick}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} stroke="var(--line-soft)" />
-                <text x={PAD.left - 8} y={y(tick) + 4} textAnchor="end" className="fill-muted text-[11px] tabular-nums">
+                <text
+                  x={PAD.left - 8}
+                  y={y(tick) + 4}
+                  textAnchor="end"
+                  className="fill-muted text-[0.75rem] tabular-nums"
+                >
                   {tick}
                 </text>
               </g>
@@ -144,7 +159,7 @@ function Outcomes({ weeks, now, onReview }: { weeks: WeekOutcome[]; now: number;
                       x={center(i)}
                       y={HEIGHT - 6}
                       textAnchor="middle"
-                      className={`text-[11px] ${current ? 'fill-ink font-semibold' : 'fill-muted'}`}
+                      className={`text-[0.75rem] ${current ? 'fill-ink font-semibold' : 'fill-muted'}`}
                     >
                       {fmtShort(week.monday)}
                     </text>
@@ -168,24 +183,24 @@ function Outcomes({ weeks, now, onReview }: { weeks: WeekOutcome[]; now: number;
       </div>
 
       {onReview && last && (
-        <Button className="mt-3 text-[13px]" onClick={() => onReview(last.monday)}>
+        <Button className="mt-3 text-[0.8125rem]" onClick={() => onReview(last.monday)}>
           {m.dash_review_last()}
         </Button>
       )}
 
       {notes.length > 0 && (
         <>
-          <h4 className="mt-4 text-[12px] font-semibold tracking-wide text-muted uppercase">
+          <h4 className="mt-4 text-[0.75rem] font-semibold tracking-wide text-muted uppercase">
             {m.dash_outcomes_notes()}
           </h4>
-          <ul className="mt-1.5 grid grid-cols-[minmax(0,1fr)] gap-2 text-[13.5px]">
+          <ul className="mt-1.5 grid grid-cols-[minmax(0,1fr)] gap-2 text-[0.84375rem]">
             {notes.map((week) => (
               <li key={week.monday} className="min-w-0">
                 <span className="font-semibold tabular-nums">
                   <Week monday={week.monday} onReview={onReview} />
                 </span>
                 <Misses week={week} />
-                <p className="break-words">{week.note}</p>
+                <p className="break-words whitespace-pre-line">{week.note}</p>
               </li>
             ))}
           </ul>
@@ -193,7 +208,7 @@ function Outcomes({ weeks, now, onReview }: { weeks: WeekOutcome[]; now: number;
       )}
 
       <details className="mt-3">
-        <summary className={`${DISCLOSURE} text-[13px]`}>{m.dash_outcomes_table()}</summary>
+        <summary className={`${DISCLOSURE} text-[0.8125rem]`}>{m.dash_outcomes_table()}</summary>
         <div className="mt-2 overflow-x-auto">
           <table className={`${DATA_TABLE} min-w-[640px]`}>
             <thead>
@@ -201,7 +216,14 @@ function Outcomes({ weeks, now, onReview }: { weeks: WeekOutcome[]; now: number;
                 <th scope="col" className="py-1.5 pr-3 font-medium">
                   {m.dash_week()}
                 </th>
-                {[...SERIES.map((s) => s.label()), m.dash_missed(), m.dash_skipped()].map((label) => (
+                {[
+                  m.dash_planned(),
+                  m.dash_capacity(),
+                  m.dash_done(),
+                  m.review_spent(),
+                  m.dash_missed(),
+                  m.dash_skipped(),
+                ].map((label) => (
                   <th key={label} scope="col" className="py-1.5 pl-3 text-right font-medium">
                     {label}
                   </th>
@@ -217,14 +239,13 @@ function Outcomes({ weeks, now, onReview }: { weeks: WeekOutcome[]; now: number;
                   <th scope="row" className="py-1.5 pr-3 text-left font-normal whitespace-nowrap">
                     <Week monday={week.monday} onReview={onReview} />
                   </th>
-                  {SERIES.map((s) => (
-                    <td key={s.key} className="py-1.5 pl-3 text-right">
-                      {fmtHours(week[s.key])}
-                    </td>
-                  ))}
+                  <td className="py-1.5 pl-3 text-right">{fmtHours(week.planned)}</td>
+                  <td className="py-1.5 pl-3 text-right">{fmtHours(weekFigures(plan, week.monday).capacity)}</td>
+                  <td className="py-1.5 pl-3 text-right">{fmtHours(week.done)}</td>
+                  <td className="py-1.5 pl-3 text-right">{fmtHours(week.spent)}</td>
                   <td className="py-1.5 pl-3 text-right">{week.missed}</td>
                   <td className="py-1.5 pl-3 text-right">{week.skipped}</td>
-                  <td className="py-1.5 pl-3">{week.note}</td>
+                  <td className="py-1.5 pl-3 whitespace-pre-line">{week.note}</td>
                 </tr>
               ))}
             </tbody>

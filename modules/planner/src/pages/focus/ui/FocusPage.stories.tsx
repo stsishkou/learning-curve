@@ -12,13 +12,22 @@ import {
   likelyLength,
   parseLocal,
   toLocalString,
+  toMinsk,
   type BusyBlock,
   type Plan,
   type PlanChange,
   type PlanEvent,
+  ymd,
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
-import { focusSnapshot, EMPTY_FOCUS, reduceFocus, type FocusCommand, type FocusState } from '@lc/plan-domain/focus'
+import {
+  earlyOffer,
+  focusSnapshot,
+  EMPTY_FOCUS,
+  reduceFocus,
+  type FocusCommand,
+  type FocusState,
+} from '@lc/plan-domain/focus'
 import { coursePace, forecastAccuracy } from '@lc/plan-domain/insights'
 import { afterFinish, type NoteSection, type SessionNote } from '@lc/plan-domain/notes'
 import { INPUT } from '@lc/ui'
@@ -29,7 +38,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { planSummary } from '../../../shared/lib'
 import { sittingLabel } from '../../../shared/ui'
-import type { NotesSource } from '../../../widgets/session-notes'
+import { DEBRIEF_SETTLED_KEY, type NotesSource } from '../../../widgets/session-notes'
 import type { FocusSource } from '../model/use-shared-watch'
 import { FocusPage } from './FocusPage'
 
@@ -90,6 +99,7 @@ const clearFocus = () => {
 }
 const fresh = () => {
   clearFocus()
+  localStorage.removeItem(DEBRIEF_SETTLED_KEY)
   return clearFocus
 }
 /** The stopwatch of the open session, paused at `banked` ms */
@@ -885,6 +895,34 @@ export const FinishedBookRest: Story = {
 }
 
 /**
+ * A session stopped 35 minutes before its end says what the freed time can take, once: the next session of the day,
+ * else one of a later day taken ahead; nothing moves before the press, and the take ahead is one `session.pull`
+ * (PL-early-offer).
+ */
+export const FinishedEarlyOffersTheTime: Story = {
+  args: { session: nextStudy.uid },
+  beforeEach: timingOf(nextStudy.uid, 25 * MINUTE),
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    await finishAll(canvasElement, 25 * MINUTE)
+    const done = {
+      ...fixturePlan,
+      events: fixturePlan.events.map((e) => (e.uid === nextStudy.uid ? { ...e, done: true, actual: 25 } : e)),
+    }
+    const offer = earlyOffer(done, nextStudy.uid, fixtureNow)
+    if (offer?.kind === 'rest' || !offer) throw new Error('The fixture day has something to offer')
+    const press = offer.kind === 'next' ? m.focus_early_next_start() : m.focus_early_ahead_do()
+    await userEvent.click(await canvas.findByRole('button', { name: press }))
+    if (offer.kind === 'ahead') {
+      await waitFor(() => expect(changesOf(args.onChange).at(-1)).toEqual(offer.change))
+    } else {
+      await expect(changesOf(args.onChange).map((c) => c.type)).toEqual(['session.finish'])
+    }
+    await waitFor(() => expect(canvas.queryByRole('button', { name: press })).toBeNull())
+  },
+}
+
+/**
  * Undo takes back a Finish, not what was decided after it: once the rest is booked it is no longer offered, as it
  * would open the session again beside the sitting just booked.
  */
@@ -1382,6 +1420,7 @@ const notesSource = (written: SessionNote[] = []): NotesSource => ({
   canWrite: true,
   save: async (key, markdown) => Promise.resolve({ ok: true, note: noteOf(key, markdown) }),
   append: fn(async (uid: string, _section: NoteSection, text: string) => Promise.resolve(noteOf(uid, `- ${text}\n`))),
+  recall: fn(async (_uid: string, key: string) => Promise.resolve(noteOf(key, ''))),
   previewImport: async () => Promise.resolve([]),
   applyImport: async () => Promise.resolve([]),
 })
@@ -1436,7 +1475,10 @@ export const NoteLineWhileTimed: Story = {
   },
 }
 
-/** Finish in the middle of a module asks one line: where to start next time. Enter keeps it under Next. */
+/**
+ * Finish long before the planned end is a session that stopped: it asks where, and Enter keeps the line under Next
+ * (NOTE-debrief-one, NOTE-debrief-filed).
+ */
 export const AfterFinishAsksWhereToStart: Story = {
   args: { session: SECOND_PART, notes: notesSource() },
   beforeEach: fresh,
@@ -1445,30 +1487,46 @@ export const AfterFinishAsksWhereToStart: Story = {
     await userEvent.click(canvas.getByRole('button', { name: START }))
     await userEvent.click(canvas.getByRole('button', { name: PAUSE }))
     await userEvent.click(canvas.getByRole('button', { name: FINISH }))
-    const line = await canvas.findByRole('textbox', { name: m.notes_finish_next() })
+    const line = await canvas.findByRole('textbox', { name: m.debrief_stopped() })
     await expect(line).toHaveFocus()
     // The question's card has the field's own colour, so the field takes the card's surround.
     await expect(getComputedStyle(line).backgroundColor).not.toBe(backdropOf(line))
     await userEvent.keyboard('начать с §4{Enter}')
     await expect(args.notes?.append).toHaveBeenCalledWith(SECOND_PART, 'next', 'начать с §4', expect.any(String))
-    await waitFor(() => expect(canvas.queryByRole('textbox', { name: m.notes_finish_next() })).toBeNull())
+    await waitFor(() => expect(canvas.queryByRole('textbox', { name: m.debrief_stopped() })).toBeNull())
   },
 }
 
-/** At a module's last part Finish asks for its key thing instead; Esc leaves the note as it is. */
+/**
+ * A session timed to its planned end, at a module's last part, asks what could be explained; Esc leaves the note as
+ * it is and the session is not asked again (NOTE-debrief-once).
+ */
 export const AfterTheLastPartEscSkips: Story = {
   args: { session: open.uid, notes: notesSource() },
-  beforeEach: fresh,
+  beforeEach: () => {
+    const cleanup = fresh()
+    timing(parseLocal(open.end) - parseLocal(open.start))
+    // A run that began before midnight and ends after it is asked about its time first, not about the module, so the
+    // hour of the real clock must not decide this story: it runs at noon.
+    const real = Date.now.bind(Date)
+    const offset = parseLocal(`${open.start.slice(0, 10)}T12:00`) - toMinsk(real())
+    Date.now = () => real() + offset
+    return () => {
+      Date.now = real
+      cleanup()
+    }
+  },
   play: async ({ canvasElement, args }) => {
     await expect(afterFinish(fixturePlan, open.uid)).toBe('key')
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: START }))
     await userEvent.click(canvas.getByRole('button', { name: PAUSE }))
     await userEvent.click(canvas.getByRole('button', { name: FINISH }))
-    await expect(await canvas.findByRole('textbox', { name: m.notes_finish_key() })).toHaveFocus()
+    await expect(await canvas.findByRole('textbox', { name: m.debrief_explain() })).toHaveFocus()
     await userEvent.keyboard('{Escape}')
-    await expect(canvas.queryByRole('textbox', { name: m.notes_finish_key() })).toBeNull()
+    await expect(canvas.queryByRole('textbox', { name: m.debrief_explain() })).toBeNull()
     await expect(args.notes?.append).not.toHaveBeenCalled()
+    await expect(localStorage.getItem(DEBRIEF_SETTLED_KEY)).toContain(open.uid)
   },
 }
 
@@ -1570,8 +1628,41 @@ export const TheDayStandsBesideTheStopwatch: Story = {
     )
     await userEvent.click(day.getByRole('button', { name: m.undo() }))
     await expect(await day.findByRole('button', { name: m.tick_done({ title: 'Evening' }) })).toBeVisible()
-    await userEvent.click(day.getByRole('button', { name: m.tick_done({ title: 'Evening' }) }))
-    await expect(args.onChange).toHaveBeenLastCalledWith({ type: 'event.patch', uid: 'evening', patch: { done: true } })
+  },
+}
+
+/**
+ * A tick on the day's list goes the way a tick does on the Plan page: the time dialog with the planned length chosen,
+ * then a bar with Undo that takes the step back (LOOP-tick-today).
+ */
+export const ATickOnTheDayAsksTheTime: Story = {
+  args: { plan: twoLeft, onTravel: fn(async () => {}) },
+  render: function Kept(args) {
+    return (
+      <Host
+        {...args}
+        history={{
+          cursor: 3,
+          steps: ['one', 'two', 'three'].map((at) => ({ at, change: { type: 'plan.budget', hours: 12 }, subject: '' })),
+        }}
+      />
+    )
+  },
+  play: async ({ canvasElement, args }) => {
+    const page = within(canvasElement)
+    const day = within(page.getByRole('region', { name: m.today_title() }))
+    await userEvent.click(await day.findByRole('button', { name: m.tick_done({ title: 'Evening' }) }))
+    await expect(args.onChange).not.toHaveBeenCalled()
+    const dialog = within(await within(document.body).findByRole('dialog'))
+    await userEvent.click(dialog.getByRole('button', { name: m.mark_done() }))
+    await waitFor(() =>
+      expect(args.onChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ type: 'events.done', uids: ['evening'], done: true }),
+      ),
+    )
+    await expect(await within(document.body).findByText(m.tick_marked({ title: 'Evening' }))).toBeVisible()
+    await userEvent.click(within(document.body).getByRole('button', { name: m.undo() }))
+    await expect(args.onTravel).toHaveBeenCalledWith(2)
   },
 }
 
@@ -1633,5 +1724,117 @@ export const ALateStartMovesTheRest: Story = {
     await userEvent.click(day.getByRole('button', { name: m.undo() }))
     await expect(args.onTravel).toHaveBeenCalledWith(2)
     await expect(await day.findByRole('button', { name: m.day_slide() })).toBeVisible()
+  },
+}
+
+/**
+ * A lighter day, in one press (CAP-light-step): a light day keeps the first session still to come and shows where the
+ * rest goes before it is stored; a day off moves all of it. Nothing is called missed, and Undo goes back a step.
+ */
+export const ALighterDayMovesItsRest: Story = {
+  args: { plan: twoLeft, onTravel: fn(async () => {}) },
+  beforeEach: () => localStorage.removeItem('learning-curve:focus'),
+  render: function Kept(args) {
+    const [plan, setPlan] = useState(args.plan)
+    const [keys, setKeys] = useState(['one', 'two', 'three'])
+    return (
+      <Host
+        {...args}
+        plan={plan}
+        history={{
+          cursor: 3,
+          steps: keys.map((at) => ({ at, change: { type: 'plan.budget', hours: 12 }, subject: '' })),
+        }}
+        onChange={async (change) => {
+          await args.onChange(change)
+          setPlan((was) => applyEdits(was, applyChange(was, emptyEdits(), change)).plan)
+          setKeys(['two', 'three', 'move'])
+        }}
+        onTravel={async (to) => {
+          await args.onTravel?.(to)
+          setPlan(args.plan)
+          setKeys(['one', 'two', 'three'])
+        }}
+      />
+    )
+  },
+  play: async ({ canvasElement, args }) => {
+    const day = within(within(canvasElement).getByRole('region', { name: m.today_title() }))
+    await userEvent.click(day.getByRole('button', { name: m.day_ease() }))
+    await userEvent.click(day.getByRole('button', { name: m.day_ease_light() }))
+    await expect(await day.findByText(asRead(m.day_ease_stays({ title: open.title })))).toBeVisible()
+    await expect(day.getByText(m.day_ease_note())).toBeVisible()
+    await expect(args.onChange).not.toHaveBeenCalled()
+    await userEvent.click(day.getByRole('button', { name: m.day_ease_off() }))
+    await waitFor(() => expect(day.queryByText(asRead(m.day_ease_stays({ title: open.title })))).toBeNull())
+    await userEvent.click(day.getByRole('button', { name: m.day_ease_light() }))
+    await userEvent.click(await day.findByRole('button', { name: m.day_ease_apply() }))
+    await waitFor(() => expect(day.getByText(m.day_eased())).toBeVisible())
+    await expect(args.onChange.mock.lastCall?.[0]).toMatchObject({ type: 'events.move', moves: [{ uid: 'evening' }] })
+    await userEvent.click(day.getByRole('button', { name: m.undo() }))
+    await expect(args.onTravel).toHaveBeenCalledWith(2)
+    await expect(await day.findByRole('button', { name: m.day_ease() })).toBeVisible()
+  },
+}
+
+/**
+ * Three days after a sick leave ended, Today offers the next two weeks at a lowered share above the day, with no red.
+ * Set hands the chosen shares to the planner, which shows the plan there; keeping the usual hours is remembered.
+ */
+export const BackFromSickLeaveOffersAnEasierStart: Story = {
+  beforeEach: () => {
+    try {
+      localStorage.removeItem('learning-curve:return-offer')
+    } catch {
+      // storage unavailable: the card is shown anyway
+    }
+  },
+  args: {
+    onReturn: fn(),
+    plan: {
+      ...fixturePlan,
+      meta: {
+        ...fixturePlan.meta,
+        days: [
+          { id: 'flu', kind: 'sick', from: ymd(fixtureNow - 5 * 86_400_000), to: ymd(fixtureNow - 3 * 86_400_000) },
+        ],
+      },
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const card = canvasElement.querySelector<HTMLElement>('[data-return]')
+    if (!card) throw new Error('no card')
+    await expect(card).toBeVisible()
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+    await userEvent.click(within(card).getByRole('button', { name: m.return_set() }))
+    await expect(args.onReturn).toHaveBeenCalledWith([
+      expect.objectContaining({ share: 0.5 }),
+      expect.objectContaining({ share: 0.75 }),
+    ])
+    await expect(args.onChange).not.toHaveBeenCalled()
+    await userEvent.click(within(card).getByRole('button', { name: m.return_keep() }))
+    await waitFor(() => expect(canvasElement.querySelector('[data-return]')).toBeNull())
+  },
+}
+
+/**
+ * A fortnight with nothing marked: Today offers one calm way back above the day, with no count and no red. It hands
+ * the new plan to the planner to be shown there, and Other ways opens Catch-up; the page stores nothing itself.
+ */
+export const StartAgainAfterAMissedStretch: Story = {
+  args: { now: fixtureNow + 13 * 86_400_000, onStartAgain: fn(), onCatchUp: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    const card = canvasElement.querySelector<HTMLElement>('[data-start-again]')
+    if (!card) throw new Error('no card')
+    await expect(card).toBeVisible()
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+    await userEvent.click(within(card).getByRole('button', { name: m.start_again_go() }))
+    await expect(args.onStartAgain).toHaveBeenCalledTimes(1)
+    await userEvent.click(within(card).getByRole('button', { name: m.start_again_other() }))
+    await expect(args.onCatchUp).toHaveBeenCalledTimes(1)
+    await expect(args.onChange).not.toHaveBeenCalled()
+    await userEvent.click(within(card).getByRole('button', { name: m.close() }))
+    await expect(canvas.queryByRole('button', { name: m.start_again_go() })).toBeNull()
   },
 }

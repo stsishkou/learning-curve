@@ -17,6 +17,8 @@ interface Props {
   /** Stores the change. Rejects with the reason when it cannot be stored: the dialog shows it */
   onChange: (change: PlanChange) => Promise<void>
   onClose: () => void
+  /** Called with the sessions just marked done, once stored; not when only times were filled in */
+  onDone?: ((uids: string[]) => void) | undefined
 }
 
 /**
@@ -25,9 +27,19 @@ interface Props {
  * taken back is marked done without one, as a choice the dialog counts. Given sessions that are all done already,
  * it only fills in the times that are chosen.
  */
-export function LogDoneDialog({ plan, uids, onChange, onClose }: Props) {
+export function LogDoneDialog({ plan, uids, onChange, onClose, onDone }: Props) {
   const { value, open, generation } = useKept(uids.length > 0 ? uids : null, (a, b) => a.join() === b.join())
-  return <Rows key={generation} plan={plan} uids={value ?? []} open={open} onChange={onChange} onClose={onClose} />
+  return (
+    <Rows
+      key={generation}
+      plan={plan}
+      uids={value ?? []}
+      open={open}
+      onChange={onChange}
+      onClose={onClose}
+      onDone={onDone}
+    />
+  )
 }
 
 /**
@@ -76,7 +88,7 @@ function useFocusBack(open: boolean) {
 
 const plannedOf = (e: PlanEvent) => (parseLocal(e.end) - parseLocal(e.start)) / MINUTE
 
-function Rows({ plan, uids, open, onChange, onClose }: Props & { open: boolean }) {
+function Rows({ plan, uids, open, onChange, onClose, onDone }: Props & { open: boolean }) {
   const sessions = uids.flatMap((uid) => plan.events.find((e) => e.uid === uid) ?? [])
   const filling = sessions.every((e) => e.done)
   // A done session keeps what it has: only an open one is given its plan to start from.
@@ -100,6 +112,7 @@ function Rows({ plan, uids, open, onChange, onClose }: Props & { open: boolean }
     setError('')
     try {
       await onChange({ type: 'events.done', uids: marked, done: true, ...(timed.length ? { actual: times } : {}) })
+      if (!filling) onDone?.(marked)
       onClose()
     } catch (err) {
       setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
@@ -117,7 +130,7 @@ function Rows({ plan, uids, open, onChange, onClose }: Props & { open: boolean }
       footer={
         <>
           {unlogged > 0 && (
-            <span className="mr-auto text-[13px] text-muted">{m.log_done_unlogged({ count: unlogged })}</span>
+            <span className="mr-auto text-[0.8125rem] text-muted">{m.log_done_unlogged({ count: unlogged })}</span>
           )}
           <Button onClick={onClose}>{m.cancel()}</Button>
           <Button primary disabled={busy} onClick={() => void save()}>
@@ -138,13 +151,13 @@ function Rows({ plan, uids, open, onChange, onClose }: Props & { open: boolean }
               className="grid gap-1.5 border-b border-line-soft pb-3 last:border-b-0"
               style={calendarColor(plan.calendars.find((c) => c.id === e.calendar)?.color ?? '')}
             >
-              <span className="flex min-w-0 items-baseline gap-2 text-[13.5px]">
+              <span className="flex min-w-0 items-baseline gap-2 text-[0.84375rem]">
                 <Dot className="size-2.5 shrink-0 -translate-y-px" />
                 <b className="truncate font-semibold">{e.title}</b>
               </span>
-              <span className="text-[12.5px] text-muted tabular-nums">
+              <span className="text-[0.78125rem] text-muted tabular-nums">
                 {fmtDay(s)} {hm(s)} · {m.spent_planned({ time: fmtDuration(planned * MINUTE) })} ·{' '}
-                {chosen === undefined ? m.spent_not_logged() : fmtDuration(chosen * MINUTE)}
+                {chosen === undefined ? m.spent_not_logged() : m.spent_will_log({ time: fmtDuration(chosen * MINUTE) })}
               </span>
               <TimeChoices
                 planned={planned}
@@ -163,7 +176,7 @@ function Rows({ plan, uids, open, onChange, onClose }: Props & { open: boolean }
         })}
       </ul>
       {error && (
-        <p className="mt-2 text-[13px] text-today-ink" role="alert">
+        <p className="mt-2 text-[0.8125rem] text-today-ink" role="alert">
           {error}
         </p>
       )}

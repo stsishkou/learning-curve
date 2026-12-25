@@ -68,6 +68,48 @@ export const ALongTitleDoesNotWidenTheGrid: Story = {
   },
 }
 
+/**
+ * In a day too narrow for the time, the title and the counter on one line, the part counter stays whole inside its
+ * chip and the title keeps room to be read: it was cut to «2/» and the title to 1 to 3 letters.
+ */
+export const NarrowDaysKeepTheCounterWhole: Story = {
+  decorators: [
+    (Story) => (
+      <div className="w-[520px]">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const parts = [...canvasElement.querySelectorAll<HTMLElement>('[data-part]')]
+    await expect(parts.length).toBeGreaterThan(0)
+    for (const part of parts) {
+      const chip = part.closest('button')?.getBoundingClientRect()
+      const at = part.getBoundingClientRect()
+      if (!chip) throw new Error('no chip')
+      await expect(at.width).toBeGreaterThan(0)
+      await expect(at.left).toBeGreaterThanOrEqual(chip.left)
+      await expect(at.right).toBeLessThanOrEqual(chip.right + 0.5)
+      await expect(part.textContent).toMatch(/^\d+\/\d+$/)
+      const title = part.previousElementSibling
+      await expect(title?.getBoundingClientRect().width).toBeGreaterThan(40)
+    }
+  },
+}
+
+/** On a phone the day is one dot per event, so the month needs no sideways scroll. */
+export const APhoneMonthIsDotsAndFits: Story = {
+  globals: { viewport: { value: 'mobile2', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const box = canvasElement.querySelector<HTMLElement>('[data-month-day]')?.parentElement?.parentElement
+    if (!box) throw new Error('no month box')
+    await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth)
+    const dots = canvasElement.querySelectorAll('[data-month-dots]')
+    await expect(dots.length).toBeGreaterThan(0)
+    await expect(canvasElement.querySelector('[data-key]')?.getBoundingClientRect().width).toBe(0)
+  },
+}
+
 export const NextMonth: Story = { args: month(1) }
 
 /** The day of the fixture's clock, at midnight, and that time of day */

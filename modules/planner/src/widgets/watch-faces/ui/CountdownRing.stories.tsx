@@ -13,7 +13,7 @@ const meta = {
   render: (args) => (
     <div style={calendarColor(fixturePlan.calendars[0]?.color)}>
       <CountdownRing {...args}>
-        <b className="font-display text-[40px] tabular-nums">10:00</b>
+        <b className="font-display text-[2.5rem] tabular-nums">10:00</b>
       </CountdownRing>
     </div>
   ),

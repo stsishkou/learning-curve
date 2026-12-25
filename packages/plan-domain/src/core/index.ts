@@ -1,3 +1,4 @@
+export { DAY_PARTS, partOfMinute, type DayPart, type HourPreference } from './hour-bands'
 export {
   MIN_LOGGED,
   accuracyOf,
@@ -27,10 +28,23 @@ export {
   deadlineEvent,
   deadlineOf,
   deadlinesAhead,
+  examOf,
   nextDeadline,
   type Countdown,
+  type Exam,
 } from './deadlines'
+export { RECALL_GAPS, aimDayOf, aimOf, defaultMargin, isRecall, marginLeft, recallRoom, recallSessions } from './exam'
 export { queueOrder, queueRank } from './queue'
+export {
+  COURSE_STATES,
+  courseSessions,
+  courseState,
+  courseStates,
+  finishedCourseIds,
+  overCourseIds,
+  type CourseInState,
+  type CourseState,
+} from './course-life'
 export {
   FREE_SLOT_DAYS,
   freeSlots,
@@ -171,9 +185,13 @@ export {
   type TrashedCalendar,
   type TrashedEvent,
 } from './trash'
+export { ONWARD_DAYS, placeOnward, type Onward } from './place-onward'
 export {
   BUDGET_RANGE,
+  CAPACITY_HOURS_RANGE,
   DAY_LIMIT_RANGE,
+  SHARE_RANGE,
+  weekCapacityOf,
   TITLE_MAX,
   SYSTEM_CALENDAR,
   applyEdits,
@@ -231,7 +249,19 @@ export {
 export { awayUid, DAY_KIND_TITLES, entryEvent, entryOfUid } from './away-events'
 export { blockedDays } from './blocked-days'
 export { weekBudget } from './weekly-hours'
-export { REMINDER_MAX, isReminder, reminderLead, type Reminder } from './reminder'
+export {
+  REMINDER_MAX,
+  dueReminders,
+  isReminder,
+  parsePushDevices,
+  reminderAt,
+  reminderKey,
+  reminderLead,
+  reminderPush,
+  type PushDevice,
+  type Reminder,
+  type ReminderPush,
+} from './reminder'
 export { planWithDay, sessionsNewlyBlocked, slideMoves, type SlideMove } from './slide'
 export {
   AWAY_DEFAULTS,
@@ -267,6 +297,8 @@ export {
   isCheckpoint,
   isKindChoice,
   isSessionKind,
+  isCountedRoutine,
+  isRoutine,
   isStudy,
   isSystemCalendar,
   isTimeAway,
@@ -281,6 +313,8 @@ export {
   isSession,
   plannedHours,
   realLength,
+  earlyEnd,
+  EARLY_MINUTES,
   referenceClass,
   spentHours,
   type CourseProgress,
@@ -305,6 +339,8 @@ export {
   type SessionGroup,
 } from './sittings'
 export { weeklyHours } from './weekly-hours'
+export { weekFigures, type CapacityReasons, type WeekFigures } from './week-figures'
+export { markRoutine, routineOccurrences, routinesWeek, type RoutineWeek } from './routines'
 export { changeWeeks, type ChangeWeek } from './change-weeks'
 export { feedAddress } from './feed-address'
 export {
@@ -321,6 +357,7 @@ export {
   isPlan,
   type EventKind,
   type Plan,
+  type WeekCapacity,
   type WeekNote,
   type PlanCalendar,
   type PlanEvent,

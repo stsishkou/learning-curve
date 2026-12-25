@@ -1,18 +1,20 @@
 # Session loop rules
 
-Reviewed: 2026-12-15 at 22f44f77. Prefix: LOOP. Why and how: `docs/session-loop-research.md`. Intent and open items:
+Reviewed: 2026-12-24 at f75a1408. Prefix: LOOP. Why and how: `docs/session-loop-research.md`. Intent and open items:
 `docs/superpowers/specs/2026-12-14-v2-session-loop-design.md`.
 
 These rules cover what a session says before it starts (its brief), how a session gets a goal (an agent's draft the
 person answers, New course), how the tick dialog marks it done with its time, where the person really studies and when
 it goes best, the attention row with the results that stand apart in it, and the room the planner keeps for the
-calendar and the day card. The note after a session is in `session-notes.md` (NOTE-after-finish); the study windows
+calendar and the day card. The question after a session is in `session-notes.md` (NOTE-debrief-one); the study windows
 themselves are in `rebalance-room.md`; the attention row on a phone is PH-notice-touch in `phone.md`.
 
 ## Terms
 
 - **brief**: what a session's stored text says before it starts: its goal, its free lines, its part and module
   length, its module link and its course link.
+- **prep**: the brief with the owner's last note of the course and at most three of their own questions, which Focus,
+  Today's card and the session's card show before the session starts and `get_brief` gives a chat.
 - **goal**: the text of a session's `Done:` line.
 - **draft**: a goal written for a session and not kept yet, `PlanEvent.goalDraft`.
 - **measured sitting**: a done session, not skipped, whose time the stopwatch measured, with its real start (`began`).
@@ -48,6 +50,54 @@ themselves are in `rebalance-room.md`; the attention row on a phone is PH-notice
   Pin: `modules/planner/src/features/edit-event/ui/EventDialog.stories.tsx` "export const BriefFoldsTheDescription"
 - **LOOP-brief-now** (holds) Now/Next shows the goal of the session it shows, in at most two lines.
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const TheSessionShowsItsGoal"
+
+## The prep
+
+- **LOOP-prep-parts** (holds) Before a session starts, its prep shows its module and course links, its goal and free lines,
+  the owner's last note of the course and up to three questions, each part leaving when it has nothing to say.
+  Pin: `packages/plan-service/src/services/notes.test.ts` "a brief brings the module’s last note and three questions, and the answer to its debrief lands in the note"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TodayBriefsThenAsksOnce"
+- **LOOP-prep-last-note** (holds) The last note is the newest note of the session's calendar written by a session before it,
+  the session's module first, shown as its Next, else its Key notes, else its Done, else its text, in at most five
+  lines; the session's own note is never it.
+  Pin: `packages/plan-domain/src/notes/brief.test.ts` "the last note is the module’s own before a newer one, its Next before its other sections, and never the session’s own"
+- **LOOP-prep-three** (holds) The prep shows at most three questions, oldest first; it holds no count, badge or list of the rest,
+  takes no time from the plan, and passing it by costs nothing.
+  Pin: `packages/plan-service/src/services/notes.test.ts` "a brief brings the module’s last note and three questions, and the answer to its debrief lands in the note"
+  Why: the owner, 22 Dec 2026: reviews are budgeted calendar sessions, never a queue (LOOP-recall-review). A question
+  past the third does not wait for another place: it shows again only where its own rule brings it back.
+- **LOOP-prep-bare** (holds) A session whose text holds only a link has a prep of that one line; one with nothing has none, and no
+  frame stands empty.
+  Pin: `modules/planner/src/shared/ui/SessionBrief.stories.tsx` "export const Collapsed"
+- **LOOP-prep-start** (holds) On Today the next or current session's prep stands above its Start and Mark done buttons.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TodayBriefsThenAsksOnce"
+- **LOOP-prep-agent** (holds) MCP `get_brief` answers a session's prep and the question its end asks, the next open session's when
+  none is named, from the same functions as the screens; it writes nothing.
+  Pin: `apps/mcp/src/server.test.ts` "get_brief answers the brief of a session and the question its end asks, and writes nothing"
+
+## Questions that come back
+
+- **LOOP-recall-review** (holds) The brief of a module's review lists the open questions of the module's notes written
+  before it, oldest first, at most three (LOOP-prep-three), in the card and in Focus; a review nobody opened loses
+  none, they show in the next.
+  Pin: `packages/plan-domain/src/notes/recall.test.ts` "a question in a note shows in the module’s next review, rests after got it, returns after again, and retires after the last review"
+  Why: spacing is the calendar's own 1, 3 and 7 day reviews; the owner, 22 Dec 2026: reviews are budgeted calendar
+  sessions, never a queue (`docs/product-gaps-research.md` §4, B8; ruling 2026-12-24).
+- **LOOP-recall-hidden** (holds) A question shows first and its answer stays hidden until Show the answer is pressed;
+  Got it and Again come with the answer, and a question without one offers them at once.
+  Pin: `modules/planner/src/widgets/session-notes/ui/SessionNotes.stories.tsx` "export const QuestionsComeBack: Story"
+  Why: trying to recall before re-reading is the practice that works (`docs/rival-reviews-research.md` §4).
+- **LOOP-recall-verdict** (holds) Got it lets a question rest in that session and show again in a later review, and
+  after the module's last review retires it; Again keeps it for the next.
+  Pin: `packages/plan-domain/src/notes/recall.test.ts` "a question in a note shows in the module’s next review, rests after got it, returns after again, and retires after the last review"
+- **LOOP-recall-once-after** (holds) A question still open when the module's reviews are over, or when it has none, shows
+  once in the first session of the course after the last review or the note's last edit, and then rests.
+  Pin: `packages/plan-domain/src/notes/recall.test.ts` "a question in a note shows in the module’s next review, rests after got it, returns after again, and retires after the last review"
+- **LOOP-recall-nowhere-else** (holds) No count, badge, list or reminder of questions exists outside the brief of the
+  session they return in: nothing grows when a day is skipped.
+  Pin: `packages/plan-domain/src/notes/recall.ts` "export function recallFor(plan: Plan, notes: ReadonlyMap<string, SessionNote>, uid: string): RecallItem[]"
+  Why: the owner, 22 Dec 2026: no inbox, no due count, no debt; a flashcard queue becomes a debt
+  (`docs/rival-reviews-research.md` §5).
 
 ## Goals and drafts
 
@@ -111,6 +161,11 @@ themselves are in `rebalance-room.md`; the attention row on a phone is PH-notice
   Pin: `modules/planner/src/features/log-done/ui/LogDoneDialog.stories.tsx` "export const ATimeTakenBackLeavesTheSessionWithoutOne"
   Why: the owner, 2026-12-15 (R4): "The tick dialog chooses the planned length by default, so a quick tick records a
   time."
+- **LOOP-tick-today** (holds) A tick on the day's list in Today opens the same tick dialog, then says «Отмечено
+  выполненным» in a bar with Undo, which takes the step back, and asks the one question the end of a session asks
+  (NOTE-debrief-one); it never marks a session done without a time in one silent press.
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const ATickOnTheDayAsksTheTime"
+  Why: the owner's review, 24 Dec 2026: the round tick on Today gave no dialog, no Undo and no time.
 - **LOOP-tick-focus-back** (holds) When the tick dialog closes, the focus goes back to the control that opened it;
   when that control is gone, as a tick is once its session is done, to the next tick of its card, else the one
   before, else the card's **Сегодня** heading, else the nearest control after where it stood, never to the page.
@@ -183,13 +238,17 @@ themselves are in `rebalance-room.md`; the attention row on a phone is PH-notice
   missed sessions show only then. An error and the rule warning of the change just made are not folded.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const NoticesFoldIntoOneLine"
   Why: the 15 Dec review, the calendar pushed below the fold (`2026-12-15-v2-final-ux-design.md`).
+- **LOOP-attention-cap** (holds) Whatever piles above the calendar's controls, opened, takes at most two fifths of the page and
+  scrolls inside that, never over the controls; its cut edge fades so a card cut by it reads as "more below", not as broken.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const NoticesFoldIntoOneLine"
+  Why: the audit of 24 Dec 2026 (finding 7): at 1440×900 the opened stack stood against the view switch, its last card cut with no cue.
 - **LOOP-ask-plain** (holds) An ask on the attention row has plain buttons only: none is filled.
   Pin: `modules/planner/src/pages/planner/ui/SickBar.stories.tsx` "export const NeitherAnswerIsFilled"
 - **LOOP-one-message** (holds) One answer to a session is one polite message: the live region of a bar on the
   attention row and of the Undo bar is its words, never its buttons; the overdue warning's count changes silently; and
   the close of the day that an answer brings is read in the Undo bar's message, not in a region of its own.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const OneMessagePerTick"
-  Pin: `modules/planner/src/pages/planner/ui/UndoBar.stories.tsx` "export const OneMessageWithoutTheButtons"
+  Pin: `modules/planner/src/shared/ui/UndoBar.stories.tsx` "export const OneMessageWithoutTheButtons"
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const DayClosedSaidElsewhere"
   Why: the 15 Dec review heard one tick read three times.
 

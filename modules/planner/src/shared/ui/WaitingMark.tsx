@@ -12,7 +12,7 @@ interface Props {
  */
 export function WaitingMark({ compact = false, className = '' }: Props) {
   return (
-    <span className={`text-muted-ink ${compact ? 'sr-only' : 'text-[0.85em]'} ${className}`} data-waiting>
+    <span className={`text-muted-ink ${compact ? 'sr-only' : 'text-[max(0.75rem,0.85em)]'} ${className}`} data-waiting>
       {m.waiting_mark()}
     </span>
   )

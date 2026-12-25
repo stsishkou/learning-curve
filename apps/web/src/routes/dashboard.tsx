@@ -1,25 +1,41 @@
 import { DashboardPage, parseDashboardSearch } from '@lc/dashboard'
 import { mondayOf, parseLocal, ymd } from '@lc/plan-domain'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useRouter } from '@tanstack/react-router'
 
-import { getPlanView } from '#/server/plan'
+import { getKnowledge } from '#/server/notes'
+import { getPlanView, savePlanChanges } from '#/server/plan'
 
-/** The dashboard module rendered at `/dashboard`: the same plan as the planner, read-only. */
+/** The dashboard module rendered at `/dashboard`: the same plan as the planner; only the streak's pause is written here. */
 export const Route = createFileRoute('/dashboard')({
   validateSearch: parseDashboardSearch,
-  loader: () => getPlanView(),
+  loader: async () => ({ ...(await getPlanView()), knowledge: await getKnowledge() }),
   component: DashboardRoute,
 })
 
 function DashboardRoute() {
   const navigate = Route.useNavigate()
+  const router = useRouter()
+  const { plan, access, knowledge } = Route.useLoaderData()
   return (
     <DashboardPage
-      plan={Route.useLoaderData().plan}
+      plan={plan}
+      knowledge={knowledge}
+      onOpenSession={({ uid, start }) =>
+        void navigate({ to: '/', search: { event: uid, week: ymd(mondayOf(parseLocal(start))) } })
+      }
+      onApply={
+        access === 'owner'
+          ? async (changes) => {
+              await savePlanChanges({ data: changes })
+              await router.invalidate()
+            }
+          : undefined
+      }
       expanded={Route.useSearch().expanded === true}
       onExpandedChange={(next) => void navigate({ search: { expanded: next || undefined }, resetScroll: false })}
       onFillTimes={() => void navigate({ to: '/', search: { fill: true } })}
       onCatchUp={() => void navigate({ to: '/', search: { open: 'catchUp' } })}
+      onCourses={(whatIf) => void navigate({ to: '/timeline', search: whatIf === null ? {} : { whatIf } })}
       onStudyTime={() => void navigate({ to: '/settings' })}
       onReview={(monday) => void navigate({ to: '/', search: { review: ymd(monday), week: ymd(monday) } })}
       // The planner opens on the week Reschedule starts in.

@@ -30,7 +30,7 @@ const draftOf = (calendars: Props['calendars'], choices: SyncChoices): Record<st
   Object.fromEntries(calendars.map((c) => [c.id, modeOf(choices, c.id) ?? 'off']))
 
 const SELECT =
-  'rounded-lg border border-line-soft bg-bg px-2 py-1 text-[13px] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-focus'
+  'rounded-lg border border-line-soft bg-bg px-2 py-1 text-[0.8125rem] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-focus'
 
 const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id) => b.includes(id))
 
@@ -70,14 +70,14 @@ export function CalendarChoices(props: Props) {
 
   return (
     <section className="mt-3.5" aria-describedby={hintId}>
-      <h3 className="text-[12px] font-semibold tracking-wide text-muted uppercase">{m.sync_to_app({ app })}</h3>
-      <p className="mb-1.5 text-[12.5px] text-muted">{m.sync_to_app_hint()}</p>
+      <h3 className="text-[0.75rem] font-semibold tracking-wide text-muted uppercase">{m.sync_to_app({ app })}</h3>
+      <p className="mb-1.5 text-[0.78125rem] text-muted">{m.sync_to_app_hint()}</p>
       <ul className="grid gap-0.5">
         {calendars.map((calendar) => {
           const choice = draft[calendar.id] ?? 'off'
           return (
             <li key={calendar.id} className="flex min-w-0 items-center gap-2 rounded-lg px-1 py-1 hover:bg-surface-2">
-              <label className="flex min-w-0 flex-1 items-center gap-2 text-[14px]">
+              <label className="flex min-w-0 flex-1 items-center gap-2 text-[0.875rem]">
                 <input
                   type="checkbox"
                   checked={choice !== 'off'}
@@ -99,17 +99,17 @@ export function CalendarChoices(props: Props) {
           )
         })}
       </ul>
-      <label className="mt-1.5 flex items-center gap-2 px-1 text-[14px]">
+      <label className="mt-1.5 flex items-center gap-2 px-1 text-[0.875rem]">
         <input type="checkbox" checked={sendNew} onChange={(e) => setSendNew(e.target.checked)} />
         {m.sync_send_new()}
       </label>
-      <p id={hintId} className="mt-2 text-[12.5px]/[1.45] text-pretty text-muted">
+      <p id={hintId} className="mt-2 text-[0.78125rem]/[1.45] text-pretty text-muted">
         {m.sync_modes_hint({ app })}
       </p>
       <FromApp app={app} calendars={accountCalendars} readUrl={readUrl} shown={shown} onToggle={toggle} />
       {asking ? (
         <div
-          className="mt-2.5 grid gap-2 rounded-[10px] border border-today/40 bg-surface-2 px-3.5 py-2.5 text-[13.5px]"
+          className="mt-2.5 grid gap-2 rounded-[10px] border border-today/40 bg-surface-2 px-3.5 py-2.5 text-[0.84375rem]"
           role="alert"
         >
           <p className="text-pretty">
@@ -152,26 +152,26 @@ function FromApp(props: {
   const headingId = useId()
   return (
     <section className="mt-4 border-t border-line-soft pt-3" aria-labelledby={headingId}>
-      <h3 id={headingId} className="text-[12px] font-semibold tracking-wide text-muted uppercase">
+      <h3 id={headingId} className="text-[0.75rem] font-semibold tracking-wide text-muted uppercase">
         {m.sync_from_app({ app })}
       </h3>
-      <p className="mb-1.5 text-[12.5px] text-muted">{m.sync_from_app_hint()}</p>
+      <p className="mb-1.5 text-[0.78125rem] text-muted">{m.sync_from_app_hint()}</p>
       {readUrl ? (
-        <div className="grid justify-items-start gap-2 text-[13.5px]/[1.45]">
+        <div className="grid justify-items-start gap-2 text-[0.84375rem]/[1.45]">
           <p className="text-pretty">{m.sync_from_no_read({ app })}</p>
           <a className="font-medium text-focus hover:underline" href={readUrl}>
             {m.sync_from_allow()}
           </a>
         </div>
       ) : calendars === null ? (
-        <p className="text-[13.5px] text-muted">{m.sync_from_loading()}</p>
+        <p className="text-[0.84375rem] text-muted">{m.sync_from_loading()}</p>
       ) : calendars.length === 0 ? (
-        <p className="text-[13.5px] text-muted">{m.sync_from_none({ app })}</p>
+        <p className="text-[0.84375rem] text-muted">{m.sync_from_none({ app })}</p>
       ) : (
         <ul className="grid gap-0.5">
           {calendars.map((calendar) => (
             <li key={calendar.id} className="min-w-0 rounded-lg px-1 py-1 hover:bg-surface-2">
-              <label className="flex min-w-0 items-center gap-2 text-[14px]">
+              <label className="flex min-w-0 items-center gap-2 text-[0.875rem]">
                 <input
                   type="checkbox"
                   checked={shown.includes(calendar.id)}
@@ -183,16 +183,16 @@ function FromApp(props: {
                   style={{ background: calendar.color ?? 'var(--muted)' }}
                 />
                 <span className="min-w-0 truncate">{calendar.name}</span>
-                {calendar.main && <span className="ml-auto text-[12px] text-muted">{m.sync_from_main()}</span>}
+                {calendar.main && <span className="ml-auto text-[0.75rem] text-muted">{m.sync_from_main()}</span>}
               </label>
             </li>
           ))}
         </ul>
       )}
-      {!readUrl && <p className="mt-2 text-[12.5px]/[1.45] text-pretty text-muted">{m.sync_from_hint()}</p>}
-      <details className="mt-2 text-[13px]/[1.45]">
+      {!readUrl && <p className="mt-2 text-[0.78125rem]/[1.45] text-pretty text-muted">{m.sync_from_hint()}</p>}
+      <details className="mt-2 text-[0.8125rem]/[1.45]">
         <summary className="cursor-pointer text-muted hover:text-ink">{m.sync_from_what()}</summary>
-        <ul className="mt-1.5 grid list-disc gap-1 pl-5 text-[12.5px] text-muted">
+        <ul className="mt-1.5 grid list-disc gap-1 pl-5 text-[0.78125rem] text-muted">
           <li>{m.sync_from_what_read_only({ app })}</li>
           <li>{m.sync_from_what_blocks()}</li>
           <li>{m.sync_from_what_budget()}</li>

@@ -22,7 +22,7 @@ const theme = new Map(declarations('@theme {'))
 const utilities = new Map(declarations('@theme inline {').map(([name, value]) => [value, name.replace('color-', '')]))
 
 const Card = ({ children }: { children: ReactNode }) => (
-  <div className="rounded-2xl border border-line bg-bg p-4 font-sans text-[15px]/[1.5] text-ink">{children}</div>
+  <div className="rounded-2xl border border-line bg-bg p-4 font-sans text-[0.9375rem]/[1.5] text-ink">{children}</div>
 )
 
 export function Colors() {
@@ -36,7 +36,7 @@ export function Colors() {
               className="size-11 flex-none rounded-lg border border-line"
               style={{ background: `var(--${name})` }}
             />
-            <span className="min-w-0 text-[13px]">
+            <span className="min-w-0 text-[0.8125rem]">
               <b className="block font-semibold">
                 --{name} <span className="font-normal text-muted">· {utilities.get(`var(--${name})`)}</span>
               </b>
@@ -58,7 +58,7 @@ const RADII = [
   {
     name: 'rounded-2xl',
     where: 'cards, Modal',
-    sample: <div className="rounded-2xl border border-line bg-surface px-4 py-3 text-[13px]">Card</div>,
+    sample: <div className="rounded-2xl border border-line bg-surface px-4 py-3 text-[0.8125rem]">Card</div>,
   },
   {
     name: 'rounded-full',
@@ -76,7 +76,7 @@ export function Radii() {
     <Card>
       <div className="grid gap-2.5">
         {RADII.map((radius) => (
-          <div key={radius.name} className="grid grid-cols-[150px_1fr] items-center gap-3 text-[13px]">
+          <div key={radius.name} className="grid grid-cols-[150px_1fr] items-center gap-3 text-[0.8125rem]">
             <div>{radius.sample}</div>
             <div>
               <b className="font-semibold">{radius.name}</b> <span className="text-muted">· {radius.where}</span>
@@ -93,16 +93,18 @@ export function Typography() {
     <Card>
       <div className="grid gap-4">
         <div>
-          <b className="font-display text-[40px] leading-none font-bold tracking-[-0.03em] tabular-nums">38</b>
-          <b className="ml-3 font-display text-[22px] font-medium">План обучения · Study plan</b>
-          <p className="mt-1 text-[12.5px] text-muted">font-display · {theme.get('font-display')}</p>
+          <b className="font-display text-[2.5rem] leading-none font-bold tracking-[-0.03em] tabular-nums">38</b>
+          <b className="ml-3 font-display text-[1.375rem] font-medium">План обучения · Study plan</b>
+          <p className="mt-1 text-[0.78125rem] text-muted">font-display · {theme.get('font-display')}</p>
         </div>
         <div>
-          <p className="text-[18px]/[1.3] font-semibold">Заголовок диалога · Dialog title, 18px semibold</p>
+          <p className="text-[1.125rem]/[1.3] font-semibold">Заголовок диалога · Dialog title, 18px semibold</p>
           <p>Основной текст · Body text, 15px / 1.5</p>
-          <p className="text-[13.5px] text-muted">Подпись · Meta line, 13.5px muted</p>
-          <p className="text-[12px] font-semibold tracking-wide text-muted uppercase">Section label, 12px uppercase</p>
-          <p className="mt-1 text-[12.5px] text-muted">font-sans · {theme.get('font-sans')}</p>
+          <p className="text-[0.84375rem] text-muted">Подпись · Meta line, 13.5px muted</p>
+          <p className="text-[0.75rem] font-semibold tracking-wide text-muted uppercase">
+            Section label, 12px uppercase
+          </p>
+          <p className="mt-1 text-[0.78125rem] text-muted">font-sans · {theme.get('font-sans')}</p>
         </div>
       </div>
     </Card>
@@ -113,7 +115,7 @@ export function Breakpoints() {
   const points = [...theme].filter(([name]) => name.startsWith('breakpoint-') && !name.endsWith('*'))
   return (
     <Card>
-      <ul className="grid gap-1 text-[13px]">
+      <ul className="grid gap-1 text-[0.8125rem]">
         {points.map(([name, value]) => (
           <li key={name}>
             <b className="font-semibold">{name.replace('breakpoint-', '')}:</b> from {value}
@@ -128,7 +130,7 @@ export function Shadow() {
   const value = light.find(([name]) => name === 'shadow')?.[1]
   return (
     <Card>
-      <div className="flex items-center gap-3 text-[13px]">
+      <div className="flex items-center gap-3 text-[0.8125rem]">
         <Button>shadow-card</Button>
         <span className="text-muted">
           light {value} · dark {dark.get('shadow')}

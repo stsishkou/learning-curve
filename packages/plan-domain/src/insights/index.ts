@@ -21,17 +21,42 @@ export {
   type LaneSession,
   type LaneSessionState,
 } from './lanes'
+export {
+  RETURN_SHARES,
+  easeWeek,
+  easeWeeks,
+  returnOffer,
+  type EasedWeek,
+  type Lowering,
+  type ReturnOffer,
+} from './capacity'
+export {
+  MIN_ALL_SESSIONS,
+  MIN_BAND_SESSIONS,
+  SLIP_MARGIN,
+  goodHours,
+  hasVerdict,
+  hourPreference,
+  type GoodHours,
+  type HourBand,
+  type HourVerdict,
+  type WindowOffer,
+} from './good-hours'
 export { weekLoads, type WeekLoad } from './week-load'
 export {
   SPARE_EVERY,
+  streakShown,
   studyStreak,
   weekBar,
+  weekOutlook,
+  weekPaused,
   weekStreak,
   type StreakState,
   type StreakWeek,
   type StudyDay,
   type StudyStreak,
   type WeekBar,
+  type WeekOutlook,
   type WeekStreak,
 } from './streak'
 export { REVIEW_GAPS, reviewOffers, type ReviewOffer } from './reviews'
@@ -52,8 +77,39 @@ export {
   type PaceForecast,
   type RangeOptions,
 } from './forecast'
+export {
+  HOURS_MOST,
+  ODDS_GOAL,
+  finishOdds,
+  shownPercent,
+  type FinishOdds,
+  type Lever,
+  type Recommendation,
+} from './odds'
 export { MIN_WEEKS, forecastShare, workedWeeks, type WeekShare, type WorkedWeek } from './weeks'
-export { catchUpScenarios, planOutlook, withMoves, type CatchUpScenario, type PlanOutlook } from './replan'
+export {
+  catchUpScenarios,
+  planOutlook,
+  startAgainOffer,
+  withMoves,
+  type CatchUpScenario,
+  type PlanOutlook,
+  type StartAgainOffer,
+} from './replan'
+export {
+  leverHandOver,
+  leverOfHandOver,
+  parseLevers,
+  whatIfReport,
+  whatIfScenario,
+  WHAT_IF_LEVERS_MOST,
+  type LeftOut,
+  type Scenario,
+  type WhatIfLever,
+  type WhatIfReport,
+  type WhatIfRow,
+  type WhatIfSide,
+} from './what-if'
 export { courseTarget, forecastGap, gapTo, scheduleStatus, type ScheduleStatus, type Target } from './schedule'
 export { PROGRESS_DAYS, studyProgress } from './progress'
 export { planStats, type PlanStats, type WeekStats } from './stats'
@@ -77,3 +133,23 @@ export { courseCushion, CUSHION_MOST, type Cushion } from './cushion'
 export { dayLoad, dayRows, lighterDay, type DayLoad, type DayRow, type LighterDay } from './day-load'
 export { dayClose, type DayAhead, type DayClose, type SessionAhead } from './day-close'
 export { answeredBy, courseFinishes, FINISH_RECENT_DAYS, type CourseFinish } from './finishes'
+export { courseLogbook, type LogbookEntry } from './logbook'
+export {
+  conflictKey,
+  conflictMove,
+  conflictOffers,
+  conflictSlots,
+  EMPTY_CONFLICTS,
+  parseConflictState,
+  detectConflicts,
+  MIN_OVERLAP,
+  OFFER_SLOTS,
+  type Conflict,
+  type ConflictMark,
+  type ConflictOffer,
+  type ConflictPush,
+  type ConflictState,
+  type DetectOptions,
+  type OutsideEvent,
+  type StoredOffer,
+} from './conflicts'

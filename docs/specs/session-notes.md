@@ -1,11 +1,11 @@
 # Session notes rules
 
-Reviewed: 2026-12-15 at 22f44f77. Prefix: NOTE. Why and how: `docs/architecture.md`, "session notes". Intent and
+Reviewed: 2026-12-24 at f75a1408. Prefix: NOTE. Why and how: `docs/architecture.md`, "session notes". Intent and
 open items: `docs/superpowers/specs/2026-12-09-session-notes-design.md`.
 
 These rules cover a person's notes on their study sessions: what a note is and who may change it, its versions and the
 bin, its sections and the lines clients add, the notes of connected sessions, the card and Focus, export and import, and
-what agents may add. How the Mac menu-bar app adds to a note is in `desktop-app-notes.md`. The rulings of 2026-12-14
+what agents may add. Questions that come back are in `session-notes-questions.md`; the question asked when a session ends is NOTE-debrief-one. How the Mac menu-bar app adds to a note is in `desktop-app-notes.md`. The rulings of 2026-12-14
 behind the versions, the import and the agents' line are in `docs/superpowers/specs/2026-12-14-v2-notes-design.md`.
 
 ## Terms
@@ -128,10 +128,6 @@ behind the versions, the import and the agents' line are in `docs/superpowers/sp
 
 - **NOTE-connected** (holds) A session's connected sessions are listed in the order their first sittings start.
   Pin: `packages/plan-domain/src/notes/connected.test.ts` "a part is connected to the parts of its module, its sittings as one, and to its reviews"
-- **NOTE-from-last-time** (holds) Where a session opens, in its card and in Focus, From last time shows the Next
-  section of the latest earlier connected session that has one.
-  Pin: `packages/plan-domain/src/notes/connected.test.ts` "from last time is the Next of the latest earlier part that has one"
-  Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const NotesFromLastTime: Story"
 - **NOTE-connected-notes** (holds) The card lists the notes of the connected sessions, folded, and names its own
   session there without its text.
   Pin: `modules/planner/src/widgets/session-notes/ui/SessionNotes.stories.tsx` "export const ConnectedNotes: Story"
@@ -151,11 +147,29 @@ behind the versions, the import and the agents' line are in `docs/superpowers/sp
   Pin: `modules/planner/src/widgets/session-notes/ui/SessionNotes.stories.tsx` "export const Conflict: Story"
 - **NOTE-focus-line** (holds) While a session is timed, Focus offers one field whose line goes under Done.
   Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const NoteLineWhileTimed: Story"
-- **NOTE-after-finish** (holds) After Finish, Focus asks for one line, which Enter keeps and Esc skips: under Next while
-  a later part of the module is to come, under Key notes at its last part.
-  Pin: `packages/plan-domain/src/notes/connected.test.ts` "Finish asks where to start next in the middle of a module, and for its key notes at its last part"
+- **NOTE-debrief-one** (holds) When a session ends, by Finish in Focus or by a tick marked done on Today, one question is
+  asked, chosen by rule from five: where it stopped when it was cut or ended early; which of the brief's questions
+  was hardest when the brief showed some; what could be explained at a module's last part, a review included; the
+  one idea of its first part; else where to start next time.
+  Pin: `packages/plan-domain/src/notes/brief.test.ts` "the end of a session asks the one question its situation calls for, and quiet mode never asks which was hardest"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TodayBriefsThenAsksOnce"
+  Why: a person who ends a session faces an empty box; a question for the moment fills it, and no model chooses
+  it (the app never calls one).
+- **NOTE-debrief-filed** (holds) The answer is one line added under Key notes for the idea and the explain question, and
+  under Next for the others, through the notes' own append, so it goes after what the section holds and never
+  overwrites a note.
+  Pin: `packages/plan-service/src/services/notes.test.ts` "a brief brings the module’s last note and three questions, and the answer to its debrief lands in the note"
   Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const AfterFinishAsksWhereToStart: Story"
+- **NOTE-debrief-once** (holds) Skip, Esc and a stored answer each close the question with one press, and the session is not
+  asked about again in that browser; nothing counts, shows or reminds of a skipped one.
   Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const AfterTheLastPartEscSkips: Story"
+  Why: the owner, 22 Dec 2026: no debt, no queue. The memory is the browser's, as the week result's (LOOP-results-week);
+  another device asks once more.
+- **NOTE-debrief-quiet** (holds) With quiet mode on (`meta.quiet`) the question of which was hardest is never asked: the
+  rule goes on to the next one.
+  Pin: `packages/plan-domain/src/notes/brief.test.ts` "the end of a session asks the one question its situation calls for, and quiet mode never asks which was hardest"
+  Why: quiet mode takes lateness and difficulty out of the words (PRG-quiet); the other questions ask what was taken
+  and where to go on.
 
 ## Export and import
 

@@ -46,6 +46,7 @@ const MARK: Record<LaneSessionState, string> = {
 }
 const FADE = 24
 const DIAMOND = 'absolute top-1/2 size-2.5 -translate-1/2 rotate-45 rounded-[2px]'
+const SQUARE = 'absolute top-1/2 size-2.5 -translate-1/2 rounded-[2px]'
 
 type Cut = 'start' | 'end' | 'both'
 
@@ -83,8 +84,11 @@ export function LaneRow(props: Props) {
   const end = dayMs(lane.last) + DAY
   const deadline = lane.deadline === null ? null : dayMs(lane.deadline)
   const planned = lane.target?.kind === 'planned' ? dayMs(lane.target.day) : null
-  // Where the course's allowed days end: the start of its deadline day, or the end of its planned finish.
-  const limit = deadline ?? (planned === null ? null : planned + DAY)
+  const exam = lane.exam ?? null
+  const materialBy = exam === null ? null : dayMs(exam.materialBy)
+  // Where the course's allowed days end: the start of the day its material must end before, of its deadline day, or
+  // the end of its planned finish.
+  const limit = materialBy ?? deadline ?? (planned === null ? null : planned + DAY)
   const from = scale.at(start)
   const to = scale.at(end)
   const cut: Cut | undefined = from < 0 ? (to > 100 ? 'both' : 'start') : to > 100 ? 'end' : undefined
@@ -108,9 +112,9 @@ export function LaneRow(props: Props) {
         className={`sticky left-0 z-20 flex min-w-0 flex-col justify-center gap-0.5 border-b border-line-soft px-3 py-1.5 md:px-4 ${selected ? 'bg-surface-2' : 'bg-surface'}`}
         style={color}
       >
-        <div className="flex min-w-0 items-center gap-2 text-[13px]">
+        <div className="flex min-w-0 items-center gap-2 text-[0.8125rem]">
           <Dot className="size-2.5" />
-          {/* The names column is 136 px under md: the course's short name stands there, where the full one is cut. */}
+          {/* The names column is 8.5 rem (136 px at the default size) under md: the course's short name stands there, where the full one is cut. */}
           {short === calendar.name ? (
             <span className="truncate font-medium" data-tip={calendar.name}>
               {calendar.name}
@@ -130,11 +134,11 @@ export function LaneRow(props: Props) {
               <span className="sr-only">{m.timeline_changed()}</span>
             </span>
           )}
-          <span className="ml-auto flex-none text-[12px] text-muted tabular-nums">
+          <span className="ml-auto flex-none text-[0.75rem] text-muted tabular-nums">
             {lane.done}/{lane.total}
           </span>
         </div>
-        <div className="truncate text-[11.5px] text-muted tabular-nums">
+        <div className="truncate text-[0.75rem] text-muted tabular-nums">
           {m.timeline_dates({ from: fmtShort(start), to: fmtShort(end - DAY) })}
           {spare !== null && (
             <>
@@ -201,6 +205,13 @@ export function LaneRow(props: Props) {
             ) : (
               <div data-bar data-cut={cut} className={bar} style={{ ...span(scale, start, end), ...fadeOf(cut) }} />
             )}
+            {materialBy !== null && deadline !== null && deadline > materialBy && (
+              <div
+                data-recall-margin
+                className={`${BAND} bg-[color-mix(in_srgb,var(--c)_10%,transparent)]`}
+                style={span(scale, materialBy, deadline)}
+              />
+            )}
             {limit !== null && limit > end && (
               <div
                 className={`${BAND} bg-[repeating-linear-gradient(135deg,transparent_0_4px,var(--line)_4px_6px)]`}
@@ -229,7 +240,7 @@ export function LaneRow(props: Props) {
         {delta && (
           <span
             aria-hidden
-            className="pointer-events-none absolute top-0.5 z-10 ml-1.5 rounded-full bg-[color-mix(in_srgb,var(--focus)_14%,var(--surface))] px-1.5 text-[11px]/[16px] font-semibold whitespace-nowrap text-focus tabular-nums"
+            className="pointer-events-none absolute top-0.5 z-10 ml-1.5 rounded-full bg-[color-mix(in_srgb,var(--focus)_14%,var(--surface))] px-1.5 text-[0.75rem]/[16px] font-semibold whitespace-nowrap text-focus tabular-nums"
             style={{ left: `${Math.min(92, clampPct(scale.at(delta.at)))}%` }}
           >
             {m.timeline_delta_days({ days: signed(delta.days) })}
@@ -269,20 +280,33 @@ export function LaneRow(props: Props) {
               {...handles}
               describedBy={keysHint}
               deadline={lane.deadline}
+              exam={exam !== null}
               onDeadline={(day) => onDeadline(calendar.id, day)}
             />
           ) : (
             deadline !== null && (
               <span
                 data-deadline
+                data-exam={exam !== null || undefined}
                 role="img"
-                aria-label={m.deadline_on({ date: fmtDay(deadline) })}
-                data-tip={m.deadline_on({ date: fmtDay(deadline) })}
-                className={`${DIAMOND} bg-ink ring-2 ring-surface`}
+                aria-label={exam ? m.exam_on({ date: fmtDay(deadline) }) : m.deadline_on({ date: fmtDay(deadline) })}
+                data-tip={exam ? m.exam_on({ date: fmtDay(deadline) }) : m.deadline_on({ date: fmtDay(deadline) })}
+                // A square for an exam, a diamond for a "finish by": the shape says which, not the colour.
+                className={`${exam ? SQUARE : DIAMOND} bg-ink ring-2 ring-surface`}
                 style={{ left: `${scale.at(deadline)}%` }}
               />
             )
           ))}
+        {materialBy !== null && (
+          <span
+            data-material-by
+            role="img"
+            aria-label={m.exam_material_by({ date: fmtDay(materialBy) })}
+            data-tip={m.exam_material_by({ date: fmtDay(materialBy) })}
+            className="absolute inset-y-3 -ml-px w-0 border-l-2 border-ink/70"
+            style={{ left: `${scale.at(materialBy)}%` }}
+          />
+        )}
         {planned !== null && (
           // Dashed, not a diamond: a day the course is meant to end by, which no rule holds it to.
           <span

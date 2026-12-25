@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest'
 import { DEFAULT_PLAN, LOCAL_OWNER } from '../actor'
 import {
   createMemoryPorts,
+  describeConflictStore,
   describeCoursePages,
   describeFocusFeed,
   describeFocusStore,
@@ -16,6 +17,9 @@ import {
   describePrivateSettings,
   describeSyncStateStore,
   createMemoryAccount,
+  createMemoryPusher,
+  describePushSender,
+  describePushStore,
   describeAccountReader,
 } from './index'
 
@@ -32,9 +36,25 @@ describePrivateSettings('memory PrivateSettings', () =>
   Promise.resolve({ settings: createMemoryPorts().settings, owner: LOCAL_OWNER }),
 )
 
+describeConflictStore('memory ConflictStore', () =>
+  Promise.resolve({ store: createMemoryPorts().conflicts, owner: LOCAL_OWNER }),
+)
 describeBackupStore('memory BackupStore', () =>
   Promise.resolve({ store: createMemoryPorts().backup, owner: LOCAL_OWNER }),
 )
+describePushStore('memory PushStore', () => Promise.resolve({ store: createMemoryPorts().push, owner: LOCAL_OWNER }))
+describePushSender('memory PushSender', () => {
+  const sender = createMemoryPusher()
+  return Promise.resolve({
+    sender,
+    target: (endpoint) => ({ endpoint, p256dh: 'p', auth: 'a' }),
+    endpoints: {
+      taken: 'https://push.example/a',
+      gone: 'https://push.example/gone',
+      failing: 'https://push.example/fail',
+    },
+  })
+})
 describeShareStore('memory ShareStore', () =>
   Promise.resolve({ store: createMemoryPorts().shares, owner: LOCAL_OWNER }),
 )

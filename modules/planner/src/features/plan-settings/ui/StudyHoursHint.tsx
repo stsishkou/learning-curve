@@ -18,13 +18,13 @@ export function StudyHoursHint({ offer, windows, budget, onUse }: Props) {
   const { measured, outside, hours, proposal, openOutside, weekBefore, weekRoom, night } = offer
   if (!measured) return null
   if (measured < MIN_LOGGED) {
-    return <p className="text-[13px] text-muted">{m.study_hours_too_few({ count: measured, need: MIN_LOGGED })}</p>
+    return <p className="text-[0.8125rem] text-muted">{m.study_hours_too_few({ count: measured, need: MIN_LOGGED })}</p>
   }
   if (!proposal || !hours) return null
   const filled = sameStudyTime(windows, proposal)
   return (
     <section
-      className="grid gap-1.5 rounded-[10px] border border-line-soft bg-surface-2 px-3.5 py-2.5 text-[13.5px] text-ink"
+      className="grid gap-1.5 rounded-[10px] border border-line-soft bg-surface-2 px-3.5 py-2.5 text-[0.84375rem] text-ink"
       aria-label={m.study_hours_title()}
     >
       <p className="font-semibold">{m.study_hours_title()}</p>
@@ -36,7 +36,7 @@ export function StudyHoursHint({ offer, windows, budget, onUse }: Props) {
         </p>
       ) : (
         <div>
-          <Button className="py-1.5! text-[13px]" onClick={() => onUse(proposal)}>
+          <Button className="py-1.5! text-[0.8125rem]" onClick={() => onUse(proposal)}>
             {m.study_hours_apply()}
           </Button>
         </div>

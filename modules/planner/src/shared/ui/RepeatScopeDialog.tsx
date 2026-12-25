@@ -45,8 +45,8 @@ export function RepeatScopeDialog({ what, day, scopes = REPEAT_SCOPES, onPick, o
             className="grid gap-0.5 rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-left transition-colors duration-150 hover:border-ink max-md:min-h-11"
             onClick={() => onPick(scope)}
           >
-            <span className="text-[14px] font-semibold">{LABELS[scope]()}</span>
-            <span className="text-[12.5px] text-muted">{HINTS[scope]({ date })}</span>
+            <span className="text-[0.875rem] font-semibold">{LABELS[scope]()}</span>
+            <span className="text-[0.78125rem] text-muted">{HINTS[scope]({ date })}</span>
           </button>
         ))}
       </div>

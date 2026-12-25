@@ -1,5 +1,6 @@
 import { MIN_LOGGED } from '../core/accuracy'
 import { goalOf } from '../core/brief'
+import { finishedCourseIds } from '../core/course-life'
 import { DAY, mondayOf, startOfDay, weekday, ymd } from '../core/dates'
 import { isSystemCalendar } from '../core/kinds'
 import { isSession, plannedHours } from '../core/progress'
@@ -34,7 +35,10 @@ export function compactPlan(plan: Plan, descriptions = false): Plan {
 
 function calendarLines(plan: Plan): string[] {
   const queue = queueOrder(plan)
-  const listed = [...queue, ...plan.calendars.filter((c) => isSystemCalendar(c.id))]
+  const finished = finishedCourseIds(plan)
+  // A course set aside or finished is out of the queue but stays in the list, so its id can be picked up or read.
+  const out = plan.calendars.filter((c) => !isSystemCalendar(c.id) && !queue.includes(c))
+  const listed = [...queue, ...out, ...plan.calendars.filter((c) => isSystemCalendar(c.id))]
   return listed.map((c) => {
     const sessions = plan.events.filter((e) => e.calendar === c.id && isSession(e))
     const left = sessions.filter((e) => !e.done)
@@ -50,9 +54,10 @@ function calendarLines(plan: Plan): string[] {
     const labels = c.labels?.length ? `, labels: ${c.labels.map((label) => `"${label}"`).join(', ')}` : ''
     const finish = c.finish ? `, planned finish: ${c.finish}` : ''
     const hidden = c.hidden ? ', hidden in the viewer' : ''
+    const aside = c.aside !== undefined ? `, set aside on ${c.aside}` : finished.has(c.id) ? ', finished' : ''
     const place = queue.indexOf(c) + 1
     const queued = place ? `, queue place ${place}` : ''
-    return `- \`${c.id}\`: ${c.name} (${c.color}${labels}${finish}${hidden}${queued}): ${facts}`
+    return `- \`${c.id}\`: ${c.name} (${c.color}${labels}${finish}${hidden}${aside}${queued}): ${facts}`
   })
 }
 
@@ -113,6 +118,20 @@ export function planGuide(plan: Plan, now: number): string {
       },
     ],
   }
+  const routine = {
+    type: 'events.add',
+    events: [
+      {
+        calendar: 'personal',
+        title: 'Чтение',
+        start: `${wednesday}T07:00`,
+        end: `${wednesday}T08:00`,
+        kind: 'routine',
+        counts: true,
+        rrule: 'FREQ=WEEKLY;BYDAY=MO,WE,FR',
+      },
+    ],
+  }
   const habit = {
     type: 'events.add',
     events: [
@@ -159,7 +178,9 @@ The person's notes on their sessions (Markdown, with the sections Done, Key note
 are kept apart from the plan: read them with the \`get_notes\` tool or \`GET /api/notes\`. They are no part of an
 update, and an update never changes them. You may add one line under a section with the \`add_to_note\` tool or
 \`POST /api/notes/append\`, when the person asks you to note something or agrees to your offer; never rewrite or
-clear a note, which is the person's own writing.
+clear a note, which is the person's own writing. \`get_brief\` reads what the person sees before a session (its links, goal,
+the course's last note and at most three of their own questions) and the one question its end asks; read it to prepare
+them, never to list what is due: there is no queue of questions.
 
 Calendars now, the courses in their queue order (which goes first where courses compete; it is apart from the order
 the Calendars list shows them in, and \`queue.order\` changes it only when the person asks):
@@ -173,8 +194,8 @@ ${weekLines(plan, now).join('\n')}
 ## Rules of the plan
 
 1. **Budget.** A week holds at most ${meta.weeklyBudgetHours} h of study, a fifth less for each of its Monday-to-Friday
-   days in \`meta.holidays\` (the weeks listed above say what each holds). Busy, timed events that do not repeat count; \`free\`
-   events, repeats (the gym) and time away do not. Time away is an event of kind \`personal\`, or any event in the
+   days in \`meta.holidays\` (the weeks listed above say what each holds). Busy, timed events that do not repeat count, and so do
+   the occurrences of a routine whose \`counts\` is true; \`free\` events, other repeats (the gym) and time away do not. Time away is an event of kind \`personal\`, or any event in the
    calendar \`personal\`. Do not fill a week past the budget unless the person asks for it, and say
    so in \`summary\` when you do.${meta.dayLimit ? ` A day holds at most ${meta.dayLimit} h of study, counted the same way (\`meta.dayLimit\`); a longer day comes back as a \`day\` warning.` : ''}
 2. **Days off.** No sessions on \`meta.holidays\`${meta.holidays.length ? ` (${meta.holidays.join(', ')})` : ''}. Study only on the person's study
@@ -195,6 +216,10 @@ ${weekLines(plan, now).join('\n')}
    \`Дедлайн: <calendar name>\`), move it by patching its \`start\` and \`end\`, clear it with \`event.remove\`.
    A calendar's \`finish\` is its planned finish, the day the course is meant to be done by: not a deadline, so no
    warning comes from it. Moving sessions never moves it; change it with \`calendar.finish\` only when the person asks.
+   A deadline is "finish by" until \`calendar.exam\` makes it an exam: the material then ends a \`margin\` of days
+   before the date, and three short \`review\` sessions of the course (7, 3 and 1 days before, on its first, middle
+   and last module) are placed in those days, move with the date and go when \`exam: null\` makes it plain again.
+   Never add or move those reviews yourself.
 7. **Lengths from logged time.** Before you resize sessions to a pace or choose the length of a new session, read
    how long sessions really take: the \`get_accuracy\` tool, \`GET /api/plan-accuracy\`, or the \`<accuracy>\` part of
    a brief. Judge a session by its kind in its course; while that has fewer than ${MIN_LOGGED} logged sessions, by its kind in
@@ -265,11 +290,24 @@ The changes you can use:
 | \`calendar.labels\` | Gives the calendar \`id\` its \`labels\`, all of them; an empty list takes them off |
 | \`queue.order\` | Puts the courses \`ids\` first in the queue order, in that order; the others follow in theirs |
 | \`calendar.finish\` | Sets the planned finish of the calendar \`id\` to \`day\`; \`null\` clears it |
+| \`calendar.exam\` | Makes the deadline of the calendar \`id\` an exam with \`exam: { margin }\` (days before it kept for recall; a tenth of the course's span, at least 7, when left out), or a plain "finish by" with \`exam: null\`. Needs a deadline; the recall sessions follow the date. Only when the person asks |
+| \`calendar.aside\` | Sets the course \`id\` aside (\`aside: true\`): its sessions not done leave the plan and the budget, nothing reads as missed, what it did stays; \`aside: false\` picks it up and places them again from now on. Only when the person asks |
 | \`calendar.pause\` | Sets the \`pauses\` of the course \`id\`, the whole list of \`{ from, to }\`: its sessions stay off those days while the others go on; \`slide: true\` also moves its open sessions on them past them |
 | \`goal.draft\` | Drafts a goal, one line each, for the sessions in \`goals\` (\`uid\`, \`goal\`); the person keeps, edits or drops each in the planner |
+| \`week.capacity\` | Lowers the week starting on Monday \`week\` to \`{ share }\` of the hours it would hold (0.05 to 1) or to \`{ hours }\`; \`null\` takes it off. A week only goes down: no other week takes what it gives up, and the plan ends later instead |
 | \`plan.rename\` | Gives the plan another \`title\` |
 
 The JSON Schema of the update describes every field; follow it when you have it.
+
+## A lighter week
+
+A person with less to give one week (illness, a hard stretch, the weeks after being away) lowers that week with
+\`week.capacity\`. The weeks above already show their lowered hours as the budget. Lower a week only when the person
+asks, or agrees to a suggestion; never lower one on your own, never raise another to make up for it, and never put
+work in a lowered week beyond its hours: work that does not fit makes the plan end later. To move what no longer fits,
+preview a \`week.capacity\` followed by an \`events.move\` that puts those sessions in free slots of later weeks.
+
+${code({ type: 'week.capacity', week: ymd(mondayOf(now) + 7 * DAY), capacity: { share: 0.5 } })}
 
 ## Goals of sessions
 
@@ -326,7 +364,7 @@ ${code(habit)}
   entry (\`day.save\`) or on a whole-day event of \`personal\` (\`event.patch\`).
 - \`start\` and \`end\` are the first repeat; it must fall on one of the named days.
 - Use \`"availability": "free"\` when it should not block study time; leave it out when it does.
-- **A course session is never a repeat.** A repeat cannot be marked done and does not count toward progress.
+- **A course session is never a repeat.** A repeat cannot be marked done (a routine's can) and does not count toward progress.
   "Every Tuesday for six weeks" is six events with their own dates and \`(1/6)\`…\`(6/6)\` in the titles.
 - Ask which repeats a change is for, when the person has not said: this one, this and the following ones, or all.
 - This one: \`event.detach\` moves it to another day or hour, and \`fields\` gives it a title of its own; it stays
@@ -336,6 +374,21 @@ ${code(habit)}
   before it stay as they were. "No gym from March": \`event.following\` with \`patch: null\`.
 - All: \`event.patch\` with the new fields or a new \`rrule\`. To remove a series: \`event.remove\`.
 - An event that does not repeat cannot be turned into a repeat: remove it and add a repeating one.
+
+## Routines
+
+A routine is a repeating block that is not a course: reading, a language drill, exercise. Add it with \`events.add\`
+in the calendar \`personal\` with \`"kind": "routine"\`, an \`rrule\`, busy and timed:
+
+${code(routine)}
+
+- \`counts: true\` puts its hours into the week's planned hours against the budget, so over-budget marking and
+  re-balance see them as taken; false or left out takes room and counts for nothing, as the gym does. Turn it on only
+  when the person says the block is study; change it later with \`event.patch\` and \`counts\`.
+- A routine has no modules, no deadline and no forecast, is never in the queue or a course's list and is never late:
+  an occurrence not marked done simply passed. Mark one done with \`event.detach\` and \`fields: {"done": true}\` on its
+  \`day\`, and take it back with \`event.patch\` and \`done: false\` on the uid that came of it.
+- No placer moves a routine, and its blocks keep sessions out of their time.
 
 ## How to give other updates
 

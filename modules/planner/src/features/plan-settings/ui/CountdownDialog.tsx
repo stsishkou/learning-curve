@@ -3,6 +3,7 @@ import { m } from '@lc/i18n/messages'
 import {
   deadlineChange,
   deadlineOf,
+  examOf,
   isSession,
   nextDeadline,
   parseLocal,
@@ -41,6 +42,10 @@ function CountdownForm({ plan, now, open, onApply, onClose }: Props) {
   // '' counts to the nearest deadline of any course.
   const [target, setTarget] = useState(chosen)
   const [day, setDay] = useState(() => (chosen ? (deadlineOf(plan, chosen) ?? '') : ''))
+  const stored = chosen ? examOf(plan, chosen) : null
+  const [exam, setExam] = useState(stored !== null)
+  // '' keeps the margin the plan would pick (a tenth of the course's span, at least a week).
+  const [margin, setMargin] = useState(stored ? String(stored.margin) : '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -54,6 +59,9 @@ function CountdownForm({ plan, now, open, onApply, onClose }: Props) {
   function choose(id: string) {
     setTarget(id)
     setDay(id ? (deadlineOf(plan, id) ?? '') : '')
+    const was = id ? examOf(plan, id) : null
+    setExam(was !== null)
+    setMargin(was ? String(was.margin) : '')
   }
 
   async function submit(e: SubmitEvent) {
@@ -62,6 +70,13 @@ function CountdownForm({ plan, now, open, onApply, onClose }: Props) {
     if (target !== chosen) changes.push({ type: 'plan.countdown', calendar: target || null })
     const deadline = target ? deadlineChange(plan, target, day || null) : null
     if (deadline) changes.push(deadline)
+    const was = target ? examOf(plan, target) : null
+    const asked = Number.parseInt(margin, 10)
+    if (target && day && exam && (was === null || (Number.isInteger(asked) && asked !== was.margin))) {
+      changes.push({ type: 'calendar.exam', id: target, exam: Number.isInteger(asked) ? { margin: asked } : {} })
+    } else if (target && day && !exam && was !== null) {
+      changes.push({ type: 'calendar.exam', id: target, exam: null })
+    }
     if (!changes.length) {
       onClose()
       return
@@ -132,14 +147,46 @@ function CountdownForm({ plan, now, open, onApply, onClose }: Props) {
             <p id={`${ids}-day-hint`}>{m.countdown_deadline_hint()}</p>
           </div>
         ) : (
-          <p className="text-[13.5px] text-muted">
+          <p className="text-[0.84375rem] text-muted">
             {nearest && nearestName
               ? m.countdown_nearest_now({ name: nearestName, date: dayText(nearest.day) })
               : m.countdown_none_ahead()}
           </p>
         )}
+        {target && day ? (
+          <div className="grid gap-3">
+            <div className={FIELD}>
+              <label htmlFor={`${ids}-kind`}>{m.exam_kind_label()}</label>
+              <select
+                id={`${ids}-kind`}
+                className={INPUT}
+                value={exam ? 'exam' : 'finish'}
+                onChange={(e) => setExam(e.target.value === 'exam')}
+              >
+                <option value="finish">{m.exam_kind_finish()}</option>
+                <option value="exam">{m.exam_kind_exam()}</option>
+              </select>
+            </div>
+            {exam && (
+              <div className={FIELD}>
+                <label htmlFor={`${ids}-margin`}>{m.exam_margin()}</label>
+                <input
+                  id={`${ids}-margin`}
+                  className={INPUT}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={60}
+                  value={margin}
+                  placeholder={stored ? undefined : '7'}
+                  onChange={(e) => setMargin(e.target.value)}
+                />
+              </div>
+            )}
+          </div>
+        ) : null}
         {error && (
-          <p className="text-[13px] text-today-ink" role="alert">
+          <p className="text-[0.8125rem] text-today-ink" role="alert">
             {error}
           </p>
         )}

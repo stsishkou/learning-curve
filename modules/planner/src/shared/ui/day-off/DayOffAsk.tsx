@@ -10,8 +10,8 @@ import { PlanDiffList } from '../PlanDiffList'
 import { withAnswer } from './rebalance'
 import type { DayOffAskState, DayOffChoice } from './use-ask'
 
-const CHOICE = 'flex cursor-pointer items-center gap-2 text-[13.5px] text-ink has-disabled:cursor-default'
-const HINT = 'pl-[1.6rem] text-[12.5px] text-muted'
+const CHOICE = 'flex cursor-pointer items-center gap-2 text-[0.84375rem] text-ink has-disabled:cursor-default'
+const HINT = 'pl-[1.6rem] text-[0.78125rem] text-muted'
 const LABELS = {
   added: (count: number) => m.ai_added({ count }),
   removed: (count: number) => m.ai_removed({ count }),
@@ -142,7 +142,9 @@ export function DayOffAsk({ ask, plan, after, onShow }: Props) {
   )
   const moves = list && (
     <details className="mt-1 min-w-0 pl-[1.6rem]">
-      <summary className="cursor-pointer text-[12.5px] text-muted hover:text-ink">{m.day_off_ask_what_moves()}</summary>
+      <summary className="cursor-pointer text-[0.78125rem] text-muted hover:text-ink">
+        {m.day_off_ask_what_moves()}
+      </summary>
       <div className="mt-1.5">
         <PlanDiffList diff={list.diff} after={list.shown} before={after} labels={LABELS} notes={list.notes} />
       </div>
@@ -154,7 +156,7 @@ export function DayOffAsk({ ask, plan, after, onShow }: Props) {
       className="grid min-w-0 gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2.5"
       aria-labelledby={`${ids}-count`}
     >
-      <p id={`${ids}-count`} className="text-[13px] font-medium text-ink" role="status">
+      <p id={`${ids}-count`} className="text-[0.8125rem] font-medium text-ink" role="status">
         {m.days_off_sessions({ count: under.length })}
       </p>
       {state &&

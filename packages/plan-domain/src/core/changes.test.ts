@@ -121,6 +121,8 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
   'calendar.hide': { type: 'calendar.hide', id: 'journey', hidden: true },
   'calendar.labels': { type: 'calendar.labels', id: 'journey', labels: ['Partners', 'Certification'] },
   'calendar.finish': { type: 'calendar.finish', id: 'journey', day: '2027-03-01' },
+  'calendar.exam': { type: 'calendar.exam', id: 'journey', exam: { margin: 7 } },
+  'calendar.aside': { type: 'calendar.aside', id: 'journey', aside: true },
   'calendar.pause': {
     type: 'calendar.pause',
     id: 'certs',
@@ -155,6 +157,11 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
   'plan.dayLimit': { type: 'plan.dayLimit', hours: 3 },
   'plan.studyTime': { type: 'plan.studyTime', windows: [{ day: 1, from: '19:00', to: '22:00' }] },
   'plan.away': { type: 'plan.away', kind: 'busy', switches: { dayOff: true, study: false } },
+  'plan.quiet': { type: 'plan.quiet', on: true },
+  'plan.goodHours': { type: 'plan.goodHours', on: true },
+  'plan.streak': { type: 'plan.streak', shown: false },
+  'streak.pause': { type: 'streak.pause', week: '2026-11-23', paused: true },
+  'week.capacity': { type: 'week.capacity', week: '2026-11-23', capacity: { share: 0.5 } },
   'reviews.plan': { type: 'reviews.plan', reviews: [session({ title: 'Review' })] },
   'course.add': { type: 'course.add', name: 'New course', color: '#0A7F5A', sessions: [courseSession] },
   'events.add': { type: 'events.add', events: [session(), session({ title: 'Extra 2' })] },
@@ -190,6 +197,20 @@ describe('every kind of change', () => {
     'day.remove': [EXAMPLES['day.save']],
     'events.slide': [SLIDE_DAY],
     'goal.decide': [EXAMPLES['goal.draft']],
+    'calendar.exam': [
+      {
+        type: 'event.add',
+        event: {
+          calendar: 'journey',
+          title: 'Дедлайн: Journey',
+          start: '2027-03-01T00:00',
+          end: '2027-03-01T00:00',
+          description: '',
+          availability: 'free',
+          kind: 'milestone',
+        },
+      },
+    ],
   }
   test.each(Object.values(EXAMPLES))('$type applies to the generated plan', (change) => {
     expect(() => apply([...(before[change.type] ?? []), change])).not.toThrow()
@@ -682,7 +703,9 @@ describe('repeats', () => {
     const edits = apply([{ ...EXAMPLES['event.detach'], fields: { title: 'Бассейн' } }])
     expect(added(edits)).toMatchObject({ title: 'Бассейн', series: GYM, seriesDay: '2026-11-26' })
     expect(parseEdits(structuredClone(edits)).added.at(-1)).toMatchObject({ series: GYM })
-    expect(() => parseChange({ ...EXAMPLES['event.detach'], fields: { done: true } })).toThrow(/fields may carry/)
+    expect(() => parseChange({ ...EXAMPLES['event.detach'], fields: { rrule: 'FREQ=WEEKLY;BYDAY=MO' } })).toThrow(
+      /fields may carry/,
+    )
   })
 
   test('removing a series takes the repeats moved alone with it', () => {
@@ -1549,6 +1572,36 @@ describe('settings', () => {
     expect(back.budget).toBeUndefined()
     expect(planOf(back).meta.dayLimit).toBeUndefined()
     expect(parseEdits(structuredClone(set))).toEqual(set)
+  })
+
+  test('the quiet switch, good hours, the streak shown and a paused week go into the meta, and back out', () => {
+    const set = apply([
+      { type: 'plan.quiet', on: true },
+      { type: 'plan.goodHours', on: true },
+      { type: 'plan.streak', shown: false },
+      { type: 'streak.pause', week: '2026-12-07', paused: true },
+      { type: 'streak.pause', week: '2026-11-30', paused: true },
+    ])
+    expect(planOf(set).meta).toMatchObject({
+      quiet: true,
+      goodHours: true,
+      streak: { off: true, paused: ['2026-11-30', '2026-12-07'] },
+    })
+    expect(parseEdits(structuredClone(set))).toEqual(set)
+    const back = apply(
+      [
+        { type: 'plan.quiet', on: false },
+        { type: 'plan.goodHours', on: false },
+        { type: 'plan.streak', shown: true },
+        { type: 'streak.pause', week: '2026-12-07', paused: false },
+        { type: 'streak.pause', week: '2026-11-30', paused: false },
+      ],
+      set,
+    )
+    expect(back.quiet).toBeUndefined()
+    expect(back.streak).toBeUndefined()
+    expect(() => parseChange({ type: 'streak.pause', week: '2026-12-08', paused: true })).toThrow(/Monday/)
+    expect(() => parseChange({ type: 'week.capacity', week: '2026-12-08', capacity: { share: 0.5 } })).toThrow(/Monday/)
   })
 
   test('hours are kept to the half hour inside their range, and an update cannot carry them', () => {

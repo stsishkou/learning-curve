@@ -158,6 +158,9 @@ test('what the schema refuses the parser refuses too', () => {
     { changes: [{ type: 'events.shift', from: '2026-11-25', hours: 1, deadlines: true }] },
     { changes: [{ type: 'events.move', moves: [], reason: 'tidy' }] },
     { changes: [{ type: 'events.move', moves: [] }] },
+    // A week is lowered by a share of 5 % to 100 % or by hours, never both.
+    { changes: [{ type: 'week.capacity', week: '2026-11-23', capacity: { share: 1.5 } }] },
+    { changes: [{ type: 'week.capacity', week: '2026-11-23', capacity: { share: 0.5, hours: 4 } }] },
     { changes: [{ type: 'events.move', moves: [], splits: [] }] },
     // The first planned length is the app's to keep.
     { changes: [{ type: 'event.patch', uid: 'certs-001@learning-curve', patch: { estimate: 60 } }] },

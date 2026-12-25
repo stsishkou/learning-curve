@@ -17,9 +17,9 @@ export function CourseProgress({ plan, onSelect }: Props) {
 
   return (
     <div>
-      <div className="font-display text-[30px] leading-none font-bold tracking-[-0.02em] tabular-nums">
+      <div className="font-display text-[1.875rem] leading-none font-bold tracking-[-0.02em] tabular-nums">
         {hours ? Math.round((doneHours / hours) * 100) : 0}%
-        <small className="ml-1.5 font-sans text-[14px] leading-normal font-medium text-muted">
+        <small className="ml-1.5 font-sans text-[0.875rem] leading-normal font-medium text-muted">
           {m.progress_of({ done: fmtHours(doneHours), total: fmtHours(hours) })}
         </small>
       </div>
@@ -32,9 +32,9 @@ export function CourseProgress({ plan, onSelect }: Props) {
             >
               {c.doneSessions === c.sessions ? '✓' : `${Math.round((c.doneHours / c.hours) * 100)}`}
             </ProgressRing>
-            <div className="min-w-0 flex-1 text-[13px]/[1.35]">
+            <div className="min-w-0 flex-1 text-[0.8125rem]/[1.35]">
               <b className="block truncate font-semibold">{c.calendar.name}</b>
-              <span className="block text-[12px] text-muted tabular-nums">
+              <span className="block text-[0.75rem] text-muted tabular-nums">
                 {m.progress_sessions({ done: c.doneSessions, total: c.sessions })} ·{' '}
                 {m.progress_finish({ date: fmtShort(parseLocal(c.finish)) })}
                 {Math.abs(c.pace - 1) >= 0.05 &&
@@ -50,7 +50,7 @@ export function CourseProgress({ plan, onSelect }: Props) {
               {c.next && (
                 <button
                   type="button"
-                  className="block max-w-full truncate text-left text-[12px] text-focus hover:underline"
+                  className="block max-w-full truncate text-left text-[0.75rem] text-focus hover:underline"
                   onClick={() => c.next && onSelect(c.next)}
                 >
                   {m.next_label()}: {c.next.title}
@@ -59,9 +59,9 @@ export function CourseProgress({ plan, onSelect }: Props) {
             </div>
           </li>
         ))}
-        {!courses.length && <li className="text-[13px] text-muted">{m.no_study_events()}</li>}
+        {!courses.length && <li className="text-[0.8125rem] text-muted">{m.no_study_events()}</li>}
       </ul>
-      <p className="mt-4 border-t border-line-soft pt-3.5 text-[12.5px] text-muted">{m.progress_hint()}</p>
+      <p className="mt-4 border-t border-line-soft pt-3.5 text-[0.78125rem] text-muted">{m.progress_hint()}</p>
     </div>
   )
 }

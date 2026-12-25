@@ -53,12 +53,36 @@ same page, and it works where the browser does.
 - **Android (Chrome):** the menu, then **Install app** (or **Add to Home screen**).
 - **Desktop Chrome or Edge:** the install icon at the end of the address bar, or the menu, then **Install**.
 
-There is no service worker yet, so an installed copy needs the server like the tab does: nothing is cached and nothing
-works offline. Offline reading and push reminders belong to a later feature: they would add one worker file served from
-`apps/web/public/` and registered from the root route, and nothing here would change. Its icons are the Mac app's, drawn
+The installed copy needs the server like the tab does: nothing is cached and nothing works offline. The one service worker
+(`apps/web/public/sw.js`) only shows reminders (below) and is registered by the press that turns them on. Its icons are the Mac app's, drawn
 from `apps/apple/Mac/Assets.xcassets/AppIcon.appiconset/icon-512@2x.png`: the rounded square cropped out for the plain
 icons, and set in the middle of a full-bleed square of its own gradient for the maskable and Apple touch icons. The
 desktop window (`apps/desktop`) shows the same page and ignores the manifest.
+
+## Reminders with the app closed
+
+A reminder is a notification before a session starts, from the same rule the open tab uses. With the planner closed it
+arrives by Web Push: the server's own clock (every thirty seconds) finds what is due and sends it to each device that
+asked, once per session start. It needs the host to have VAPID keys (`docs/deployment.md`, "Reminders with the app
+closed"); without them Settings shows nothing about it.
+
+1. Open **Settings** on the device and press **Notify this device** under the reminder choices. The browser asks for
+   permission then, and only then. Settings says the device is subscribed; the same button turns it off.
+2. **iPhone:** a website gets Web Push only once it is on the Home Screen (iOS 16.4 or later). Open the
+   `https://<mac>.<tailnet>.ts.net` address in Safari, tap Share, then **Add to Home Screen**, open the planner from that
+   icon, and press the button there. In Safari's own tab the button says it cannot. A Focus mode of the phone can hide the
+   notification, as for any app.
+3. **Android and desktop Chrome, Edge, Firefox:** press the button in a tab or in the installed app; nothing else is
+   needed. The desktop window (`apps/desktop`) shows no button where its webview has no push, and is not changed.
+
+Which lead a device uses is the **Remind before a start** choice of that browser, kept with the device when it is set
+(and an event's own reminder wins, as in the tab). The notification's language is the page's at that time. If the tab is
+open as well, the tab's notification and the pushed one share a tag, so the device shows one. A press on it opens the
+planner on that session.
+
+What Tailscale Serve gives: `https://` with a real certificate, which is what a browser needs to allow a service worker
+and push on any address but `localhost`. Nothing of the planner is opened to the internet: the Mac calls the push
+services outward only, and **Never turn on Funnel** still holds.
 
 ## What `phone:check` says
 
@@ -91,4 +115,5 @@ tailscale serve --https=443 off    # the tailnet name stops answering
 ```
 
 Nothing in the repository changes when Serve is on or off: the only code for the phone is the Vite host
-(`apps/web/vite.config.ts`), the check (`scripts/phone-check.ts`) and the phone layout of the Plan page.
+(`apps/web/vite.config.ts`), the check (`scripts/phone-check.ts`) and the phone layout of the Plan page; reminders with the
+app closed add the worker above and the server's clock.

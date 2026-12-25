@@ -15,7 +15,7 @@ interface Props {
 export function OpenedOfferBar({ days, count, onRebalance, onDismiss, className = '' }: Props) {
   return (
     <div
-      className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-[13.5px] ${className}`}
+      className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-[0.84375rem] ${className}`}
       data-opened-offer
     >
       <span role="status" className="min-w-0 flex-1 basis-full md:basis-0">

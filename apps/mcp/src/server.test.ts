@@ -29,8 +29,11 @@ test('the tools it serves', async () => {
     'get_guide',
     'get_plan',
     'get_accuracy',
+    'get_forecast',
     'read_course',
     'get_notes',
+    'get_brief',
+    'get_knowledge',
     'add_to_note',
     'preview_update',
     'apply_update',
@@ -118,6 +121,18 @@ test('get_accuracy names no pace for a course with nothing left to forecast (SC-
   expect(course).toMatchObject({ calendar: 'certs', forecastFinish: null, forecastBasis: null, range: null })
 })
 
+test('get_forecast names no chance while the history is thin, and no course without a deadline (FO-thin)', async () => {
+  const client = await connected()
+  const answer = await client.callTool({ name: 'get_forecast', arguments: {} })
+  const text = Array.isArray(answer.content)
+    ? answer.content.map((c: unknown) => (isRecord(c) && typeof c.text === 'string' ? c.text : '')).join('')
+    : ''
+  const report: unknown = JSON.parse(text)
+  expect(report).toMatchObject({ minWeeks: 4 })
+  const courses = isRecord(report) && Array.isArray(report.courses) ? report.courses : []
+  for (const course of courses) expect(course).toMatchObject({ percent: null, advice: null })
+})
+
 test('get_notes reads the notes, of every session, of a calendar or of one session', async () => {
   const services = createPlanServices(createMemoryPorts())
   const appended = await services.notes.append(LOCAL_ACTOR, 'certs-016@learning-curve', 'next', 'start at §4', {
@@ -133,6 +148,30 @@ test('get_notes reads the notes, of every session, of a calendar or of one sessi
   expect(JSON.stringify(other.content)).not.toContain('start at §4')
   const one = await client.callTool({ name: 'get_notes', arguments: { uid: 'certs-016@learning-curve' } })
   expect(JSON.stringify(one.content)).toContain('## Next')
+})
+
+test('get_brief answers the brief of a session and the question its end asks, and writes nothing', async () => {
+  const services = createPlanServices(createMemoryPorts())
+  const client = await connected({}, services)
+  const answer = await client.callTool({ name: 'get_brief', arguments: { uid: 'certs-016@learning-curve' } })
+  expect(answer.isError).toBeFalsy()
+  expect(JSON.stringify(answer.content)).toContain('debrief')
+  const missing = await client.callTool({ name: 'get_brief', arguments: { uid: 'nothing' } })
+  expect(missing.isError).toBe(true)
+  const list = await services.notes.list(LOCAL_ACTOR)
+  expect(list.ok && list.value.notes).toEqual([])
+})
+
+test('get_knowledge names a state for every topic, one course at a time, and writes nothing (KNOW-agent)', async () => {
+  const services = createPlanServices(createMemoryPorts())
+  const client = await connected({}, services)
+  const all = await client.callTool({ name: 'get_knowledge', arguments: {} })
+  expect(all.isError).toBeFalsy()
+  expect(JSON.stringify(all.content)).toContain('not-started')
+  const one = await client.callTool({ name: 'get_knowledge', arguments: { calendar: 'nothing' } })
+  expect(JSON.stringify(one.content)).toContain('[]')
+  const list = await services.notes.list(LOCAL_ACTOR)
+  expect(list.ok && list.value.notes).toEqual([])
 })
 
 test('rebalance_calendar with further courses answers one update naming them all, and a report per course', async () => {

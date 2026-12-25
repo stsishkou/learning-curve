@@ -24,8 +24,9 @@ export function slideDays(room: Room, sessions: PlanEvent[], now: number, overBu
     const hours = hoursOf(e)
     if ((dayLoad.get(day.day) ?? 0) + hours > day.cap + 1e-9) return false
     if (e.kind === 'lab' && (!day.lab || labs.has(day.day))) return false
-    const left = room.weeks.get(day.week)?.left ?? Number.POSITIVE_INFINITY
-    return overBudget || (weekLoad.get(day.week) ?? 0) + hours <= left + 1e-9
+    const week = room.weeks.get(day.week)
+    const left = week?.left ?? Number.POSITIVE_INFINITY
+    return (overBudget && !week?.capped) || (weekLoad.get(day.week) ?? 0) + hours <= left + 1e-9
   }
   const take = (day: RoomDay, e: PlanEvent) => {
     dayLoad.set(day.day, (dayLoad.get(day.day) ?? 0) + hoursOf(e))

@@ -2,7 +2,7 @@ import type { SessionKind } from '../core/kinds'
 import type { IntakeProviderId } from './providers'
 
 /** Where a draft's list came from, as the person is told: a page's own data, an API's catalog, or schema.org data. */
-export type DraftSource = 'page-data' | 'catalog' | 'json-ld'
+export type DraftSource = 'page-data' | 'catalog' | 'json-ld' | 'pasted'
 
 export interface DraftLesson {
   title: string
@@ -14,6 +14,8 @@ export interface DraftLesson {
 
 export interface DraftModule {
   title: string
+  /** A checkpoint the person's text marks; study when absent */
+  kind?: SessionKind | undefined
   link: string | null
   /** Its own length, when the page gives one and its lessons do not all have theirs */
   minutes: number | null
@@ -30,7 +32,8 @@ export interface StatedRate {
 
 /** What a course page says about itself, before the person edits it. It is never stored. */
 export interface CourseDraft {
-  provider: IntakeProviderId
+  /** `pasted` for text the person pasted, which no provider read */
+  provider: IntakeProviderId | 'pasted'
   source: DraftSource
   /** The course's page, as the sessions' `Course:` line */
   link: string
@@ -41,6 +44,10 @@ export interface CourseDraft {
   /** The modules' lengths are the course's total shared by their lessons, not the page's own */
   shared: boolean
   rate: StatedRate | null
+  /** For a pasted list: how many items had no length in the text and took the default */
+  guessed?: number | undefined
+  /** For a pasted list: how many times of two parts (`3:20`) it held and how they were read */
+  twoPart?: { count: number; read: 'hm' | 'ms' } | undefined
 }
 
 const FIVE = 5
@@ -97,7 +104,7 @@ function line(title: string, minutes: number | null, kind: SessionKind, link: st
 export function draftText(draft: CourseDraft, words: KindWords = PLAN_WORDS): string {
   return draft.modules
     .flatMap((module) => [
-      line(module.title, module.minutes, 'study', null, words),
+      line(module.title, module.minutes, module.kind ?? 'study', null, words),
       ...module.lessons.map((lesson) => `  ${line(lesson.title, lesson.minutes, lesson.kind, lesson.link, words)}`),
     ])
     .join('\n')

@@ -100,7 +100,7 @@ export function StudyHours({ plan, now, onStudyTime }: Props) {
         )
       }
     >
-      <p className="text-[13.5px]">
+      <p className="text-[0.84375rem]">
         {sittings.length
           ? m.study_hours_outside({ outside: offer.outside, measured: offer.measured })
           : m.dash_hours_none()}{' '}
@@ -151,7 +151,7 @@ export function StudyHours({ plan, now, onStudyTime }: Props) {
                 />
               ))}
             </div>
-            <div className="relative mt-1 h-4 text-[10.5px] text-muted tabular-nums">
+            <div className="relative mt-1 h-4 text-[0.75rem] text-muted tabular-nums">
               {TICKS.map((tick) => (
                 <span
                   key={tick}
@@ -163,7 +163,7 @@ export function StudyHours({ plan, now, onStudyTime }: Props) {
               ))}
             </div>
           </div>
-          <details className="mt-2 text-[13px]">
+          <details className="mt-2 text-[0.8125rem]">
             <summary className={DISCLOSURE}>{m.dash_hours_list({ count: sittings.length })}</summary>
             <ol className="mt-2 grid gap-1 text-muted tabular-nums">
               {sittings.map((s) => (
@@ -173,7 +173,7 @@ export function StudyHours({ plan, now, onStudyTime }: Props) {
           </details>
 
           <div className="mt-5 flex items-center gap-1.5">
-            <h4 className="text-[13.5px] font-semibold">{m.dash_best_title()}</h4>
+            <h4 className="text-[0.84375rem] font-semibold">{m.dash_best_title()}</h4>
             <Hint title={m.help_best_title()} text={m.help_best()} />
           </div>
           <div className="mt-2 overflow-x-auto">
@@ -211,7 +211,7 @@ export function StudyHours({ plan, now, onStudyTime }: Props) {
               </tbody>
             </table>
           </div>
-          <p className="mt-2 text-[13px] text-muted">
+          <p className="mt-2 text-[0.8125rem] text-muted">
             {!best.settled
               ? m.dash_best_unclear({ count: best.measured, need: BEST_HOURS_AT })
               : best.best

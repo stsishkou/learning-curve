@@ -156,15 +156,15 @@ export function PlannerToolbar({
             >
               <ChevronRight size={18} aria-hidden />
             </button>
-            <h2 className="relative mx-0.5 flex-1 text-center md:min-w-[170px] md:flex-none">
+            <h2 className="relative mx-0.5 min-w-0 flex-1 text-center md:min-w-[170px] md:flex-none">
               <MonthPicker
-                className="hit w-full rounded-lg px-2 py-1.5 text-[14px]/[1.2] font-semibold whitespace-nowrap hover:bg-surface-2 md:text-[16px]/[1.2]"
+                className="hit w-full rounded-lg px-2 py-1.5 text-[0.875rem]/[1.2] font-semibold hover:bg-surface-2 md:text-[1rem]/[1.2]"
                 label={m.jump_to_date()}
                 tip={m.jump_to_date()}
                 value={ymd(nav.anchorDay)}
                 onChange={(day) => nav.goTo(parseLocal(`${day}T00:00`))}
               >
-                {nav.title}
+                <span className="block text-balance md:truncate">{nav.title}</span>
               </MonthPicker>
             </h2>
           </div>
@@ -205,7 +205,7 @@ export function PlannerToolbar({
           {/* The search takes what the actions leave of their line, as a field; short of room it is its icon. */}
           <div className="@container mr-auto hidden max-w-[420px] min-w-10 flex-[1_1_40px] md:block">
             <Button
-              className="flex w-full items-center gap-2 px-3! text-muted @max-[150px]:[&>.lc-label]:sr-only [&>kbd]:ml-auto @max-[150px]:[&>kbd]:hidden"
+              className="flex w-full items-center gap-2 px-3! text-muted @max-[6rem]:[&>.lc-label]:sr-only [&>kbd]:ml-auto @max-[9.5rem]:[&>kbd]:hidden"
               icon={<Search size={15} aria-hidden className="flex-none" />}
               label={m.search()}
               data-tip={`${m.palette_title()} · ${mod} K`}

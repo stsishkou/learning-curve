@@ -52,7 +52,7 @@ What the owner's data says (the scratch copy of 14 Dec, read only, at 15 Dec):
   **Отклик: тихий / обычный** setting (M3): not in D10.
 - The finish card's **Запланировать повторения** (C6) and **Взять следующий** (C9), the **Пройдено** logbook (C1), the
   month and year reviews (C5): Stage 3, not in v2. The note field of C5's card waits for S4.
-- A note or a rating in the close strip: Focus already asks for a note after every session (D7, NOTE-after-finish).
+- A note or a rating in the close strip: Focus already asks for a note after every session (D7, NOTE-debrief-one).
 - The close strip and the finish card in the Mac app (see the calls).
 - Changing the day heatmap into weeks: it stays as history (the owner, 4 Dec).
 

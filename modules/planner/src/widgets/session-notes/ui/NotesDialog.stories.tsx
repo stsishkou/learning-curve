@@ -82,6 +82,7 @@ function notesOf(stored: SessionNote[], canWrite = true, rows: ImportRow[] = pre
     canWrite,
     save: async (): Promise<NoteSaved> => Promise.resolve({ ok: true, note: null }),
     append: async (uid) => Promise.resolve(note(uid, '')),
+    recall: async (_uid, key) => Promise.resolve(note(key, '')),
     exportUrl: '/api/notes-export',
     previewImport: fn(async () => Promise.resolve(rows)),
     applyImport: fn(async () => Promise.resolve(fails.applied ?? rows)),
@@ -93,6 +94,7 @@ function notesOf(stored: SessionNote[], canWrite = true, rows: ImportRow[] = pre
     canWrite,
     save: fn(async (): Promise<NoteSaved> => Promise.resolve({ ok: true, note: null })),
     append: async (uid) => Promise.resolve(note(uid, '')),
+    recall: async (_uid, key) => Promise.resolve(note(key, '')),
     ...(canWrite ? { restore } : {}),
     source,
   }

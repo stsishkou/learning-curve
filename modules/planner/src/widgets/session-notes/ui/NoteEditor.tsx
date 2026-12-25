@@ -165,7 +165,7 @@ export function NoteEditor({ noteKey, note, onSave, label, wide = false }: Props
 
   return (
     <div className="grid gap-2">
-      <div className="flex flex-wrap items-center gap-1.5 text-[12.5px]">
+      <div className="flex flex-wrap items-center gap-1.5 text-[0.78125rem]">
         <span className="text-muted">{m.notes_write_in()}</span>
         {NOTE_SECTIONS.map((section) => (
           <button
@@ -191,24 +191,27 @@ export function NoteEditor({ noteKey, note, onSave, label, wide = false }: Props
         <div className="min-h-[9em] rounded-[10px] border border-line">
           <div ref={host} />
           {/* The text until the editor has loaded */}
-          {!ready && <pre className="p-3 font-mono text-[14px] whitespace-pre-wrap text-muted">{text}</pre>}
+          {!ready && <pre className="p-3 font-mono text-[0.875rem] whitespace-pre-wrap text-muted">{text}</pre>}
         </div>
         {wide && (
-          <div className="rounded-[10px] bg-surface-2 px-3.5 py-3 text-[14.5px]/[1.55]" aria-label={m.notes_preview()}>
+          <div
+            className="rounded-[10px] bg-surface-2 px-3.5 py-3 text-[0.90625rem]/[1.55]"
+            aria-label={m.notes_preview()}
+          >
             {text.trim() ? <MarkdownText text={text} /> : <p className="text-muted">{m.notes_empty_preview()}</p>}
           </div>
         )}
       </div>
       {status.kind === 'failed' && (
-        <p className="flex flex-wrap items-center gap-2 text-[13px] text-today-ink" role="alert">
+        <p className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-today-ink" role="alert">
           {m.notes_save_failed({ reason: status.reason })}
-          <Button className="px-2.5 py-1 text-[13px]" onClick={() => void save()}>
+          <Button className="px-2.5 py-1 text-[0.8125rem]" onClick={() => void save()}>
             {m.notes_retry()}
           </Button>
         </p>
       )}
       {status.kind === 'conflict' && (
-        <div className="grid gap-2 rounded-[10px] border border-today/50 px-3 py-2.5 text-[13px]" role="alert">
+        <div className="grid gap-2 rounded-[10px] border border-today/50 px-3 py-2.5 text-[0.8125rem]" role="alert">
           <p>{m.notes_conflict()}</p>
           <div className="max-h-48 overflow-y-auto rounded-lg bg-surface-2 px-3 py-2">
             {status.theirs?.markdown.trim() ? (
@@ -218,10 +221,10 @@ export function NoteEditor({ noteKey, note, onSave, label, wide = false }: Props
             )}
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button className="px-2.5 py-1 text-[13px]" onClick={() => keepMine(status.theirs)}>
+            <Button className="px-2.5 py-1 text-[0.8125rem]" onClick={() => keepMine(status.theirs)}>
               {m.notes_keep_mine()}
             </Button>
-            <Button className="px-2.5 py-1 text-[13px]" onClick={() => takeTheirs(status.theirs)}>
+            <Button className="px-2.5 py-1 text-[0.8125rem]" onClick={() => takeTheirs(status.theirs)}>
               {m.notes_take_theirs()}
             </Button>
           </div>

@@ -50,12 +50,12 @@ export function UnfinishedRow({ plan, groups, onSelect, onCarry, actions, varian
   return (
     <section aria-label={m.unfinished_row()} className={list ? 'grid gap-1.5' : 'mb-3 grid gap-1.5'}>
       {list ? (
-        <h3 className="flex items-center gap-2 text-[11.5px] font-semibold tracking-wide text-muted uppercase">
+        <h3 className="flex items-center gap-2 text-[0.75rem] font-semibold tracking-wide text-muted uppercase">
           {m.unfinished_row()}
           <Hint title={m.unfinished_row()} text={m.unfinished_row_hint()} touch={touch} />
         </h3>
       ) : (
-        <p className="text-[12.5px] text-muted">{m.unfinished_row_hint()}</p>
+        <p className="text-[0.78125rem] text-muted">{m.unfinished_row_hint()}</p>
       )}
       <ul className={list ? 'grid grid-cols-[minmax(0,1fr)] gap-1.5' : 'flex gap-1.5 overflow-x-auto pb-1'}>
         {groups.map((group) => {
@@ -63,7 +63,7 @@ export function UnfinishedRow({ plan, groups, onSelect, onCarry, actions, varian
           return (
             <li
               key={group.key}
-              className={`grid content-start gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[12.5px] ${list ? 'min-w-0' : 'w-64 flex-none'}`}
+              className={`grid content-start gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[0.78125rem] ${list ? 'min-w-0' : 'w-64 flex-none'}`}
               style={calendarColor(colorOf(group.calendar))}
             >
               <button

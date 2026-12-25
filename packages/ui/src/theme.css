@@ -114,6 +114,18 @@
     scroll-padding-top: calc(var(--lc-sticky-top, 0px) + env(safe-area-inset-top, 0px));
     /* Where scrollbars take room, the page keeps its width when its scrollbar comes and goes. */
     scrollbar-gutter: stable;
+    /* Every text size is in rem, so the browser's own default size and the step chosen in Settings both reach it. A
+       percentage keeps the browser's size as the base; 16px would throw it away. */
+    font-size: 100%;
+    /* A phone turned sideways would otherwise enlarge text on its own, on top of the step. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  html[data-text-size='large'] {
+    font-size: 112.5%;
+  }
+  html[data-text-size='larger'] {
+    font-size: 125%;
   }
   * {
     scrollbar-color: var(--scroll-thumb) transparent;
@@ -138,12 +150,16 @@
   body {
     background: var(--bg);
     color: var(--ink);
-    font-size: 15px;
+    font-size: 0.9375rem;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
   button {
     cursor: pointer;
+  }
+  /* The browser's <small> is 83 % of its parent, which turns a 12 px line into a 10 px one. */
+  small {
+    font-size: inherit;
   }
   /* Short headings break into even lines; running text keeps its last word company. */
   h1,
@@ -512,7 +528,7 @@ html:active-view-transition-type(lc-axis-y) {
   border-radius: 8px;
   background: var(--ink);
   color: var(--bg);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 500;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -551,13 +567,13 @@ html:active-view-transition-type(lc-axis-y) {
 
 /*
  * A form field's look (`INPUT` in field.ts). It sits in the components layer, under every utility, so a field that
- * needs another size, width or background says so with a utility (`h-8 py-0 text-[13px]`, `w-auto`, `bg-surface`) and
+ * needs another size, width or background says so with a utility (`h-8 py-0 text-[0.8125rem]`, `w-auto`, `bg-surface`) and
  * that utility wins. Written as utilities in the same class string, the one Tailwind happened to write later won,
  * whatever the string's order: `py-2` over `py-0`, `w-full` over `w-auto`.
  */
 @layer components {
   .field-input {
-    @apply w-full rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-[15px] text-ink;
+    @apply w-full rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-[0.9375rem] text-ink;
   }
 }
 

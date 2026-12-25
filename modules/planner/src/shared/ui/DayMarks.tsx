@@ -44,13 +44,13 @@ export function DayMarks({ plan, day, onOpen, className = '' }: Props) {
   return onOpen ? (
     <button
       type="button"
-      className={`hit block w-full min-w-0 rounded text-left text-[11px] hover:underline focus-visible:outline-2 focus-visible:outline-focus ${className}`}
+      className={`hit block w-full min-w-0 rounded text-left text-[0.75rem] hover:underline focus-visible:outline-2 focus-visible:outline-focus ${className}`}
       data-tip={m.days_off()}
       onClick={() => onOpen(day)}
     >
       {body}
     </button>
   ) : (
-    <small className={`block min-w-0 text-[11px] ${className}`}>{body}</small>
+    <small className={`block min-w-0 text-[0.75rem] ${className}`}>{body}</small>
   )
 }

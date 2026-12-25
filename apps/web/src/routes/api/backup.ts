@@ -1,3 +1,4 @@
+import { toMinsk, ymd } from '@lc/plan-domain'
 import { createFileRoute } from '@tanstack/react-router'
 
 import { actorOf } from '#/server/actor'
@@ -22,7 +23,7 @@ export const Route = createFileRoute('/api/backup')({
         const exported = await services.backup.export(actorOf())
         if (!exported.ok) return failed(exported.error)
         const body = await zipOf(exported.value)
-        const day = exported.value.manifest.created.slice(0, 10)
+        const day = ymd(toMinsk(Date.parse(exported.value.manifest.created)))
         return new Response(body, {
           headers: {
             'Content-Type': 'application/zip',

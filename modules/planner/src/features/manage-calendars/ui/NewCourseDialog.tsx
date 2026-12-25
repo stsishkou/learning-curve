@@ -38,6 +38,7 @@ import { PACE_MAX, PACE_MIN, PACE_STEP, paceOf, paceValue, roundPace } from '../
 import { freeColor } from '../model/palette'
 import { CourseReadStatus, type ReadState } from './CourseRead'
 import { ModuleGoals, type ModuleAim } from './ModuleGoals'
+import { PasteSyllabus } from './PasteSyllabus'
 
 interface Props {
   /** The whole plan, hidden calendars included: their sessions are still planned, so the course keeps clear of them */
@@ -59,10 +60,10 @@ interface Props {
 // Shown only once the person has left a field with a wrong value or submitted it.
 const CHECKED = `${INPUT} user-invalid:border-today`
 const CHIP =
-  'inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line-soft px-3 text-[13px] text-muted tabular-nums hover:text-ink has-checked:border-focus has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus'
-const WARN = 'flex items-start gap-2 text-[13px]/[1.45] text-today-ink'
+  'inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line-soft px-3 text-[0.8125rem] text-muted tabular-nums hover:text-ink has-checked:border-focus has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus'
+const WARN = 'flex items-start gap-2 text-[0.8125rem]/[1.45] text-today-ink'
 const MARK =
-  'inline-flex min-h-8 items-center rounded-full border border-line-soft px-3 text-[13px] text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus max-md:min-h-11'
+  'inline-flex min-h-8 items-center rounded-full border border-line-soft px-3 text-[0.8125rem] text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus max-md:min-h-11'
 // The checkpoints first, then the plain session that takes a mark off.
 const MARKS: readonly SessionKind[] = ['lab', 'quiz', 'exam', 'study']
 const KIND_NAMES: Record<KindChoice, () => string> = {
@@ -144,6 +145,7 @@ function CourseForm({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [read, setRead] = useState<ReadState>({ kind: 'idle' })
+  const [pasting, setPasting] = useState(false)
   // A press of Cancel, or a newer read, leaves the answer of an older one unused.
   const readCount = useRef(0)
   const [hoursEach, setHoursEach] = useState('')
@@ -214,6 +216,8 @@ function CourseForm({
   const unknown = modules.filter((module) => module.kind !== 'lab' && statedMinutes(module) === null).length
   const reading = read.kind === 'reading'
   const rate = read.kind === 'done' ? read.draft.rate : null
+  // What the paste path answered shows under it; a read of the link shows under the link.
+  const pasted = (read.kind === 'ask' || read.kind === 'done') && read.draft.provider === 'pasted'
   const each = numberIn(hoursEach)
   const placed = !placing.reading && !further
   const ready =
@@ -279,6 +283,12 @@ function CourseForm({
     } catch {
       if (mine === readCount.current) setRead({ kind: 'error' })
     }
+  }
+
+  function pasteDraft(draft: CourseDraft, again: boolean) {
+    readCount.current += 1
+    if (!again && modulesField.current?.value.trim()) setRead({ kind: 'ask', draft })
+    else fill(draft)
   }
 
   function cancelRead() {
@@ -414,7 +424,14 @@ function CourseForm({
               )}
             </div>
             <p id={`${ids}-link-hint`}>{intake ? m.course_link_read_hint() : m.course_link_hint()}</p>
-            {intake && <CourseReadStatus state={read} onReplace={fill} onKeep={() => setRead({ kind: 'idle' })} />}
+            {!pasted && (
+              <CourseReadStatus
+                state={read}
+                onReplace={fill}
+                onKeep={() => setRead({ kind: 'idle' })}
+                onPaste={() => setPasting(true)}
+              />
+            )}
           </div>
           <fieldset className={FIELD}>
             <legend className="mb-1">{m.labels()}</legend>
@@ -431,7 +448,7 @@ function CourseForm({
                 </label>
               ))}
               <input
-                className="h-8 w-40 min-w-0 rounded-full border border-dashed border-line bg-surface px-3 text-[13px] text-ink outline-none focus-visible:border-focus"
+                className="h-8 w-40 min-w-0 rounded-full border border-dashed border-line bg-surface px-3 text-[0.8125rem] text-ink outline-none focus-visible:border-focus"
                 aria-label={m.course_new_label()}
                 placeholder={m.course_new_label()}
                 maxLength={LABEL_MAX}
@@ -444,6 +461,9 @@ function CourseForm({
           </fieldset>
         </div>
 
+        <PasteSyllabus open={pasting} onOpenChange={setPasting} link={link} onDraft={pasteDraft} />
+        {pasted && <CourseReadStatus state={read} onReplace={fill} onKeep={() => setRead({ kind: 'idle' })} />}
+
         <div className={FIELD}>
           <label htmlFor={`${ids}-modules`}>{m.course_modules()}</label>
           <textarea
@@ -451,7 +471,7 @@ function CourseForm({
             id={`${ids}-modules`}
             name="modules"
             // Grows with the pasted list up to a point, then scrolls; a fixed height where `field-sizing` is unknown.
-            className={`${CHECKED} field-sizing-content max-h-[16lh] min-h-[6lh] w-full resize-y text-[14px]/[1.45]`}
+            className={`${CHECKED} field-sizing-content max-h-[16lh] min-h-[6lh] w-full resize-y text-[0.875rem]/[1.45]`}
             required
             rows={6}
             spellCheck={false}
@@ -461,7 +481,11 @@ function CourseForm({
             aria-describedby={`${ids}-modules-hint ${ids}-modules-parsed`}
             onChange={(e) => setText(e.target.value)}
           />
-          <div role="group" aria-labelledby={`${ids}-mark`} className="flex flex-wrap items-center gap-1.5 text-[13px]">
+          <div
+            role="group"
+            aria-labelledby={`${ids}-mark`}
+            className="flex flex-wrap items-center gap-1.5 text-[0.8125rem]"
+          >
             <span id={`${ids}-mark`} className="mr-1">
               {m.course_mark_line()}
             </span>
@@ -619,18 +643,18 @@ function CourseForm({
         </fieldset>
 
         <section aria-labelledby={`${ids}-preview`} className="grid gap-2.5 rounded-xl border border-line-soft p-3.5">
-          <h3 id={`${ids}-preview`} className="text-[13px] font-semibold">
+          <h3 id={`${ids}-preview`} className="text-[0.8125rem] font-semibold">
             {m.course_preview()}
           </h3>
           {outcome === null ? (
-            <p className="text-[13px] text-muted">{m.course_empty()}</p>
+            <p className="text-[0.8125rem] text-muted">{m.course_empty()}</p>
           ) : (
             <CoursePreview outcome={outcome} plan={plan} input={shown} />
           )}
         </section>
 
         {error && (
-          <p className="text-[13px] text-today-ink" role="alert">
+          <p className="text-[0.8125rem] text-today-ink" role="alert">
             {error}
           </p>
         )}
@@ -651,13 +675,13 @@ function CoursePreview({ outcome, plan, input }: { outcome: Outcome; plan: Plan;
   return (
     <>
       {first && last && (
-        <p className="text-[13.5px] tabular-nums">
+        <p className="text-[0.84375rem] tabular-nums">
           {m.course_sessions({ count: sessions.length })} · {fmtHours(hours)} · {fmtDay(parseLocal(first.start))} –{' '}
           {fmtDay(parseLocal(last.start))}
         </p>
       )}
       {waited && (
-        <p className="text-[13px]/[1.45] text-muted">
+        <p className="text-[0.8125rem]/[1.45] text-muted">
           {m.course_starts_late({ day: fmtDay(parseLocal(first.start)) })}
         </p>
       )}
@@ -693,7 +717,7 @@ function CoursePreview({ outcome, plan, input }: { outcome: Outcome; plan: Plan;
       <RuleWarningList warnings={warnings} />
       {sessions.length > 0 && (
         <ol
-          className="grid max-h-72 gap-y-1.5 overflow-y-auto text-[13px] tabular-nums md:grid-cols-[auto_auto_minmax(0,1fr)] md:gap-x-3 md:gap-y-1"
+          className="grid max-h-72 gap-y-1.5 overflow-y-auto text-[0.8125rem] tabular-nums md:grid-cols-[auto_auto_minmax(0,1fr)] md:gap-x-3 md:gap-y-1"
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a long course scrolls here, with no control to reach it by
           tabIndex={0}
         >
@@ -708,8 +732,8 @@ function CoursePreview({ outcome, plan, input }: { outcome: Outcome; plan: Plan;
               </span>
               <span className="w-full min-w-0 break-words md:w-auto">
                 {s.title}
-                {s.kind && s.kind !== 'study' && s.kind !== 'milestone' && (
-                  <em className="ml-1.5 rounded-md bg-surface-2 px-1.5 py-px text-[12px] text-muted not-italic">
+                {s.kind && s.kind !== 'study' && s.kind !== 'milestone' && s.kind !== 'routine' && (
+                  <em className="ml-1.5 rounded-md bg-surface-2 px-1.5 py-px text-[0.75rem] text-muted not-italic">
                     {KIND_NAMES[s.kind]()}
                   </em>
                 )}

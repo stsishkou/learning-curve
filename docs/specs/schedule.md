@@ -129,6 +129,10 @@ first where courses compete. How re-balance aims at a deadline is in [rebalance.
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "a course's date and its range take one pace: its own from six logged, else every course's"
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "logged times older than the horizon leave the date as they leave the range"
   Why: the owner, 14 Dec (D12, Q7): Progress showed **Прогноз 22 февр** above **50 % — к 1 мар** for one course.
+- **SC-pace-floor** (holds) A done session whose logged time is under 10 minutes stays done with its time, and no pace,
+  typical session, range or forecast counts it: a press of Finish after a minute is not a session that went at ×0.05.
+  Pin: `packages/plan-domain/src/core/accuracy.test.ts` "a session finished within a minute or two is done and keeps its time, but the pace leaves it out"
+  Why: the audit of 24 Dec 2026 (finding 12): one test press moved a course from ×0,98 to ×0,95 among 25.
 - **SC-forecast-plan** (holds) While the pool of every course together holds fewer than 6 logged sessions, a
   forecast's date is the plan's at ×1, labelled **по плану**, and it has no range.
   Pin: `packages/plan-domain/src/insights/forecast.test.ts` "below six logged sessions in all, the date is the plan at ×1 and there is no range"
@@ -244,7 +248,8 @@ first where courses compete. How re-balance aims at a deadline is in [rebalance.
   Pin: `packages/plan-domain/src/core/queue.test.ts` "a move of the queue is one step of the history, and the queue survives the edits file (SC-queue-order)"
   Why: the owner, 14 Dec (D12): "a queue order apart from the Calendars list".
 - **SC-queue-default** (holds) A plan that never set a queue order has the Calendars order as its queue order. The
-  first change of the Calendars list's order stores the queue order as it was, in the same step.
+  first change of the Calendars list's order stores the queue order as it was, in the same step. A finished course and a
+  course set aside are not in it (LIFE-counts).
   Pin: `packages/plan-domain/src/core/queue.test.ts` "a plan that never set one has the Calendars order, without «Личное» (SC-queue-default)"
   Pin: `packages/plan-domain/src/core/queue.test.ts` "moving the Calendars list never reorders the queue: the first move keeps it as it was (SC-queue-order)"
 - **SC-queue-change** (holds) `queue.order` puts the courses it names first, in its order, and the others after

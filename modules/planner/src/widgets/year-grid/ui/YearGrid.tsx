@@ -67,16 +67,16 @@ export function YearGrid({ plan, from, items, now, onPickDay, onPickMonth }: Pro
               <h3 className="mb-1.5">
                 <button
                   type="button"
-                  className="-ml-1.5 rounded-md px-1.5 py-0.5 text-[13.5px] font-semibold hover:bg-surface-2"
+                  className="-ml-1.5 rounded-md px-1.5 py-0.5 text-[0.84375rem] font-semibold hover:bg-surface-2"
                   onClick={() => onPickMonth(month)}
                 >
                   {/* Where the twelve months run over a new year, the year is named where each begins. */}
                   {month === from || new Date(month).getUTCMonth() === 0 ? fmtMonth(month) : fmtMonthName(month)}
                 </button>
               </h3>
-              <div className="grid grid-cols-7 gap-0.5 text-center text-[11.5px] tabular-nums">
+              <div className="grid grid-cols-7 gap-0.5 text-center text-[0.75rem] tabular-nums">
                 {weekdays.map((d) => (
-                  <span key={d} aria-hidden className="pb-0.5 text-[10.5px] text-muted">
+                  <span key={d} aria-hidden className="pb-0.5 text-[0.75rem] text-muted">
                     {dowShort(d).slice(0, 2)}
                   </span>
                 ))}
@@ -111,7 +111,7 @@ export function YearGrid({ plan, from, items, now, onPickDay, onPickMonth }: Pro
           )
         })}
       </div>
-      <p className="mt-4 flex items-center justify-end gap-1.5 text-[12px] text-muted">
+      <p className="mt-4 flex items-center justify-end gap-1.5 text-[0.75rem] text-muted">
         {m.year_less()}
         {SHADE.map((shade) => (
           <i key={shade} aria-hidden className={`size-3.5 rounded-sm border border-line-soft ${shade}`} />

@@ -86,9 +86,9 @@ function Ask({
       }
       onClose={onClose}
     >
-      <p className="mt-2 text-[13.5px]/[1.45]">{hint}</p>
+      <p className="mt-2 text-[0.84375rem]/[1.45]">{hint}</p>
       <div className="mt-3.5 grid gap-2">
-        <span className="text-[13px] font-semibold">{m.focus_worked()}</span>
+        <span className="text-[0.8125rem] font-semibold">{m.focus_worked()}</span>
         <TimeChoices planned={planned} chosen={chosen} disabled={busy} onChoose={setChosen} />
         <label className={`${FIELD} max-w-[220px]`}>
           {m.focus_minutes_label()}
@@ -105,7 +105,7 @@ function Ask({
         </label>
       </div>
       {error && (
-        <p className="mt-2 text-[13px] text-today-ink" role="alert">
+        <p className="mt-2 text-[0.8125rem] text-today-ink" role="alert">
           {error}
         </p>
       )}

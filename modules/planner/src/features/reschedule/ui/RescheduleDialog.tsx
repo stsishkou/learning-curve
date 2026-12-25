@@ -2,6 +2,7 @@ import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   addDays,
+  aimDayOf,
   deadlineChange,
   deadlineOf,
   parseLocal,
@@ -127,8 +128,8 @@ function PaceTable({
   })
   const noted = dated || rows.some(({ pace }) => pace.unplaced > 0)
   return (
-    <table className="w-full border-collapse text-left text-[13px] text-ink" data-paces>
-      <caption className="pb-1 text-left text-[13px] text-muted">{m.reschedule_paces()}</caption>
+    <table className="w-full border-collapse text-left text-[0.8125rem] text-ink" data-paces>
+      <caption className="pb-1 text-left text-[0.8125rem] text-muted">{m.reschedule_paces()}</caption>
       <thead className="text-muted">
         <tr>
           <th className="py-0.5 pr-3 font-normal">{m.reschedule_rhythm()}</th>
@@ -185,8 +186,8 @@ const LABELS = {
   removed: (count: number) => m.ai_removed({ count }),
   changed: (count: number) => m.reschedule_list({ count }),
 }
-const CHECK = 'flex items-center gap-2 text-[13.5px] text-ink'
-const HINT = 'text-[12.5px] text-muted'
+const CHECK = 'flex items-center gap-2 text-[0.84375rem] text-ink'
+const HINT = 'text-[0.78125rem] text-muted'
 
 /**
  * Reschedules the open sessions from a day on: moves them by days and hours, in every calendar or in those picked, or
@@ -261,9 +262,10 @@ function RescheduleForm({
   const courseDeadline = (id: string) => deadlines[id] ?? deadlineOf(plan, id) ?? ''
   const steady = new Set(order.filter((id) => !(courseDeadline(id) > from) && keepsUp(plan, id, from, paces[id])))
   // A deadline on or before the first day cannot be aimed at: it is kept, but not sent.
-  const due = deadline > from ? deadline : ''
+  const aimed = calendar ? aimDayOf(plan, calendar, deadline, from) : deadline
+  const due = aimed > from ? aimed : ''
   const lastDay = calendar ? (movingSessions(plan, { calendar, from }).at(-1)?.start.slice(0, 10) ?? '') : ''
-  const finish = finishBy ?? (deadline ? addDays(deadline, -1) : lastDay)
+  const finish = finishBy ?? (aimed ? addDays(aimed, -1) : lastDay)
   const finishable = finish !== '' && finish >= from
   const perDay = RHYTHM_OPTIONS.find((p) => p.key === rhythm)?.perDay ?? 1
   const known = calendar !== '' && currentRhythm(plan, calendar, from) !== null
@@ -523,7 +525,7 @@ function RescheduleForm({
   const room = (
     <>
       <details className="rounded-xl border border-line-soft px-3 py-2">
-        <summary className="cursor-pointer text-[13.5px] font-medium">
+        <summary className="cursor-pointer text-[0.84375rem] font-medium">
           {m.reschedule_study_time({ text: studyTimeText(windows) || '—' })}
         </summary>
         <div className="mt-2 grid gap-2">
@@ -544,7 +546,7 @@ function RescheduleForm({
         </div>
       </details>
       {studyTimeProblem(windows) && (
-        <p className="text-[13px] text-today-ink" role="alert">
+        <p className="text-[0.8125rem] text-today-ink" role="alert">
           {studyTimeProblem(windows)}
         </p>
       )}
@@ -553,7 +555,7 @@ function RescheduleForm({
         {m.reschedule_over_budget({ hours: plan.meta.weeklyBudgetHours })}
       </label>
       {(sliding || slide) && (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] text-ink" data-how>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.84375rem] text-ink" data-how>
           <span>{m.reschedule_how()}</span>
           <Segmented
             label={m.reschedule_how()}
@@ -564,14 +566,14 @@ function RescheduleForm({
             ]}
             onChange={(how) => setSliding(how === 'slide')}
           />
-          <span className="basis-full text-[13px] text-muted">
+          <span className="basis-full text-[0.8125rem] text-muted">
             {sliding || !slide?.report.finish
               ? m.reschedule_slide_hint()
               : m.reschedule_slide_offer({ day: fmtDay(dayOf(slide.report.finish)) })}
           </span>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] text-ink" data-freeze>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.84375rem] text-ink" data-freeze>
         <span>{m.reschedule_freeze()}</span>
         <Segmented
           label={m.reschedule_freeze()}
@@ -584,10 +586,10 @@ function RescheduleForm({
           onChange={chooseFreeze}
         />
         {result?.report.kept !== undefined && (
-          <span className="text-[13px] text-muted">{m.reschedule_freeze_kept({ count: result.report.kept })}</span>
+          <span className="text-[0.8125rem] text-muted">{m.reschedule_freeze_kept({ count: result.report.kept })}</span>
         )}
         {result?.report.loose !== undefined && (
-          <span className="basis-full text-[13px] text-muted">
+          <span className="basis-full text-[0.8125rem] text-muted">
             {m.reschedule_freeze_loose({ count: result.report.loose })}
           </span>
         )}
@@ -682,7 +684,7 @@ function RescheduleForm({
                 />
               </div>
               {aim === 'rhythm' ? (
-                <div className="grid gap-1 text-[13px] text-muted">
+                <div className="grid gap-1 text-[0.8125rem] text-muted">
                   {nowLabel && <span>{m.reschedule_rhythm_now({ rhythm: nowLabel })}</span>}
                   {/* On a narrow screen the rhythms scroll sideways rather than squeeze their labels onto several lines. */}
                   <div className="-mx-1 overflow-x-auto px-1 pb-1">
@@ -780,7 +782,7 @@ function RescheduleForm({
               <RuleWarningList warnings={warnings} />
             </>
           ) : (
-            <p className="text-[13.5px] text-muted" role="status">
+            <p className="text-[0.84375rem] text-muted" role="status">
               {m.reschedule_need_calendar()}
             </p>
           )
@@ -815,7 +817,7 @@ function RescheduleForm({
               </label>
             </div>
             {canFollow && (
-              <label className="flex items-center gap-2 text-[13.5px]">
+              <label className="flex items-center gap-2 text-[0.84375rem]">
                 <input
                   type="checkbox"
                   checked={moveDeadline}
@@ -835,15 +837,15 @@ function RescheduleForm({
               <Button onClick={() => fill(7, 0)}>{m.shift_week_later()}</Button>
               <Button onClick={() => fill(-7, 0)}>{m.shift_week_earlier()}</Button>
             </div>
-            <p className="text-[13.5px] text-muted" role="status">
-              {m.shift_count({ count })}
+            <p className="text-[0.84375rem] text-muted" role="status">
+              {follows ? m.shift_count_deadline({ count }) : m.shift_count({ count })}
             </p>
             {moved}
             <RuleWarningList warnings={warnings} />
           </>
         )}
         {error && (
-          <p className="text-[13px] text-today-ink" role="alert">
+          <p className="text-[0.8125rem] text-today-ink" role="alert">
             {error}
           </p>
         )}
@@ -857,7 +859,7 @@ function RescheduleForm({
 function Held({ count, onMove }: { count: number; onMove: () => void }) {
   return (
     <div
-      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface-2 px-3 py-2 text-[13.5px] text-ink"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface-2 px-3 py-2 text-[0.84375rem] text-ink"
       data-held
     >
       <span role="status" className="min-w-0 flex-1 basis-full md:basis-0">
@@ -873,7 +875,7 @@ function Held({ count, onMove }: { count: number; onMove: () => void }) {
 function Summary({ result, working, error }: { result: RebalanceAnswer | null; working: boolean; error: string }) {
   if (error) {
     return (
-      <p className="text-[13px] text-today-ink" role="alert">
+      <p className="text-[0.8125rem] text-today-ink" role="alert">
         {m.reschedule_failed({ reason: error })}
       </p>
     )
@@ -900,8 +902,10 @@ function Summary({ result, working, error }: { result: RebalanceAnswer | null; w
   ].filter((part) => part !== null)
   return (
     <div className="grid gap-1.5" role="status" aria-busy={working}>
-      <p className={`text-[14.5px]/[1.45] font-medium text-ink ${working ? 'opacity-60' : ''}`}>{gainText(report)}</p>
-      <p className={`flex flex-wrap gap-x-1.5 text-[13px] text-muted ${working ? 'opacity-60' : ''}`}>
+      <p className={`text-[0.90625rem]/[1.45] font-medium text-ink ${working ? 'opacity-60' : ''}`}>
+        {gainText(report)}
+      </p>
+      <p className={`flex flex-wrap gap-x-1.5 text-[0.8125rem] text-muted ${working ? 'opacity-60' : ''}`}>
         {parts.map((part, i) => (
           <span key={part}>
             {i > 0 && <span className="mr-1.5 text-muted">·</span>}
@@ -909,9 +913,9 @@ function Summary({ result, working, error }: { result: RebalanceAnswer | null; w
           </span>
         ))}
       </p>
-      {working && <p className="text-[13px] text-muted">{m.reschedule_working()}</p>}
+      {working && <p className="text-[0.8125rem] text-muted">{m.reschedule_working()}</p>}
       {report.reasons.length > 0 && (
-        <ul className="grid list-disc gap-0.5 pl-5 text-[13px]/[1.45] text-muted">
+        <ul className="grid list-disc gap-0.5 pl-5 text-[0.8125rem]/[1.45] text-muted">
           {report.reasons.map((reason) => (
             <li key={JSON.stringify(reason)}>{reasonText(reason)}</li>
           ))}
@@ -949,7 +953,7 @@ interface OptionsProps {
 function Options({ answer, working, base, budget, canAsk, onAsk, onUse }: OptionsProps) {
   if (working) {
     return (
-      <p className="text-[13px] text-muted" role="status">
+      <p className="text-[0.8125rem] text-muted" role="status">
         {m.reschedule_options_working()}
       </p>
     )
@@ -962,7 +966,7 @@ function Options({ answer, working, base, budget, canAsk, onAsk, onUse }: Option
       </div>
     ) : null
   }
-  if (!answer.options.length) return <p className="text-[13px] text-muted">{m.reschedule_options_none()}</p>
+  if (!answer.options.length) return <p className="text-[0.8125rem] text-muted">{m.reschedule_options_none()}</p>
   const label = (option: RebalanceOption) => {
     switch (option.kind) {
       case 'over-budget':
@@ -983,10 +987,10 @@ function Options({ answer, working, base, budget, canAsk, onAsk, onUse }: Option
   }
   return (
     <section className="grid gap-1.5 rounded-xl border border-line-soft px-3 py-2">
-      <h3 className="text-[13.5px] font-medium">{m.reschedule_options()}</h3>
+      <h3 className="text-[0.84375rem] font-medium">{m.reschedule_options()}</h3>
       <ul className="grid gap-1.5">
         {answer.options.map((option) => (
-          <li key={option.kind} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+          <li key={option.kind} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem]">
             <span className="min-w-0 flex-1">
               <b className="font-medium text-ink">{label(option)}</b>
               <span className="block text-muted">{brings(option)}</span>

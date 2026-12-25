@@ -26,7 +26,7 @@ const SPOT_IN = 1
 const EDGE_DOWN = 16
 const EDGE_IN = 6
 const EDGE =
-  'absolute -translate-y-1/2 rounded-full border border-(--c) bg-surface px-1.5 py-px text-[11px] font-medium whitespace-nowrap text-ink shadow-card'
+  'absolute -translate-y-1/2 rounded-full border border-(--c) bg-surface px-1.5 py-px text-[0.75rem] font-medium whitespace-nowrap text-ink shadow-card'
 
 interface Props {
   /** The grid's scrolling box: the sittings' cards are found in it, and the edge markers keep to what it shows */

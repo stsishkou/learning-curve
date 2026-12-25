@@ -19,7 +19,16 @@ import { labelList } from './labels'
 import { WEEKLY_RULE } from './recurrence'
 import { isReminder, type Reminder } from './reminder'
 import { parseStudyTime } from './study-window'
-import type { Plan, PlanCalendar, PlanEvent, StudyWindow, WeekNote, WeekPlan } from './types'
+import type {
+  Plan,
+  PlanCalendar,
+  PlanEvent,
+  StreakSettings,
+  StudyWindow,
+  WeekCapacity,
+  WeekNote,
+  WeekPlan,
+} from './types'
 
 /** Fields of an event that can be changed in the viewer. Times are Europe/Minsk wall-clock strings. */
 export type EventPatch = Partial<
@@ -31,6 +40,7 @@ export type EventPatch = Partial<
     | 'end'
     | 'calendar'
     | 'done'
+    | 'counts'
     | 'actual'
     | 'measured'
     | 'began'
@@ -121,10 +131,21 @@ export interface PlanEdits {
   queue?: string[]
   /** Ids of the calendars hidden from the list in the viewer */
   hidden?: string[]
+  /**
+   * The courses set aside, `YYYY-MM-DD` of the day by calendar id: their sessions not done are left out of the plan
+   * until the course is picked up again (LIFE-aside)
+   */
+  aside?: Record<string, string>
   /** Labels of the calendars, by calendar id; a calendar with none is not listed */
   labels?: Record<string, string[]>
   /** Planned finishes of the calendars, `YYYY-MM-DD` by calendar id; a calendar without one is not listed */
   finishes?: Record<string, string>
+  /**
+   * The calendars whose deadline is an exam, by calendar id: the days before it kept for recall (`margin`), and
+   * `placed`, the exam day and margin its recall sessions were last placed for (`day/margin`), so a move of either
+   * places them again and nothing else does (EXAM-follow)
+   */
+  exams?: Record<string, { margin: number; placed?: string }>
   /** The weeks reviewed in the viewer, in date order */
   weekNotes?: WeekNote[]
   /**
@@ -144,7 +165,18 @@ export interface PlanEdits {
   away?: AwayDefaults
   /** The days each course is paused, by calendar id */
   pauses?: Record<string, CoursePause[]>
+  /** Progress says facts and no verdicts, when set in Settings */
+  quiet?: true
+  /** The placers prefer the person's good hours, when set in Settings (GH-switch) */
+  goodHours?: true
+  /** The week streak, when hidden or paused for some weeks */
+  streak?: StreakSettings
+  /** The weeks lowered in the viewer, by Monday `YYYY-MM-DD` (CAP-week-fraction) */
+  weekCapacity?: Record<string, WeekCapacity>
 }
+
+/** The longest margin an exam keeps before its date, in days */
+export const EXAM_MARGIN_MAX = 60
 
 export const emptyEdits = (): PlanEdits => ({
   version: 1,
@@ -159,6 +191,20 @@ export const TITLE_MAX = 80
 /** The weekly study budget and the day limit a person may set, hours */
 export const BUDGET_RANGE = { min: 1, max: 80 } as const
 export const DAY_LIMIT_RANGE = { min: 0.5, max: 16 } as const
+/** A week's capacity as a share of its budget, or as hours (0 is a week with no study) */
+export const SHARE_RANGE = { min: 0.05, max: 1 } as const
+export const CAPACITY_HOURS_RANGE = { min: 0, max: BUDGET_RANGE.max } as const
+
+/** A week's capacity as the person set it, shares to the 5 %, hours to the half hour; null when it is neither. */
+export function weekCapacityOf(value: unknown): WeekCapacity | null {
+  if (!isRecord(value) || ('share' in value && 'hours' in value)) return null
+  if (typeof value.share === 'number' && Number.isFinite(value.share)) {
+    const share = Math.round(value.share * 20) / 20
+    return share >= SHARE_RANGE.min && share <= SHARE_RANGE.max ? { share } : null
+  }
+  const hours = halfHours(value.hours, CAPACITY_HOURS_RANGE)
+  return hours === null ? null : { hours }
+}
 
 /** `value` as hours to the half hour, inside `range`; null when it is not a number there. */
 export function halfHours(value: unknown, range: { min: number; max: number }): number | null {
@@ -211,7 +257,7 @@ export function parsePatch(value: unknown): EventPatch | null {
     if (value.paced !== true) return null
     patch.paced = true
   }
-  for (const key of ['dayOff', 'study'] as const) {
+  for (const key of ['dayOff', 'study', 'counts'] as const) {
     const field = value[key]
     if (field === undefined) continue
     if (typeof field !== 'boolean') return null
@@ -317,7 +363,7 @@ export function parseAddedEvent(value: unknown): PlanEvent | null {
     kind:
       value.availability === 'free' || value.kind === 'personal'
         ? 'personal'
-        : value.kind === 'review' || isSessionKind(value.kind)
+        : value.kind === 'review' || value.kind === 'routine' || isSessionKind(value.kind)
           ? value.kind
           : 'study',
     availability: value.availability === 'free' ? 'free' : 'busy',
@@ -345,6 +391,7 @@ export function parseAddedEvent(value: unknown): PlanEvent | null {
   if (patch.reminder !== undefined && patch.reminder !== 'usual') event.reminder = patch.reminder
   if (value.allDay === true) event.allDay = true
   if (patch.dayOff !== undefined) event.dayOff = patch.dayOff
+  if (event.kind === 'routine' && patch.counts === true) event.counts = true
   if (patch.study !== undefined) event.study = patch.study
   if (patch.rrule) event.rrule = patch.rrule
   if (patch.rrule && patch.skip?.length) event.skip = patch.skip
@@ -395,6 +442,30 @@ export function parseEdits(value: unknown): PlanEdits {
   if (studyTime) edits.studyTime = studyTime
   const away = parseAwayDefaults(value.away)
   if (away) edits.away = away
+  if (value.quiet === true) edits.quiet = true
+  if (value.goodHours === true) edits.goodHours = true
+  if (isRecord(value.streak)) {
+    const paused = Array.isArray(value.streak.paused)
+      ? [
+          ...new Set(
+            value.streak.paused.filter((day): day is string => typeof day === 'string' && calendarDay(day) !== null),
+          ),
+        ]
+      : []
+    if (value.streak.off === true || paused.length) {
+      edits.streak = {
+        ...(value.streak.off === true ? { off: true } : {}),
+        ...(paused.length ? { paused: paused.toSorted() } : {}),
+      }
+    }
+  }
+  if (isRecord(value.weekCapacity)) {
+    const weeks = Object.entries(value.weekCapacity).flatMap(([monday, raw]): [string, WeekCapacity][] => {
+      const capacity = weekCapacityOf(raw)
+      return mondayDay(monday) && capacity ? [[monday, capacity]] : []
+    })
+    if (weeks.length) edits.weekCapacity = Object.fromEntries(weeks.toSorted(([a], [b]) => a.localeCompare(b)))
+  }
   if (isRecord(value.pauses)) {
     const pauses = Object.fromEntries(
       Object.entries(value.pauses).flatMap(([id, raw]): [string, CoursePause[]][] => {
@@ -434,6 +505,25 @@ export function parseEdits(value: unknown): PlanEdits {
       }),
     )
     if (Object.keys(finishes).length) edits.finishes = finishes
+  }
+  if (isRecord(value.exams)) {
+    const exams = Object.fromEntries(
+      Object.entries(value.exams).flatMap(([id, raw]): [string, { margin: number; placed?: string }][] => {
+        if (!isRecord(raw) || typeof raw.margin !== 'number' || !Number.isInteger(raw.margin)) return []
+        if (raw.margin < 1 || raw.margin > EXAM_MARGIN_MAX) return []
+        return [[id, { margin: raw.margin, ...(typeof raw.placed === 'string' ? { placed: raw.placed } : {}) }]]
+      }),
+    )
+    if (Object.keys(exams).length) edits.exams = exams
+  }
+  if (isRecord(value.aside)) {
+    const aside = Object.fromEntries(
+      Object.entries(value.aside).flatMap(([id, raw]): [string, string][] => {
+        const day = calendarDay(raw)
+        return day && !isSystemCalendar(id) ? [[id, day]] : []
+      }),
+    )
+    if (Object.keys(aside).length) edits.aside = aside
   }
   if (Array.isArray(value.weekNotes)) {
     const notes = value.weekNotes.flatMap((raw) => {
@@ -548,12 +638,16 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     .map((c) => {
       const labels = edits.labels?.[c.id]
       const finish = edits.finishes?.[c.id]
+      const exam = edits.exams?.[c.id]
+      const aside = edits.aside?.[c.id]
       const pauses = pausesOf(c)
       const next: PlanCalendar = {
         ...c,
         ...(labels?.length ? { labels } : {}),
         ...(finish ? { finish } : {}),
+        ...(exam ? { exam: { margin: exam.margin } } : {}),
         ...(hidden.has(c.id) ? { hidden: true } : {}),
+        ...(aside && !isSystemCalendar(c.id) ? { aside } : {}),
         ...(isSystemCalendar(c.id) ? SYSTEM_MARK : {}),
         ...(pauses.length ? { pauses } : {}),
       }
@@ -597,6 +691,8 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     ...edits.added.filter((event) => calendarIds.has(event.calendar) && !known.has(event.uid)),
   ]
     .filter((event) => !(event.uid in gone.events) && !goneCalendars.has(event.calendar))
+    // A course set aside keeps what it did; what it had still to do waits outside the plan (LIFE-aside).
+    .filter((event) => event.done === true || !edits.aside?.[event.calendar])
     .concat(awayEvents)
     .toSorted((a, b) => a.start.localeCompare(b.start) || a.calendar.localeCompare(b.calendar))
 
@@ -619,6 +715,10 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
     ...(edits.queue ? { queue: edits.queue } : {}),
     ...(edits.dayLimit ? { dayLimit: edits.dayLimit } : {}),
     ...(edits.studyTime ? { studyTime: edits.studyTime } : {}),
+    ...(edits.quiet ? { quiet: true as const } : {}),
+    ...(edits.goodHours ? { goodHours: true as const } : {}),
+    ...(edits.streak ? { streak: edits.streak } : {}),
+    ...(edits.weekCapacity ? { weekCapacity: edits.weekCapacity } : {}),
   }
   const weekNotes = edits.weekNotes?.length ? { weekNotes: edits.weekNotes } : {}
   const weekPlans = edits.weekPlans ? { weekPlans: { ...plan.weekPlans, ...edits.weekPlans } } : {}

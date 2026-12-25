@@ -23,7 +23,7 @@ function Row({ row, plan }: { row: ModuleOverrun; plan: Plan }) {
           <Dot className="size-2 flex-none -translate-y-px" />
           <span>
             {row.title}
-            <span className="block text-[12px] text-muted">{calendar?.name ?? row.calendar}</span>
+            <span className="block text-[0.75rem] text-muted">{calendar?.name ?? row.calendar}</span>
           </span>
         </span>
       </th>
@@ -58,16 +58,16 @@ export function ModuleOverruns({ plan }: { plan: Plan }) {
 
   return (
     <details className="rounded-2xl border border-line bg-surface px-4 py-3 md:px-5">
-      <summary className={`${DISCLOSURE} text-[14px]`}>
+      <summary className={`${DISCLOSURE} text-[0.875rem]`}>
         {m.dash_modules_title()}{' '}
         <span className="font-normal text-muted">· {m.dash_modules_count({ count: ranked.length })}</span>
       </summary>
-      <p className="mt-2 max-w-[760px] text-[13px] text-muted">{m.dash_modules_hint()}</p>
+      <p className="mt-2 max-w-[760px] text-[0.8125rem] text-muted">{m.dash_modules_hint()}</p>
       {rows.length === 0 ? (
-        <p className="mt-3 text-[13px] text-muted">{m.dash_modules_none()}</p>
+        <p className="mt-3 text-[0.8125rem] text-muted">{m.dash_modules_none()}</p>
       ) : (
         <div className="mt-3 overflow-x-auto">
-          <table className={`${DATA_TABLE} min-w-[720px]`}>
+          <table className={`${DATA_TABLE} max-md:min-w-[720px]`}>
             <thead>
               <tr className="border-b border-line text-left text-muted">
                 <th scope="col" className="py-1.5 pr-3 font-medium">

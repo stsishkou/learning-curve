@@ -568,7 +568,7 @@ export function finishRange(
   if (ids.size === 0) return null
   const scope = forecastPools(plan, now).basis(ids)
   if (scope === 'plan') return null
-  const every = futures(plan, now, seed, runs)
+  const every = simulatedFinishes(plan, now, seed, runs)
   const days = Array.from({ length: runs }, (_, run) => {
     let last = -Infinity
     for (const id of ids) last = Math.max(last, every.get(id)?.[run] ?? Infinity)
@@ -588,7 +588,7 @@ export function finishRange(
 const drawnFutures = new WeakMap<Plan, Map<string, Map<string, number[]>>>()
 
 /** Each course's finish in each simulated future, Infinity where it is not finished within `REACH` */
-function futures(plan: Plan, now: number, seed: number, runs: number): Map<string, number[]> {
+export function simulatedFinishes(plan: Plan, now: number, seed: number, runs: number): Map<string, number[]> {
   const key = `${now}:${seed}:${runs}`
   const known = drawnFutures.get(plan)?.get(key)
   if (known) return known

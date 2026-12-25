@@ -3,6 +3,8 @@ import { NextChip, nextLead } from '@lc/planner'
 import { getRouteApi, useMatches, useNavigate } from '@tanstack/react-router'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 
+import { FOCUS_PRESSED } from './focus-source'
+
 const root = getRouteApi('__root__')
 
 // Asked rather than streamed: a browser keeps six connections to one server, and every open tab would hold one.
@@ -40,11 +42,13 @@ function useReading(): Reading {
     const timer = window.setInterval(onShow, EVERY)
     document.addEventListener('visibilitychange', onShow)
     window.addEventListener('focus', onShow)
+    window.addEventListener(FOCUS_PRESSED, onShow)
     return () => {
       stop.abort()
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', onShow)
       window.removeEventListener('focus', onShow)
+      window.removeEventListener(FOCUS_PRESSED, onShow)
     }
   }, [revision, routeId])
   return { snapshot, at }

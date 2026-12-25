@@ -17,6 +17,7 @@ export interface Notes {
   canWrite: boolean
   save: (key: string, markdown: string, revision: number) => Promise<NoteSaved>
   append: (uid: string, section: NoteSection, text: string) => Promise<SessionNote>
+  recall: (uid: string, key: string, question: string, verdict: 'got' | 'again') => Promise<SessionNote>
   /** Makes a version the note's text again; absent where the host keeps no versions or they cannot be changed */
   restore?: ((key: string, revision: number) => Promise<SessionNote>) | undefined
   source: NotesSource
@@ -46,6 +47,11 @@ export function useNotes(source: NotesSource | undefined): Notes | null {
     },
     append: async (uid, section, text) => {
       const note = await source.append(uid, section, text, noteLocale())
+      keep(note.key, note)
+      return note
+    },
+    recall: async (uid, key, question, verdict) => {
+      const note = await source.recall(uid, key, question, verdict)
       keep(note.key, note)
       return note
     },

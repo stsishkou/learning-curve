@@ -47,7 +47,7 @@ export function TimelineLegend({ changed, paused, load, away = false }: Props) {
   return (
     <ul
       aria-label={m.timeline_legend()}
-      className="flex flex-wrap gap-x-4 gap-y-1.5 px-3.5 py-3 text-[12px] text-muted md:px-5"
+      className="flex flex-wrap gap-x-4 gap-y-1.5 px-3.5 py-3 text-[0.75rem] text-muted md:px-5"
     >
       {items.map(({ label, mark, red }) => (
         <li key={label} className="flex items-center gap-1.5" data-red={red}>

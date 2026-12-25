@@ -78,11 +78,11 @@ export interface TimeOff {
 // A finger needs the whole row; with a pointer the fields stay as compact as the rest of the app's.
 const TALL = 'max-md:min-h-11'
 const CONTROL = `${INPUT} ${TALL}`
-const CHECK = 'flex items-center gap-2 text-[13.5px] max-md:min-h-11'
+const CHECK = 'flex items-center gap-2 text-[0.84375rem] max-md:min-h-11'
 const SWITCH =
   'relative h-5 w-9 flex-none cursor-pointer appearance-none rounded-full bg-line transition-colors duration-150 before:absolute before:top-0.5 before:left-0.5 before:size-4 before:rounded-full before:bg-surface before:transition-transform before:duration-150 checked:bg-ink checked:before:translate-x-4'
 const CHIP =
-  'rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-[13px] text-muted transition-colors duration-150 hover:text-ink max-md:min-h-11 max-md:px-1 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg disabled:cursor-default'
+  'rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-[0.8125rem] text-muted transition-colors duration-150 hover:text-ink max-md:min-h-11 max-md:px-1 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg disabled:cursor-default'
 
 interface Props {
   /** The form's id: a button outside it submits it with `form` */
@@ -307,7 +307,7 @@ export function EventForm({
                 </option>
               ))}
             </select>
-            <p id={`${ids}-kind-hint`} className="text-[12.5px] text-muted">
+            <p id={`${ids}-kind-hint`} className="text-[0.78125rem] text-muted">
               {type === 'personal' ? m.field_kind_personal_hint() : m.field_kind_hint()}
             </p>
           </div>
@@ -361,7 +361,7 @@ export function EventForm({
               </div>
             )}
             {whole && onTimeOff && (
-              <p id={`${ids}-away-hint`} className="text-[12.5px] text-muted">
+              <p id={`${ids}-away-hint`} className="text-[0.78125rem] text-muted">
                 {m.preset_away_hint()}
               </p>
             )}
@@ -411,7 +411,7 @@ export function EventForm({
             )}
           </div>
           {nextDay && (
-            <p id={`${ids}-end-hint`} className="text-[12.5px] text-muted">
+            <p id={`${ids}-end-hint`} className="text-[0.78125rem] text-muted">
               {m.field_ends_next_day({ length: fmtDuration(parseLocal(end) - parseLocal(start)) })}
             </p>
           )}
@@ -546,7 +546,7 @@ export function EventForm({
                 </option>
               ))}
           </select>
-          <p id={`${ids}-reminder-hint`} className="text-[12.5px] text-muted">
+          <p id={`${ids}-reminder-hint`} className="text-[0.78125rem] text-muted">
             {rrule !== undefined && !isNew
               ? m.field_reminder_series()
               : reminders && !reminders.on
@@ -572,7 +572,7 @@ export function EventForm({
             />
             {m.field_count_busy()}
           </label>
-          <p id={`${ids}-busy-hint`} className="text-[12.5px] text-muted">
+          <p id={`${ids}-busy-hint`} className="text-[0.78125rem] text-muted">
             {m.field_count_busy_hint()}
           </p>
           {!free && ask && <div className="mt-1.5">{ask}</div>}
@@ -581,13 +581,13 @@ export function EventForm({
       <label className={FIELD}>
         {m.field_description()}
         <textarea
-          className={`${INPUT} field-sizing-content max-h-[18lh] ${expanded ? 'min-h-[240px]' : 'min-h-[120px]'} resize-y text-[14px]/[1.5]`}
+          className={`${INPUT} field-sizing-content max-h-[18lh] ${expanded ? 'min-h-[240px]' : 'min-h-[120px]'} resize-y text-[0.875rem]/[1.5]`}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
       </label>
       {error && (
-        <p className="text-[13px] text-today-ink" role="alert">
+        <p className="text-[0.8125rem] text-today-ink" role="alert">
           {error}
         </p>
       )}

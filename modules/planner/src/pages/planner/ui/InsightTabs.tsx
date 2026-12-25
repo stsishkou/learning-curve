@@ -1,8 +1,9 @@
 import { m } from '@lc/i18n/messages'
-import type { Occurrence, Plan, PlanEvent } from '@lc/plan-domain'
+import type { Occurrence, Plan, PlanChange, PlanEvent } from '@lc/plan-domain'
 import { Hint, Segmented } from '@lc/ui'
 import { useState, type ReactNode } from 'react'
 
+import { RoutinesList } from '../../../features/manage-calendars'
 import { BudgetPanel } from '../../../widgets/budget-panel'
 import { CourseProgress } from '../../../widgets/course-progress'
 import { GoalLadder } from '../../../widgets/goal-ladder'
@@ -32,6 +33,10 @@ interface Props {
   onReview: () => void
   /** Present where the plan can be changed and the week is not over: opens Reschedule for it */
   onReschedule?: (() => void) | undefined
+  /** Present where the plan can be changed: lowers the week */
+  onCapacity?: ((changes: PlanChange[]) => Promise<void>) | undefined
+  /** Present where the plan can be changed: marks a routine's occurrence done */
+  onRoutine?: ((changes: PlanChange[]) => Promise<void>) | undefined
   /** What the Week tab shows right under the week's hours */
   children?: ReactNode
 }
@@ -52,12 +57,14 @@ export function InsightTabs({
   onPickDay,
   onReview,
   onReschedule,
+  onCapacity,
+  onRoutine,
   children,
 }: Props) {
   const [tab, setTab] = useState<Tab>('week')
   return (
     <section className="min-w-0 rounded-2xl border border-line bg-surface p-4 lg:flex lg:h-full lg:flex-col">
-      <div className="mb-3.5 grid justify-items-end gap-2 text-[13px] *:first:w-full">
+      <div className="mb-3.5 grid justify-items-end gap-2 text-[0.8125rem] *:first:w-full">
         <Segmented
           label={m.insights()}
           fill
@@ -75,7 +82,16 @@ export function InsightTabs({
       {/* On a wide screen the card is as tall as its column: a long course list scrolls inside it. */}
       <div className="lc-scroll-fade lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-3">
         {tab === 'week' && (
-          <BudgetPanel plan={plan} weekItems={weekItems} week={weekStart} lead={children} onReschedule={onReschedule}>
+          <BudgetPanel
+            plan={plan}
+            weekItems={weekItems}
+            week={weekStart}
+            lead={children}
+            onReschedule={onReschedule}
+            onCapacity={onCapacity}
+            routines={<RoutinesList plan={plan} week={weekStart} onChange={onRoutine} />}
+            now={now}
+          >
             <GoalLadder plan={plan} weekStart={weekStart} onReview={onReview} />
           </BudgetPanel>
         )}

@@ -70,7 +70,7 @@ function Asking({ plan, asked, rebalance, onKeep, onShow, parked = false, onClos
       }
     >
       <div className="grid min-w-0 gap-3">
-        <p className="text-[13.5px] text-muted">{m.day_off_ask_intro()}</p>
+        <p className="text-[0.84375rem] text-muted">{m.day_off_ask_intro()}</p>
         <DayOffAsk
           ask={ask}
           plan={plan}
@@ -78,7 +78,7 @@ function Asking({ plan, asked, rebalance, onKeep, onShow, parked = false, onClos
           onShow={onShow && ((price) => onShow(withFollow(plan, asked.changes, ask.follow, ask.slide), price))}
         />
         {error && (
-          <p className="text-[13px] text-today-ink" role="alert">
+          <p className="text-[0.8125rem] text-today-ink" role="alert">
             {error}
           </p>
         )}

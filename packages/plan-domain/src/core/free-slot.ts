@@ -1,6 +1,7 @@
 import { blockedDays } from './blocked-days'
 import type { BusyBlock } from './busy'
 import { DAY, HOUR, mondayOf, startOfDay, weekday, ymd } from './dates'
+import type { HourPreference } from './hour-bands'
 import { isStudy } from './kinds'
 import { occurrences } from './occurrences'
 import { studyHoursOn } from './rules'
@@ -32,6 +33,8 @@ export interface FreeSlotOptions {
   days?: number
   /** The calendar the slot is for: the days that calendar alone is paused on are skipped too */
   calendar?: string
+  /** The person's good hours, when they asked for them: within a day, a slot in a good hour comes before one in a weak hour (GH-tie) */
+  hours?: HourPreference | undefined
 }
 
 export interface FreeSlot {
@@ -88,7 +91,7 @@ function takenOn(plan: Plan, day: number, spans: readonly WindowSpan[], busy: Bu
 
 /** `freeSlots`; with `alone`, a study day past the limit is taken when the session is the day's only study. */
 function search(plan: Plan, options: FreeSlotOptions, alone: boolean): FreeSlots {
-  const { from, length, except, busy = [], days = FREE_SLOT_DAYS } = options
+  const { from, length, except, busy = [], days = FREE_SLOT_DAYS, hours } = options
   const windows = plan.meta.studyTime ? windowsByDay(plan.meta.studyTime) : null
   const byDay = windowsByDay(plan.meta.studyTime ?? [])
   const limit = except?.study === false ? undefined : plan.meta.dayLimit
@@ -125,6 +128,10 @@ function search(plan: Plan, options: FreeSlotOptions, alone: boolean): FreeSlots
     if (preferred !== undefined) {
       const at = day + preferred * HOUR
       starts.sort((a, b) => Math.abs(a - at) - Math.abs(b - at) || a - b)
+    }
+    if (hours) {
+      const score = (start: number) => hours(weekday(day), (start - day) / MINUTE)
+      starts.sort((a, b) => score(b) - score(a))
     }
     const s = starts.find((start) => start >= first && !taken.some((t) => t.s < start + length && start < t.e))
     if (s === undefined) continue

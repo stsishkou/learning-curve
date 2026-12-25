@@ -290,7 +290,7 @@ export function CalendarSyncDialog(props: Props) {
       onClose={onClose}
     >
       <form id={formId} onSubmit={submit}>
-        {!status.writable && <p className="mt-3 text-[13px] text-muted">{m.sync_read_only({ app })}</p>}
+        {!status.writable && <p className="mt-3 text-[0.8125rem] text-muted">{m.sync_read_only({ app })}</p>}
         {asking && (
           <Steps
             callback={origin && `${origin}${callbackPath}`}
@@ -303,13 +303,13 @@ export function CalendarSyncDialog(props: Props) {
           />
         )}
         {connected && !choosing && (
-          <div className="mt-3.5 grid gap-0.5 rounded-[10px] bg-surface-2 px-3.5 py-2.5 text-[14px]">
+          <div className="mt-3.5 grid gap-0.5 rounded-[10px] bg-surface-2 px-3.5 py-2.5 text-[0.875rem]">
             {status.account && <p className="font-medium">{status.account}</p>}
             <p>{m.sync_connected({ date: fmtDay(toMinsk(status.connectedAt ?? 0)) })}</p>
-            <p className="text-[13px] text-muted">
+            <p className="text-[0.8125rem] text-muted">
               {m.sync_counts({ calendars: status.calendars, events: status.events })}
             </p>
-            <p className="text-[13px] text-muted">
+            <p className="text-[0.8125rem] text-muted">
               {working
                 ? m.sync_syncing()
                 : status.lastRound
@@ -335,9 +335,9 @@ export function CalendarSyncDialog(props: Props) {
           />
         )}
         {connected && !choosing && (
-          <details className="mt-3 text-[13px]/[1.45]">
+          <details className="mt-3 text-[0.8125rem]/[1.45]">
             <summary className="cursor-pointer text-muted hover:text-ink">{m.sync_safe_title()}</summary>
-            <ul className="mt-1.5 grid list-disc gap-1 pl-5 text-[12.5px] text-muted">
+            <ul className="mt-1.5 grid list-disc gap-1 pl-5 text-[0.78125rem] text-muted">
               <li>{m.sync_safe_other({ app })}</li>
               <li>{m.sync_safe_ours({ app })}</li>
               <li>{m.sync_safe_event({ app })}</li>
@@ -347,7 +347,7 @@ export function CalendarSyncDialog(props: Props) {
           </details>
         )}
         {note && (
-          <p className={`mt-3 ${note.quiet ? 'text-[13px]/[1.45] text-muted' : NOTE}`} role="alert">
+          <p className={`mt-3 ${note.quiet ? 'text-[0.8125rem]/[1.45] text-muted' : NOTE}`} role="alert">
             {note.text}
           </p>
         )}

@@ -24,6 +24,11 @@ export interface PlanCalendar {
    * so the weekly budget, the re-balance and the feeds count them
    */
   hidden?: boolean
+  /**
+   * The day (`YYYY-MM-DD`) the person set the course aside without finishing it: its open sessions are out of the plan
+   * until it is picked up again (`calendar.aside`). Only set in the viewer's edits, never by a course's content.
+   */
+  aside?: string
   /** Labels given in the viewer or by a chat, such as a provider or a program; its sessions carry them too */
   labels?: string[]
   /**
@@ -31,10 +36,15 @@ export interface PlanCalendar {
    * and a re-plan does not move it, so the slip a re-plan absorbs stays in view.
    */
   finish?: string
+  /**
+   * The calendar's deadline is an exam: the material is meant to end `margin` days before it, and the days between
+   * hold the course's recall sessions (EXAM-aim). Only `calendar.exam` writes it, and only with a deadline.
+   */
+  exam?: { margin: number }
 }
 
 /** `review` is a short session that goes back to a finished module; it is planned in the viewer, not generated. */
-export type EventKind = 'study' | 'lab' | 'quiz' | 'exam' | 'buffer' | 'personal' | 'milestone' | 'review'
+export type EventKind = 'study' | 'lab' | 'quiz' | 'exam' | 'buffer' | 'personal' | 'milestone' | 'review' | 'routine'
 
 /** A single event. Times are Europe/Minsk wall-clock strings: `YYYY-MM-DDTHH:MM`. */
 export interface PlanEvent {
@@ -55,6 +65,8 @@ export interface PlanEvent {
   skip?: string[]
   /** The session is finished: set by hand in the viewer */
   done?: boolean
+  /** A routine only: its hours count toward the week's planned hours (`counts` is false or absent for the gym) */
+  counts?: boolean
   /** The session's length was already set to the real pace of its course: forecasts take it as it is */
   paced?: boolean
   /**
@@ -142,13 +154,29 @@ export interface PlanMeta {
   studyTime?: StudyWindow[]
   /** The switches of each kind of time away, as changed in Settings */
   away?: AwayDefaults
+  /** Progress says facts and no verdicts: no lateness, no forecast against a target (`docs/specs/progress.md`) */
+  quiet?: true
+  /** The free-slot placer orders slots by the person's good hours (`docs/specs/good-hours.md`); off when absent */
+  goodHours?: true
+  /** The week streak as the person set it: `off` hides it, `paused` are the Mondays `YYYY-MM-DD` of weeks it rests */
+  streak?: StreakSettings
+  /** The weeks the person lowered, by Monday `YYYY-MM-DD`: read a week's hours through `weekBudget` (CAP-week-fraction) */
+  weekCapacity?: Record<string, WeekCapacity>
+}
+
+/** A week's capacity set by the person: a share of what the week would hold, or its hours, never above it */
+export type WeekCapacity = { share: number } | { hours: number }
+
+export interface StreakSettings {
+  off?: true
+  paused?: string[]
 }
 
 /** A week as the person reviewed it: their note, and the week's numbers when the review was saved. */
 export interface WeekNote {
   /** Monday of the week, YYYY-MM-DD */
   week: string
-  /** One line in the person's words; may be empty */
+  /** A few lines in the person's words, at most `NOTE_MAX` characters; may be empty */
   note: string
   /** Study hours planned, done as planned, and really spent on the done sessions */
   planned: number

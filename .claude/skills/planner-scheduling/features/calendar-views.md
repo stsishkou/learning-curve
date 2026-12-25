@@ -1,6 +1,6 @@
 # Calendar views
 
-Reviewed: 2026-12-23 at 51c263b4. Source of truth:
+Reviewed: 2026-12-24 at 6782ba95. Source of truth:
 
 - **Code:** `modules/planner/src/widgets/week-grid/`, `modules/planner/src/widgets/runway/`, `modules/planner/src/widgets/month-grid/`, `modules/planner/src/widgets/year-grid/`, `modules/planner/src/widgets/timeline-lanes/`, `modules/planner/src/pages/planner/` and `modules/planner/src/pages/timeline/`.
 - **Designs:** `docs/superpowers/specs/2026-12-14-v2-look-design.md`, `docs/superpowers/specs/2026-12-14-v2-phone-design.md`, `docs/superpowers/specs/2026-12-14-v2-placement-design.md` (the runway), `docs/superpowers/specs/2026-12-01-follow-the-moved-day-design.md`, `docs/superpowers/specs/2026-11-27-event-expand-design.md`, `docs/superpowers/specs/2026-12-01-whole-course-editing-design.md`, `docs/superpowers/specs/2026-12-09-split-part-in-topic-thread-design.md` `docs/superpowers/specs/2026-12-09-event-multi-select-design.md` and `docs/superpowers/specs/2026-12-15-v2-calendar-list-design.md`.
@@ -82,6 +82,7 @@ What these mean for every build:
 - **Time outside study stands apart** (23 Dec): «Личное» has its own «Вне учёбы» group in the calendars list, and its hours are a quiet block of its colour with a thin ring and no edge (`EVENT_AWAY`, `isTimeAway`; TA-quiet-block, CL-system-locked). The group leads to what others see of it (SHR).
 - **What comes next is in the app's bar** (23 Dec): one chip on every page and the tab's title (`widgets/next-chip`, `apps/web/src/shell/NextUp.tsx`). Rules: `docs/specs/next-up.md`.
 - **Сегодня folds the parts of one topic** under its name (23 Dec, LOOK-parts-fold): `runsOf` in `widgets/now-next/ui/NowNext.tsx`.
+- **A course has a life** (24 Dec, B11, LIFE): its state is read from its sessions (`courseState`, `packages/plan-domain/src/core/course-life.ts`); only *set aside* is stored (`calendar.aside`, `edits.aside`), and its open sessions then leave the plan until it is picked up and placed again from now by `placeOnward`. `queueOrder` is the one list of the courses that count, so the queue, the forecast, Reschedule, the catch-up order and the countdown's nearest deadline skip a course that is over. The Courses page ends with `CourseLife` (`features/manage-calendars`): the «Пройдено» logbook (`courseLogbook`) and the set-aside courses under a shut disclosure; the calendar list folds the courses that are over. Rules: `docs/specs/course-life.md`.
 - **Slide between periods.** The calendar slides the way the period goes (`modules/planner/src/pages/planner/model/slide.ts`).
 - **Timeline page.** One lane per course, with:
   - a course dragged whole, together with its deadline and its pause;
@@ -98,6 +99,7 @@ What these mean for every build:
 
 ## Rules that hold
 
+- **A course's life, the courses that count and the logbook:** `docs/specs/course-life.md`, LIFE-state to LIFE-logbook-empty.
 - **Where each action is found:** `docs/specs/toolbar.md`, BAR-order to BAR-search-finds-all. **What comes next:** `docs/specs/next-up.md`.
 - **Selecting and moving several events:** `docs/specs/event-selection.md`, SEL-modifier-toggles to SEL-announced.
 - **Course colours, outcomes and red:** `docs/specs/look.md`, LOOK-mark-contrast to LOOK-all-day-colour.
@@ -105,6 +107,7 @@ What these mean for every build:
 - **The runway's clicks and its narrow rows:** `docs/specs/runway.md`, RWY-layers-pass to RWY-stage-cut, RWY-late-below and RWY-spare-line.
 - **What a phone opens on:** `docs/specs/phone.md`, PH-home-first to PH-day-done.
 - **From 1024 px the planner's week is whole beside the side column,** a change shown or not: its columns narrow rather than the grid scrolling to today and cutting Monday off (`TheWholeWeekAt1024`, 2f92eb77; with a change shown, PV-beside).
+- **From 701 px (`md`) the week shares its width too,** its 101 px column minimum holds only on a phone (PH-tablet-fits); the month's day at a phone's width is dots (PH-month-dots), and its chips keep the part counter whole (LOOK-month-counter).
 - **An event that spans days stays whole** in the week, in drags and in a series (6cf0cd7), and **moves whole from any of its parts,** with its own length and the grabbed part under the pointer. Pinned by the `AnOvernightEventMovesBy…` and `ALaterDayChipCarriesTheWholeEvent` stories of `WeekGrid`.
 - **An edge is offered only where the event really starts or ends,** and is pulled inside its own day (`AnOvernightEventIsResizedByItsOwnEdges`).
 - **An event of one day crosses midnight by drag or by the keys** when the grid draws that edge of the day (00:00 or 24:00); with fewer hours drawn, its drag stays inside them. Pinned by the `AnEventIsDraggedOverMidnight` and `AnEventIsMovedOverMidnightWithTheKeyboard` stories of `WeekGrid`.
@@ -129,6 +132,7 @@ What these mean for every build:
 
 ## Trajectory
 
+- **Course life, left:** the Calendars dialog does not group courses by state or offer Pick up; a finished course with a deadline ahead keeps its lane on the timeline (`lanes.test.ts`); the logbook's notes link opens all notes, not the course's; a milestone returns at its old day on pick-up. Source: 24 Dec, B11. Size S each.
 - **Next:** the day-header menu wired to time off.
 - **Then:** the re-balance preview's stage 2 is on the grid (15 Dec, see Now); what is left is [Re-balance](placement/rebalance.md), Open 8: the month's counts (V4) and the timeline's draft on the week grid.
 

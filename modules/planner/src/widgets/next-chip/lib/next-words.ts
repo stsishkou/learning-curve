@@ -1,6 +1,6 @@
 import { fmtDuration, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { hm, toMinsk } from '@lc/plan-domain'
+import { hm, parseLocal, toMinsk } from '@lc/plan-domain'
 import { nextUp, type FocusSnapshot, type NextUp } from '@lc/plan-domain/focus'
 
 import { dayHourText } from '../../../shared/lib'
@@ -16,7 +16,7 @@ export function nextWords(next: NextUp, now: number): { time: string; what: stri
     }
     case 'started':
       return {
-        time: next.since < 60_000 ? m.next_now() : m.next_started({ time: fmtDuration(next.since) }),
+        time: next.since < 60_000 ? m.next_now() : m.next_started({ time: hm(parseLocal(next.session.start)) }),
         what: next.session.title,
       }
     case 'event':

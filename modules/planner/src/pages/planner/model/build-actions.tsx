@@ -20,6 +20,7 @@ import {
   MoveHorizontal,
   PanelRight,
   Redo2,
+  Repeat,
   Search,
   Settings,
   Share2,
@@ -57,6 +58,7 @@ export type DialogName =
   | 'settings'
   | 'daysOff'
   | 'course'
+  | 'routine'
   | 'notes'
   | 'goalDrafts'
 
@@ -178,6 +180,14 @@ export function buildActions(ctx: Context): PlannerAction[] {
       icon: <GraduationCap {...ICON} />,
       menu: 'always',
       run: () => ctx.open('course'),
+    },
+    {
+      id: 'new-routine',
+      group: plan,
+      label: m.routine_new(),
+      icon: <Repeat {...ICON} />,
+      menu: 'always',
+      run: () => ctx.open('routine'),
     },
     ...notes,
     {

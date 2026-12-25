@@ -59,7 +59,7 @@ export function ShareAddresses({ plan, source }: Props) {
 
   return (
     <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3">
-      {shares?.length === 0 && <p className="text-[13.5px] text-muted">{m.share_empty()}</p>}
+      {shares?.length === 0 && <p className="text-[0.84375rem] text-muted">{m.share_empty()}</p>}
       {shares !== null && shares.length > 0 && (
         <>
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
@@ -77,12 +77,12 @@ export function ShareAddresses({ plan, source }: Props) {
               />
             ))}
           </ul>
-          <p className="text-[12.5px] text-muted">{m.share_slow()}</p>
-          {isLocal(source.addressOf('')) && <p className="text-[12.5px] text-today-ink">{m.share_local_only()}</p>}
+          <p className="text-[0.78125rem] text-muted">{m.share_slow()}</p>
+          {isLocal(source.addressOf('')) && <p className="text-[0.78125rem] text-today-ink">{m.share_local_only()}</p>}
         </>
       )}
       {error && (
-        <p className="text-[13px] text-today-ink" role="alert">
+        <p className="text-[0.8125rem] text-today-ink" role="alert">
           {error}
         </p>
       )}

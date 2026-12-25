@@ -5,7 +5,7 @@ import { useId } from 'react'
 
 // A chip may shrink to the row and cut its name, so a long course name never pushes a phone sideways.
 const CHIP =
-  'inline-flex max-w-full min-w-0 cursor-pointer items-center gap-[7px] rounded-full border border-line-soft py-[5px] pr-[11px] pl-[9px] text-[13px] whitespace-nowrap text-muted hover:text-ink has-checked:border-cal has-checked:bg-[color-mix(in_srgb,var(--c)_12%,var(--surface))] has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus'
+  'inline-flex max-w-full min-w-0 cursor-pointer items-center gap-[7px] rounded-full border border-line-soft py-[5px] pr-[11px] pl-[9px] text-[0.8125rem] whitespace-nowrap text-muted hover:text-ink has-checked:border-cal has-checked:bg-[color-mix(in_srgb,var(--c)_12%,var(--surface))] has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus'
 
 interface Props {
   calendars: PlanCalendar[]
@@ -27,7 +27,7 @@ export function CalendarPicker({ calendars, value, single, all = !single, onChan
 
   return (
     <div className="grid min-w-0 gap-1.5" role={single ? 'radiogroup' : 'group'} aria-labelledby={`${ids}-label`}>
-      <span id={`${ids}-label`} className="text-[13px] text-muted">
+      <span id={`${ids}-label`} className="text-[0.8125rem] text-muted">
         {m.calendars()}
       </span>
       <div className="flex min-w-0 flex-wrap gap-1.5">

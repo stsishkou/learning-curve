@@ -11,8 +11,11 @@ type GoalDecide = Extract<PlanChange, { type: 'goal.decide' }>
 
 interface Props {
   event: Pick<PlanEvent, 'uid' | 'title' | 'description' | 'goalDraft'>
-  /** `focus` and `card` show the whole brief; `line` only the goal, in at most two lines */
-  density: 'focus' | 'card' | 'line'
+  /**
+   * `focus` and `card` show the whole brief; `line` only the goal, in at most two lines; `compact` the goal in one line and
+   * the row of place and links, with no frame, for the side panel's small card
+   */
+  density: 'focus' | 'card' | 'line' | 'compact'
   /** Shows Open module and Open course; the card has a button of its own */
   links?: boolean | undefined
   /** Present for a person who can edit: answers the drafted goal with one `goal.decide`, rejecting with the reason */
@@ -30,7 +33,9 @@ export function SessionBrief({ event, density, links = false, onDecide }: Props)
   const draft = event.goalDraft
   if (density === 'line') {
     return brief.goal ? (
-      <span className="line-clamp-2 text-[12.5px]/[1.45] text-muted">{m.brief_goal_line({ goal: brief.goal })}</span>
+      <span className="line-clamp-2 text-[0.78125rem]/[1.45] text-muted">
+        {m.brief_goal_line({ goal: brief.goal })}
+      </span>
     ) : null
   }
   const place = [
@@ -44,7 +49,7 @@ export function SessionBrief({ event, density, links = false, onDecide }: Props)
       ]
     : []
   const footer = (place.length > 0 || anchors.length > 0) && (
-    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted tabular-nums">
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.78125rem] text-muted tabular-nums">
       {place.length > 0 && <span>{place.join(' · ')}</span>}
       {anchors.map(({ href, label }) => (
         <a key={href} className={LINK} href={href} target="_blank" rel="noreferrer">
@@ -53,11 +58,25 @@ export function SessionBrief({ event, density, links = false, onDecide }: Props)
       ))}
     </p>
   )
+  // A draft waiting needs its buttons, which the compact brief has no room for: it shows the whole brief then.
+  if (density === 'compact' && draft === undefined) {
+    if (!brief.goal && !footer) return null
+    return (
+      <div className="grid gap-1">
+        {brief.goal && (
+          <span className="line-clamp-1 text-[0.78125rem]/[1.45] text-muted" title={brief.goal}>
+            {m.brief_goal_line({ goal: brief.goal })}
+          </span>
+        )}
+        {footer}
+      </div>
+    )
+  }
   // Without a goal, a line or a draft there is nothing to read: the place and the links stay, in one row.
   if (!brief.goal && !brief.lines.length && draft === undefined) {
     return footer || null
   }
-  const size = density === 'focus' ? 'text-[14.5px]/[1.5]' : 'text-[14px]/[1.5]'
+  const size = density === 'focus' ? 'text-[0.90625rem]/[1.5]' : 'text-[0.875rem]/[1.5]'
   return (
     <section
       ref={root}
@@ -131,7 +150,7 @@ function DraftGoal({ uid, draft, onDecide, onKept }: DraftProps) {
 
   return (
     <div className="grid gap-1.5 rounded-lg border border-dashed border-focus/50 px-3 py-2">
-      <p id={`${ids}-title`} className="text-[12.5px] font-semibold text-muted">
+      <p id={`${ids}-title`} className="text-[0.78125rem] font-semibold text-muted">
         {m.brief_draft_title()}
       </p>
       {editing === null ? (
@@ -152,7 +171,7 @@ function DraftGoal({ uid, draft, onDecide, onKept }: DraftProps) {
         />
       )}
       {onDecide && (
-        <div className="flex flex-wrap gap-2 text-[13px]">
+        <div className="flex flex-wrap gap-2 text-[0.8125rem]">
           {editing === null ? (
             <>
               <Button className="py-1.5!" disabled={busy} onClick={() => keep(draft)}>
@@ -178,7 +197,7 @@ function DraftGoal({ uid, draft, onDecide, onKept }: DraftProps) {
         </div>
       )}
       {error && (
-        <p className="text-[13px] text-today-ink" role="alert">
+        <p className="text-[0.8125rem] text-today-ink" role="alert">
           {error}
         </p>
       )}

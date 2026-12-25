@@ -23,18 +23,30 @@ import {
   type SessionGroup,
 } from '@lc/plan-domain'
 import {
+  earlyOffer,
   finishRecord,
+  easeDay,
   focusQueue,
   lateDay,
   longRun,
   loggedMinutes,
   reopenedWatch,
   sessionToTime,
+  type DayEase,
+  type EarlyOffer,
+  type EasedDay,
   type FinishAs,
   type LongRun,
 } from '@lc/plan-domain/focus'
-import { answeredBy, coursePace, lighterDay, restRatio, type CoursePace } from '@lc/plan-domain/insights'
-import { fromLastTime } from '@lc/plan-domain/notes'
+import {
+  answeredBy,
+  coursePace,
+  lighterDay,
+  restRatio,
+  returnOffer,
+  startAgainOffer,
+  type CoursePace,
+} from '@lc/plan-domain/insights'
 import {
   Button,
   calendarColor,
@@ -52,16 +64,25 @@ import {
   useFullscreen,
   useShortcuts,
 } from '@lc/ui'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { BusySource, OthersSource } from '../../../features/busy-overlay'
+import { LogDoneDialog } from '../../../features/log-done'
 import { FinishCards, useCourseFinish } from '../../../features/results/course-finish'
-import { planSummary, useFillHeight, useNow } from '../../../shared/lib'
-import { ScreenButtons, SessionBrief, SittingBar, sittingLabel, type MoveOutcome } from '../../../shared/ui'
+import { planSummary, useAnswered, useFillHeight, useNow } from '../../../shared/lib'
+import {
+  ScreenButtons,
+  SittingBar,
+  sittingLabel,
+  ReturnCard,
+  StartAgainCard,
+  UndoBar,
+  type MoveOutcome,
+} from '../../../shared/ui'
 import { Hourglass, SandStrip } from '../../../widgets/hourglass'
 import {
-  FinishNotePrompt,
-  LastTimeNote,
+  DebriefPrompt,
+  SessionPrepPanel,
   TimedNoteLine,
   useNotes,
   type NotesSource,
@@ -116,6 +137,12 @@ interface Props {
   onStartHandled?: (() => void) | undefined
   /** The host asks to open the done `session` again as the page opens, as Continue in the event's card does */
   reopenNow?: boolean | undefined
+  /** Present when the host can take the person to the planner: after a missed stretch Today offers Start again there */
+  onStartAgain?: (() => void) | undefined
+  /** Back from sick leave, the weeks the person chose to lower, each with its share: Plan shows the plan to keep (CAP-return-today) */
+  onReturn?: ((weeks: { monday: number; share: number }[]) => void) | undefined
+  /** With `onStartAgain`: opens Catch-up on the planner, for the compared options */
+  onCatchUp?: (() => void) | undefined
   /** The owner's session notes: where the last part said to start, a line while timed and one after Finish */
   notes?: NotesSource | undefined
 }
@@ -135,10 +162,12 @@ function stopwatchText(ms: number) {
 }
 
 // Whole multiples of the glass's 31 × 59 cells, so it fills its box at one, two and three device pixels per CSS pixel.
-const GLASS_BOX = 'h-[118px] w-[62px] md:h-[177px] md:w-[93px]'
-// A long reading (`1:05:04`, `+35:02`) is set smaller on a phone, where the large one is wider than the card.
-const PHONE_DIGITS = { short: 'text-[72px]/[1]', long: 'text-[52px]/[1]' }
-const DIGITS = 'md:text-[104px]/[1]'
+const GLASS_BOX = 'h-[118px] w-[62px] @min-[44rem]:h-[177px] @min-[44rem]:w-[93px]'
+// A long reading (`1:05:04`, `+35:02`) is set smaller on a phone, where the large one is wider than the card. The big
+// glass and digits stand side by side only in a card 44 rem wide: at a larger text size, or beside the side column,
+// the card is narrower than the row.
+const PHONE_DIGITS = { short: 'text-[4.5rem]/[1]', long: 'text-[3.25rem]/[1]' }
+const DIGITS = '@min-[44rem]:text-[6.5rem]/[1]'
 // Expand and Full screen. From md up the card has the screen's height and the watch row takes what the rest of the
 // card leaves, as a size container: the glass is as tall as the row (`--glass`) unless that would take more than
 // 24% of its width from the digits, and the digits take the width it leaves (`--beside`), counted in their own width
@@ -230,9 +259,23 @@ export function FocusPage(props: Props) {
   const [own, setOwn] = useState<string | undefined>(undefined)
   const picked = wanted ?? own
   const pick = (uid: string | undefined) => (onPick ? onPick(uid) : setOwn(uid))
+  const { onStartAgain, onCatchUp } = props
+  const again = useMemo(
+    () => (now === null || !canEdit || !onStartAgain ? null : startAgainOffer(plan, now)),
+    [plan, now, canEdit, onStartAgain],
+  )
+  const [againHidden, setAgainHidden] = useState(false)
+  const { onReturn } = props
+  const answered = useAnswered('learning-curve:return-offer')
+  const comeBack = useMemo(
+    () => (now === null || !canEdit || !onReturn ? null : returnOffer(plan, now)),
+    [plan, now, canEdit, onReturn],
+  )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [logged, setLogged] = useState<Logged | null>(null)
+  // The offer for the time an early finish freed is made once: pressed, it is spent.
+  const [offerSpent, setOfferSpent] = useState(false)
   const [asking, setAsking] = useState<Asking | null>(null)
   const [adjusting, setAdjusting] = useState(false)
   // The stopwatch as Finish found it, while Undo can still give it back.
@@ -241,6 +284,11 @@ export function FocusPage(props: Props) {
   const notes = useNotes(props.notes)
   // The session Finish logged, while its one line is asked for.
   const [prompt, setPrompt] = useState<string | null>(null)
+  // A tick on the day list goes the way a tick does on the Plan page: the time dialog, then the bar with Undo and the
+  // one question the end of a session asks (FOC-tick-same-path).
+  const [ticking, setTicking] = useState<string[]>([])
+  const [ticked, setTicked] = useState<{ uid: string; title: string } | null>(null)
+  const [tickAsk, setTickAsk] = useState<string | null>(null)
   useEffect(() => {
     if (!undo) return undefined
     const timer = setTimeout(() => setUndo(null), UNDO_MS)
@@ -273,13 +321,16 @@ export function FocusPage(props: Props) {
   // The bar reaches the plan or the likely length, whichever is longer, so the tick for the likely one fits on it.
   const span = Math.max(planned, likely ?? 0)
   const linkedBar = linked && groupBar(linked)
-  const last = notes && session ? fromLastTime(plan, notes.byKey, session.uid) : null
   // The minutes of the sittings before this one come first on the bar, before the stopwatch's.
   const earlier = (linked?.doneMinutes ?? 0) * MINUTE
   const share = (ms: number) => `${(ms / (earlier + span)) * 100}%`
   // Read with the session Finish logged done, whether or not the host has read the plan again.
   const afterFinish = logged ? finishedIn(plan, logged.uid, logged.minutes) : plan
   const loggedGroup = logged ? groupOf(afterFinish, logged.uid) : null
+  const early =
+    logged && canEdit && !offerSpent && now !== null && watch.timed === null
+      ? earlyOffer(afterFinish, logged.uid, now)
+      : null
   // One booked sitting at a time: a group with a sitting booked goes on in that one, not in a new one.
   const waiting = openGroups(plan, parked).filter((g) => !g.next)
   const running = watch.running && watch.timed === session?.uid
@@ -373,6 +424,7 @@ export function FocusPage(props: Props) {
       pick(undefined)
       setAsking(null)
       setNote('')
+      setOfferSpent(false)
       setLogged({
         uid: event.uid,
         title: event.title,
@@ -587,6 +639,15 @@ export function FocusPage(props: Props) {
     return { outcome: lighter.slot, back: { type: 'event.patch', uid, patch: { start, end } } }
   }
 
+  async function ease(mode: DayEase): Promise<EasedDay | null> {
+    const at = fixed ?? nowMinsk()
+    setBusy(true)
+    const taken = await busyBetween(ownCalendar, others, laterDays(at))
+    setBusy(false)
+    if (taken.error) setError(m.busy_failed({ reason: taken.error }))
+    return easeDay(plan, at, mode, taken.blocks)
+  }
+
   const { history, onTravel } = props
   /** Undo of a move of the day's rest, only while that move is the plan's last step */
   async function moveBack() {
@@ -662,6 +723,54 @@ export function FocusPage(props: Props) {
     return `${today !== null && startOfDay(s) === today ? m.today() : fmtDay(s)}, ${hm(s)}–${hm(parseLocal(e.end))}`
   }
 
+  async function takeAhead(offer: Extract<EarlyOffer, { kind: 'ahead' }>) {
+    if (!(await press(offer.change))) return
+    setOfferSpent(true)
+    pick(offer.uid)
+  }
+
+  /** The one quiet offer for the time an early finish freed: nothing moves before its button is pressed */
+  function earlyLine(offer: EarlyOffer) {
+    const action = 'font-semibold text-focus hover:underline disabled:opacity-40'
+    if (offer.kind === 'rest') return m.focus_early_rest({ freed: offer.freed })
+    if (offer.kind === 'next') {
+      return (
+        <>
+          <span className="tabular-nums">
+            {m.focus_early_next({ freed: offer.freed, title: offer.title, time: hm(parseLocal(offer.start)) })}
+          </span>
+          <button
+            type="button"
+            className={action}
+            disabled={busy}
+            onClick={() => {
+              setOfferSpent(true)
+              pick(offer.uid)
+              start(offer.uid)
+            }}
+          >
+            {m.focus_early_next_start()}
+          </button>
+        </>
+      )
+    }
+    const was = plan.events.find((e) => e.uid === offer.uid)
+    return (
+      <>
+        <span className="tabular-nums">
+          {m.focus_early_ahead({
+            freed: offer.freed,
+            title: offer.title,
+            day: was ? fmtDay(parseLocal(was.start)) : '',
+          })}
+        </span>
+        <button type="button" className={action} disabled={busy} onClick={() => void takeAhead(offer)}>
+          {m.focus_early_ahead_do()}
+        </button>
+      </>
+    )
+  }
+
   /** What the status line offers for the rest of the session Finish logged, or what became of it. */
   function restLine(done: Logged) {
     const { rest } = done
@@ -718,19 +827,19 @@ export function FocusPage(props: Props) {
   const lines = (
     <>
       {reading.kind !== 'worked' && (
-        <p className="mt-1 text-[13px] text-muted tabular-nums">
+        <p className="mt-1 text-[0.8125rem] text-muted tabular-nums">
           {m.focus_worked_time({ time: stopwatchText(elapsed) })}
         </p>
       )}
       {(reading.kind === 'worked' || reading.kind === 'toBreak') && (
-        <p className={`${reading.kind === 'worked' ? 'mt-2.5' : 'mt-0.5'} text-[13px] text-muted tabular-nums`}>
+        <p className={`${reading.kind === 'worked' ? 'mt-2.5' : 'mt-0.5'} text-[0.8125rem] text-muted tabular-nums`}>
           {elapsed > planned
             ? m.focus_over({ time: fmtDuration(elapsed - planned) })
             : m.focus_left({ time: fmtDuration(planned - elapsed) })}
         </p>
       )}
       {like && likely !== null && (
-        <p className="mt-0.5 text-[13px] text-muted tabular-nums">
+        <p className="mt-0.5 text-[0.8125rem] text-muted tabular-nums">
           {(like.basis === 'course' ? m.focus_pace_course : m.focus_pace_all)({
             ratio: fmtRatio(like.pace),
             count: like.logged,
@@ -739,9 +848,9 @@ export function FocusPage(props: Props) {
         </p>
       )}
       {reading.kind === 'worked' && rhythm && !glass.due && (
-        <p className="mt-0.5 text-[13px] text-muted tabular-nums">{m.focus_break_in({ minutes: minutesLeft })}</p>
+        <p className="mt-0.5 text-[0.8125rem] text-muted tabular-nums">{m.focus_break_in({ minutes: minutesLeft })}</p>
       )}
-      <p className="mt-1 text-[14px] font-medium" role="status">
+      <p className="mt-1 text-[0.875rem] font-medium" role="status">
         {glass.due && rhythm && m.focus_break_due({ time: fmtDuration(rhythm.rest) })}
         {glass.rested && m.focus_break_over()}
         {glass.out && watch.timed === session?.uid && m.focus_glass_out()}
@@ -758,9 +867,22 @@ export function FocusPage(props: Props) {
 
       {!wide && <PageHeading title={<h2 className={PAGE_TITLE}>{plan.meta.title}</h2>} summary={planSummary(plan)} />}
 
-      <div ref={columns} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_340px]">
+      {again && onStartAgain && !againHidden && (
+        <StartAgainCard
+          offer={again}
+          onStart={onStartAgain}
+          onOther={onCatchUp ?? onStartAgain}
+          onDismiss={() => setAgainHidden(true)}
+        />
+      )}
+
+      {comeBack && onReturn && !answered.has(comeBack.key) && (
+        <ReturnCard offer={comeBack} onSet={onReturn} onDismiss={() => answered.add(comeBack.key)} />
+      )}
+
+      <div ref={columns} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_21.25rem]">
         <section
-          className={`relative flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface px-5 ${wide ? 'pb-6' : 'pb-10 md:pb-14'} ${screenRow ? 'pt-3' : 'pt-14'}`}
+          className={`@container relative flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface px-5 ${wide ? 'pb-6' : 'pb-10 md:pb-14'} ${screenRow ? 'pt-3' : 'pt-14'}`}
           // The card is the screen's height, so the watch can take what is left of it; it grows if it must.
           style={{
             ...calendarColor(color),
@@ -776,7 +898,7 @@ export function FocusPage(props: Props) {
                   {briefLinks.map(({ href, label }) => (
                     <a
                       key={href}
-                      className="flex items-center gap-1.5 text-[13.5px] text-focus hover:underline"
+                      className="flex items-center gap-1.5 text-[0.84375rem] text-focus hover:underline"
                       href={href}
                       target="_blank"
                       rel="noreferrer"
@@ -793,7 +915,7 @@ export function FocusPage(props: Props) {
                   expandHint={m.focus_expand_hint()}
                   onToggleExpanded={screenRow}
                   fullscreen={fullscreen.supported ? fullscreen : undefined}
-                  className="py-1! text-[13px]"
+                  className="py-1! text-[0.8125rem]"
                 />
               </div>
             </div>
@@ -810,36 +932,35 @@ export function FocusPage(props: Props) {
             {session ? (
               <>
                 <div className="min-w-0">
-                  <h2 className="flex items-baseline justify-center gap-2.5 text-[19px]/[1.35] font-semibold">
+                  <h2 className="flex items-baseline justify-center gap-2.5 text-[1.1875rem]/[1.35] font-semibold">
                     <Dot className="size-2.5 flex-none -translate-y-px" />
                     <span className="min-w-0">{session.title}</span>
                   </h2>
-                  <p className="mt-1.5 text-[13.5px] text-muted tabular-nums">
+                  <p className="mt-1.5 text-[0.84375rem] text-muted tabular-nums">
                     {when(session)} · {m.focus_planned({ time: fmtDuration(planned) })}
                   </p>
                   {/* Outside the glass, so the earlier sittings are in sight whether or not it shows. */}
                   {linked && linkedBar && (
                     <div className="mx-auto mt-2.5 grid max-w-[420px] min-w-[min(240px,70vw)] gap-1.5">
                       <SittingBar bar={linkedBar} current={session.uid} size="strip" label={sittingLabel(linked)} />
-                      <p className="text-[12.5px] text-muted tabular-nums">
+                      <p className="text-[0.78125rem] text-muted tabular-nums">
                         {m.focus_before_sitting({ done: linked.doneMinutes, total: linkedBar.total })}
                       </p>
                     </div>
                   )}
-                  <div className="mx-auto mt-3 grid max-w-[520px] justify-items-stretch gap-2.5 text-left empty:hidden">
-                    <SessionBrief
-                      key={session.uid}
-                      event={session}
-                      density="focus"
-                      links={!linkOnTop}
-                      onDecide={canEdit ? onChange : undefined}
-                    />
-                    {last && <LastTimeNote last={last} />}
-                  </div>
+                  <SessionPrepPanel
+                    className="mx-auto mt-3 max-w-[520px]"
+                    plan={plan}
+                    event={session}
+                    notes={notes}
+                    density="focus"
+                    links={!linkOnTop}
+                    onDecide={canEdit ? onChange : undefined}
+                  />
                 </div>
 
                 <div
-                  className={`flex min-w-0 flex-col items-center gap-x-12 gap-y-5 md:flex-row md:justify-center ${
+                  className={`flex min-w-0 flex-col items-center gap-x-12 gap-y-5 ${wide ? 'md:flex-row md:justify-center' : '@min-[44rem]:flex-row @min-[44rem]:justify-center'} ${
                     wide
                       ? `${WIDE_ROW} ${face === 'glass' ? BESIDE.glass : BESIDE.alone} ${UNDER[face]} ${digitsEm(digits)}`
                       : ''
@@ -884,7 +1005,7 @@ export function FocusPage(props: Props) {
                         tone={block.kind}
                       >
                         {readingOf(long ? RING_DIGITS.long : RING_DIGITS.short)}
-                        {caption && <p className="mt-[3cqw] text-[13px] font-medium">{caption}</p>}
+                        {caption && <p className="mt-[3cqw] text-[0.8125rem] font-medium">{caption}</p>}
                       </CountdownRing>
                       <div className="min-w-0">{lines}</div>
                     </div>
@@ -937,7 +1058,7 @@ export function FocusPage(props: Props) {
                           )}
                         </div>
                       )}
-                      {caption && <p className="mt-2.5 text-[13.5px] font-medium">{caption}</p>}
+                      {caption && <p className="mt-2.5 text-[0.84375rem] font-medium">{caption}</p>}
                       {lines}
                     </div>
                   )}
@@ -961,7 +1082,7 @@ export function FocusPage(props: Props) {
                       </>
                     ) : (
                       <>
-                        <span className="flex items-center gap-1.5 px-2 text-[14px] font-medium">
+                        <span className="flex items-center gap-1.5 px-2 text-[0.875rem] font-medium">
                           <Coffee size={16} aria-hidden /> {m.focus_break_on()}
                         </span>
                         <Button disabled={held} onClick={() => start(session.uid)}>
@@ -1015,14 +1136,14 @@ export function FocusPage(props: Props) {
                 )}
               </>
             ) : (
-              <p className="text-[15px] text-muted">{m.focus_empty()}</p>
+              <p className="text-[0.9375rem] text-muted">{m.focus_empty()}</p>
             )}
             {error && (
-              <p className="text-[13px] text-today-ink" role="alert">
+              <p className="text-[0.8125rem] text-today-ink" role="alert">
                 {error}
               </p>
             )}
-            <p className="flex min-h-5 flex-wrap items-center gap-x-3 text-[13px] text-done-ink" role="status">
+            <p className="flex min-h-5 flex-wrap items-center gap-x-3 text-[0.8125rem] text-done-ink" role="status">
               {logged && m.focus_logged({ title: logged.title, time: fmtDuration(logged.minutes * MINUTE) })}
               {logged && logged.paused > 0 && (
                 <span className="text-muted tabular-nums">
@@ -1083,12 +1204,18 @@ export function FocusPage(props: Props) {
                 </span>
               )}
             </p>
+            {early && (
+              <p className="flex flex-wrap items-center gap-x-3 text-[0.8125rem] text-muted">{earlyLine(early)}</p>
+            )}
             <FinishCards plan={plan} shown={finishes.shown} onClose={finishes.close} />
+            {notes?.canWrite && tickAsk && (
+              <DebriefPrompt key={tickAsk} notes={notes} plan={plan} uid={tickAsk} onClose={() => setTickAsk(null)} />
+            )}
             {notes?.canWrite && logged && prompt === logged.uid && (
-              <FinishNotePrompt
+              <DebriefPrompt
                 key={logged.uid}
                 notes={notes}
-                plan={plan}
+                plan={afterFinish}
                 uid={logged.uid}
                 onClose={() => setPrompt(null)}
               />
@@ -1110,14 +1237,16 @@ export function FocusPage(props: Props) {
               busy={busy}
               onPick={pick}
               onChange={canEdit ? press : undefined}
+              onTick={canEdit ? (uid) => setTicking([uid]) : undefined}
               onLighten={canEdit ? lighten : undefined}
+              onEase={canEdit ? ease : undefined}
               late={late}
               lastStep={history?.steps[history.cursor - 1]?.at}
               onMoveBack={onTravel && moveBack}
             />
           )}
           {listed.length > 0 && (
-            <h2 className="mt-5 text-[12px] font-semibold tracking-wide text-muted uppercase">{m.focus_later()}</h2>
+            <h2 className="mt-5 text-[0.75rem] font-semibold tracking-wide text-muted uppercase">{m.focus_later()}</h2>
           )}
           <ul className="mt-2 grid gap-1">
             {listed.map((e) => (
@@ -1130,16 +1259,16 @@ export function FocusPage(props: Props) {
                   disabled={watch.running && e.uid !== session?.uid}
                   onClick={() => pick(e.uid)}
                 >
-                  <b className="flex items-baseline gap-2 text-[13.5px]/[1.35] font-semibold">
+                  <b className="flex items-baseline gap-2 text-[0.84375rem]/[1.35] font-semibold">
                     <Dot className="size-2 flex-none -translate-y-px" />
                     <span className="min-w-0">{e.title}</span>
                   </b>
-                  <span className="block pl-4 text-[12.5px] text-muted tabular-nums">{when(e)}</span>
+                  <span className="block pl-4 text-[0.78125rem] text-muted tabular-nums">{when(e)}</span>
                 </button>
               </li>
             ))}
           </ul>
-          {!queue.length && <p className="mt-2 text-[13.5px] text-muted">{m.focus_empty()}</p>}
+          {!queue.length && <p className="mt-2 text-[0.84375rem] text-muted">{m.focus_empty()}</p>}
           {canEdit && (
             <UnfinishedList
               plan={plan}
@@ -1151,6 +1280,31 @@ export function FocusPage(props: Props) {
           )}
         </aside>
       </div>
+      <LogDoneDialog
+        plan={plan}
+        uids={ticking}
+        onChange={async (change) => {
+          await onChange(change)
+        }}
+        onDone={(uids) => {
+          const [uid] = uids
+          const event = plan.events.find((e) => e.uid === uid)
+          setTicked(uids.length === 1 && uid && event ? { uid, title: event.title } : null)
+          setTickAsk(uids.length === 1 && uid ? uid : null)
+        }}
+        onClose={() => setTicking([])}
+      />
+      {ticked && (
+        <UndoBar
+          label={m.tick_marked({ title: ticked.title })}
+          onUndo={() => {
+            setTicked(null)
+            setTickAsk(null)
+            void moveBack()
+          }}
+          onDismiss={() => setTicked(null)}
+        />
+      )}
       <LoggedTimeDialog
         question={question}
         busy={busy}

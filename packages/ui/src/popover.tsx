@@ -114,7 +114,7 @@ export function Popover({ label, icon, face, children, className = '', panelClas
         // Focusable itself, so a click between its controls keeps the focus inside instead of closing it.
         tabIndex={-1}
         // --cap: a caller's own ceiling on the panel's height, under the room it has.
-        className={`lc-layer m-0 max-h-[min(var(--room),var(--cap,100dvh))] min-w-[260px] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface p-3 text-ink shadow-[0_16px_40px_rgb(10_16_30/0.25)] outline-none ${panelClassName}`}
+        className={`lc-layer m-0 max-h-[min(var(--room),var(--cap,100dvh))] min-w-[260px] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface p-3 text-ink shadow-[0_16px_40px_rgb(10_16_30/0.25)] outline-none max-md:ml-2 ${panelClassName}`}
         style={{
           positionAnchor: anchor,
           inset: 'auto',

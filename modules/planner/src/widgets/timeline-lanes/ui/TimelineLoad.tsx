@@ -42,8 +42,8 @@ export function TimelineLoad({ scale, weeks, budget, budgetOf, pxPerDay }: Props
   return (
     <>
       <div className="sticky top-12 left-0 z-30 flex min-w-0 flex-col justify-center border-b border-line bg-surface px-3 md:px-4">
-        <span className="truncate text-[12px] font-medium">{m.timeline_load()}</span>
-        <span className="truncate text-[11.5px] text-muted tabular-nums">
+        <span className="truncate text-[0.75rem] font-medium">{m.timeline_load()}</span>
+        <span className="truncate text-[0.75rem] text-muted tabular-nums">
           {m.dash_budget({ hours: fmtHours(budget) })}
         </span>
       </div>
@@ -80,7 +80,7 @@ export function TimelineLoad({ scale, weeks, budget, budgetOf, pxPerDay }: Props
                 <span
                   data-hours
                   data-red={over ? 'late' : undefined}
-                  className={`absolute inset-x-0 top-0.5 text-center text-[10.5px]/[14px] tabular-nums ${over ? 'font-semibold text-today-ink' : 'text-muted'}`}
+                  className={`absolute inset-x-0 top-0.5 text-center text-[0.75rem]/[14px] tabular-nums ${over ? 'font-semibold text-today-ink' : 'text-muted'}`}
                 >
                   {number(week.hours)}
                 </span>

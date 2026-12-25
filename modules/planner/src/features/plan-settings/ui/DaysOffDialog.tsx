@@ -71,10 +71,11 @@ interface Props {
 
 const ICON = { size: 15, 'aria-hidden': true } as const
 const CHIP =
-  'inline-flex min-h-8 cursor-pointer items-center rounded-full border border-line-soft px-3 text-[13px] text-muted hover:text-ink has-checked:border-focus has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus'
+  'inline-flex min-h-8 cursor-pointer items-center rounded-full border border-line-soft px-3 text-[0.8125rem] text-muted hover:text-ink has-checked:border-focus has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus'
 const ROW_BUTTON =
   'inline-flex size-8 flex-none items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-focus'
-const LINK = 'inline-flex min-h-8 items-center text-[13px] font-semibold text-focus hover:underline max-md:min-h-11'
+const LINK =
+  'inline-flex min-h-8 items-center text-[0.8125rem] font-semibold text-focus hover:underline max-md:min-h-11'
 const WRAP = '@max-[26rem]:whitespace-normal @max-[26rem]:[overflow-wrap:anywhere]'
 // Two fields to a row while the dialog has room; on a phone each takes the whole width.
 const PAIR = 'grid grid-cols-2 items-start gap-3 @max-[26rem]:grid-cols-1'
@@ -125,7 +126,7 @@ function Entry({
   const label = `${titleOf(entry)}, ${rangeText(entry)}`
   return (
     <li className="relative flex items-center gap-2 rounded-lg border-b border-line-soft px-1.5 py-1.5 last:border-b-0 has-[[data-open]:hover]:bg-surface-2">
-      <span className="w-[9.5rem] flex-none text-[13.5px] text-ink tabular-nums @max-[26rem]:hidden">
+      <span className="w-[9.5rem] flex-none text-[0.84375rem] text-ink tabular-nums @max-[26rem]:hidden">
         {rangeText(entry)}
       </span>
       {/* On a phone the days lead the line under the title, so a long name wraps whole instead of being cut. */}
@@ -135,16 +136,16 @@ function Entry({
           <button
             type="button"
             data-open
-            className={`block max-w-full truncate text-left text-[14px] text-ink after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-focus ${WRAP}`}
+            className={`block max-w-full truncate text-left text-[0.875rem] text-ink after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-focus ${WRAP}`}
             aria-label={m.days_off_change({ name: label })}
             onClick={onEdit}
           >
             {titleOf(entry)}
           </button>
         ) : (
-          <span className={`block truncate text-[14px] text-ink ${WRAP}`}>{titleOf(entry)}</span>
+          <span className={`block truncate text-[0.875rem] text-ink ${WRAP}`}>{titleOf(entry)}</span>
         )}
-        <span className={`block truncate text-[12px] text-muted ${WRAP}`}>
+        <span className={`block truncate text-[0.75rem] text-muted ${WRAP}`}>
           <span className="hidden tabular-nums @max-[26rem]:inline">{rangeText(entry)} · </span>
           {lineOf(entry, away)}
         </span>
@@ -316,7 +317,7 @@ function DaysOff({
     <>
       {opened && (
         <div
-          className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface-2 px-3 py-2 text-[13.5px] text-ink"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface-2 px-3 py-2 text-[0.84375rem] text-ink"
           data-opened-offer
         >
           <span role="status" className="min-w-0 flex-1 basis-full md:basis-0">
@@ -335,13 +336,13 @@ function DaysOff({
         </div>
       )}
       {entries.length === 0 ? (
-        <p className="text-[13.5px] text-muted">{m.days_off_none()}</p>
+        <p className="text-[0.84375rem] text-muted">{m.days_off_none()}</p>
       ) : (
         <div>
           {ahead.length > 0 && <ul>{ahead.map(row)}</ul>}
           {earlier.length > 0 && (
             <details className="mt-1">
-              <summary className="cursor-pointer py-1 text-[13px] text-muted hover:text-ink">
+              <summary className="cursor-pointer py-1 text-[0.8125rem] text-muted hover:text-ink">
                 {m.days_off_earlier({ count: earlier.length })}
               </summary>
               <ul>{earlier.map(row)}</ul>
@@ -350,7 +351,7 @@ function DaysOff({
         </div>
       )}
       {error && (
-        <p className="text-[13px] text-today-ink" role="alert">
+        <p className="text-[0.8125rem] text-today-ink" role="alert">
           {error}
         </p>
       )}
@@ -366,7 +367,7 @@ function DaysOff({
             {m.days_off_back()}
           </button>
         )}
-        <h3 className="text-[15px] font-semibold text-ink">
+        <h3 className="text-[0.9375rem] font-semibold text-ink">
           {editing ? m.days_off_changing({ name: `${titleOf(editing)}, ${rangeText(editing)}` }) : m.days_off_new()}
         </h3>
       </div>
@@ -454,7 +455,7 @@ function DaysOff({
         onChange={(next) => set({ own: ownSwitches(next, usual) })}
       />
       {opening.length > 0 && (
-        <p className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-[13px] text-ink" data-opens>
+        <p className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-[0.8125rem] text-ink" data-opens>
           {m.days_off_opens({ days: daysText(opening) })}
         </p>
       )}
@@ -467,7 +468,7 @@ function DaysOff({
         />
       )}
       {error && (
-        <p className="text-[13px] text-today-ink" role="alert">
+        <p className="text-[0.8125rem] text-today-ink" role="alert">
           {error}
         </p>
       )}

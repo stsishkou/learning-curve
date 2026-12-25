@@ -87,7 +87,7 @@ export function rhythmDays(
             const lab = e.kind !== 'lab' || ((outside || d.lab) && !labs.has(d.index))
             const fits = outside || (used.get(d.index) ?? 0) + roomOf(e) <= d.cap + EPSILON
             const week =
-              request.overBudget ||
+              (request.overBudget && room.weeks.get(d.week)?.capped !== true) ||
               (weeks.get(d.week) ?? 0) + hoursOf(e) <= (room.weeks.get(d.week)?.left ?? 0) + EPSILON
             return lab && fits && week
           })
@@ -460,8 +460,8 @@ export function buildCourses(
 
   for (const [w, week] of weeks.entries()) {
     const loads = room.days.filter((d) => d.week === week).map((d) => term(`L_${d.index}`))
-    const { left = 0, fixed = 0 } = room.weeks.get(week) ?? {}
-    row(`week_${w + 1}`, [...loads, ...(overBudget ? [term(`over_${w + 1}`, -1)] : [])], '<=', left)
+    const { left = 0, fixed = 0, capped = false } = room.weeks.get(week) ?? {}
+    row(`week_${w + 1}`, [...loads, ...(overBudget && !capped ? [term(`over_${w + 1}`, -1)] : [])], '<=', left)
     row(`peakw_${w + 1}`, [...loads, term('Pw', -1)], '<=', -fixed)
   }
 

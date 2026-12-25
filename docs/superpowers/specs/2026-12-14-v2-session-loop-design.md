@@ -34,7 +34,7 @@ What the owner's data says today (the scratch copy of 14 Dec, read only):
   unlogged sessions, all as duties.
 
 The session note D7 calls built is built: after Finish, Focus asks for one line, empty, which Enter keeps and Esc
-skips, under Next mid-module and Key notes at its last part (NOTE-after-finish, `FocusPage.stories.tsx`
+skips, under Next mid-module and Key notes at its last part (NOTE-debrief-one, `FocusPage.stories.tsx`
 `AfterFinishAsksWhereToStart`, `AfterTheLastPartEscSkips`). It matches D7 and is left as it is.
 
 ## Goals
@@ -43,7 +43,7 @@ skips, under Next mid-module and Key notes at its last part (NOTE-after-finish, 
    free lines that say what the session is for, the part and the module's length, the module link and the course
    link. The card, Focus, Now/Next and the module reviews read it; three ad-hoc regexes go.
 2. **The brief where a session starts:** Focus (under the title), the card (above the description, which folds), and
-   the Now/Next block of the side panel (the goal line). From last time (NOTE-from-last-time) stays beside it.
+   the Now/Next block of the side panel (the goal line). From last time (LOOP-prep-last-note) stays beside it.
 3. **A goal for each session where the content has none,** by an agent's draft the person answers: two new changes,
    `goal.draft` (anyone, an agent first) and `goal.decide` (the person, in the planner). A draft is never the goal
    until the person keeps it; the agent's doors (MCP, `/api/plan-update`) refuse `goal.decide`.

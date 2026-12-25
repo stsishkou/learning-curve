@@ -40,10 +40,14 @@ export function describeStep(step: HistoryStep): string {
       return change.hidden ? m.history_calendar_hidden({ name: subject }) : m.history_calendar_shown({ name: subject })
     case 'calendar.labels':
       return m.history_labels_set({ name: subject })
+    case 'calendar.aside':
+      return change.aside ? m.history_aside({ name: subject }) : m.history_picked_up({ name: subject })
     case 'calendar.pause':
       return m.history_pause({ name: subject })
     case 'calendar.finish':
       return change.day === null ? m.history_finish_cleared({ name: subject }) : m.history_finish_set({ name: subject })
+    case 'calendar.exam':
+      return change.exam === null ? m.history_exam_cleared({ name: subject }) : m.history_exam_set({ name: subject })
     case 'label.rename':
       return change.to === null
         ? m.history_label_removed({ name: change.from })
@@ -63,6 +67,7 @@ export function describeStep(step: HistoryStep): string {
     case 'events.slide':
       return m.history_slid({ name: subject || m.shift_all() })
     case 'event.detach':
+      if (change.fields?.done !== undefined) return m.history_done({ name: subject })
       return m.history_moved({ name: subject })
     case 'event.following':
       return change.patch ? m.history_following({ name: subject }) : m.history_following_stopped({ name: subject })
@@ -95,6 +100,23 @@ export function describeStep(step: HistoryStep): string {
       return m.history_budget({ hours: fmtHours(change.hours) })
     case 'plan.dayLimit':
       return change.hours === null ? m.history_day_limit_off() : m.history_day_limit({ hours: fmtHours(change.hours) })
+    case 'plan.quiet':
+      return change.on ? m.history_quiet_on() : m.history_quiet_off()
+    case 'plan.goodHours':
+      return change.on ? m.history_good_hours_on() : m.history_good_hours_off()
+    case 'plan.streak':
+      return change.shown ? m.history_streak_shown() : m.history_streak_hidden()
+    case 'streak.pause': {
+      const week = fmtShort(parseLocal(`${change.week}T00:00`))
+      return change.paused ? m.history_streak_paused({ week }) : m.history_streak_resumed({ week })
+    }
+    case 'week.capacity': {
+      const week = fmtShort(parseLocal(`${change.week}T00:00`))
+      if (!change.capacity) return m.history_week_usual({ week })
+      return 'share' in change.capacity
+        ? m.history_week_share({ week, percent: Math.round(change.capacity.share * 100) })
+        : m.history_week_hours({ week, hours: fmtHours(change.capacity.hours) })
+    }
     case 'plan.studyTime':
       return change.windows === null
         ? m.history_study_time_off()

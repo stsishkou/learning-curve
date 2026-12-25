@@ -132,14 +132,25 @@ export function BurnUp({ stats, now, forecast = null, range = null, basis = 'cou
             {ticks.map((tick) => (
               <g key={tick}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} stroke="var(--line-soft)" />
-                <text x={PAD.left - 8} y={y(tick) + 4} textAnchor="end" className="fill-muted text-[11px] tabular-nums">
+                <text
+                  x={PAD.left - 8}
+                  y={y(tick) + 4}
+                  textAnchor="end"
+                  className="fill-muted text-[0.75rem] tabular-nums"
+                >
                   {tick}
                 </text>
               </g>
             ))}
             {weeks.map((week, i) =>
               i % every ? null : (
-                <text key={week.monday} x={x(i)} y={HEIGHT - 6} textAnchor="middle" className="fill-muted text-[11px]">
+                <text
+                  key={week.monday}
+                  x={x(i)}
+                  y={HEIGHT - 6}
+                  textAnchor="middle"
+                  className="fill-muted text-[0.75rem]"
+                >
                   {fmtShort(week.monday)}
                 </text>
               ),
@@ -147,7 +158,7 @@ export function BurnUp({ stats, now, forecast = null, range = null, basis = 'cou
             {now !== null && elapsed > 0 && elapsed < weeks.length && (
               <g>
                 <line x1={x(elapsed)} x2={x(elapsed)} y1={PAD.above} y2={PAD.above + plotH} stroke="var(--ink)" />
-                <text x={x(elapsed) + 5} y={PAD.above + 10} className="fill-muted text-[11px]">
+                <text x={x(elapsed) + 5} y={PAD.above + 10} className="fill-muted text-[0.75rem]">
                   {m.dash_today()}
                 </text>
               </g>
@@ -198,7 +209,7 @@ export function BurnUp({ stats, now, forecast = null, range = null, basis = 'cou
                   x={x(forecastAt) - 6}
                   y={y(stats.planned) + 16}
                   textAnchor="end"
-                  className="fill-muted text-[11px]"
+                  className="fill-muted text-[0.75rem]"
                 >
                   {fmtShort(forecast ?? 0)}
                 </text>

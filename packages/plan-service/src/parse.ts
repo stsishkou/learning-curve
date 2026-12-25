@@ -12,10 +12,12 @@ import {
   type TidyRecipe,
 } from '@lc/plan-domain'
 import { isShareLevel } from '@lc/plan-domain/ics'
+import { parseLevers, type WhatIfLever } from '@lc/plan-domain/insights'
 import { parseRebalanceRequest, type RebalanceRequest } from '@lc/plan-domain/rebalance'
 import type { CalendarChoice } from '@lc/plan-domain/sync'
 
 import type { PlanFileSave } from './services/library'
+import type { PushInput } from './services/push'
 import type { ShareInput } from './services/shares'
 
 /** The longest stretch of busy time read at once: a month grid is six weeks */
@@ -95,6 +97,17 @@ export function parseStepName(input: unknown): { index: number; name: string; ov
   const { index, name, over } = fields(input)
   if (typeof name !== 'string') throw new Error('A name is required')
   return { index: parseCursor(index), name, over: revision(over) }
+}
+
+/** The levers of a what-if to work out. */
+export function parseWhatIf(input: unknown): WhatIfLever[] {
+  return parseLevers(fields(input).levers)
+}
+
+/** The levers of a what-if to keep, the name of the step they make and the revision they were worked out on. */
+export function parseWhatIfKeep(input: unknown): { levers: WhatIfLever[]; name: string; over: string | undefined } {
+  const { levers, name, over } = fields(input)
+  return { levers: parseLevers(levers), name: text(name, 'A name'), over: revision(over) }
 }
 
 /** A road not taken, by its id. */
@@ -244,3 +257,39 @@ export function parseShareInput(input: unknown): ShareInput {
 }
 
 export const parseShareId = (input: unknown): string => text(input, 'id')
+
+/** The longest key or address a push subscription holds; a real one is a few hundred characters */
+const MAX_PUSH_FIELD = 1024
+
+/** A device's push address: https only, since the server calls it. */
+export function parsePushEndpoint(input: unknown): string {
+  const endpoint = text(input, 'The endpoint')
+  if (endpoint.length > MAX_PUSH_FIELD || new URL(endpoint).protocol !== 'https:')
+    throw new Error('The endpoint must be an https address')
+  return endpoint
+}
+
+/** A browser's push subscription with the language and the lead its reminders come in. */
+export function parsePushInput(input: unknown): PushInput {
+  const { endpoint, p256dh, auth, locale, lead } = record(input)
+  if (typeof lead !== 'number' || !Number.isInteger(lead) || lead < 0 || lead > 24 * 60)
+    throw new Error('The lead is minutes')
+  return {
+    endpoint: parsePushEndpoint(endpoint),
+    p256dh: text(p256dh, 'The key').slice(0, MAX_PUSH_FIELD),
+    auth: text(auth, 'The secret').slice(0, MAX_PUSH_FIELD),
+    locale: text(locale, 'The language').slice(0, 16),
+    lead,
+  }
+}
+
+/** The key of a conflict's pair, as an offer names it. */
+export const parseConflictKey = (input: unknown): string => text(input, 'The conflict').slice(0, 256)
+
+/** The one-time id of an offer held for a notification's Accept: `{ offer }`. */
+export function parseOfferId(input: unknown): string {
+  const { offer } = record(input)
+  const id = text(offer, 'The offer')
+  if (id.length > 64) throw new Error('The offer is not one')
+  return id
+}

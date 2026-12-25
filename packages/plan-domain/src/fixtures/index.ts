@@ -105,3 +105,4 @@ export const fixtureIdle: Plan = applyEdits(generated, {
 }).plan
 
 export { intakeCourses, intakePages, recordedRead, type RecordedPage } from './intake'
+export { pastedSyllabi } from './pasted-syllabi'

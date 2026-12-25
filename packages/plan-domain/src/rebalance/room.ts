@@ -1,7 +1,7 @@
 import { blockedDays } from '../core/blocked-days'
 import type { BusyBlock } from '../core/busy'
 import { DAY, mondayOf, parseLocal, startOfDay, weekday, ymd } from '../core/dates'
-import { deadlineOf } from '../core/deadlines'
+import { aimOf } from '../core/exam'
 import { countsToBudget, durationHours, occurrences } from '../core/occurrences'
 import { isSession } from '../core/progress'
 import { studyDayOf, windowsByDay } from '../core/study-window'
@@ -43,7 +43,7 @@ export interface RoomDay {
 export interface Room {
   days: RoomDay[]
   /** Monday → hours everything else takes that week, and what is left of the budget */
-  weeks: Map<string, { left: number; fixed: number }>
+  weeks: Map<string, { left: number; fixed: number; capped?: boolean }>
   deadline: string | null
   /** Study weekdays without study: holidays, days a busy all-day event covers, in the plan or in the busy calendar */
   daysOff: string[]
@@ -93,7 +93,7 @@ export function roomOf(
   holds: ReadonlyMap<string, string> = new Map(),
 ): Room {
   const courses = coursesOf(request)
-  const deadlines = new Map(courses.map((c) => [c.calendar, c.deadline ?? deadlineOf(plan, c.calendar)]))
+  const deadlines = new Map(courses.map((c) => [c.calendar, c.deadline ?? aimOf(plan, c.calendar, request.from)]))
   const deadline = deadlines.get(request.calendar) ?? null
   const moving = new Set(sessions.map((e) => e.uid))
   const byDay = windowsByDay(request.windows)
@@ -128,7 +128,7 @@ export function roomOf(
 
   const days: RoomDay[] = []
   const offBy = new Map(courses.map((c) => [c.calendar, [] as string[]]))
-  const weeks = new Map<string, { left: number; fixed: number }>()
+  const weeks = new Map<string, { left: number; fixed: number; capped?: boolean }>()
   for (let d = from; d < end; d += DAY) {
     const day = ymd(d)
     const spans = windows.get(weekday(d))
@@ -141,7 +141,13 @@ export function roomOf(
     const week = ymd(mondayOf(d))
     if (!weeks.has(week)) {
       const fixed = fixedByWeek[week] ?? 0
-      weeks.set(week, { left: Math.max(0, weekBudget(plan, mondayOf(d)) - fixed), fixed })
+      // A week the person lowered keeps its capacity even when weeks may go over the budget (CAP-week-hard).
+      const capped = plan.meta.weekCapacity?.[week] !== undefined
+      weeks.set(week, {
+        left: Math.max(0, weekBudget(plan, mondayOf(d)) - fixed),
+        fixed,
+        ...(capped ? { capped } : {}),
+      })
     }
     // A window past midnight reaches into the next day: what is busy there takes its slots too.
     const reach = Math.max(...spans.map((w) => w.close))

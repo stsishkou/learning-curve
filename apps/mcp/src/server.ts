@@ -1,5 +1,5 @@
 import { moduleHours, nowMinsk, parseModules, type Plan } from '@lc/plan-domain'
-import { accuracyReport, newCoursePace } from '@lc/plan-domain/insights'
+import { MIN_WEEKS, accuracyReport, newCoursePace } from '@lc/plan-domain/insights'
 import { draftLinks, draftText, type IntakeAnswer } from '@lc/plan-domain/intake'
 import { parseNoteAppend, sessionOfKey, type SessionNote } from '@lc/plan-domain/notes'
 import {
@@ -107,6 +107,13 @@ export function createMcpServer(services: PlanServices, actor: Actor): Server {
           return json(narrowed(plan, args))
         case 'get_accuracy':
           return json(accuracyReport(plan, nowMinsk(), typeof args.calendar === 'string' ? args.calendar : undefined))
+        case 'get_forecast': {
+          const calendar = typeof args.calendar === 'string' ? args.calendar : undefined
+          return json({
+            minWeeks: MIN_WEEKS,
+            courses: unwrap(await services.forecast.odds(actor, nowMinsk(), calendar)),
+          })
+        }
         case 'read_course': {
           if (typeof args.url !== 'string') return refused('url is required')
           return json(courseRead(plan, unwrap(await services.intake.read(actor, args.url))))
@@ -115,6 +122,14 @@ export function createMcpServer(services: PlanServices, actor: Actor): Server {
           if (typeof args.uid === 'string') return json(unwrap(await services.notes.session(actor, args.uid)))
           const rows = unwrap(await services.notes.list(actor)).notes.map((n) => noteRow(plan, n))
           return json(typeof args.calendar === 'string' ? rows.filter((r) => r.calendar === args.calendar) : rows)
+        }
+        case 'get_brief':
+          return json(
+            unwrap(await services.notes.brief(actor, nowMinsk(), typeof args.uid === 'string' ? args.uid : undefined)),
+          )
+        case 'get_knowledge': {
+          const topics = unwrap(await services.notes.knowledge(actor, nowMinsk()))
+          return json(typeof args.calendar === 'string' ? topics.filter((t) => t.calendar === args.calendar) : topics)
         }
         case 'add_to_note': {
           const line = parseNoteAppend(args)

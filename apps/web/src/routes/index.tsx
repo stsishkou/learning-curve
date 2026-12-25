@@ -17,6 +17,7 @@ import {
   saveCalendarClientFn,
   syncCalendarNow,
 } from '#/server/calendars'
+import { getConflicts, keepConflict } from '#/server/conflicts'
 import { readCourse } from '#/server/intake'
 import { getPlanFile, getPlanFiles, removeSavedPlan, renameSavedPlan, savePlanFile } from '#/server/library'
 import { getNotes } from '#/server/notes'
@@ -202,6 +203,14 @@ function PlannerRoute() {
                   const found = await getOtherCalendars({ data: { from, to } })
                   return { calendars: [...found.calendars], events: [...found.events] }
                 },
+              }
+            : undefined,
+        // The sessions a meeting of those calendars sits on, offered a new place; moved only when the person accepts.
+        conflicts:
+          view.access === 'owner'
+            ? {
+                load: () => getConflicts(),
+                keep: (key) => keepConflict({ data: key }),
               }
             : undefined,
         sync: calendars

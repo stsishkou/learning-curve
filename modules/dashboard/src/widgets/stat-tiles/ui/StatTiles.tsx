@@ -1,11 +1,18 @@
 import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, countdown, parseLocal, startOfDay, ymd, type Plan } from '@lc/plan-domain'
-import { finishRange, forecastGap, paceForecast, scheduleStatus, type PlanStats } from '@lc/plan-domain/insights'
+import {
+  finishRange,
+  forecastGap,
+  paceForecast,
+  scheduleStatus,
+  streakShown,
+  type PlanStats,
+} from '@lc/plan-domain/insights'
 import { ArrowDown, calendarColor, ProgressRing } from '@lc/ui'
 import { useMemo, type ReactNode } from 'react'
 
-import { gapText, noDateText, weekShareText } from '../../../shared/lib'
+import { gapText, noDateText, useQuiet, weekShareText } from '../../../shared/lib'
 import { CARD_ID } from '../../../shared/ui'
 
 interface Props {
@@ -28,6 +35,7 @@ const signed = (value: number) => (value > 0 ? '+' : '−')
  * schedule with the hours under it, and how much time is left.
  */
 export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
+  const quiet = useQuiet()
   const share = stats.planned ? stats.done / stats.planned : 0
   const status = now === null ? null : scheduleStatus(plan, now)
   const hours = status?.hours ?? 0
@@ -60,6 +68,27 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
           ? m.dash_forecast_vs_target({ verdict })
           : m.dash_forecast_vs_target_week({ share: weekly, verdict })
 
+  const deadlineNote =
+    gap !== null && deadline !== null
+      ? vsTarget({
+          verdict: gapText(gap, course?.target ?? null, quiet),
+        }) + noRange
+      : forecast !== null && forecast.basis !== null && finish === null
+        ? noDateText(forecast.week)
+        : deadline !== null
+          ? fmtDay(deadline)
+          : undefined
+  // An exam says both dates, plainly: the forecast above is against the day its material must end before.
+  const exam = target?.exam
+  const dated =
+    exam && deadline !== null
+      ? [
+          deadlineNote,
+          `${m.exam_on({ date: fmtDay(deadline) })} · ${m.exam_material_by({ date: fmtDay(parseLocal(`${exam.materialBy}T00:00`)) })}`,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : deadlineNote
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
       <Tile label={m.dash_progress()} to={CARD_ID.courses} className="col-span-2 lg:col-span-1">
@@ -67,13 +96,17 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
           <span style={calendarColor('var(--done)')}>
             <ProgressRing value={share} size={46} label={m.dash_progress()} />
           </span>
-          <b className="font-display text-[26px]/[1.1] font-semibold tabular-nums">{Math.round(share * 100)}%</b>
+          <b className="font-display text-[1.625rem]/[1.1] font-semibold tabular-nums">{Math.round(share * 100)}%</b>
         </span>
       </Tile>
       <Tile label={m.dash_hours()} to={CARD_ID.hours} note={m.dash_of({ total: fmtHours(stats.planned) })}>
         {fmtHours(stats.done)}
       </Tile>
-      <Tile label={m.dash_sessions()} to={CARD_ID.streak} note={m.dash_of({ total: stats.sessions })}>
+      <Tile
+        label={m.dash_sessions()}
+        to={streakShown(plan) ? CARD_ID.streak : CARD_ID.courses}
+        note={m.dash_of({ total: stats.sessions })}
+      >
         {stats.doneSessions}
       </Tile>
       <Tile
@@ -82,10 +115,13 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
         note={
           Math.abs(hours) < EVEN
             ? m.dash_on_track()
-            : m.dash_in_hours({ hours: `${signed(hours)}${fmtHours(Math.abs(hours))}` })
+            : status?.days === 0
+              ? m.dash_days_even()
+              : m.dash_in_hours({ hours: `${signed(hours)}${fmtHours(Math.abs(hours))}` })
         }
         action={
           hours <= -EVEN &&
+          !quiet &&
           onCatchUp && (
             <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onCatchUp}>
               {m.catchup()}
@@ -97,28 +133,21 @@ export function StatTiles({ plan, stats, now, onCatchUp }: Props) {
         {status === null ? (
           '—'
         ) : status.days === 0 ? (
-          '✓'
+          // Even by the days is not a tick while the hours are short: the tile's figure and its note must agree.
+          Math.abs(hours) < EVEN ? (
+            '✓'
+          ) : (
+            <span className={quiet ? '' : hours > 0 ? 'text-done-ink' : 'text-today-ink'}>
+              {`${quiet ? '' : `${hours > 0 ? '▲' : '▼'}\u00a0`}${signed(hours)}${fmtHours(Math.abs(hours))}`}
+            </span>
+          )
         ) : (
-          <span className={status.days > 0 ? 'text-done-ink' : 'text-today-ink'}>
-            {`${status.days > 0 ? '▲' : '▼'}\u00a0${signed(status.days)}${m.dash_days({ count: Math.abs(status.days) })}`}
+          <span className={quiet ? '' : status.days > 0 ? 'text-done-ink' : 'text-today-ink'}>
+            {`${quiet ? '' : `${status.days > 0 ? '▲' : '▼'}\u00a0`}${signed(status.days)}${m.dash_days({ count: Math.abs(status.days) })}`}
           </span>
         )}
       </Tile>
-      <Tile
-        label={m.dash_deadline()}
-        to={CARD_ID.forecast}
-        note={
-          gap !== null && deadline !== null
-            ? vsTarget({
-                verdict: gapText(gap, course?.target ?? null),
-              }) + noRange
-            : forecast !== null && forecast.basis !== null && finish === null
-              ? noDateText(forecast.week)
-              : deadline !== null
-                ? fmtDay(deadline)
-                : undefined
-        }
-      >
+      <Tile label={m.dash_deadline()} to={CARD_ID.forecast} note={dated}>
         {daysLeft === null ? '—' : m.dash_days({ count: Math.max(0, daysLeft) })}
       </Tile>
     </div>
@@ -149,7 +178,7 @@ function Tile({
       {/* The label is the link, stretched over the tile, so the action under it stays a control of its own. */}
       <a
         href={`#${to}`}
-        className="flex min-h-6 items-center justify-between gap-2 text-[12.5px] text-muted outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-focus"
+        className="flex min-h-6 items-center justify-between gap-2 text-[0.78125rem] text-muted outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-focus"
       >
         {label}
         <ArrowDown
@@ -158,9 +187,9 @@ function Tile({
           className="flex-none opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100"
         />
       </a>
-      <div className="mt-1 font-display text-[22px]/[1.2] font-semibold tabular-nums">{children}</div>
-      {note && <div className="mt-1 text-[12.5px] break-words text-muted">{note}</div>}
-      {action && <div className="relative z-1 mt-1.5 text-[13px]">{action}</div>}
+      <div className="mt-1 font-display text-[1.375rem]/[1.2] font-semibold tabular-nums">{children}</div>
+      {note && <div className="mt-1 text-[0.78125rem] break-words text-muted">{note}</div>}
+      {action && <div className="relative z-1 mt-1.5 text-[0.8125rem]">{action}</div>}
     </div>
   )
 }

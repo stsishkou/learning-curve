@@ -313,7 +313,10 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
     preview: async (actor, changes) => {
       const opened = await openPlan(ports, actor)
       if (!opened.ok) return opened
-      return ok(previewUpdate(opened.value.stored.plan, [...changes], ports.clock.now()))
+      const { plan, base, edits } = opened.value.stored
+      // A course picked up gets its sessions back from the edits, which the plan as shown no longer holds.
+      const from = changes.some((change) => change.type === 'calendar.aside') ? { base, edits } : undefined
+      return ok(previewUpdate(plan, [...changes], ports.clock.now(), from))
     },
 
     travel: (actor, cursor, over) =>

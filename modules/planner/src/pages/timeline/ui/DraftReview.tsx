@@ -47,12 +47,12 @@ export function DraftReview({ open, plan, preview, ready, saving, onApply, onClo
       {preview && (
         <div className="mt-3 grid gap-3">
           {preview.problem && (
-            <p className="text-[13px] text-today-ink" role="alert">
+            <p className="text-[0.8125rem] text-today-ink" role="alert">
               {m.timeline_problem({ reason: preview.problem.message })}
             </p>
           )}
           {preview.overBudget.length > 0 && (
-            <p className="text-[13px] text-today-ink">
+            <p className="text-[0.8125rem] text-today-ink">
               {m.ai_over_budget({
                 budget: fmtHours(plan.meta.weeklyBudgetHours),
                 weeks: preview.overBudget
@@ -64,14 +64,14 @@ export function DraftReview({ open, plan, preview, ready, saving, onApply, onClo
           <RuleWarningList warnings={preview.warnings} />
           {weeks.length > 0 && (
             <section aria-labelledby={`${ids}-weeks`} className="grid gap-1">
-              <h3 id={`${ids}-weeks`} className="text-[13px] font-semibold text-ink">
+              <h3 id={`${ids}-weeks`} className="text-[0.8125rem] font-semibold text-ink">
                 {m.preview_weeks()}
               </h3>
               <ChangeWeeks weeks={weeks} current={null} />
             </section>
           )}
           <section aria-labelledby={`${ids}-list`} className="grid gap-1">
-            <h3 id={`${ids}-list`} className="text-[13px] font-semibold text-ink">
+            <h3 id={`${ids}-list`} className="text-[0.8125rem] font-semibold text-ink">
               {m.reschedule_list({ count })}
             </h3>
             <ChangeList groups={groups} before={plan} after={preview.after} />

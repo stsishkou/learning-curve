@@ -200,7 +200,10 @@ export const MoveSeveralCalendars: Story = {
     ])
     await userEvent.click(all)
     await expect(body.getByRole('checkbox', { name: nameOf('hfllm') })).not.toBeChecked()
-    await expect(body.getByText(m.shift_count({ count: openIn(fixturePlan.calendars.map((c) => c.id)) }))).toBeVisible()
+    // The deadline goes with the course, so the line says so: its list counts it too.
+    await expect(
+      body.getByText(m.shift_count_deadline({ count: openIn(fixturePlan.calendars.map((c) => c.id)) })),
+    ).toBeVisible()
   },
 }
 
@@ -866,7 +869,7 @@ export const ThisWeekStays: Story = {
     await waitFor(() =>
       expect(args.rebalance).toHaveBeenLastCalledWith(fixturePlan, expect.objectContaining({ freeze: 'week' })),
     )
-    await expect(await body.findByText(m.reschedule_freeze_kept({ count: 2 }))).toBeVisible()
+    await waitFor(() => expect(body.getByText(m.reschedule_freeze_kept({ count: 2 }))).toBeVisible())
     await userEvent.click(body.getByRole('button', { name: m.reschedule_freeze_none() }))
     await waitFor(() =>
       expect(args.rebalance).toHaveBeenLastCalledWith(fixturePlan, expect.not.objectContaining({ freeze: 'week' })),
@@ -946,7 +949,8 @@ export const WhereEachRhythmEnds: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await rebalanceLlm(canvasElement)
     const table = within(await body.findByRole('table', { name: m.reschedule_paces() }))
-    await expect(table.getByText(fmtDay(day('2027-04-12')))).toBeVisible()
+    // A cell found the moment the table appears can be replaced or still hidden under load: ask again until it shows.
+    await waitFor(() => expect(table.getByText(fmtDay(day('2027-04-12')))).toBeVisible())
     await userEvent.click(table.getByRole('button', { name: m.reschedule_rhythm_2() }))
     await waitFor(() =>
       expect(args.rebalance).toHaveBeenLastCalledWith(

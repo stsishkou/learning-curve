@@ -33,7 +33,18 @@ export const isSystemCalendar = (id: string): boolean => id === PERSONAL_CALENDA
 
 /** Time away: an event of kind `personal`, or anything in «Личное». */
 export const isTimeAway = (e: Pick<PlanEvent, 'kind' | 'calendar'>): boolean =>
-  e.kind === 'personal' || isSystemCalendar(e.calendar)
+  e.kind === 'personal' || e.kind === 'routine' || isSystemCalendar(e.calendar)
+
+/** A routine: a block that comes again (reading, a drill, the gym) and is never a course's session. */
+export const isRoutine = (e: Pick<PlanEvent, 'kind'>): boolean => e.kind === 'routine'
+
+/**
+ * A routine whose hours the person counts toward the week (RTN-counts): timed, busy, with its switch on. The only
+ * thing besides study that `countsToBudget` and `weeklyHours` add up; the gym, the Saturday buffer, a routine with
+ * the switch off and time away are not in it.
+ */
+export const isCountedRoutine = (e: Pick<PlanEvent, 'kind' | 'allDay' | 'availability' | 'counts'>): boolean =>
+  isRoutine(e) && e.counts === true && !e.allDay && e.availability !== 'free'
 
 /**
  * Study: one dated, busy block with hours that is neither a repeat nor time away. Every count of study reads this
@@ -41,4 +52,4 @@ export const isTimeAway = (e: Pick<PlanEvent, 'kind' | 'calendar'>): boolean =>
  * Focus queue.
  */
 export const isStudy = (e: Pick<PlanEvent, 'rrule' | 'allDay' | 'availability' | 'kind' | 'calendar'>): boolean =>
-  !e.rrule && !e.allDay && e.availability !== 'free' && !isTimeAway(e)
+  !e.rrule && !e.allDay && e.availability !== 'free' && !isTimeAway(e) && !isRoutine(e)

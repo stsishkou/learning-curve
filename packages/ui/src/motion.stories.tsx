@@ -9,7 +9,7 @@ const EASINGS: MotionEasing[] = ['move', 'arrive', 'leave']
 /** The motion tokens as the theme sets them now, read the way an animation in code reads them. */
 function MotionTokens() {
   return (
-    <dl className="grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1 text-[13px] text-ink tabular-nums">
+    <dl className="grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1 text-[0.8125rem] text-ink tabular-nums">
       {DURATIONS.map((name) => [
         <dt key={`${name}-t`} className="text-muted">{`--lc-dur-${name}`}</dt>,
         <dd key={`${name}-d`}>{`${motionDuration(name)} ms`}</dd>,

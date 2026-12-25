@@ -1,4 +1,4 @@
-import { addDays, deadlineOf, queueOrder, queueRank, type Plan, type StudyWindow } from '@lc/plan-domain'
+import { addDays, aimDayOf, deadlineOf, queueOrder, queueRank, type Plan, type StudyWindow } from '@lc/plan-domain'
 import { currentRhythm, movingSessions, type RebalanceCourse, type RebalanceRequest } from '@lc/plan-domain/rebalance'
 
 /** The courses picked, the nearest deadline first, then in the queue order (SC-queue-reads). */
@@ -86,7 +86,7 @@ interface SeveralInput {
 export function severalRequest(plan: Plan, input: SeveralInput): RebalanceRequest | null {
   const { order, deadlines, paces, from, overBudget, windows, intoHours } = input
   const courses = order.map((calendar): RebalanceCourse => {
-    const typed = deadlines[calendar] ?? deadlineOf(plan, calendar) ?? ''
+    const typed = aimDayOf(plan, calendar, deadlines[calendar] ?? deadlineOf(plan, calendar) ?? '', from)
     if (typed > from) return { calendar, target: { mode: 'deadline' }, deadline: typed }
     const perDay = paces[calendar]
     const finish = finishOf(plan, calendar, from)

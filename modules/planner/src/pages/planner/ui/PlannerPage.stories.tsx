@@ -51,7 +51,8 @@ import {
 } from '@lc/plan-domain'
 import { fixtureEdited, fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
 import { pullStep } from '@lc/plan-domain/focus'
-import { restRatio } from '@lc/plan-domain/insights'
+import { conflictOffers, restRatio } from '@lc/plan-domain/insights'
+import type { SessionNote } from '@lc/plan-domain/notes'
 import { travelOutcome } from '@lc/plan-domain/protocol'
 import type { RebalanceAnswer, RebalanceRequest } from '@lc/plan-domain/rebalance'
 import type { OtherCalendar } from '@lc/plan-domain/sync'
@@ -71,6 +72,7 @@ import { expect, fireEvent, fn, spyOn, userEvent, waitFor, within } from 'storyb
 
 import type { CalendarSyncSource, CalendarSyncStatus } from '../../../features/calendar-sync'
 import { awayKindName, daysText } from '../../../shared/ui'
+import { DEBRIEF_SETTLED_KEY, type NotesSource } from '../../../widgets/session-notes'
 import type { PlannerSearch } from '../model/search'
 import { FULL_DAY_KEY } from '../model/use-planner-view'
 import { RUNWAY_KEY } from '../model/use-runway-open'
@@ -624,7 +626,14 @@ export const TheMenusAreSorted: Story = {
     await userEvent.click(await page.findByRole('button', { name: m.more_actions() }))
     const more = await page.findByRole('menu', { name: m.more_actions() })
     await waitFor(() =>
-      expect(visibleRows(more)).toEqual([m.catchup(), m.days_off(), m.new_course(), m.history(), m.trash()]),
+      expect(visibleRows(more)).toEqual([
+        m.catchup(),
+        m.days_off(),
+        m.new_course(),
+        m.routine_new(),
+        m.history(),
+        m.trash(),
+      ]),
     )
     await userEvent.keyboard('{Escape}')
     await userEvent.click(page.getByRole('button', { name: m.calendar_display() }))
@@ -1163,11 +1172,14 @@ const longDayPlan: Plan = {
   }),
 }
 
-/** Four sessions of the fixture's day from 08:00, an hour apart, the first two done. */
-const fourDayPlan: Plan = {
+/**
+ * Three sessions of the fixture's day from 08:00, an hour apart, the first two done: with the session's links under
+ * its goal (LOOP-prep-start) a fourth would not fit the column at 1024 × 768 without a scroll of its own.
+ */
+const threeDayPlan: Plan = {
   ...fixturePlan,
   events: fixturePlan.events.map((e) => {
-    const i = tenToday.slice(0, 4).findIndex((it) => it.uid === e.uid)
+    const i = tenToday.slice(0, 3).findIndex((it) => it.uid === e.uid)
     if (i === -1) return e
     const hour = String(8 + i).padStart(2, '0')
     const moved = { ...e, start: `${ymd(fixtureNow)}T${hour}:00`, end: `${ymd(fixtureNow)}T${hour}:50` }
@@ -1183,7 +1195,7 @@ export const TheDayCardKeepsItsDay: Story = {
   globals: { viewport: { value: 'laptop1024', isRotated: false } },
   beforeEach: () => clockAt(startOfDay(fixtureNow) + 9.5 * HOUR)(),
   args: {
-    plan: { ...stoppedHost(fn(async () => {})), view: { ...viewOf('owner', fixtureEdited), plan: fourDayPlan } },
+    plan: { ...stoppedHost(fn(async () => {})), view: { ...viewOf('owner', fixtureEdited), plan: threeDayPlan } },
     url: urlAt({}),
   },
   play: async ({ canvasElement }) => {
@@ -1689,6 +1701,61 @@ export const TheAttentionRowExplainsItself: Story = {
   },
 }
 
+/**
+ * A fortnight missed: the notices carry one calm card in place of the overdue bar, with no count and no red; its
+ * button shows the new plan beside the grid, **Изменить** opens the compared options, and **Применить** stores it as
+ * one change.
+ */
+export const StartAgainShowsTheNewPlanFirst: Story = {
+  globals: DESKTOP,
+  beforeEach: clockAt(FORTNIGHT_ON),
+  play: async ({ canvasElement, args }) => {
+    const notices = region(canvasElement, 'notices')
+    if (!notices) throw new Error('no notices')
+    await userEvent.click(await within(notices).findByRole('button', { expanded: false }))
+    const card = notices.querySelector<HTMLElement>('[data-start-again]')
+    if (!card) throw new Error('no card')
+    await expect(within(notices).queryByRole('button', { name: new RegExp(m.overdue_mark()) })).toBeNull()
+    await expect(elementsPainting(card, ['var(--today)', 'var(--today-ink)'])).toEqual([])
+    await userEvent.click(within(card).getByRole('button', { name: m.start_again_go() }))
+    const side = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+      if (!found) throw new Error('no preview')
+      return found
+    })
+    await expect(args.plan.changeAll).not.toHaveBeenCalled()
+    await userEvent.click(within(side).getByRole('button', { name: m.preview_edit() }))
+    const options = await within(canvasElement.ownerDocument.body).findByRole('dialog')
+    await waitFor(() => expect(within(options).getByRole('radiogroup')).toBeVisible())
+    await userEvent.click(within(options).getByRole('button', { name: m.cancel() }))
+    await userEvent.click(within(notices).getByRole('button', { name: m.start_again_go() }))
+    const again = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+      if (!found) throw new Error('no preview')
+      return found
+    })
+    await userEvent.click(within(again).getByRole('button', { name: m.reschedule_apply() }))
+    await waitFor(() => expect(args.plan.changeAll).toHaveBeenCalledTimes(1))
+  },
+}
+
+/** Today links here with `?startAgain`: on a phone the new plan is shown at once, in the sheet, and the link is spent. */
+export const StartAgainOpensFromTodayOnAPhone: Story = {
+  globals: PHONE,
+  beforeEach: clockAt(FORTNIGHT_ON),
+  args: { url: urlAt({ week: ymd(fixtureWeek), startAgain: true }) },
+  play: async ({ canvasElement, args }) => {
+    const sheet = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="sheet"]')
+      if (!found) throw new Error('no sheet')
+      return found
+    })
+    await expect(sheet).toBeVisible()
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+    await waitFor(() => expect(args.url.onSearchChange).toHaveBeenCalledWith({ startAgain: undefined }))
+  },
+}
+
 /** The box a finger can press: the element's own, or the larger hit area a `hit-44` grows around it. */
 function hitArea(el: HTMLElement) {
   const box = el.getBoundingClientRect()
@@ -1739,7 +1806,7 @@ export const NoticesFoldIntoOneLine: Story = {
     await expect(fold).toHaveTextContent(m.attention_results({ count: 2 }))
     await expect(within(notices).queryByRole('button', { name: m.unlogged_fill() })).toBeNull()
     await expect(within(notices).queryByRole('region', { name: m.results_label() })).toBeNull()
-    await expect(within(notices).queryByText(m.backlog_hint())).toBeNull()
+    await expect(notices.querySelector('[data-start-again]')).toBeNull()
     await expect(fold.getBoundingClientRect().height).toBeLessThanOrEqual(44)
     await userEvent.click(fold)
     await expect(fold).toHaveAttribute('aria-expanded', 'true')
@@ -1748,7 +1815,11 @@ export const NoticesFoldIntoOneLine: Story = {
     const results = within(notices).getByRole('region', { name: m.results_label() })
     await expect(within(results).getByRole('button', { name: m.week_result_review() })).toBeVisible()
     await expect(fill.compareDocumentPosition(results) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    await expect(within(notices).getByText(m.backlog_hint())).toBeVisible()
+    await expect(within(notices).getByRole('button', { name: m.start_again_go() })).toBeVisible()
+    const below = notices.nextElementSibling
+    if (below)
+      await expect(notices.getBoundingClientRect().bottom).toBeLessThanOrEqual(below.getBoundingClientRect().top + 1)
+    await expect(notices).toHaveClass('lc-scroll-fade')
   },
 }
 
@@ -1763,7 +1834,7 @@ export const OneMessagePerTick: Story = {
     const notices = region(canvasElement, 'notices')
     if (!notices) throw new Error('no notices')
     await userEvent.click(await within(notices).findByRole('button', { expanded: false }))
-    const mark = within(notices).getByRole('button', { name: new RegExp(m.overdue_mark()) })
+    const mark = within(notices).getByRole('button', { name: m.start_again_mark() })
     await expect(mark.closest('[role="status"]')).toBeNull()
     for (const live of within(notices).queryAllByRole('status'))
       await expect(within(live).queryAllByRole('button')).toEqual([])
@@ -1972,13 +2043,16 @@ export const AnEventFromLastWeekIsStillShown: Story = {
   },
 }
 
-const yesterday = ymd(nowMinsk() - DAY)
+// The fixture plan keeps Christmas off, and a day that is off already is not asked about, so the clock is the fixture's.
+const sickMorning = startOfDay(fixtureNow) + 9 * HOUR
+const yesterday = ymd(fixtureNow - DAY)
 
 /**
  * The day after a sick leave ended, the page asks whether it goes on: with no open session today, one press adds today
  * to the same entry.
  */
 export const AsksAboutASickLeaveThatEnded: Story = {
+  beforeEach: clockAt(sickMorning),
   args: {
     plan: {
       view: {
@@ -1986,7 +2060,7 @@ export const AsksAboutASickLeaveThatEnded: Story = {
         // Through `planWithDay`, as the plan is read: the leave's days are in `holidays` too, so yesterday's sessions
         // are not taken for days the extension newly keeps study off.
         plan: planWithDay(
-          { ...fixturePlan, events: fixturePlan.events.filter((e) => !e.start.startsWith(ymd(nowMinsk()))) },
+          { ...fixturePlan, events: fixturePlan.events.filter((e) => !e.start.startsWith(ymd(fixtureNow))) },
           { id: 'day-flu', kind: 'sick', from: yesterday, name: 'Flu' },
         ),
       },
@@ -2005,9 +2079,84 @@ export const AsksAboutASickLeaveThatEnded: Story = {
     await expect(args.plan.changeAll).toHaveBeenCalledWith([
       {
         type: 'day.save',
-        entry: { id: 'day-flu', kind: 'sick', from: yesterday, to: ymd(nowMinsk()), name: 'Flu' },
+        entry: { id: 'day-flu', kind: 'sick', from: yesterday, to: ymd(fixtureNow), name: 'Flu' },
       },
     ])
+  },
+}
+
+/**
+ * Three days after a sick leave ended, one calm card offers the next two weeks at a lowered share; Set shows the plan
+ * first, and keeping it stores the two lowered weeks with what moves out of them in one step (CAP-return-offer).
+ */
+export const BackFromSickLeaveOffersALighterStart: Story = {
+  globals: DESKTOP,
+  beforeEach: () => {
+    const restore = clockAt(fixtureNow)()
+    try {
+      localStorage.removeItem('learning-curve:return-offer')
+    } catch {
+      // storage unavailable: the card is shown anyway
+    }
+    return restore
+  },
+  args: {
+    plan: {
+      view: {
+        ...viewOf('owner', []),
+        plan: planWithDay(fixturePlan, {
+          id: 'day-flu',
+          kind: 'sick',
+          from: ymd(fixtureNow - 5 * DAY),
+          to: ymd(fixtureNow - 3 * DAY),
+          name: 'Flu',
+        }),
+      },
+      change: fn(async () => {}),
+      changeAll: fn(async () => {}),
+      travel: fn(async () => 'stored' as const),
+      ...historyCalls(),
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const notices = region(canvasElement, 'notices')
+    if (!notices) throw new Error('no notices')
+    const folded = within(notices).queryByRole('button', { expanded: false })
+    if (folded) await userEvent.click(folded)
+    const card = notices.querySelector<HTMLElement>('[data-return]')
+    if (!card) throw new Error('no card')
+    await expect(elementsPainting(card, ['var(--today)', 'var(--today-ink)'])).toEqual([])
+    await userEvent.click(within(card).getByRole('button', { name: m.return_set() }))
+    const side = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+      if (!found) throw new Error('no preview')
+      return found
+    })
+    await expect(args.plan.changeAll).not.toHaveBeenCalled()
+    await userEvent.click(within(side).getByRole('button', { name: m.reschedule_apply() }))
+    await waitFor(() => expect(args.plan.changeAll).toHaveBeenCalledTimes(1))
+    await expect(args.plan.changeAll).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({ type: 'week.capacity', capacity: { share: 0.5 } }),
+        expect.objectContaining({ type: 'week.capacity', capacity: { share: 0.75 } }),
+      ]),
+    )
+  },
+}
+
+/** Today links here with `?returnWeeks`: the plan with those shares is shown at once, nothing is stored, the link is spent. */
+export const BackFromSickLeaveOpensFromToday: Story = {
+  ...BackFromSickLeaveOffersALighterStart,
+  args: {
+    ...BackFromSickLeaveOffersALighterStart.args,
+    url: urlAt({ week: ymd(fixtureWeek), returnWeeks: '0.5,0.75' }),
+  },
+  play: async ({ canvasElement, args }) => {
+    await waitFor(() => {
+      if (!canvasElement.querySelector('[data-preview]')) throw new Error('no preview')
+    })
+    await expect(args.plan.changeAll).not.toHaveBeenCalled()
+    await waitFor(() => expect(args.url.onSearchChange).toHaveBeenCalledWith({ returnWeeks: undefined }))
   },
 }
 
@@ -2612,7 +2761,7 @@ export const KeepingADayOverSessionsOpensItsForm: Story = {
   },
 }
 
-const sickToday = ymd(startOfDay(nowMinsk()))
+const sickToday = ymd(fixtureNow)
 const sickFrom = addDays(sickToday, -1)
 const sickYesterday: Plan = planWithDay(
   {
@@ -2637,6 +2786,7 @@ const sickYesterday: Plan = planWithDay(
 const stillSick = asking(sickYesterday)
 /** «Ещё болею» over today's open sessions says what it moves first: the ask opens, and Save adds the day with it. */
 export const StillSickAsks: Story = {
+  beforeEach: clockAt(sickMorning),
   args: { plan: stillSick.host },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
@@ -3344,3 +3494,154 @@ const lateLineAt = (viewport: string): Story => ({
 export const ALateLineFitsAt1024: Story = lateLineAt('laptop1024')
 
 export const ALateLineFitsAt1440: Story = lateLineAt('laptop1440')
+
+const conflictDay = (n: number) => `2026-12-${String(7 + n).padStart(2, '0')}`
+const conflictSession = (n: number): PlanEvent => ({
+  ...openSession,
+  uid: `adk-${n}@learning-curve`,
+  title: `ADK: tools (${n}/3)`,
+  calendar: 'certs',
+  start: `${conflictDay(n)}T14:00`,
+  end: `${conflictDay(n)}T15:00`,
+  kind: 'study',
+  availability: 'busy',
+})
+/** Monday ten in the morning, three sessions of one course on Tuesday to Thursday, a week with room to spare */
+const CONFLICT_NOW = parseLocal('2026-12-07T10:00')
+const conflictPlan: Plan = {
+  ...fixturePlan,
+  meta: { ...fixturePlan.meta, weeklyBudgetHours: 12, holidays: [] },
+  events: [conflictSession(1), conflictSession(2), conflictSession(3)],
+}
+const landedMeeting = { title: 'Budget review', s: parseLocal('2026-12-09T14:30'), e: parseLocal('2026-12-09T15:30') }
+const conflictsAccepted = fn(async (_changes: readonly PlanChange[]) => {})
+const conflictsKept = fn(async (_key: string) => {})
+
+/**
+ * A meeting of another calendar landed on an open session: the notices say so in one line, and opened they hold one
+ * calm question with the nearest place. Another time steps to the next place, and Accept stores an ordinary edit of
+ * the session, so the question is gone and Undo has a step to take back (CF-offer, CF-accept).
+ */
+export const AMeetingLandedOnASession: Story = {
+  globals: DESKTOP,
+  beforeEach: () => {
+    conflictsAccepted.mockClear()
+    return clockAt(CONFLICT_NOW)()
+  },
+  args: {
+    plan: { ...keepingIn(conflictsAccepted), view: { ...viewOf('owner', fixtureEdited), plan: conflictPlan } },
+    abilities: {
+      conflicts: {
+        load: async () =>
+          conflictsAccepted.mock.calls.length > 0 ? [] : conflictOffers(conflictPlan, [landedMeeting], CONFLICT_NOW),
+        keep: conflictsKept,
+      },
+    },
+    url: urlAt({ week: '2026-12-07', view: 'week' }),
+  },
+  render: (args) => <Host {...args} keeps />,
+  play: async ({ canvasElement }) => {
+    const notices = region(canvasElement, 'notices')
+    if (!notices) throw new Error('no notices')
+    const [first, second] = conflictOffers(conflictPlan, [landedMeeting], CONFLICT_NOW).flatMap((o) => o.slots)
+    if (!first || !second) throw new Error('the plan offers fewer than two places')
+    const fold = await within(notices).findByRole('button', { expanded: false })
+    await expect(fold).toHaveTextContent(m.conflict_title_one({ session: 'ADK: tools (2/3)' }))
+    await userEvent.click(fold)
+    const question = await waitFor(() => {
+      const found = notices.querySelector<HTMLElement>('[data-conflict]')
+      if (!found) throw new Error('no question')
+      return found
+    })
+    const asks = (slot: { s: number }) =>
+      m.conflict_move({
+        meeting: landedMeeting.title,
+        session: 'ADK: tools (2/3)',
+        when: `${fmtDay(slot.s)} ${hm(slot.s)}`,
+      })
+    await expect(question).toHaveTextContent(asks(first))
+    await userEvent.click(within(question).getByRole('button', { name: m.conflict_other() }))
+    await expect(question).toHaveTextContent(asks(second))
+    await userEvent.click(within(question).getByRole('button', { name: m.conflict_accept() }))
+    await waitFor(() =>
+      expect(conflictsAccepted).toHaveBeenCalledWith([
+        {
+          type: 'event.patch',
+          uid: 'adk-2@learning-curve',
+          patch: { start: toLocalString(second.s), end: toLocalString(second.e) },
+        },
+      ]),
+    )
+    await waitFor(() => expect(notices.querySelector('[data-conflict]')).toBeNull())
+  },
+}
+
+const BRIEFED = 'certs-016@learning-curve'
+const noteWritten = (key: string, markdown: string, updated: string): SessionNote => ({
+  key,
+  markdown,
+  created: updated,
+  updated,
+  revision: 1,
+})
+/** The part before the briefed one left where to start, and the lab before it left a question with its answer. */
+const briefNotes = (): NotesSource => ({
+  notes: [
+    noteWritten('certs-014@learning-curve', '## Дальше\n\n- начать с деплоя в Cloud Run\n', '2026-12-01T12:00:00.000Z'),
+    noteWritten(
+      'certs-015@learning-curve',
+      '## Вопросы\n\n- Зачем отдельный сервисный аккаунт?\n  → Права ограничены его ролью.\n',
+      '2026-12-02T10:00:00.000Z',
+    ),
+  ],
+  canWrite: true,
+  save: async (key, markdown) =>
+    Promise.resolve({ ok: true, note: noteWritten(key, markdown, '2026-12-02T14:00:00.000Z') }),
+  append: fn(async (uid: string) => Promise.resolve(noteWritten(uid, '', '2026-12-02T14:00:00.000Z'))),
+  recall: fn(async (_uid: string, key: string) => Promise.resolve(noteWritten(key, '', '2026-12-02T14:00:00.000Z'))),
+  previewImport: async () => Promise.resolve([]),
+  applyImport: async () => Promise.resolve([]),
+})
+
+/**
+ * Before the next session the card shows what to start with: the module's link, the part before it, and the person's
+ * own question; Start is the button under it. Marking the session done asks one question, which the answer fills
+ * into the session's note, under Next. A skipped question is not asked again for that session.
+ */
+export const TodayBriefsThenAsksOnce: Story = {
+  globals: DESKTOP,
+  args: { abilities: { notes: briefNotes(), focus: fn() } },
+  beforeEach: () => {
+    localStorage.removeItem(DEBRIEF_SETTLED_KEY)
+    const restore = clockAt(parseLocal('2026-12-03T11:00'))()
+    return () => {
+      restore()
+      localStorage.removeItem(DEBRIEF_SETTLED_KEY)
+    }
+  },
+  play: async ({ args, canvasElement }) => {
+    const card = within(canvasElement.querySelector<HTMLElement>('[data-panel="next"]') ?? canvasElement)
+    await expect(await card.findByRole('link', { name: m.open_module() }, { timeout: 5000 })).toBeVisible()
+    const last = within(canvasElement).getByRole('region', { name: m.notes_from_last_time() })
+    await expect(last).toHaveTextContent('начать с деплоя в Cloud Run')
+    const asked = within(canvasElement).getByRole('region', { name: m.recall_title() })
+    await expect(asked).toHaveTextContent('Зачем отдельный сервисный аккаунт?')
+    await userEvent.click(
+      within(canvasElement).getAllByRole('button', { name: m.focus_start_this() })[0] ?? canvasElement,
+    )
+    await expect(args.abilities?.focus).toHaveBeenCalledWith(BRIEFED, true)
+
+    await userEvent.click(within(canvasElement).getAllByRole('button', { name: m.mark_done() })[0] ?? canvasElement)
+    const dialog = within(canvasElement.ownerDocument.body).getByRole('dialog')
+    await userEvent.click(await within(dialog).findByRole('button', { name: m.mark_done() }))
+    const field = await within(canvasElement).findByRole('textbox', { name: m.debrief_hardest() })
+    await userEvent.type(field, 'про роль аккаунта{Enter}')
+    await expect(args.abilities?.notes?.append).toHaveBeenCalledWith(
+      BRIEFED,
+      'next',
+      'про роль аккаунта',
+      expect.any(String),
+    )
+    await waitFor(() => expect(within(canvasElement).queryByRole('textbox', { name: m.debrief_hardest() })).toBeNull())
+  },
+}

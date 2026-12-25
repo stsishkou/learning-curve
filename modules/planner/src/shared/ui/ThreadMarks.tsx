@@ -1,3 +1,5 @@
+import { useRootFontScale } from '@lc/ui'
+
 /** Where an event of a chain is drawn, px from the top left of the drawing */
 export interface ThreadBox {
   left: number
@@ -39,8 +41,8 @@ const at = (p: { x: number; y: number }): ThreadBox => ({ left: p.x, right: p.x,
 /** The least a curve bends out of an event before it turns to the next, px */
 const BEND = 14
 const EXIT = 3
-/** Width of a label's character past the two a circle holds, px */
-const GLYPH = 5.5
+/** Width of a label's character past the two a circle holds, px at the usual root font size: the label is in rem */
+const GLYPH = 9.5
 // A link between two events stacked in one column runs down their entries, on a week card's 4 px coloured edge and
 // the 2 px ring of a card in the thread, both the link's own colour: a band of the surface under it keeps it seen.
 const CASING = 6
@@ -76,6 +78,7 @@ function linkPath(a: ThreadBox, b: ThreadBox, inset: number): string {
  * link to the course's session before and after a topic.
  */
 export function ThreadMarks({ stops, radius, inset, leads = [], from, to }: Props) {
+  const rem = useRootFontScale()
   const points = [
     ...(from ? [{ box: at(from), tied: false }] : []),
     ...stops,
@@ -128,7 +131,7 @@ export function ThreadMarks({ stops, radius, inset, leads = [], from, to }: Prop
       })}
       {stops.map((s) => {
         // A circle holds two characters, `10` or `2a`; a longer label stretches it into a pill.
-        const width = 2 * radius + Math.max(0, s.label.length - 2) * GLYPH
+        const width = 2 * radius + Math.max(0, s.label.length - 2) * GLYPH * rem
         return (
           <g key={s.label}>
             <rect
@@ -145,7 +148,7 @@ export function ThreadMarks({ stops, radius, inset, leads = [], from, to }: Prop
               y={middle(s.box)}
               textAnchor="middle"
               dominantBaseline="central"
-              className={`fill-ink font-semibold tabular-nums ${radius < 9 ? 'text-[9px]' : 'text-[10px]'}`}
+              className="fill-ink text-[0.75rem] font-semibold tabular-nums"
             >
               {s.label}
             </text>

@@ -3,6 +3,7 @@ import type { PlanChange } from '../core/changes'
 import { DAY, HOUR, parseLocal, startOfDay, toLocalString } from '../core/dates'
 import { deadlineOf } from '../core/deadlines'
 import { hiddenCalendarIds } from '../core/edits'
+import { aimOf } from '../core/exam'
 import { nearestFreeSlot, type NearestSlot } from '../core/free-slot'
 import { occurrences, type Occurrence } from '../core/occurrences'
 import { isSession } from '../core/progress'
@@ -48,7 +49,13 @@ export function dayLoad(plan: Plan, now: number): DayLoad | null {
   const left = timedToday(plan, now).filter((o) => isSession(o) && !o.done && o.e > now)
   const last = left.reduce<Occurrence | null>((late, o) => (late === null || o.e > late.e ? o : late), null)
   if (!last) return null
-  return { sessions: left.length, hours: left.reduce((sum, o) => sum + (o.e - o.s) / HOUR, 0), end: last.e, last }
+  // A session under way counts from now: its first minutes are spent.
+  return {
+    sessions: left.length,
+    hours: left.reduce((sum, o) => sum + (o.e - Math.max(o.s, now)) / HOUR, 0),
+    end: last.e,
+    last,
+  }
 }
 
 /** Today's last session on another day, with what that does to the week it lands in */
@@ -76,7 +83,7 @@ export function lighterDay(plan: Plan, now: number, busy: BusyBlock[] = []): Lig
     calendar,
   })
   if (!slot) return null
-  const deadline = deadlineOf(plan, calendar)
+  const deadline = load.last.kind === 'review' ? deadlineOf(plan, calendar) : aimOf(plan, calendar)
   if (deadline !== null && slot.e > parseLocal(`${deadline}T00:00`)) return null
   const patch = { start: toLocalString(slot.s), end: toLocalString(slot.e) }
   return { uid, slot, change: { type: 'event.patch', uid, patch } }

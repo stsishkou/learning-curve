@@ -1,6 +1,6 @@
 # Phone rules
 
-Reviewed: 2026-12-15 at 10e142c. Prefix: PH. Why and how: `docs/phone.md` and `docs/phone-reach-research.md`. Course colours: `look.md` (LOOK). Intent
+Reviewed: 2026-12-24 at dad2209. Prefix: PH. Why and how: `docs/phone.md` and `docs/phone-reach-research.md`. Course colours: `look.md` (LOOK). Intent
 and open items: `docs/superpowers/specs/2026-12-14-v2-phone-design.md`.
 
 The phone is another browser on the one server: these rules cover how it reaches the server and what the Plan page
@@ -14,6 +14,9 @@ stopwatch's rules are in the tests of `packages/plan-domain/src/focus/`.
 - **side panel**: `NowNext` in its `panel` layout, in the Plan page's side column.
 - **open session**: a session that is neither done nor skipped.
 - **tick**: the control on a row of **Сегодня** that marks its session done.
+- **device**: a browser that pressed **Notify this device** and is kept with its push address, language and lead.
+- **due**: a reminder is due from its time (`reminderAt`: the start less the event's own lead, else the device's) until
+  the occurrence starts; a done session, a day without hours and an event with its reminder off have none.
 
 ## Reach
 
@@ -80,10 +83,24 @@ stopwatch's rules are in the tests of `packages/plan-domain/src/focus/`.
   Pin: `packages/ui/src/theme.css` "@utility hit {"
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const TheAttentionRowTakesAFinger"
   Why: Settings had 85 of 160 controls under 24 px (`docs/product-gaps-research.md` §2, 10 and 11).
+- **PH-hit-unclipped** (holds) A control with `hit` neither truncates nor hides overflow on its own box, and neither does the track it sits in: its text is cut in an inner span, so the hit area is not clipped back to the box.
+  Pin: `packages/ui/src/segmented.stories.tsx` "export const ATruncatingTrackKeepsEveryHitArea"
+  Why: the date label and the side panel tabs were 28 to 31 px high on a phone, not 44 (layout audit, 24 Dec).
+- **PH-menu-scroll** (holds) A menu taller than the room above or below its button scrolls inside itself and stays inside the window.
+  Pin: `packages/ui/src/menu.stories.tsx` "export const ATallMenuScrollsInsideItself"
+  Why: the phone's more menu was 748 px tall in an 844 px window and its last entries could not be reached.
+- **PH-month-dots** (holds) At phone width a month's day shows one dot per event in its course's colour, six at most and then the count, in place of titled chips, and the month has no sideways scroll.
+  Pin: `modules/planner/src/widgets/month-grid/ui/MonthGrid.stories.tsx` "export const APhoneMonthIsDotsAndFits"
+  Why: the month asked for 640 px, so a 390 px phone scrolled it sideways (layout audit, 24 Dec).
+- **PH-tablet-fits** (holds) From `md` up the week grid and the tables of Progress share the width they have and the app bar keeps its sections whole; their phone minimum, and the scrolling bar, hold only below `md`.
+  Pin: `modules/planner/src/widgets/week-grid/ui/WeekGrid.tsx` "max-md:min-w-(--lc-grid-min)"
+  Pin: `packages/ui/src/app-bar.tsx` "md:flex-none md:overflow-visible"
+  Why: at 768 px the week scrolled 44 px sideways and, at larger text, the app bar's sections 55 px under the next chip.
 - **PH-installable** (holds) The app is an installable web app: the root page links a manifest whose `display` is
   `standalone`, whose `start_url` is `/` so that the visit picks its language as any first visit does, and whose icons
   include a maskable one drawn from the Mac app's icon; it links an Apple touch icon and names a theme colour for each
-  colour scheme. It registers no service worker, so nothing is cached and nothing works offline.
+  colour scheme. It registers no service worker at load, so nothing is cached and nothing works offline; the worker of
+  PH-push-worker is registered only by the press that turns reminders on.
   Pin: `apps/web/public/manifest.webmanifest` "standalone"
   Pin: `apps/web/public/manifest.webmanifest` "maskable"
   Pin: `apps/web/src/routes/__root.tsx` "rel: 'manifest'"
@@ -92,7 +109,7 @@ stopwatch's rules are in the tests of `packages/plan-domain/src/focus/`.
   every page; Expand and Full screen move into the settings, so no page pushes a section out of the row, and at
   375 px the four Russian names fit without scrolling; the row's end fades only while there is more to scroll.
   Pin: `apps/web/src/shell/ShellBar.tsx` "size-9 justify-center p-0! max-md:hidden"
-  Pin: `apps/web/src/shell/ShellBar.tsx` "max-md:px-2 max-md:text-[13px]"
+  Pin: `apps/web/src/shell/ShellBar.tsx` "max-md:px-1.5 max-md:text-[0.78125rem]"
   Pin: `packages/ui/src/app-bar.stories.tsx` "export const PhoneSectionsThatFitDoNotFade"
   Why: on the Focus page Expand and Full screen pushed «План» out of the row (final review, 15 Dec).
 - **PH-safe-area** (holds) The page keeps its content inside the safe area on all four sides.
@@ -102,3 +119,45 @@ stopwatch's rules are in the tests of `packages/plan-domain/src/focus/`.
 - **PH-day-done** (holds) **Сегодня** whose sessions are all done or skipped, none missed, says so in the close
   under its rows (REW-close-says), not in its heading.
   Pin: `modules/planner/src/widgets/now-next/ui/NowNext.stories.tsx` "export const HomeAllDone: Story"
+
+## Reminders with the app closed
+
+- **PH-push-keys** (holds) The server can send a push only when `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and a
+  `VAPID_SUBJECT` that is a `mailto:` or `https:` address are all set; without them Settings shows nothing about it and
+  no tick sends.
+  Pin: `packages/plan-service/src/services/push.test.ts` "a due session sends one push to each device, once, and a device the push service lost is dropped"
+  Pin: `packages/plan-data/src/webpush/index.ts` "export function webPushFrom"
+  Why: a host that did not ask for it must not show a control that cannot work (`docs/product-gaps-research.md` §2 row 5, §4 B1; 2026-12-24).
+- **PH-push-owner** (holds) Only a caller who may edit the plan sees the control or can keep or remove a device.
+  Pin: `packages/plan-service/src/services/push.test.ts` "a due session sends one push to each device, once, and a device the push service lost is dropped"
+  Pin: `apps/web/src/routes/settings.tsx` "owner ? pushReminders : undefined"
+- **PH-push-press** (holds) **Notify this device** asks the browser's permission and registers the worker on that press
+  and not before; pressed again as **Stop notifying this device** it removes the device and its subscription.
+  Pin: `apps/web/src/shell/PushReminders.tsx` "await Notification.requestPermission()"
+  Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const DeviceRemindersSitBesideTheLead: Story"
+  Why: an iPhone delivers Web Push only to an app on the Home Screen, and only after a permission asked from a press.
+- **PH-push-iphone** (holds) The control's text says that on an iPhone it works after **Add to Home Screen**, and in a
+  browser without push it says so instead of offering the press.
+  Pin: `packages/i18n/messages/en.json` "first add the planner to the Home Screen"
+- **PH-push-due** (holds) The open tab and the server decide whether a reminder is due with the same function,
+  `reminderAt`, and the server sends each device what is due at its own lead.
+  Pin: `modules/planner/src/features/reminders/model/use-reminders.ts` "reminderAt(o, lead)"
+  Pin: `packages/plan-service/src/services/push.test.ts` "a due session sends one push to each device, once, and a device the push service lost is dropped"
+- **PH-push-once** (holds) A device gets a reminder once per session start, and the sent keys are kept with the device,
+  so a restart sends nothing again.
+  Pin: `packages/plan-service/src/services/push.test.ts` "a due session sends one push to each device, once, and a device the push service lost is dropped"
+  Pin: `packages/plan-service/src/testing/contracts/push.ts` "a device is listed in order, changed in place and gone once removed"
+- **PH-push-gone** (holds) A device whose push service answers 404 or 410 is removed; any other failure keeps it and is
+  tried again on the next tick while the session is ahead.
+  Pin: `packages/plan-service/src/testing/contracts/push.ts` "the push service’s answer is told apart as sent, gone or failed, and nothing throws"
+  Pin: `packages/plan-service/src/services/push.test.ts` "a due session sends one push to each device, once, and a device the push service lost is dropped"
+- **PH-push-tag** (holds) The worker shows a reminder under the tag `<uid>-<start>`, the tag of the tab's own
+  notification, so a device with the tab open shows one notification, whichever comes second.
+  Pin: `apps/web/public/sw.js` "tag: `${reminder.uid}-${reminder.s}`"
+  Pin: `modules/planner/src/features/reminders/model/use-reminders.ts` "tag: `${next.o.uid}-${next.o.s}`"
+  Why: a tab that defers to push would show nothing while the server is down; sharing the tag fails safe.
+- **PH-push-worker** (holds) The one worker shows the title as the app shows it, the time and the course in the language
+  kept with the device, opens or focuses the planner on `/<locale>/?event=<uid>` on a press, and caches nothing and
+  handles no fetch event; the notification of a meeting on a session is `conflicts.md` (CF-push-worker).
+  Pin: `apps/web/public/sw.js` "self.addEventListener('notificationclick'"
+  Why: the dev server, the desktop window and the stale-build reload must behave as if there were no worker.

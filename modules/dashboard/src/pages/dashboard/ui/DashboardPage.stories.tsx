@@ -2,12 +2,14 @@ import { m } from '@lc/i18n/messages'
 import { HOUR, parseLocal, shownPlan, toLocalString, type Plan, type PlanEvent } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import { studyHoursOffer } from '@lc/plan-domain/insights'
+import { knowledgeMap } from '@lc/plan-domain/notes'
 import { changedInThisTheme, clearIconsOnly, fakeFullscreen, paintingStored } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { planSummary } from '../../../shared/lib'
+import { CARD_ID } from '../../../shared/ui'
 import { DashboardPage } from './DashboardPage'
 
 /** Keeps `expanded` the way the app keeps it in the URL. */
@@ -25,6 +27,22 @@ function Host(props: ComponentProps<typeof DashboardPage>) {
   )
 }
 
+const DETAIL_KEY = 'learning-curve:progress-detail'
+
+/** Keeps Подробно as the story needs it for the story's time, and the browser's own as it was after. */
+const detailIs = (open: boolean) => () => {
+  const was = localStorage.getItem(DETAIL_KEY)
+  if (open) localStorage.setItem(DETAIL_KEY, '1')
+  else localStorage.removeItem(DETAIL_KEY)
+  return () => {
+    if (was === null) localStorage.removeItem(DETAIL_KEY)
+    else localStorage.setItem(DETAIL_KEY, was)
+  }
+}
+
+/** A message told with the count 77 as a pattern for any count. */
+const counted = (phrase: string) => new RegExp(phrase.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('77', '\\d+'))
+
 const meta = {
   title: 'Dashboard/Page/DashboardPage',
   component: DashboardPage,
@@ -32,6 +50,7 @@ const meta = {
   args: { plan: fixturePlan, now: fixtureNow, onExpandedChange: fn() },
   argTypes: { plan: { control: false } },
   render: (args) => <Host {...args} />,
+  beforeEach: detailIs(true),
 } satisfies Meta<typeof DashboardPage>
 
 export default meta
@@ -42,6 +61,64 @@ type Story = StoryObj<typeof meta>
  * story pins it so the picture does not depend on the day it is opened.
  */
 export const Default: Story = {}
+
+/**
+ * The page opens on one plain statement of how the week stands with the course's finish, and the charts wait under
+ * Подробно, closed; opening them is remembered by the browser, and a link to a card opens them (PRG-answer, PRG-detail).
+ */
+export const OpensOnTheAnswer: Story = {
+  beforeEach: detailIs(false),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const answer = await page.findByRole('group', { name: m.dash_answer() })
+    await expect(answer).toBeVisible()
+    await expect(answer.querySelectorAll('p').length).toBeGreaterThan(1)
+    // The plan-wide distance is on its tile under Detail, never in the answer.
+    await expect(answer.textContent).not.toMatch(counted(m.gap_late({ count: 77 })))
+    await expect(answer.textContent).not.toContain(m.dash_in_hours({ hours: '' }).trim())
+    const detail = page.getByText(m.dash_detail()).closest('details')
+    await expect(detail).not.toHaveAttribute('open')
+    await expect(page.getByRole('heading', { level: 3, name: m.dash_streak() })).not.toBeVisible()
+    await userEvent.click(page.getByText(m.dash_detail()))
+    await expect(page.getByRole('heading', { level: 3, name: m.dash_streak() })).toBeVisible()
+    await expect(localStorage.getItem(DETAIL_KEY)).toBe('1')
+  },
+}
+
+/**
+ * With quiet mode on nothing on the page reads as a verdict: no lateness word, no ▲ or ▼, no red text, no Catch up, and
+ * the answer states the week's hours alone; the dates behind them stay, said as distances from the target (PRG-quiet).
+ */
+export const Quiet: Story = {
+  args: { plan: { ...fixturePlan, meta: { ...fixturePlan.meta, quiet: true } } },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await expect(await page.findByRole('group', { name: m.dash_answer() })).toHaveTextContent(/\d/)
+    const text = canvasElement.textContent
+    for (const phrase of [m.gap_late({ count: 77 }), m.forecast_late({ count: 77 })]) {
+      await expect(text).not.toMatch(counted(phrase))
+    }
+    await expect(text).not.toMatch(/[▲▼]/)
+    await expect(canvasElement.querySelectorAll('.text-today-ink')).toHaveLength(0)
+    await expect(page.queryByRole('button', { name: m.catchup() })).toBeNull()
+    const distance = [m.gap_quiet_after({ count: 77 }), m.gap_quiet_before({ count: 77 })].map(counted)
+    await expect(distance.some((pattern) => pattern.test(text)) || text.includes(m.gap_quiet_on())).toBe(true)
+  },
+}
+
+/**
+ * With the streak turned off in Settings its card is gone from Habits, the Sessions tile links to the courses instead,
+ * and the weeks card stands alone (REW-streak-off).
+ */
+export const StreakOff: Story = {
+  args: { plan: { ...fixturePlan, meta: { ...fixturePlan.meta, streak: { off: true } } } },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await expect(await page.findByRole('heading', { level: 3, name: m.dash_outcomes() })).toBeVisible()
+    await expect(page.queryByRole('heading', { level: 3, name: m.dash_streak() })).toBeNull()
+    await expect(canvasElement.querySelector(`a[href="#${CARD_ID.streak}"]`)).toBeNull()
+  },
+}
 
 /**
  * The weekly numbers as a table: the week on screen today is marked, and a week that has not come shows no "0 h
@@ -55,32 +132,36 @@ export const DataTableMarksThisWeek: Story = {
     const current = table?.querySelectorAll('tr[aria-current="date"]') ?? []
     await expect(current).toHaveLength(1)
     await expect(current[0]).toHaveTextContent(m.dash_today())
-    const last = table?.querySelector('tbody tr:last-child td:nth-of-type(2)')
+    const last = table?.querySelector('tbody tr:last-child td:nth-of-type(3)')
     await expect(last).toHaveTextContent('—')
   },
 }
 
 /**
- * The cards stand under three headings, each a region of its own: **Сейчас**, the tiles; **Темп и сроки**, the
- * forecast, the burn-up, the courses, the module overruns and the sessions against the plan; **Привычки**, the
- * streak, the weeks, the weekly load, where you study and the table of weeks. Each card is a heading a level below.
+ * The cards stand under four headings, each a region of its own: **Сейчас**, the tiles; **Темп и сроки**, the
+ * forecast, the burn-up, the courses, the module overruns and the sessions against the plan; **Что я знаю**, the
+ * topics by how solid they stand; **Привычки**, the streak, the weeks, the weekly load, where you study and the table
+ * of weeks. Each card is a heading a level below.
  */
-export const ThreeSectionsUnderHeadings: Story = {
+export const SectionsUnderHeadings: Story = {
+  args: { knowledge: knowledgeMap(fixturePlan, [], fixtureNow) },
   play: async ({ canvasElement }) => {
     const page = within(canvasElement)
-    const sections = [m.dash_section_now(), m.dash_section_pace(), m.dash_section_habits()]
+    const sections = [m.dash_section_now(), m.dash_section_pace(), m.dash_section_know(), m.dash_section_habits()]
     const titles = page.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
     await expect(titles).toEqual([fixturePlan.meta.title, ...sections])
     const region = (name: string) => within(page.getByRole('region', { name }))
     await expect(region(m.dash_section_now()).getByText(m.dash_progress())).toBeVisible()
     const cards = {
       [m.dash_section_pace()]: [
+        m.dash_odds_title(),
         m.dash_forecast_title(),
         m.dash_burnup(),
         m.dash_courses(),
         m.dash_strip_title(),
         m.dash_trend_title(),
       ],
+      [m.dash_section_know()]: [m.know_title()],
       [m.dash_section_habits()]: [m.dash_streak(), m.dash_outcomes(), m.dash_weekly(), m.dash_hours_title()],
     }
     for (const [section, names] of Object.entries(cards)) {

@@ -26,7 +26,7 @@ export function ShortcutsDialog({ open, rows, onClose }: Props) {
       footer={<Button onClick={onClose}>{m.close()}</Button>}
       onClose={onClose}
     >
-      <div className="mt-2 rounded-lg border border-line-soft p-2.5 text-[13.5px]">
+      <div className="mt-2 rounded-lg border border-line-soft p-2.5 text-[0.84375rem]">
         <label className="flex items-center gap-2.5 font-semibold">
           <input
             type="checkbox"
@@ -43,7 +43,7 @@ export function ShortcutsDialog({ open, rows, onClose }: Props) {
           {m.letter_keys_hint()}
         </p>
       </div>
-      <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-[14px] md:grid-cols-2">
+      <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-[0.875rem] md:grid-cols-2">
         {rows.map((row) => {
           const off = !letters && isCharacterKey(row.keys)
           return (
@@ -55,7 +55,7 @@ export function ShortcutsDialog({ open, rows, onClose }: Props) {
             >
               <dt>{row.label}</dt>
               <dd className="flex items-center gap-2">
-                {off && <span className="text-[12.5px]">{m.letter_keys_off()}</span>}
+                {off && <span className="text-[0.78125rem]">{m.letter_keys_off()}</span>}
                 <Kbd>{row.keys}</Kbd>
               </dd>
             </div>

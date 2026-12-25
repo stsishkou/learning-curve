@@ -7,6 +7,7 @@ import {
   getDeletedNotes,
   getNoteVersions,
   previewNotesImport,
+  recallQuestion,
   restoreNote,
   saveNote,
 } from '#/server/notes'
@@ -23,6 +24,7 @@ export function notesSource(view: NotesView, reload: () => Promise<void>): Plann
     canWrite: view.canWrite,
     save: (key, markdown, revision) => saveNote({ data: { key, markdown, revision } }),
     append: (uid, section, text, locale) => appendNote({ data: { uid, section, text, locale } }),
+    recall: (uid, key, question, verdict) => recallQuestion({ data: { uid, key, question, verdict } }),
     exportUrl: '/api/notes-export',
     previewImport: (files) => previewNotesImport({ data: files }),
     versions: (key) => getNoteVersions({ data: key }),

@@ -53,6 +53,44 @@ then goes into its row of [coverage.md](coverage.md).
 
 Features built after the guide's pinned commit that no chapter tells.
 
+- **A meeting on a session, healed in one tap** (area: Planning rules)
+  Source: `docs/specs/conflicts.md`; `detectConflicts` and `conflictSlots` in `plan-domain/src/insights/conflicts.ts`,
+  `ConflictService` and the `ConflictStore` port (`conflicts.json`), the notices' question, and the push with its one-time
+  Accept in `apps/web/public/sw.js` (24 Dec 2026).
+  Visual: a sequence from an account read through the tick's find and the push to Accept and its one history step.
+
+- **Routines, counted or not** (area: Planning rules)
+  Source: `docs/specs/routines.md`; kind `routine` and `counts` on an event, `countsToBudget` and `weeklyHours` as the one
+  place planned hours are summed (chapters 1 to 24 still say the gym and every repeat never count), `routinesWeek` and
+  `markRoutine`, the update protocol's `routine` example (24 Dec 2026).
+  Visual: a sequence of one routine from the add form through `event.add` to the week's hours and a detach that marks one
+  occurrence done.
+
+- **Capacity that varies** (area: Planning rules)
+  Source: `docs/specs/capacity.md`; a `week.capacity` change stored as `weekCapacity` in the edits beside the budget,
+  read through the one `weekBudget`; `placeOnward` and `fitWeeks` that hold a lowered week; a light day on Today;
+  the offer after sick leave (24 Dec 2026).
+  Visual: a sequence of a lowered week from the preview through `applyChange` to a re-balance that stops at it.
+
+- **A reminder with the app closed** (area: The phone)
+  Source: `docs/specs/phone.md` (PH-push-keys to PH-push-worker), `docs/phone.md`; the `PushStore` and `PushSender` ports with contract suites,
+  `reminderAt` shared by the tab and the server, the server's thirty-second tick, `web-push` over VAPID and the one
+  worker `apps/web/public/sw.js` (24 Dec 2026).
+  Visual: a sequence of a due session from the clock through the use case and the push service to the worker.
+
+- **An honest finish forecast** (area: Planning rules)
+  Source: `docs/specs/forecast.md`; `finishOdds` in `packages/plan-domain/src/insights/odds.ts` reads the seeded futures
+  of `forecast.ts` (`simulatedFinishes`) against each deadline, names the cheapest of three levers (more hours a week,
+  a later date, another course aside), and the `ForecastService` and MCP `get_forecast` expose it (24 Dec 2026).
+  Visual: a sequence of one course from the logged weeks through the futures and the levers to the card's line.
+
+- **A what-if before anything is kept** (area: Planning rules)
+  Source: `docs/specs/what-if.md`; `whatIfScenario` and `whatIfReport` in `packages/plan-domain/src/insights/what-if.ts`
+  turn levers into the changes the plan already has and read each course's finish and chance twice, `WhatIfService`
+  (`explore` stores nothing, `keep` stores over a revision, folds the run into one step and names it), and the panel on
+  Courses (24 Dec 2026).
+  Visual: a sequence of two levers from the panel through `explore` and the placers to Keep and its folded step.
+
 - **A backup that fails whole** (area: Service layer)
   Source: `docs/specs/backup.md`; a `BackupStore` port with a contract suite, an fs adapter that stages and rolls back,
   and the round-trip test in `packages/plan-data/src/fs/backup.test.ts` (24 Dec 2026).
@@ -63,7 +101,7 @@ Features built after the guide's pinned commit that no chapter tells.
   the open web (`CoursePages`) whose adapter refuses private addresses when the socket connects; robots and a list of
   sites whose terms were read before any page; readers as pure step functions over recorded pages; short lessons
   packed into hours and lengths at the learned pace, marked `paced` so the forecast does not count it twice; an MCP
-  tool that only reads. Visual: a sequence of one press through the use case, robots and the fetcher; the stories of
+  tool that only reads; a syllabus pasted as text read by a pure reader with no model, offered where a site is refused, and a photo or a PDF handed to the person's own chat (24 Dec 2026, IN-paste-reader and IN-paste-chat). Visual: a sequence of one press through the use case, robots and the fetcher; the stories of
   `Planner/Features/NewCourseDialog`.
 - **A window over the planner** (area: Desktop window)
   Source: `docs/superpowers/specs/2026-12-07-desktop-app-design.md`, `docs/specs/planner-window.md`; commits `ac7564a`, `fa903c6`, `f01b32a`, `eb43bc4`, `26bd009`. A Tauri shell with the server's address built in, its own page while the server does not answer, a link scheme that carries no address, and the menu-bar app choosing the window or the browser. Belongs after chapter 30, `mac-app`. Visual: a topology of one server and three clients with the two link schemes; the stories of `Desktop window/Own page`.
@@ -124,6 +162,25 @@ Features built after the guide's pinned commit that no chapter tells.
   Its second part (`docs/superpowers/specs/2026-12-14-v2-notes-design.md`, branch `feat/v2-notes`): versions in a
   file of their own with pure caps the port runs under a lock, the bin as a cleared version, an import that replaces
   only an unchanged note, and an agent's tool that may only add a line.
+  Its third part (`docs/specs/session-notes-questions.md`, `docs/specs/session-loop.md` LOOP-recall-review,
+  branch `feat/b-features`): a question written in a note returns in the module's own reviews, its mark kept with
+  the note and no scheduler of its own, under the ruling that reviews are calendar sessions and never a queue.
+  Its fourth part (`docs/specs/session-loop.md` (LOOP-prep-parts) and `docs/specs/session-notes.md` (NOTE-debrief-one), branch
+  `feat/forecast-heal-brief`): a prep before a session (`prepFor`: links, goal, the course's last note, at most three
+  questions) and one question after it chosen by rule (`debriefFor`), both pure in `plan-domain/src/notes`, shown
+  in Focus, Today's card and the session card, and handed to a chat by `get_brief`; the memory of an answered or
+  skipped question is the browser's.
+- **What I know: a map of topics by how solid they stand** (area: Dashboard)
+  Source: `docs/specs/knowledge-map.md`; `knowledgeMap` in `plan-domain/src/notes/knowledge.ts` (a pure function over the
+  plan and the notes, six named states and two windows of 14 and 30 days, no score), `NotesService.knowledge`, the MCP
+  `get_knowledge`, the `KnowledgeMap` widget on Progress (branch `feat/knowledge-map`, 25 Dec 2026). Tells how a state
+  is chosen from what the data can back, and why a topic not revisited is said so rather than forgotten. Visual: the
+  stories of `Dashboard/Widgets/KnowledgeMap`.
+- **A deadline that is an exam** (area: Planning rules)
+  Source: `docs/specs/exam.md`; `calendar.exam`, `examOf`, `aimOf` and `keepRecall` in `plan-domain/src/core`, the post-step
+  that places recall sessions beside `keepWeekPlans` (24 Dec 2026, branch `feat/b-features`).
+  Visual: a sequence of one deadline made an exam, from the panel's kind select through `calendar.exam` to the margin and the
+  three reviews spaced back from the date.
 - **Several events picked and moved as one** (area: Planner)
   Source: `docs/multi-select-research.md`, `docs/superpowers/specs/2026-12-09-event-multi-select-design.md`,
   `docs/specs/event-selection.md`; commits `81c9bb7` (one `events.move` for a group), `aaf293a`, `96a6cff`,
@@ -270,3 +327,13 @@ Features built after the guide's pinned commit that no chapter tells.
   Source: 24 Dec 2026, `packages/i18n/README.md`. The strategy is `url`, `cookie`, `preferredLanguage`, `baseLocale`, set
   in `apps/web/vite.config.ts` and the `i18n` script alike; a page on a language's address writes the cookie
   (`remember-locale.ts`). Part 1's chapters on Paraglide still say `['url', 'baseLocale']`, as written at their commit.
+- **A course has a life** (area: Planner, protocol)
+  Source: 24 Dec 2026, `docs/specs/course-life.md`. `calendar.aside` joins the update protocol, `edits.aside` the stored
+  edits, and `queueOrder` is the one list of the courses that count. The chapters on the update protocol and the edits
+  file list the changes and keys as written at their commit.
+- **A week has one vocabulary** (area: Plan rules)
+  Source: 24 Dec 2026, `docs/specs/week-figures.md`. `weekFigures` in `plan-domain/src/core` is the one place that says
+  a week's done, planned, capacity and Monday plan, with why capacity is lower; the streak's bar, the week review, Progress
+  and the charts read it. Switches on Settings apply at once with Undo (`docs/specs/sections.md`), a tick on Today goes
+  through the tick dialog (`LOOP-tick-today`), and a session finished under ten minutes leaves the pace alone
+  (`SC-pace-floor`). The chapters on the dashboard and Settings say what they said at their commit.

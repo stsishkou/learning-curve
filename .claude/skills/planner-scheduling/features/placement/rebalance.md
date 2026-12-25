@@ -1,6 +1,6 @@
 # Re-balance
 
-Reviewed: 2026-12-22 at 2f5820a8. Source of truth: `docs/rebalancing.md`. It covers:
+Reviewed: 2026-12-24 at 30a0e73f. Source of truth: `docs/rebalancing.md`. It covers:
 
 - the three steps;
 - every row of the program;
@@ -104,6 +104,10 @@ Stages so far:
 - **What if** (23 Dec): an answer can be put aside and compared with the next one and the plan as it stands
   (`ui/Compare.tsx`, `model/aside.ts`, `lateNights` in `insights/study-hours.ts`; RB-compare to RB-compare-nights). It
   asks the solver nothing new. Not built: the comparison on the calendar, where **Показать в календаре** shows one.
+- **A deadline that is an exam** (24 Dec, B7): the aim of a re-balance is `aimOf` (`core/exam.ts`), an exam's material-by day,
+  its own day once the margin is gone, and a day typed that is not the exam's as typed (`aimDayOf`, EXAM-rebalance); its
+  alternatives never move the exam. Recall sessions are reviews: re-balance leaves them where they are and they take room
+  from the week like any session. Not built: a re-balance that moves the recall sessions with the material it moves.
 - **Torn topics counted** (22 Dec, R3): a report line says how many topics have parts four days or more apart, now
   and after (RB-torn-topics, `tornTopics` in `report.ts`). Nothing keeps a topic together yet (stage R5).
 

@@ -17,3 +17,4 @@ export { readAll, uniqueBlocks, usePlaceBusy, type PlaceBusy } from './placing/p
 export { useEdgeTurn } from './layout/use-edge-turn'
 export { listen, type Heard } from './layout/window-drag'
 export { CHATS } from './words/chat-apps'
+export { useAnswered } from './placing/use-answered'

@@ -6,7 +6,7 @@ interface Props {
   course?: boolean | undefined
   label: string
   /** A stroke for a line series, a block for a filled one; an outlined bar, solid or dashed, for a mark drawn so */
-  shape?: 'line' | 'block' | 'outline' | 'dashed'
+  shape?: 'line' | 'block' | 'outline' | 'dashed' | 'dotted'
 }
 
 const SWATCH = {
@@ -14,13 +14,14 @@ const SWATCH = {
   block: 'size-2.5 rounded-[3px]',
   outline: 'h-1.5 w-3.5 rounded-full border-[1.5px]',
   dashed: 'h-1.5 w-3.5 rounded-full border-[1.5px] border-dashed',
+  dotted: 'h-1.5 w-3.5 rounded-full border-[1.5px] border-dotted',
 } as const
 
 /** One legend entry: the mark carries the color, the text stays in ink. */
 export function LegendKey({ color, label, shape = 'block', course = false }: Props) {
   return (
     <span
-      className="inline-flex max-w-full items-center gap-1.5 text-[12.5px] whitespace-nowrap text-muted"
+      className="inline-flex max-w-full items-center gap-1.5 text-[0.78125rem] whitespace-nowrap text-muted"
       data-tip={label}
     >
       <span
@@ -29,7 +30,7 @@ export function LegendKey({ color, label, shape = 'block', course = false }: Pro
         style={
           course
             ? calendarColor(color)
-            : shape === 'outline' || shape === 'dashed'
+            : shape === 'outline' || shape === 'dashed' || shape === 'dotted'
               ? { borderColor: color }
               : { background: color }
         }

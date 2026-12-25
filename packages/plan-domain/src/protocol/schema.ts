@@ -111,6 +111,12 @@ const FINISH: Schema = {
     'The planned finish: the day the course is meant to be done by. It is not a deadline: no warning comes from it, and moving sessions leaves it as it is, so the slip a re-plan absorbs stays in view.',
 }
 
+const COUNTS: Schema = {
+  type: 'boolean',
+  description:
+    "A routine only: true when its hours are part of the week's planned hours against the weekly budget (reading that is study), false or left out for a block that takes room and counts for nothing (the gym). Set it only as the person says.",
+}
+
 const RRULE: Schema = {
   type: 'string',
   pattern:
@@ -174,13 +180,14 @@ const EVENT: Schema = {
     },
     description: DESCRIPTION,
     kind: {
-      enum: ['study', 'lab', 'quiz', 'exam', 'buffer', 'personal', 'milestone', 'review'],
+      enum: ['study', 'lab', 'quiz', 'exam', 'buffer', 'personal', 'milestone', 'review', 'routine'],
       description:
-        '"study": an ordinary session of a course. "lab": a hands-on session with a timer that cannot be paused, so it is never split. "quiz" and "exam": a session that ends in a test; with labs they are the checkpoints of a course. "buffer": spare time to catch up. "personal": not study at all. "milestone": a deadline, usually an all-day event. "review": a short repetition of a finished module.',
+        '"study": an ordinary session of a course. "lab": a hands-on session with a timer that cannot be paused, so it is never split. "quiz" and "exam": a session that ends in a test; with labs they are the checkpoints of a course. "buffer": spare time to catch up. "personal": not study at all. "milestone": a deadline, usually an all-day event. "review": a short repetition of a finished module. "routine": a repeating block next to the plan (reading, a drill, the gym) that is never a course session; `counts` says whether its hours are part of the week.',
     },
     availability: AVAILABILITY,
     allDay: { type: 'boolean', description: 'true for an event that takes a day and has no time, such as a deadline.' },
     rrule: RRULE,
+    counts: COUNTS,
     skip: {
       type: 'array',
       items: DAY,
@@ -345,6 +352,11 @@ export const PLAN_SCHEMA: Schema = {
           description:
             'Most hours of study one day may hold, counted as for the weekly budget. Without it, no limit. Do not make a day longer unless the person asked for that.',
         },
+        weekCapacity: {
+          type: 'object',
+          description:
+            'The weeks the person lowered, by Monday: `{ "share": 0.5 }` or `{ "hours": 6 }`. The hours a week lists as its budget already include it. Do not put more in such a week, and do not make it up in another.',
+        },
         studyTime: {
           type: 'array',
           minItems: 1,
@@ -449,11 +461,12 @@ const NEW_SESSION_PROPERTIES: Schema = {
       'All day: `start` at 00:00 of the first day, `end` at 00:00 after the last. A busy all-day event means no study on those days (a trip, a day off, sick leave); it does not lower the weekly budget unless its `dayOff` or its kind in `meta.away` says so. With "availability": "free" it is only a marker.',
   },
   kind: {
-    enum: ['study', 'lab', 'quiz', 'exam', 'personal', 'milestone'],
+    enum: ['study', 'lab', 'quiz', 'exam', 'personal', 'milestone', 'routine'],
     default: 'study',
     description:
-      '"lab" for a hands-on session that cannot be paused: give it one whole block. "quiz" or "exam" for a session that ends in a test. "personal" for busy time away that is never study: an appointment, a few hours of work. An event in the calendar `personal` is "personal" without saying so. "milestone" for the deadline of its calendar: all day, with `start` and `end` both at 00:00 of the day, and never a repeat. Leave out for an ordinary session.',
+      '"lab" for a hands-on session that cannot be paused: give it one whole block. "quiz" or "exam" for a session that ends in a test. "personal" for busy time away that is never study: an appointment, a few hours of work. An event in the calendar `personal` is "personal" without saying so. "milestone" for the deadline of its calendar: all day, with `start` and `end` both at 00:00 of the day, and never a repeat. "routine" for a repeating block that is not a course (reading, language practice, the gym): it needs an `rrule`, lives in the calendar `personal`, is busy and timed, and is never a session, in the queue or late. Leave out for an ordinary session.',
   },
+  counts: COUNTS,
   reminder: {
     anyOf: [{ type: 'integer', minimum: 0, maximum: 10080 }, { enum: ['off'] }],
     description:
@@ -629,8 +642,10 @@ const CHANGES: Schema[] = [
             },
             done: {
               type: 'boolean',
-              description: 'Marks a session finished or not. Only when the person said so.',
+              description:
+                'Marks a session or an occurrence of a routine finished or not. Only when the person said so.',
             },
+            counts: { ...COUNTS, description: 'Turns a routine\'s "counts toward my weekly hours" on or off.' },
             actual: {
               type: 'integer',
               minimum: 5,
@@ -905,6 +920,36 @@ const CHANGES: Schema[] = [
     ['id', 'day'],
   ),
   change(
+    'calendar.exam',
+    'Makes the deadline of a calendar an exam, or a plain "finish by" again with `exam: null`. An exam keeps `margin` days before its date for recall: the material is meant to end before them, and the course\'s recall sessions (three short reviews, 7, 3 and 1 days before) are placed in them, move with the exam date and go when it stops being an exam. Needs a deadline: add the milestone first, in the same update. Only when the person asks.',
+    {
+      id: { type: 'string', description: 'The `id` of the calendar.' },
+      exam: {
+        type: ['object', 'null'],
+        description: 'null makes the deadline a plain "finish by".',
+        additionalProperties: false,
+        properties: {
+          margin: {
+            type: 'integer',
+            minimum: 1,
+            maximum: 60,
+            description: "Days before the exam kept for recall. Left out: a tenth of the course's span, at least 7.",
+          },
+        },
+      },
+    },
+    ['id', 'exam'],
+  ),
+  change(
+    'calendar.aside',
+    'Sets a course aside without finishing it, or picks it up again. Aside, the sessions it has not done leave the plan and the weekly budget and nothing reads as missed; what it did stays. Picked up, they are placed again from now on. Only when the person asks: a course that is behind is never set aside by a re-plan.',
+    {
+      id: { type: 'string', description: 'The `id` of the course.' },
+      aside: { type: 'boolean', description: 'true sets it aside, false picks it up.' },
+    },
+    ['id', 'aside'],
+  ),
+  change(
     'calendar.pause',
     'Sets the days a course is paused, the whole list: its sessions stay off them while the other courses go on. An empty list ends every pause. For time away from every course use "day.save".',
     {
@@ -944,6 +989,32 @@ const CHANGES: Schema[] = [
     },
     ['goals'],
   ),
+  change(
+    'week.capacity',
+    "Lowers one week to a share of the hours it would hold, or to a number of hours: the person's capacity for that week, such as a light week or the first weeks back after time away. Every placer keeps the week within it and the week's streak bar follows it. It only ever lowers a week; `null` takes the lowering off. Only when the person asks, or agrees to a suggestion: never lower a week on your own, and never raise another week to make up for it.",
+    {
+      week: { ...DAY, description: 'The Monday of the week, YYYY-MM-DD.' },
+      capacity: {
+        description: 'A share of the week, to the 5 %, or hours to the half hour; null clears it.',
+        oneOf: [
+          { type: 'null' },
+          {
+            type: 'object',
+            required: ['share'],
+            additionalProperties: false,
+            properties: { share: { type: 'number', minimum: 0.05, maximum: 1 } },
+          },
+          {
+            type: 'object',
+            required: ['hours'],
+            additionalProperties: false,
+            properties: { hours: { type: 'number', minimum: 0, maximum: 80 } },
+          },
+        ],
+      },
+    },
+    ['week', 'capacity'],
+  ),
   change('plan.rename', 'Gives the plan another name.', { title: { type: 'string', minLength: 1, maxLength: 80 } }, [
     'title',
   ]),
@@ -970,8 +1041,11 @@ export const UPDATE_CHANGE_TYPES = [
   'calendar.labels',
   'queue.order',
   'calendar.finish',
+  'calendar.exam',
+  'calendar.aside',
   'calendar.pause',
   'goal.draft',
+  'week.capacity',
   'plan.rename',
 ] as const
 

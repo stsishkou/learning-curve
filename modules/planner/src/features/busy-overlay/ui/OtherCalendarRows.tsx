@@ -26,8 +26,8 @@ export function OtherCalendarRows({ calendars, hidden, onToggle }: Props) {
   if (!calendars.length) return null
   return (
     <section className="mt-1.5 border-t border-line-soft pt-1.5" aria-label={m.others_title()}>
-      <h4 className="px-2 text-[12px] font-semibold text-muted">{m.others_title()}</h4>
-      <p className="px-2 pb-1 text-[12px] text-muted">{m.others_still_busy()}</p>
+      <h4 className="px-2 text-[0.75rem] font-semibold text-muted">{m.others_title()}</h4>
+      <p className="px-2 pb-1 text-[0.75rem] text-muted">{m.others_still_busy()}</p>
       <ul className="grid gap-px">
         {calendars.map((c) => (
           <CalendarRow

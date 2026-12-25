@@ -16,6 +16,8 @@ interface Props {
   warnings: Notice[]
   /** What was achieved: last, never counted with what waits */
   results: Notice[]
+  /** The row opens with its bars showing, as a link that names one of them asks */
+  opened?: boolean | undefined
 }
 
 /**
@@ -23,8 +25,8 @@ interface Props {
  * its room whatever the day brings: the asks first, then the warnings, then the results, which are not counted with
  * what waits. Opened, each shows its bar with its buttons, in that order.
  */
-export function AttentionRow({ asks, warnings, results }: Props) {
-  const [open, setOpen] = useState(false)
+export function AttentionRow({ asks, warnings, results, opened = false }: Props) {
+  const [open, setOpen] = useState(opened)
   const waiting = [...asks, ...warnings]
   if (!waiting.length && !results.length) return null
   const done = results.length > 0 && (
@@ -41,7 +43,7 @@ export function AttentionRow({ asks, warnings, results }: Props) {
           type="button"
           data-attention
           aria-expanded={open}
-          className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-left text-[13.5px] hover:bg-surface-2 md:min-h-0"
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-left text-[0.84375rem] hover:bg-surface-2 md:min-h-0"
           onClick={() => setOpen(!open)}
         >
           {waiting.length > 0 ? (

@@ -8,7 +8,7 @@ import { Maximize, Maximize2, Settings } from './icons'
 import { PAGE_WIDTH } from './page-width'
 
 const TAB =
-  'rounded-[10px] px-3 py-2 text-[13.5px] font-medium whitespace-nowrap text-muted aria-[current=page]:bg-surface aria-[current=page]:text-ink'
+  'rounded-[10px] px-3 py-2 text-[0.84375rem] font-medium whitespace-nowrap text-muted aria-[current=page]:bg-surface aria-[current=page]:text-ink'
 const SECTIONS = ['Plan', 'Timeline', 'Focus', 'Progress']
 
 const tabs = (current: string) =>

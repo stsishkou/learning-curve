@@ -149,6 +149,19 @@ export const TheSystemCalendarIsLocked: Story = {
   },
 }
 
+/** The courses that are over are folded under the ones that count, shut, and open to the same switches (LIFE-fold). */
+export const OverCoursesAreFolded: Story = {
+  args: { over: new Set(['pypy', 'hfagents']) },
+  play: async ({ canvasElement }) => {
+    const list = await openList(canvasElement)
+    const folded = list.getByText(m.calendars_over({ count: 2 }))
+    await expect(folded.closest('details')?.open).toBe(false)
+    await userEvent.click(folded)
+    await expect(list.getByRole('checkbox', { name: /Practical Python/ })).toBeVisible()
+    await expect(list.getAllByRole('checkbox')).toHaveLength(5)
+  },
+}
+
 const long = 'Certified Partner Specialist: Gemini Agent Development and the Advanced Track'
 
 /** A long name wraps in the list rather than being cut. */

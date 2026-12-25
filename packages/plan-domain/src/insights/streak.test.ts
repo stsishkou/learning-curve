@@ -4,9 +4,10 @@ import { applyChange, type PlanChange } from '../core/changes'
 import { DAY, HOUR, mondayOf, parseLocal, startOfDay, toLocalString, ymd } from '../core/dates'
 import { applyEdits, emptyEdits, parseEdits, type PlanEdits } from '../core/edits'
 import { isSession } from '../core/progress'
-import type { Plan, PlanEvent, WeekNote } from '../core/types'
+import type { Plan, PlanEvent, WeekCapacity, WeekNote } from '../core/types'
 import { fixtureNow, fixturePlan } from '../fixtures'
-import { SPARE_EVERY, studyStreak, weekBar, weekStreak } from './streak'
+import { studyProgress } from './progress'
+import { SPARE_EVERY, streakShown, studyStreak, weekBar, weekOutlook, weekStreak } from './streak'
 
 test('every past study day of the fixture is done, so the run is as long as those days', () => {
   const streak = studyStreak(fixturePlan, fixtureNow)
@@ -58,8 +59,16 @@ const week = (n: number, planned: number, done = 0): PlanEvent[] =>
     ),
   )
 
-const planOf = (events: PlanEvent[], extra: { holidays?: string[]; weekNotes?: WeekNote[] } = {}): Plan => ({
-  meta: { ...fixturePlan.meta, weeklyBudgetHours: 12, holidays: extra.holidays ?? [] },
+const planOf = (
+  events: PlanEvent[],
+  extra: { holidays?: string[]; weekNotes?: WeekNote[]; weekCapacity?: Record<string, WeekCapacity> } = {},
+): Plan => ({
+  meta: {
+    ...fixturePlan.meta,
+    weeklyBudgetHours: 12,
+    holidays: extra.holidays ?? [],
+    ...(extra.weekCapacity ? { weekCapacity: extra.weekCapacity } : {}),
+  },
   calendars: [{ id: 'c', name: 'Курс', color: '#336699', isNew: false }],
   events,
   ...(extra.weekNotes ? { weekNotes: extra.weekNotes } : {}),
@@ -101,6 +110,15 @@ test("a week's bar is never more than half its budget, which a weekday off lower
   expect(weekBar(planOf(week(0, 14, 6)), mondayAt(0))).toMatchObject({ plan: 14, budget: 12, bar: 6, met: true })
   const holiday = planOf(week(0, 10, 5), { holidays: [ymd(mondayAt(0) + 2 * DAY)] })
   expect(weekBar(holiday, mondayAt(0))).toMatchObject({ plan: 10, budget: 9.5, bar: 4.75, met: true })
+  // A week the person lowered counts at its lowered capacity: its bar is half of the plan or the capacity, the less.
+  const lowered = { weekCapacity: { [ymd(mondayAt(0))]: { share: 0.5 } } }
+  expect(weekBar(planOf(week(0, 10, 3), lowered), mondayAt(0))).toMatchObject({
+    plan: 10,
+    budget: 6,
+    bar: 3,
+    met: true,
+  })
+  expect(weekBar(planOf(week(0, 4, 1), lowered), mondayAt(0))).toMatchObject({ plan: 4, budget: 6, bar: 2, met: false })
 })
 
 test('a reviewed week keeps the plan its review kept, and never fewer done hours (REW-week-kept)', () => {
@@ -120,6 +138,35 @@ test('a week with nothing planned, or no budget, neither adds to the run nor end
   const saturday = sessionAt('sat', mondayAt(1) + 5 * DAY + 10 * HOUR)
   const weekendOnly = planOf([...week(0, 4, 4), saturday, ...week(2, 4, 4)], { holidays: offs })
   expect(weekStreak(weekendOnly, saturdayOf(2)).weeks.map((w) => w.state)).toEqual(['met', 'empty', 'met'])
+})
+
+test('a week of sick leave over its weekdays and a paused week neither count nor break the run; off, the count is kept but not shown (REW-away-week, REW-streak-pause, REW-streak-off)', () => {
+  // met, paused (nothing done), sick all week (nothing done), met: the run is 2 and the spare week is still unspent
+  const events = [...week(0, 4, 4), ...week(1, 4, 0), ...week(2, 4, 0), ...week(3, 4, 4)]
+  const base = planOf(events)
+  const sick = { id: 'sick', kind: 'sick' as const, from: ymd(mondayAt(2)), to: ymd(mondayAt(2) + 6 * DAY) }
+  const plan: Plan = {
+    ...base,
+    meta: { ...base.meta, days: [sick], streak: { paused: [ymd(mondayAt(1))] } },
+  }
+  const streak = weekStreak(plan, saturdayOf(3))
+  expect(streak.weeks.map((w) => w.state)).toEqual(['met', 'paused', 'empty', 'met'])
+  expect(streak.current).toBe(2)
+  expect(streak.spare.ready).toBe(true)
+  expect(studyProgress(plan, saturdayOf(3)).weeks).toBe(2)
+  const hidden: Plan = { ...plan, meta: { ...plan.meta, streak: { ...plan.meta.streak, off: true } } }
+  expect(streakShown(hidden)).toBe(false)
+  expect(studyProgress(hidden, saturdayOf(3)).weeks).toBe(0)
+  expect(weekStreak(hidden, saturdayOf(3)).current).toBe(2)
+})
+
+test("the answer's week is on track while its sessions still to come could meet its bar, whatever the plan behind it (PRG-answer)", () => {
+  // Week 1 plans 6 h, a bar of 3 h, with 1 h done; weeks before it left a lot undone.
+  const plan = planOf([...week(0, 10, 0), ...week(1, 6, 1)])
+  const wednesday = mondayAt(1) + 2 * DAY + 12 * HOUR
+  expect(weekOutlook(plan, wednesday)).toMatchObject({ done: 1, bar: 3, left: 2, onTrack: true })
+  const friday = mondayAt(1) + 4 * DAY + 12 * HOUR
+  expect(weekOutlook(plan, friday)).toMatchObject({ done: 1, left: 0, onTrack: false })
 })
 
 test('the current week adds to the run once met and never ends it (REW-week-open)', () => {

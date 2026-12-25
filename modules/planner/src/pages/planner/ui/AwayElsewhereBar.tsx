@@ -24,7 +24,7 @@ export function AwayElsewhereBar({ events, personal, busy, error, onMove, onKeep
   return (
     <div
       data-away-elsewhere
-      className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-surface px-3.5 py-2 text-[13.5px]"
+      className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-surface px-3.5 py-2 text-[0.84375rem]"
       role="status"
     >
       <span className="min-w-0 flex-1">

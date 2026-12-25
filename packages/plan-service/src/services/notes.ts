@@ -1,9 +1,13 @@
-import { isSession, type Plan, type UserId } from '@lc/plan-domain'
+import { isSession, parseLocal, type Plan, type UserId } from '@lc/plan-domain'
+import { focusQueue } from '@lc/plan-domain/focus'
 import {
   appendTo,
+  debriefFor,
   deletedNotes,
   importRows,
   keepVersion,
+  keptRecall,
+  knowledgeMap,
   lastRevision,
   NOTE_MAX_LENGTH,
   noteFiles,
@@ -11,19 +15,27 @@ import {
   noteLine,
   notesByKey,
   parseNoteFile,
+  prepFor,
+  questionId,
+  questionsOf,
   sessionOfKey,
   versionsOf,
   withImported,
+  withRecall,
   type DeletedNote,
+  type Debrief,
   type ImportRow,
   type IncomingFile,
   type KeepHow,
+  type KnowledgeTopic,
+  type NoteRecall,
   type NoteFile,
   type NoteLocale,
   type NoteSection,
   type NoteVersion,
   type SessionNote,
   type SessionNoteView,
+  type SessionPrep,
 } from '@lc/plan-domain/notes'
 
 import type { Actor } from '../actor'
@@ -43,6 +55,13 @@ export interface NotesView {
 export interface AppendOptions {
   readonly title?: string | undefined
   readonly locale?: NoteLocale | undefined
+}
+
+/** A session's brief and the question its end will ask: what `get_brief` answers */
+export interface BriefView {
+  readonly session: { readonly uid: string; readonly title: string; readonly start: string }
+  readonly prep: SessionPrep
+  readonly debrief: Debrief
 }
 
 /**
@@ -79,6 +98,24 @@ export interface NotesService {
     text: string,
     options?: AppendOptions,
   ) => Promise<Result<SessionNote, PlanFailure>>
+  /**
+   * Marks a question of the note `key` as answered in the session `uid`: got it or again. The mark is kept with the
+   * note and changes neither its text, its revision nor its time; answers the note. `not-found` for a session or a
+   * question that is not there.
+   */
+  readonly recall: (actor: Actor, answer: NoteRecall) => Promise<Result<SessionNote, PlanFailure>>
+  /**
+   * The brief of the session `uid`, or of the next open session from `now` (Minsk wall-clock ms) when none is named,
+   * with the question its end will ask; null when no session is open. Rules in `prepFor` and `debriefFor`; anyone but
+   * the owner reads a brief with no note and no question. `not-found` when `uid` is no session.
+   */
+  readonly brief: (actor: Actor, now: number, uid?: string) => Promise<Result<BriefView | null, PlanFailure>>
+  /**
+   * Every topic of every course and how solid it stands at `now` (Minsk wall-clock ms), read from the sessions done,
+   * the reviews done and the answers kept in the owner's notes (`knowledgeMap`); anyone but the owner reads it
+   * without the notes.
+   */
+  readonly knowledge: (actor: Actor, now: number) => Promise<Result<KnowledgeTopic[], PlanFailure>>
   /** Every note as a Markdown file with front matter */
   readonly exportFiles: (actor: Actor) => Promise<Result<NoteFile[], PlanFailure>>
   /** What importing `files` would do, changing nothing */
@@ -167,6 +204,7 @@ export function createNotesService(ports: PlanPorts, plans: PlanService): NotesS
       created: current?.created ?? created ?? now,
       updated: now,
       revision: from + 1,
+      ...keptRecall(markdown, current?.recall),
     }
     const written = await ports.notes.write(owner, note, revision)
     return written.ok ? ok(note) : fail({ kind: 'conflict' })
@@ -203,6 +241,30 @@ export function createNotesService(ports: PlanPorts, plans: PlanService): NotesS
       return ok({ key, title, note: owner === null ? null : await storedNote(owner, key) })
     },
 
+    brief: async (actor, now, uid) => {
+      const opened = await open(actor)
+      if (!opened.ok) return opened
+      const { plan, owner } = opened.value
+      const event =
+        uid === undefined
+          ? focusQueue(plan, now).queue.find((e) => parseLocal(e.end) > now)
+          : plan.events.find((e) => e.uid === uid && isSession(e))
+      if (uid !== undefined && !event) return fail(NO_SESSION)
+      if (!event) return ok(null)
+      const notes = notesByKey(owner === null ? [] : await ports.notes.read(owner))
+      const prep = prepFor(plan, notes, event.uid)
+      const debrief = debriefFor(plan, notes, event.uid)
+      if (!prep || !debrief) return fail(NO_SESSION)
+      return ok({ session: { uid: event.uid, title: event.title, start: event.start }, prep, debrief })
+    },
+
+    knowledge: async (actor, now) => {
+      const opened = await open(actor)
+      if (!opened.ok) return opened
+      const { plan, owner } = opened.value
+      return ok(knowledgeMap(plan, owner === null ? [] : await ports.notes.read(owner), now))
+    },
+
     save: async (actor, key, markdown, revision) => {
       const opened = await writable(actor)
       if (!opened.ok) return opened
@@ -232,6 +294,20 @@ export function createNotesService(ports: PlanPorts, plans: PlanService): NotesS
         if (written.ok && written.value) return ok(written.value)
         if (attempt > 0 || written.ok) return fail({ kind: 'conflict' })
       }
+    },
+
+    recall: async (actor, answer) => {
+      const opened = await writable(actor)
+      if (!opened.ok) return opened
+      const { plan, owner } = opened.value
+      const event = plan.events.find((e) => e.uid === answer.uid && isSession(e))
+      if (!event) return fail(NO_SESSION)
+      const current = await storedNote(owner, answer.key)
+      const id = questionId(answer.question)
+      if (!current || !questionsOf(current.markdown).some((q) => q.id === id)) return fail(NO_SESSION)
+      const note = withRecall(current, id, { at: event.start, verdict: answer.verdict })
+      const written = await ports.notes.write(owner, note, current.revision)
+      return written.ok ? ok(note) : fail({ kind: 'conflict' })
     },
 
     exportFiles: async (actor) => {

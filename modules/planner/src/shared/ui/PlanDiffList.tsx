@@ -83,12 +83,12 @@ function Group({ tone, sign, label, count, children }: GroupProps) {
   if (!count) return null
   return (
     <details className="min-w-0 rounded-xl border border-line-soft px-3 py-2" open={count <= SHOWN}>
-      <summary className="cursor-pointer text-[13.5px] font-medium">
+      <summary className="cursor-pointer text-[0.84375rem] font-medium">
         <b className={`mr-1.5 inline-block w-3 text-center ${tone}`}>{sign}</b>
         {label}
       </summary>
-      <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1 text-[13px]">{children}</ul>
-      {count > SHOWN && <p className="mt-1.5 text-[12.5px] text-muted">{m.and_more({ count: count - SHOWN })}</p>}
+      <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1 text-[0.8125rem]">{children}</ul>
+      {count > SHOWN && <p className="mt-1.5 text-[0.78125rem] text-muted">{m.and_more({ count: count - SHOWN })}</p>}
     </details>
   )
 }
@@ -105,8 +105,8 @@ function Row({ color, title, detail, note }: RowProps) {
     <li className="flex min-w-0 flex-wrap items-baseline gap-x-2" style={calendarColor(color)}>
       <Dot className="size-2 -translate-y-px" />
       <span className="min-w-0 flex-1 truncate">{title}</span>
-      <em className="min-w-0 flex-[0_1_auto] text-[12.5px] text-muted not-italic tabular-nums">{detail}</em>
-      {note && <span className="w-full pl-4 text-[12px] text-muted">{note}</span>}
+      <em className="min-w-0 flex-[0_1_auto] text-[0.78125rem] text-muted not-italic tabular-nums">{detail}</em>
+      {note && <span className="w-full pl-4 text-[0.75rem] text-muted">{note}</span>}
     </li>
   )
 }

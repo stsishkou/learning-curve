@@ -1,3 +1,4 @@
+import { fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
@@ -351,9 +352,9 @@ const loggedPlan: Plan = {
 }
 
 /**
- * A finished session with its real time logged keeps its planned slot and shows what happened in it: the part it
- * did not need is dashed, a session that ran over gets a hatched tail, and a timer next to the times says how
- * long it took.
+ * A finished session with its real time logged shows what happened: one that ended 15 minutes or more early is drawn
+ * to its real end with the slot it left outlined (PL-early-end), a session that ran over gets a hatched tail, and a
+ * timer next to the times says how long it took.
  */
 export const RealTime: Story = {
   args: { plan: loggedPlan, items: occurrences(loggedPlan, fixtureWeek, fixtureWeek + 7 * DAY, new Set()) },
@@ -361,8 +362,9 @@ export const RealTime: Story = {
     const times = within(canvasElement)
       .getAllByRole('button')
       .map((button) => button.textContent)
-    await expect(times.filter((text) => text.includes('12:00–13:000:40'))).toHaveLength(1)
-    await expect(times.filter((text) => text.includes('13:00–14:001:30'))).toHaveLength(1)
+    await expect(times.filter((text) => text.includes(`12:00–12:40${fmtDuration(40 * 60_000)}`))).toHaveLength(1)
+    await expect(canvasElement.querySelectorAll('[data-freed]')).toHaveLength(1)
+    await expect(times.filter((text) => text.includes(`13:00–14:00${fmtDuration(90 * 60_000)}`))).toHaveLength(1)
   },
 }
 

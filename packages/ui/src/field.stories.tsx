@@ -52,12 +52,12 @@ export const UtilitiesWinOverTheField: StoryObj = {
     <div className="grid justify-items-start gap-2">
       <label className={FIELD}>
         Rhythm
-        <select className={`${INPUT} h-8 w-auto bg-surface py-0 text-[13px]`} defaultValue="keep">
+        <select className={`${INPUT} h-8 w-auto bg-surface py-0 text-[0.8125rem]`} defaultValue="keep">
           <option value="keep">As now, to Mon 22 Feb</option>
           <option value="one">One a day</option>
         </select>
       </label>
-      <span className="bg-surface px-2 text-[13px] text-muted">bg-surface</span>
+      <span className="bg-surface px-2 text-[0.8125rem] text-muted">bg-surface</span>
     </div>
   ),
   play: async ({ canvasElement }) => {

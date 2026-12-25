@@ -1,6 +1,6 @@
 # Repeats
 
-Reviewed: 2026-12-15 at ae6cafb8. Source of truth:
+Reviewed: 2026-12-24 at 667ed288. Source of truth:
 
 - `packages/plan-domain/src/core/recurrence.ts` and `packages/plan-domain/src/core/occurrence-changes.ts`;
 - `modules/planner/src/features/edit-event/model/scoped-save.ts`;
@@ -16,6 +16,7 @@ Reviewed: 2026-12-15 at ae6cafb8. Source of truth:
 
 ## Now
 
+- **Routines** (24 Dec, B9): a repeat of kind `routine` in «Личное» with a `counts` switch, made from `⋮` → New routine, marked done per occurrence and listed with a count on the Week tab; the rules are `docs/specs/routines.md` (RTN). They needed neither monthly repeats nor turning an event into a repeat, so both stay open below.
 - **The rule:** weekly on chosen days, every N weeks, ending on a day, after N times, or never. The dialog describes the rule in words.
 - **Which repeats a change is for.** Dragging, saving or deleting a repeat asks: this one, this one and the following, or all. A new rule is offered only for the following ones or all.
   - Skipping one repeat is Delete → "This one".

@@ -15,7 +15,7 @@ export const Default: Story = {}
 
 export const InText: Story = {
   render: () => (
-    <p className="text-[14px]">
+    <p className="text-[0.875rem]">
       Press <Kbd>?</Kbd> for the list of shortcuts, <Kbd>Alt ← →</Kbd> to move an event.
     </p>
   ),

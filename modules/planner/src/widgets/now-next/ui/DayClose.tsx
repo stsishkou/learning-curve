@@ -45,7 +45,7 @@ export function DayClose({ close, home }: Props) {
     <section
       aria-label={m.close_label()}
       data-close={close.open > 0 ? 'open' : 'closed'}
-      className={`mt-2.5 grid gap-1 border-t border-line-soft pt-2.5 ${home ? 'text-[15px]/[1.4]' : 'text-[13px]/[1.4]'}`}
+      className={`mt-2.5 grid gap-1 border-t border-line-soft pt-2.5 ${home ? 'text-[0.9375rem]/[1.4]' : 'text-[0.8125rem]/[1.4]'}`}
     >
       <p className="flex items-baseline gap-2 font-medium">
         <Moon size={home ? 16 : 14} aria-hidden className="flex-none translate-y-0.5 text-done-ink" />

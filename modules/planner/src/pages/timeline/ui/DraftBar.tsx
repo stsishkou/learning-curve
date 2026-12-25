@@ -3,7 +3,7 @@ import { Button, X } from '@lc/ui'
 
 // Floats over the page, so it stays at hand wherever the chart is scrolled to.
 const BAR =
-  'fixed inset-x-3 bottom-3 z-20 mx-auto flex max-w-[760px] flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-surface px-3 py-2 text-[13px] shadow-[0_12px_32px_rgb(10_16_30/0.28)] md:bottom-4 md:px-3.5 md:py-2.5 md:text-[13.5px]'
+  'fixed inset-x-3 bottom-3 z-20 mx-auto flex max-w-[760px] flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-surface px-3 py-2 text-[0.8125rem] shadow-[0_12px_32px_rgb(10_16_30/0.28)] md:bottom-4 md:px-3.5 md:py-2.5 md:text-[0.84375rem]'
 // On a phone the three buttons share one row.
 const ACTION = 'py-1.5! max-md:px-2!'
 
@@ -41,12 +41,12 @@ export function DraftBar(props: Props) {
           </span>
         )}
         {working && (
-          <span className="block text-[12.5px] text-muted" role="status">
+          <span className="block text-[0.78125rem] text-muted" role="status">
             {m.reschedule_working()}
           </span>
         )}
         {problem !== null && (
-          <span className="block text-[12.5px] text-today-ink" role="alert">
+          <span className="block text-[0.78125rem] text-today-ink" role="alert">
             {problem}
           </span>
         )}
@@ -69,15 +69,17 @@ export function DraftBar(props: Props) {
 interface AppliedProps {
   /** Changes stored by the last Apply */
   count: number
+  /** Words for a press that is not a draft, where the count alone does not say what happened */
+  text?: string | undefined
   onUndo: () => void
   onDismiss: () => void
 }
 
 /** Says the draft was stored and offers to take all of it back. */
-export function AppliedBar({ count, onUndo, onDismiss }: AppliedProps) {
+export function AppliedBar({ count, text, onUndo, onDismiss }: AppliedProps) {
   return (
     <div className={BAR} role="status">
-      <span className="min-w-0 flex-1 truncate">{m.timeline_applied({ count })}</span>
+      <span className="min-w-0 flex-1 truncate">{text ?? m.timeline_applied({ count })}</span>
       <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onUndo}>
         {m.undo()}
       </button>

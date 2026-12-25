@@ -99,7 +99,7 @@ Its `src/` is cut into areas, each with its own `index.ts` and its own entry in 
 | `./sync` | `sync` | what is written to a calendar app, what an edit there means, each app's event format | core, protocol, ics |
 | `./rebalance` | `rebalance` | the room, the neutral `LpModel`, placement, the report | core |
 | `./focus` | `focus` | the shared stopwatch: its state and commands, the rhythm, the Focus queue, what Finish logs, the protocol a device speaks | core |
-| `./notes` | `notes` | session notes: their sections, the sessions they are connected to, the Markdown files they export and import | core |
+| `./notes` | `notes` | session notes: their sections, the sessions they are connected to, the Markdown files they export and import, and the knowledge map read from sessions, reviews and notes | core |
 | `./intake` | `intake` | reading a course page: the providers and their terms, robots, which addresses may be fetched, a reader per provider, the draft New course gets | core |
 | `./fixtures` | `fixtures` | a frozen copy of the generated plan, and recorded course pages, for tests and stories | anything in the package |
 
@@ -336,6 +336,8 @@ A folder with its own public entry is the default. It becomes a package only whe
 | `packages/plan-data/data/sync.lock` | `plan-data/fs` | no; there while a calendar round runs, in any process |
 | `packages/plan-data/data/local.json` | `plan-data/fs` | no; secrets, calendar connections and the busy-feed address |
 | `packages/plan-data/data/shares.json` | `plan-data/fs`, for the web server only | no; the addresses given to others with their secrets, owner-only (0600) |
+| `packages/plan-data/data/push.json` | `plan-data/fs`, for the web server only | no; the devices that asked for reminders with the app closed and the keys a push is encrypted for, owner-only (0600); not in a backup |
+| `packages/plan-data/data/conflicts.json` | `plan-data/fs`, for the web server only | no; what was told of a meeting on a session, the pairs the person kept and the offers a notification's Accept holds under one-time ids, owner-only (0600); not in a backup |
 | `packages/plan-data/data/library/` | `plan-data/fs` | no; plan files with versions |
 
 ## How the principles map

@@ -159,7 +159,13 @@ function subjectOf(plan: Plan, change: PlanChange): string {
       return change.hours === null ? '' : String(change.hours)
     case 'plan.studyTime':
     case 'plan.away':
+    case 'plan.quiet':
+    case 'plan.goodHours':
+    case 'plan.streak':
       return ''
+    case 'streak.pause':
+    case 'week.capacity':
+      return change.week
     case 'day.save':
       return change.entry.name ?? ''
     case 'day.remove':
@@ -173,6 +179,8 @@ function subjectOf(plan: Plan, change: PlanChange): string {
     case 'calendar.hide':
     case 'calendar.labels':
     case 'calendar.finish':
+    case 'calendar.exam':
+    case 'calendar.aside':
     case 'calendar.pause':
       return plan.calendars.find((c) => c.id === change.id)?.name ?? ''
     case 'label.rename':

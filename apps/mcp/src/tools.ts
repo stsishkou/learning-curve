@@ -57,6 +57,20 @@ export const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
+    name: 'get_forecast',
+    title: 'Read the chance of making each deadline',
+    description:
+      "For each course with a deadline (an exam's own day is not it: its material must end before the day `target.day`) the chance of finishing by it, worked out from the weeks the person really worked and how long their sessions really took, not from the assumption that every planned session happens. `percent` is whole percent in steps of 5, within 5 and 95, rounded down so it never claims more than it knows; it is null, with no `likely` and no `advice`, while fewer than `minWeeks` full weeks are counted (`weeks`) or no session has a logged time: say plainly that there is not enough history yet, and give no number. `likely` is the range of days the middle 60 in 100 simulated futures finish in. Below 90 `advice` names the single cheapest change that takes it to 90 or more, tried in this order: `hours` (that many more hours a week until the deadline), `date` (a later deadline, the day given; never for an exam), `aside` (set another course aside); `reaches` false means none gets there and this is the best one. The tool changes nothing: show the advice to the person and, if they agree, make it with preview_update and apply_update or rebalance_calendar. Same plan and day give the same answer.",
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        calendar: { type: 'string', description: 'Only the course of the calendar with this `id`.' },
+      },
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
     name: 'read_course',
     title: 'Read a course page into a draft',
     description:
@@ -85,6 +99,37 @@ export const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
+    name: 'get_brief',
+    title: "Read a session's brief",
+    description:
+      "What the person sees before a study session starts, and the question they are asked when it ends. `prep`: the session's own text (`brief`: module and course links, the goal, free lines, its part), `last`, the newest note of its course written before it (its module's first; an excerpt of its Next, else Key notes, else Done), and `questions`, at most three the person wrote in earlier notes that belong before this session. `debrief`: the one question the end of the session asks, chosen by rule (`idea`, `explain`, `stopped`, `hardest` or `resume`), and the note section its answer is filed under; the person answers it, not you, and add_to_note files a line they give you. Without `uid` it is the next open session. Read it to prepare the person for the session, never to build a list of what is due: there is none. Quiet mode never asks `hardest`.",
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        uid: {
+          type: 'string',
+          description: 'The session, by the `uid` of any of its sittings; the next open one when left out.',
+        },
+      },
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: 'get_knowledge',
+    title: 'Read how solid each topic stands',
+    description:
+      'Every topic of every course with how solid it stands now, in words: `not-started`, `in-progress`, `learned` (every part done within the last 14 days, never recalled), `reviewed` (a review session done or a question answered Got it, within the last 30 days), `shaky` (a question of it was last answered Again and no review has been done since) and `fading` (learned or reviewed longer ago than that: the plan has not brought it back, which says nothing about what the person remembers). Each topic names its `done` and total `parts`, its `reviewsDone` and `reviews`, how many questions stand at Again, when it was last touched (`touched`, Minsk time) and its `last` session. There is no score: do not make one up. Read it to say what the person has covered and what the plan has not revisited, never to build a list of what is due: there is none, and reviews are calendar sessions the person plans. The tool changes nothing. Pass `calendar` to keep one course.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        calendar: { type: 'string', description: 'Only the topics of the calendar with this `id`.' },
+      },
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
     name: 'add_to_note',
     title: "Add a line to a session's note",
     description:
@@ -100,7 +145,12 @@ export const TOOLS = [
           enum: [...NOTE_SECTIONS],
           description: 'done (Done), key (Key notes), questions (Questions), next (Next) or resources (Resources).',
         },
-        text: { type: 'string', minLength: 1, description: 'The line: plain Markdown, best kept to one line.' },
+        text: {
+          type: 'string',
+          minLength: 1,
+          description:
+            'The line: plain Markdown, best kept to one line. Under questions it is a question that comes back in the module’s reviews; a second line is its answer.',
+        },
         title: { type: 'string', description: 'For a web address under resources: the title of the link.' },
         locale: {
           type: 'string',
