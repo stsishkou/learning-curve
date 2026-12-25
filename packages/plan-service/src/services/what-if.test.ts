@@ -1,3 +1,4 @@
+import { isSession, parseLocal } from '@lc/plan-domain'
 import type { WhatIfLever } from '@lc/plan-domain/insights'
 import { expect, test } from 'vitest'
 
@@ -49,4 +50,24 @@ test('a what-if moves the finishes and stores nothing; kept, it is one named ste
   const after = await stored()
   expect(await whatIf.keep(LOCAL_ACTOR, LEVERS, 'Late', answer.over)).toEqual({ ok: false, error: { kind: 'stale' } })
   expect(await stored()).toEqual(after)
+})
+
+test('a session the levers move stands clear of a meeting in another calendar (WIF-busy)', async () => {
+  const memory = createMemoryPorts({ busyFeed: { url: 'https://cal.example/busy.ics', fixed: false } })
+  const free = value(await createPlanServices(memory).whatIf.explore(LOCAL_ACTOR, LEVERS))
+  const stored = await memory.plans.get(DEFAULT_PLAN)
+  const was = new Map(stored?.plan.events.map((e) => [e.uid, e.start]))
+  const moved = free.after.events.filter((e) => isSession(e) && !e.done && was.get(e.uid) !== e.start)
+  expect(moved.length).toBeGreaterThan(3)
+
+  const meetings = moved.map((e) => ({ title: 'Meeting', s: parseLocal(e.start), e: parseLocal(e.end) }))
+  const { whatIf } = createPlanServices({ ...memory, busy: { read: async () => Promise.resolve(meetings) } })
+  const { after } = value(await whatIf.explore(LOCAL_ACTOR, LEVERS))
+  const onMeeting = after.events.filter(
+    (e) =>
+      isSession(e) &&
+      was.get(e.uid) !== e.start &&
+      meetings.some((block) => block.s < parseLocal(e.end) && block.e > parseLocal(e.start)),
+  )
+  expect(onMeeting.map((e) => `${e.title} ${e.start}`)).toEqual([])
 })

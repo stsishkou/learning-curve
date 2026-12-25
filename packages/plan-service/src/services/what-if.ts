@@ -1,4 +1,4 @@
-import { toMinsk, type Plan, type PlanChange, type PlanView } from '@lc/plan-domain'
+import { toMinsk, ymd, type Plan, type PlanChange, type PlanView } from '@lc/plan-domain'
 import {
   whatIfReport,
   whatIfScenario,
@@ -13,6 +13,7 @@ import type { PlanPorts, PlanRevision } from '../ports'
 import { fail, ok, type Result } from '../result'
 import { openPlan } from './place'
 import type { PlanService } from './plans'
+import { takenFrom } from './taken'
 
 /** A scenario worked out over the plan as it is, with nothing stored. */
 export interface WhatIfAnswer {
@@ -31,7 +32,8 @@ export interface WhatIfAnswer {
 /** What-if: levers over the plan, worked out and drawn before anything is kept. */
 export interface WhatIfService {
   /**
-   * Works out what the levers would do (`whatIfScenario`, `whatIfReport`): nothing is stored, so a reader may ask too.
+   * Works out what the levers would do (`whatIfScenario`, `whatIfReport`), around the busy time of the owner's other
+   * calendars as a re-balance is: nothing is stored, so a reader may ask too.
    * Answers `signed-out` or `not-found` as the plan's own reads do.
    */
   readonly explore: (actor: Actor, levers: readonly WhatIfLever[]) => Promise<Result<WhatIfAnswer, PlanFailure>>
@@ -56,7 +58,9 @@ export function createWhatIfService(ports: PlanPorts, plans: PlanService): WhatI
     if (!opened.ok) return opened
     const { plan, base, edits, revision } = opened.value.stored
     const now = toMinsk(ports.clock.now())
-    return ok({ plan, now, revision, scenario: whatIfScenario(plan, levers, now, { base, edits }) })
+    const { id, owner } = opened.value.stored
+    const busy = await takenFrom(ports, { id, owner, access: opened.value.access }, ymd(now))
+    return ok({ plan, now, revision, scenario: whatIfScenario(plan, levers, now, { base, edits, busy }) })
   }
 
   return {

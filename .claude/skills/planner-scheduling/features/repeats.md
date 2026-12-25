@@ -1,6 +1,6 @@
 # Repeats
 
-Reviewed: 2026-12-24 at 667ed288. Source of truth:
+Reviewed: 2026-12-25 at 667ed288. Source of truth:
 
 - `packages/plan-domain/src/core/recurrence.ts` and `packages/plan-domain/src/core/occurrence-changes.ts`;
 - `modules/planner/src/features/edit-event/model/scoped-save.ts`;

@@ -1,11 +1,14 @@
+import type { BusyBlock } from '../core/busy'
 import type { PlanChange } from '../core/changes'
 import { applyChange } from '../core/changes'
 import { addDays, DAY, mondayOf, parseLocal, ymd } from '../core/dates'
 import { deadlineChange, examOf } from '../core/deadlines'
 import { diffPlans } from '../core/diff'
 import { applyEdits, emptyEdits, hiddenCalendarIds, isRecord, type PlanEdits } from '../core/edits'
+import { occurrences } from '../core/occurrences'
+import { placeOnward } from '../core/place-onward'
 import { isSession } from '../core/progress'
-import type { Plan } from '../core/types'
+import type { Plan, SessionMove } from '../core/types'
 import { weekBudget, weeklyHours } from '../core/weekly-hours'
 import { fitWeeks } from './capacity'
 import { calendarLanes, type CalendarLane } from './lanes'
@@ -129,7 +132,7 @@ const horizon = (plan: Plan, from: string): string => {
  * on to the nearest free slots, as the free-slot placer finds them (CAP-week-hard). A week that was over already and
  * got no worse is left as the person had it.
  */
-function settle(before: Plan, after: Plan, now: number): PlanChange[] {
+function settle(before: Plan, after: Plan, busy: BusyBlock[], now: number): PlanChange[] {
   const was = weeklyHours(before)
   const weeks = Object.entries(weeklyHours(after)).flatMap(([week, hours]) => {
     const monday = parseLocal(`${week}T00:00`)
@@ -139,8 +142,38 @@ function settle(before: Plan, after: Plan, now: number): PlanChange[] {
     return hours > room + 1e-9 && worse ? [monday] : []
   })
   if (!weeks.length) return []
-  const { sessionMoves } = fitWeeks(after, weeks, now)
+  const { sessionMoves } = fitWeeks(after, weeks, now, busy)
   return sessionMoves.length ? [{ type: 'events.move', moves: sessionMoves }] : []
+}
+
+/**
+ * Sessions a lever moved onto a meeting of another calendar go on to the next free slot after it: a slide past days
+ * off knows the plan alone (WIF-busy). A session that stood on a meeting already is left as the person had it.
+ */
+function clearMeetings(before: Plan, after: Plan, busy: BusyBlock[]): PlanChange[] {
+  const timed = busy.filter((block) => !block.allDay)
+  if (!timed.length) return []
+  const was = new Map(before.events.map((e) => [e.uid, e.start]))
+  const moved = after.events.filter((e) => isSession(e) && !e.done && was.has(e.uid) && was.get(e.uid) !== e.start)
+  const moves: SessionMove[] = []
+  let standing = after
+  for (const event of moved) {
+    const [session] = occurrences(
+      { ...after, events: [event] },
+      parseLocal(event.start),
+      parseLocal(event.end),
+      new Set(),
+    )
+    if (!session || !timed.some((block) => block.s < session.e && block.e > session.s)) continue
+    const [move] = placeOnward(standing, [session], session.s, busy).sessionMoves
+    if (!move) continue
+    moves.push(move)
+    standing = {
+      ...standing,
+      events: standing.events.map((e) => (e.uid === move.uid ? { ...e, start: move.start, end: move.end } : e)),
+    }
+  }
+  return moves.length ? [{ type: 'events.move', moves }] : []
 }
 
 /**
@@ -203,14 +236,15 @@ function leverChanges(plan: Plan, lever: WhatIfLever, now: number): PlanChange[]
 /**
  * The scenario the levers make on `plan`: each lever's changes in turn, over the plan the ones before it left, then the
  * sessions its lower weeks or days off push out moved on by the free-slot placer. No placing rule is new. `from` is
- * the generated plan and the edits `plan` was made of, as `previewUpdate` takes them. Levers that cannot be made are
+ * the generated plan and the edits `plan` was made of, as `previewUpdate` takes them, and `busy` the time taken in the
+ * person's other calendars. Levers that cannot be made are
  * named in `left` and change nothing (WIF-left-out); nothing is stored.
  */
 export function whatIfScenario(
   plan: Plan,
   levers: readonly WhatIfLever[],
   now: number,
-  from?: { base: Plan; edits: PlanEdits },
+  from?: { base: Plan; edits: PlanEdits; busy?: BusyBlock[] },
 ): Scenario {
   const base = from?.base ?? plan
   let edits = from?.edits ?? emptyEdits()
@@ -234,11 +268,15 @@ export function whatIfScenario(
       left.push({ index, reason: 'no-change' })
       continue
     }
-    const moved = applyEdits(base, step).plan
-    const settled = settle(standing, moved, now)
-    for (const change of settled) step = applyChange(base, step, change, now)
+    const busy = from?.busy ?? []
+    for (const settling of [clearMeetings, settle]) {
+      for (const change of settling(standing, applyEdits(base, step).plan, busy, now)) {
+        step = applyChange(base, step, change, now)
+        own.push(change)
+      }
+    }
     edits = step
-    changes.push(...own, ...settled)
+    changes.push(...own)
     standing = applyEdits(base, edits).plan
   }
   return { changes, after: standing, left }

@@ -1,6 +1,6 @@
 # What-if rules
 
-Reviewed: 2026-12-24 at 6cbe2086. Prefix: WIF. Why and how: the placers are `.claude/skills/planner-scheduling/features/placement/README.md`;
+Reviewed: 2026-12-25 at 6cbe2086. Prefix: WIF. Why and how: the placers are `.claude/skills/planner-scheduling/features/placement/README.md`;
 the chance is `docs/estimate-accuracy-research.md`. Intent and open items: `.claude/skills/planner-scheduling/features/placement/what-if.md`.
 
 Asking "what if" before changing anything: a few levers stacked on the plan, every course's finish date and chance now
@@ -30,10 +30,10 @@ and then, and either keeping the lot as one step or leaving with nothing changed
   day they lower each week from that day's week to twelve weeks past the last open session, at most 52, and never
   raise one.
   Pin: `packages/plan-domain/src/insights/what-if.test.ts` "levers become ordinary changes, finishes and chances move with them, and a lever the plan cannot make is left out (WIF-levers, WIF-chance, WIF-left-out)"
-- **WIF-busy** (question) Whether the scenario reads the busy time of the person's other calendars, as Reschedule does.
-  Options: (a) today: it does not, so a session may land where a meeting stands and Apply gives a plan the person can
-  still re-balance, and the sandbox stays in memory and fast; (b) it reads the busy feed through the port, as a
-  re-balance does, and a recompute waits on the feed.
+- **WIF-busy** (holds) A session a lever moves stands clear of the timed meetings of the person's other calendars, read
+  as a re-balance reads them; one the lever leaves where it was stays, meeting or not. A calendar that does not answer
+  is left out. Keep reads them again, so a meeting that came in between moves its session on.
+  Pin: `packages/plan-service/src/services/what-if.test.ts` "a session the levers move stands clear of a meeting in another calendar (WIF-busy)"
 - **WIF-nothing-stored** (holds) Working a scenario out stores no edit and no step; the same levers over the same
   plan give the same changes, and a day set off carries an id made of its days, so what is shown is what is kept.
   Pin: `packages/plan-service/src/services/what-if.test.ts` "a what-if moves the finishes and stores nothing; kept, it is one named step that undo takes back (WIF-dates, WIF-leave, WIF-keep)"

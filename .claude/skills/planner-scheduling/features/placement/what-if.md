@@ -1,6 +1,6 @@
 # What-if
 
-Reviewed: 2026-12-24 at 44a3184d. Source of truth: `docs/specs/what-if.md` (WIF);
+Reviewed: 2026-12-25 at 44a3184d. Source of truth: `docs/specs/what-if.md` (WIF);
 `packages/plan-domain/src/insights/what-if.ts`, `packages/plan-service/src/services/what-if.ts`, the panel
 `modules/planner/src/pages/timeline/ui/WhatIfPanel.tsx`.
 
@@ -17,7 +17,7 @@ Reviewed: 2026-12-24 at 44a3184d. Source of truth: `docs/specs/what-if.md` (WIF)
 - **Levers to changes** (`whatIfScenario`, WIF-levers): each lever is ordinary changes over the plan the ones before it
   left, and what a lower week or a day off pushes out goes through `fitWeeks`, the free-slot placer
   (CAP-week-hard); the sessions it takes are the ones of the courses that can best afford it, a course with the nearest
-  deadline last (CAP-week-moves). No LP solve, so the whole scenario is milliseconds; the price is that it does not read the busy feed (WIF-busy).
+  deadline last (CAP-week-moves). No LP solve, so the whole scenario is milliseconds; the wait is the read of the busy feed (WIF-busy).
 - **The report** (`whatIfReport`): `calendarLanes` of the two plans for the finish and the target, `finishOdds` of the
   two without the advice for the chance.
 - **The service** (`WhatIfService`): `explore` reads, `keep` stores over a revision, folds the run into one step and
@@ -31,17 +31,15 @@ Reviewed: 2026-12-24 at 44a3184d. Source of truth: `docs/specs/what-if.md` (WIF)
 
 ## Rules that hold
 
-WIF-levers, WIF-left-out, WIF-hours-from, WIF-nothing-stored, WIF-dates, WIF-chance, WIF-cost, WIF-chart, WIF-quiet,
-WIF-leave, WIF-keep, WIF-session, WIF-advice in `docs/specs/what-if.md`; WIF-busy is a question for the owner.
+WIF-levers, WIF-left-out, WIF-hours-from, WIF-busy, WIF-nothing-stored, WIF-dates, WIF-chance, WIF-cost, WIF-chart, WIF-quiet,
+WIF-leave, WIF-keep, WIF-session, WIF-advice in `docs/specs/what-if.md`.
 
 ## Open
 
-1. **Busy time** (WIF-busy, a question for the owner): the scenario does not read the busy feed; a session may land
-   on a meeting. Size S: pass the feed to `fitWeeks`, which already takes it.
-2. **More hours** is left out: nothing pulls work ahead by itself, so "14 h" would move no date. A lever that takes a
+1. **More hours** is left out: nothing pulls work ahead by itself, so "14 h" would move no date. A lever that takes a
    course's last sessions into the weeks ahead is `pulledForward` in `insights/odds.ts`, private to the forecast.
    Size S–M.
-3. **Course order** after a lower week: `fitWeeks` places the sessions it takes out of a week at the nearest free slot,
+2. **Course order** after a lower week: `fitWeeks` places the sessions it takes out of a week at the nearest free slot,
    which may stand before a later session of the same course, as it does for a lowered week made by hand.
 
 ## Trajectory
