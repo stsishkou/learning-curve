@@ -220,6 +220,16 @@ const wallStart = (wall: string) => (wall.length === 10 ? `${wall}T00:00` : wall
  */
 const reshapedIn = (event: PlanEvent, start: string) => (start.length === 10) !== (event.allDay === true)
 
+/** When a series has its repeat of `day`, as it is written: bare dates for a whole-day one. */
+export function repeatSlot(event: PlanEvent, day: string): { start: string; end: string } {
+  if (event.allDay) {
+    const { s, e } = allDaySpan(event)
+    return { start: day, end: ymd(parseLocal(day) + e - s) }
+  }
+  const start = `${day}T${event.start.slice(11, 16)}`
+  return { start, end: toLocalString(parseLocal(start) + parseLocal(event.end) - parseLocal(event.start)) }
+}
+
 /**
  * What an event read from a calendar app proposes. A ✓ typed before the title marks the session done and taking it
  * away marks it not done; a single session moved there moves in the plan; one repeat moved or deleted there leaves
@@ -241,9 +251,10 @@ export function readRemote(item: RemoteEvent, plan: Plan, state: SyncState): Rea
   if (day !== undefined) {
     if (item.cancelled) return event.skip?.includes(day) ? NONE : propose(skipDay(event, day))
     const { start, end } = item
-    const slot = `${day}T${event.start.slice(11, 16)}`
-    if (!start || !end || event.allDay || start === slot || reshapedIn(event, start)) return NONE
-    return propose({ type: 'event.detach', uid, day, start, end })
+    if (!start || !end || reshapedIn(event, start)) return NONE
+    const slot = repeatSlot(event, day)
+    if (start === slot.start && (!event.allDay || end === slot.end)) return NONE
+    return propose({ type: 'event.detach', uid, day, start: wallStart(start), end: wallStart(end) })
   }
   if (etag === row.etag) return { kind: 'seen', uid, etag }
 
@@ -267,7 +278,9 @@ export function readRemote(item: RemoteEvent, plan: Plan, state: SyncState): Rea
   // A series moved as a whole would need its rule rewritten: the plan's own series is written back.
   if (!event.rrule && start && end && (start !== row.start || end !== row.end)) {
     const from = wallStart(start)
-    const to = event.allDay ? toLocalString(parseLocal(from) + parseLocal(event.end) - parseLocal(event.start)) : end
+    // A whole-day event as long as it was written keeps the plan's own length: a deadline is stored with none.
+    const kept = event.allDay && parseLocal(end) - parseLocal(start) === allDaySpan(event).e - allDaySpan(event).s
+    const to = kept ? toLocalString(parseLocal(from) + parseLocal(event.end) - parseLocal(event.start)) : wallStart(end)
     if (from !== event.start || to !== event.end) Object.assign(patch, { start: from, end: to })
   }
   // Switches read back as they were written are no edit: only one changed in the app becomes the item's own.

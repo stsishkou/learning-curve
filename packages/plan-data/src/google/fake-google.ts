@@ -181,7 +181,8 @@ export class FakeGoogle {
     const existing = this.stored.get(id)?.item ?? {
       id,
       recurringEventId: seriesId,
-      originalStartTime: { dateTime: `${original}:00+03:00` },
+      originalStartTime: original.length === 10 ? { date: original } : { dateTime: `${original}:00+03:00` },
+      start: original.length === 10 ? { date: original } : { dateTime: `${original}:00+03:00` },
       summary: series.item.summary,
       status: 'confirmed',
     }

@@ -68,6 +68,12 @@ app) is in `calendar-sync-from.md`.
   412 `ErrorIrresolvableConflict`.
   Pin: `packages/plan-data/src/outlook/outlook.test.ts` "a repeat that skips several days is written in one round, each of those days cancelled"
   Pin: `packages/plan-data/src/outlook/outlook.test.ts` "two repeats of one series moved in Outlook become two events of their own in one round"
+- **SYNC-whole-day-length** (holds) A whole-day event resized in the app takes the new length in the plan; a deadline
+  moved there keeps none.
+  Pin: `packages/plan-domain/src/sync/calendar-sync.test.ts` "a whole-day event resized in the app takes the new length; a deadline moved there stays a deadline"
+- **SYNC-whole-day-repeat** (holds) One day of a whole-day series moved in the app becomes an event of its own in the
+  plan, and one put back in the app stays a whole day.
+  Pin: `packages/plan-data/src/google/google.test.ts` "a day of a whole-day series moved in Google moves in the plan; one put back there stays a whole day"
 
 ## Connections
 

@@ -23,6 +23,7 @@ Reviewed: 2026-12-24 at 667ed288. Source of truth:
 - **A moved repeat stays tied to its series.** Its dialog names the series and the day it came from, and it goes to the trash with the series.
 - **An all-day repeat writes its skipped days and its last day as dates** (360e6dc).
 - **A repeat in a group move** (9 Dec) moves only that day's occurrence, without the question (SEL-repeat-alone); several occurrences moved by one shift are one change (`occurrence-changes.ts`, 81c9bb7d), and a Mac shift is one step too (MAC-mark-shift-step).
+- **Moved to an earlier day with "this and the following"** (25 Dec), a series has each day once: the new series skips the days before the repeat that the old one still has, and takes the day it lands on from the old one, as it does in every later week. A counted series keeps all its repeats (`withoutRepeatsOf` in `recurrence.ts`; `changes.test.ts`).
 
 ## Rules that hold
 
@@ -34,10 +35,9 @@ From the 489f4c9b report, most valuable first:
 
 1. **Monthly repeats.** This is the one the owner asked for. Size M.
 2. **No way to turn a single event into a repeat, or back.** Size S.
-3. **A drag with "this and the following" to an earlier day in the same week can double up** with a repeat the old series still has that week. This is a bug. Size S.
-4. **No "put back into the series" for a moved repeat.** Size S.
-5. **Export and sync send a moved repeat as a separate event plus a skipped day,** instead of an override of that one repeat (a `RECURRENCE-ID`). See [Sync and export](sync-export.md).
-6. **The guide in `apps/docs` tells only how a drag of one repeat becomes `event.detach`** (part 2), not the rule, its words, or the question of this one, the following or all.
+3. **No "put back into the series" for a moved repeat.** Size S.
+4. **Export and sync send a moved repeat as a separate event plus a skipped day,** instead of an override of that one repeat (a `RECURRENCE-ID`). See [Sync and export](sync-export.md).
+5. **The guide in `apps/docs` tells only how a drag of one repeat becomes `event.detach`** (part 2), not the rule, its words, or the question of this one, the following or all.
 
 ## Trajectory
 

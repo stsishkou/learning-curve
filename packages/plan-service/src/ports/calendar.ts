@@ -43,7 +43,7 @@ export interface CalendarAdapter {
   readonly moveEvent: (uid: string, row: SyncRow, to: string, written: Written) => Promise<Saved | 'missing'>
   readonly deleteEvent: (calendar: string, id: string) => Promise<void>
   /**
-   * Puts repeat `source` of the series `row` back on its slot. `gone` when that took deleting the series, which the
+   * Puts repeat `source` of the series `row` back on its slot, bare dates for a whole-day one. `gone` when that took deleting the series, which the
    * next round writes again.
    */
   readonly restoreRepeat: (

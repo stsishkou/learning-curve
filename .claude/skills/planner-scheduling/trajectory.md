@@ -18,7 +18,7 @@ Inside a rank, take the smaller item first when it unblocks a bigger one.
 0. **Re-balance made repeatable, explained and chosen in shapes,** the order the owner set on 22 Dec: stages R1 to
    R6 in [re-balance](features/placement/rebalance.md), Trajectory. R1 first: a counted stop in the solver and a
    true reason per move. Size S–M a stage.
-1. **Sync D4, D6 and D7** ([sync](features/sync-export.md)); D5, the one that could corrupt data, is fixed. Size S each.
+1. **Sync tried against a live Google calendar** ([sync](features/sync-export.md), Open 5): D1 to D7 are fixed, but only the fakes confirm it. Size S.
 2. **The rest of time off** ([time off](features/time-off.md)): the days in the update protocol, a pause read by every placer. The list of days, repeating entries, "Still sick?", one undo step for an entry and its slide, its dialog, the slide on save, the protocol, the pause in every placer, the day marks and the budget are built (6 Dec). Size M.
 3. **One room for every placer.** Free slot gets course order (the day limit it reads since ruling 17); New course and catch-up get the study windows ([placers](features/placement/README.md)). Size M.
 4. **The rest of the time field** ([calendar views](features/calendar-views.md), Open item 1): the end's list with durations. Size S.

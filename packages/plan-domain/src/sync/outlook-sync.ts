@@ -136,7 +136,8 @@ export function outlookRecurrence(rule: string, startDay: string): GraphRecurren
   }
 }
 
-const graphTime = (wall: string, zone: string): GraphTime => ({
+/** A plan wall-clock string as a Graph time; a whole day starts at midnight. */
+export const outlookTime = (wall: string, zone: string): GraphTime => ({
   dateTime: `${wall.length === 10 ? `${wall}T00:00` : wall}:00`,
   timeZone: zone,
 })
@@ -147,8 +148,8 @@ export function outlookBody(written: Written, timeZone: string): GraphBody {
   return {
     subject: written.summary,
     body: { contentType: 'text', content: written.description },
-    start: graphTime(written.start, zone),
-    end: graphTime(written.end, zone),
+    start: outlookTime(written.start, zone),
+    end: outlookTime(written.end, zone),
     isAllDay: written.allDay,
     showAs: written.free ? 'free' : 'busy',
     recurrence: written.repeat ? outlookRecurrence(written.repeat.rule, written.start.slice(0, 10)) : null,

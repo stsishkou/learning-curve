@@ -213,6 +213,55 @@ test('a repeat deleted in Google skips that day; one moved there becomes an even
   expect(single && google.event(idOf(single))).toMatchObject({ summary: repeat.title, status: 'confirmed' })
 })
 
+test('a day of a whole-day series moved in Google moves in the plan; one put back there stays a whole day', async () => {
+  const plan = await readPlan()
+  const { calendar } = itemAt(plan.events.filter((e) => e.rrule))
+  const [monday, next, last] = ['2027-02-01', '2027-02-08', '2027-02-15']
+  await save([
+    {
+      type: 'event.add',
+      event: {
+        title: 'Дежурство',
+        description: '',
+        calendar,
+        kind: 'personal',
+        allDay: true,
+        availability: 'busy',
+        start: `${monday}T00:00`,
+        end: '2027-02-02T00:00',
+        rrule: 'FREQ=WEEKLY;BYDAY=MO',
+      },
+    },
+  ])
+  await sync()
+  const withSeries = await readPlan()
+  const added = itemAt(withSeries.events.filter((e) => e.title === 'Дежурство'))
+  google.repeat(idOf(added), next, { start: { date: '2027-02-09' }, end: { date: '2027-02-10' } })
+  expect(await sync()).toMatchObject({ inbox: [], error: null })
+  expect(await planEvent(added.uid)).toMatchObject({ skip: [next] })
+  const moved = await readPlan()
+  expect(moved.events.find((e) => e.seriesDay === next && e.series === added.uid)).toMatchObject({
+    allDay: true,
+    start: '2027-02-09T00:00',
+    end: '2027-02-10T00:00',
+  })
+
+  const choose = async (mode: 'one-way' | 'two-way') =>
+    value(
+      await calendars.saveChoices(actor, 'google', { calendars: { [added.calendar]: mode }, sendNew: true, shown: [] }),
+    )
+  await choose('one-way')
+  const instance = google.repeat(idOf(added), last, { status: 'cancelled' })
+  await sync()
+  expect(google.event(instance)).toMatchObject({
+    status: 'confirmed',
+    start: { date: last },
+    end: { date: '2027-02-16' },
+  })
+  expect(google.event(instance)?.start).not.toHaveProperty('dateTime')
+  await choose('two-way')
+})
+
 test('a change made in the app reaches Google, even after Google expired the sync tokens', async () => {
   const session = itemAt(await sessions(), 5)
   const plan = await readPlan()

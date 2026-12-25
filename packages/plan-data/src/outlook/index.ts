@@ -7,6 +7,7 @@ import {
   isGoneRepeat,
   OUTLOOK_SCOPES,
   outlookBody,
+  outlookTime,
   outlookZone,
   readOutlookCalendar,
   remoteOfOutlook,
@@ -127,8 +128,8 @@ function outlookAdapter(api: OutlookCalendarApi, timeZone: string): CalendarAdap
       }
       const zone = outlookZone(timeZone)
       await api.patchEvent(source, {
-        start: { dateTime: `${slot.start}:00`, timeZone: zone },
-        end: { dateTime: `${slot.end}:00`, timeZone: zone },
+        start: outlookTime(slot.start, zone),
+        end: outlookTime(slot.end, zone),
       })
       return 'done'
     },

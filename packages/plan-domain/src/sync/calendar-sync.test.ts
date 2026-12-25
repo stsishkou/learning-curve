@@ -331,6 +331,22 @@ test('a whole-day event given hours in the app is written back as a whole day', 
   expect(readRemote(item, plan, synced(plan))).toEqual({ kind: 'reset', uid: trip.uid, etag: 'edited' })
 })
 
+/** What a whole-day event of the plan means once it is `start`–`end` in the app. */
+const readDays = (event: PlanEvent, start: string, end: string) => {
+  const plan = { ...fixturePlan, events: fixturePlan.events.map((e) => (e.uid === event.uid ? event : e)) }
+  return readRemote({ ...remote(event.uid), summary: writtenOf(event, plan).summary, start, end }, plan, synced(plan))
+}
+
+test('a whole-day event resized in the app takes the new length; a deadline moved there stays a deadline', () => {
+  const trip = { ...session, allDay: true, start: '2026-12-21T00:00', end: '2026-12-26T00:00' }
+  expect(readDays(trip, '2026-12-21', '2026-12-29')).toMatchObject({
+    proposals: [{ change: { type: 'event.patch', patch: { start: '2026-12-21T00:00', end: '2026-12-29T00:00' } } }],
+  })
+  expect(readDays({ ...trip, end: trip.start }, '2026-12-22', '2026-12-23')).toMatchObject({
+    proposals: [{ change: { patch: { start: '2026-12-22T00:00', end: '2026-12-22T00:00' } } }],
+  })
+})
+
 test('one repeat made a whole day in the app proposes nothing the plan cannot hold', () => {
   const state = synced(fixturePlan)
   const day = repeat.start.slice(0, 10)

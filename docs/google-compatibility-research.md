@@ -103,7 +103,8 @@ Three things in the table deserve a sentence.
 
 D1, D2 and D3 were fixed right after this research (`wholeDayRule` in `core/recurrence.ts`, used by both writers);
 their text below describes the code as it was. D5 is fixed too (6 Dec): a change of shape is answered with
-`reset`, and `googleTime` clears the form it does not use. D4, D6 and D7 are open.
+`reset`, and `googleTime` clears the form it does not use. D4, D6 and D7 are fixed since 25 Dec (`readRemote`
+and `repeatSlot` in `sync/calendar-sync.ts`).
 
 Each was confirmed in the code and by the probe. "Documented form" is quoted from the primary source. No code was
 changed.

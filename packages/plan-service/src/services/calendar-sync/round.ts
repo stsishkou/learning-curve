@@ -1,10 +1,11 @@
-import { parseLocal, toLocalString, type Plan, type PlanChange } from '@lc/plan-domain'
+import type { Plan, PlanChange } from '@lc/plan-domain'
 import {
   changeOf,
   choicesOf,
   fileProposals,
   planPush,
   readRemote,
+  repeatSlot,
   rowOf,
   splitOneWay,
   triage,
@@ -102,11 +103,9 @@ export async function putBack(app: CalendarAdapter, plan: Plan, sync: CalendarSy
     } else if (!event || event.skip?.includes(item.day)) {
       // oxlint-disable-next-line no-await-in-loop -- one change to a series at a time
       await app.deleteEvent(row.calendar, item.source)
-    } else {
-      const start = `${item.day}T${event.start.slice(11, 16)}`
-      const end = toLocalString(parseLocal(start) + parseLocal(event.end) - parseLocal(event.start))
       // oxlint-disable-next-line no-await-in-loop -- one change to a series at a time
-      if ((await app.restoreRepeat(row, item.source, { start, end })) === 'gone') dropRow(sync, item.uid)
+    } else if ((await app.restoreRepeat(row, item.source, repeatSlot(event, item.day))) === 'gone') {
+      dropRow(sync, item.uid)
     }
   }
 }
