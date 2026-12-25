@@ -8,7 +8,7 @@ import { Maximize, Maximize2, Settings } from './icons'
 import { PAGE_WIDTH } from './page-width'
 
 const TAB =
-  'rounded-[10px] px-3 py-2 text-[13.5px] font-medium whitespace-nowrap text-muted aria-[current=page]:bg-surface aria-[current=page]:text-ink'
+  'rounded-[10px] px-3 py-2 text-[0.84375rem] font-medium whitespace-nowrap text-muted aria-[current=page]:bg-surface aria-[current=page]:text-ink'
 const SECTIONS = ['Plan', 'Timeline', 'Focus', 'Progress']
 
 const tabs = (current: string) =>
@@ -135,7 +135,25 @@ export const PhoneSectionsFadeOut: Story = {
       expect(current.getBoundingClientRect().right).toBeLessThanOrEqual(row.getBoundingClientRect().right + 1),
     )
     await expect(current.getBoundingClientRect().left).toBeGreaterThanOrEqual(row.getBoundingClientRect().left - 1)
-    await expect(getComputedStyle(row).maskImage).not.toBe('none')
+    await waitFor(() => expect(getComputedStyle(row).maskImage).not.toBe('none'))
+  },
+}
+
+/** Sections that fit the phone's row do not fade: the fade says there is more to scroll, and here there is none. */
+export const PhoneSectionsThatFitDoNotFade: Story = {
+  globals: { viewport: { value: 'mobile2', isRotated: false } },
+  args: {
+    children: null,
+    nav: ['Plan', 'Focus', 'Notes'].map((name) => (
+      <a key={name} href={`#${name}`} className={TAB} aria-current={name === 'Notes' ? 'page' : undefined}>
+        {name}
+      </a>
+    )),
+  },
+  play: async ({ canvasElement }) => {
+    const row = within(canvasElement).getByRole('navigation', { name: 'Sections' })
+    await expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
+    await expect(getComputedStyle(row).maskImage).toBe('none')
   },
 }
 

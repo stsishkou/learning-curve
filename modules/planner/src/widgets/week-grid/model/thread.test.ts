@@ -26,7 +26,7 @@ describe('threadPoints', () => {
     ])
     const points = threadPoints(group.sittings, week)
     expect(points.inside.map((e) => e.uid)).toEqual(['second', 'third'])
-    expect(points).toMatchObject({ before: 1, after: 0 })
+    expect(points).toMatchObject({ before: 1, after: 0, next: null })
   })
 
   it('counts a sitting from the first shown minute as inside and one from the end of the range as after', () => {
@@ -37,5 +37,6 @@ describe('threadPoints', () => {
     const points = threadPoints(group.sittings, week)
     expect(points.inside.map((e) => e.uid)).toEqual(['monday'])
     expect(points).toMatchObject({ before: 1, after: 1 })
+    expect(points.next?.uid).toBe('next')
   })
 })

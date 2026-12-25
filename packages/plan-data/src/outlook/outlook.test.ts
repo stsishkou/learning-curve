@@ -70,16 +70,25 @@ async function undo(steps: number) {
 test('connecting asks Microsoft for the calendars and a refresh token, and keeps the one it hands out', async () => {
   expect(await status()).toMatchObject({ configured: false, connectedAt: null })
   value(await calendars.saveClient(actor, 'outlook', ' 00000000-aaaa-bbbb-cccc-000000000000 ', 'secret'))
-  const address = new URL(value(await calendars.connectAddress(actor, 'outlook', CALLBACK)))
+  const address = new URL(value(await calendars.connectAddress(actor, 'outlook', CALLBACK, null)))
   expect(address.origin + address.pathname).toBe('https://login.microsoftonline.com/common/oauth2/v2.0/authorize')
   expect(address.searchParams.get('scope')).toBe('offline_access https://graph.microsoft.com/Calendars.ReadWrite')
   expect(address.searchParams.get('prompt')).toBe('select_account')
-  value(await calendars.finishConnect(actor, 'outlook', 'code', address.searchParams.get('state') ?? ''))
+  value(
+    await calendars.finishConnect(actor, 'outlook', {
+      code: 'code',
+      state: address.searchParams.get('state') ?? '',
+      error: null,
+      description: null,
+    }),
+  )
   const verifier = outlook.exchanged.code_verifier ?? ''
   expect(createHash('sha256').update(verifier).digest('base64url')).toBe(address.searchParams.get('code_challenge'))
   expect(outlook.exchanged).toMatchObject({ redirect_uri: CALLBACK, client_secret: 'secret' })
   const connected = await status()
+  expect(connected).toMatchObject({ connection: 'outlook', account: 'me@outlook.example', choosing: true })
   expect(connected.connectedAt).toBeTypeOf('number')
+  value(await calendars.saveChoices(actor, 'outlook', { calendars: {}, sendNew: true, shown: [] }))
 })
 
 test('the first round writes every calendar and event, the days a repeat skips cancelled; the next writes nothing', async () => {
@@ -93,7 +102,7 @@ test('the first round writes every calendar and event, the days a repeat skips c
   expect(outlook.exceptions.get(await idOf(repeat))?.get(addDays(day(repeat), 2))).toBe('cancelled')
   // Microsoft handed out a new refresh token with the access token; the old one is spent.
   expect(JSON.parse(readFileSync(join(dir, 'local.json'), 'utf8'))).toMatchObject({
-    outlook: { refreshToken: outlook.refresh },
+    connections: { outlook: { provider: 'outlook', refreshToken: outlook.refresh } },
   })
 
   const writes = outlook.writes
@@ -178,6 +187,45 @@ test('an edit to what the planner changed too waits; keeping the plan writes it 
   )
   expect(outlook.event(await idOf(kept))?.start).toMatchObject({ dateTime: `${day(kept)}T20:00:00` })
   expect(await status()).toMatchObject({ inbox: [] })
+})
+
+/** A repeating event of the plan, and how many events the plan has. */
+async function aRepeat() {
+  const plan = await readPlan()
+  return { repeat: itemAt(plan.events.filter((e) => e.rrule)), count: plan.events.length }
+}
+
+test('a repeat that skips several days is written in one round, each of those days cancelled', async () => {
+  const { repeat, count } = await aRepeat()
+  const skip = [7, 14, 21].map((n) => addDays(day(repeat), n))
+  await save([{ type: 'event.patch', uid: repeat.uid, patch: { skip } }])
+  expect(await sync()).toMatchObject({ error: null })
+  const days = outlook.exceptions.get(await idOf(repeat))
+  expect(skip.map((on) => days?.get(on))).toEqual(['cancelled', 'cancelled', 'cancelled'])
+  expect(outlook.live()).toHaveLength(count)
+})
+
+test('two repeats of one series moved in Outlook become two events of their own in one round', async () => {
+  const { repeat } = await aRepeat()
+  const series = await idOf(repeat)
+  const moved = [addDays(day(repeat), 42), addDays(day(repeat), 49)]
+  for (const on of moved) outlook.repeat(series, on, { start: at(`${on}T19:00`), end: at(`${on}T20:00`) })
+  expect(await sync()).toMatchObject({ inbox: [], error: null })
+  const after = await readPlan()
+  expect(after.events.find((e) => e.uid === repeat.uid)?.skip).toEqual(expect.arrayContaining(moved))
+  expect(after.events.filter((e) => moved.some((on) => e.start === `${on}T19:00`))).toHaveLength(2)
+})
+
+test('a repeat whose skipped days Outlook refused is not left there, so it is never written twice', async () => {
+  const { repeat, count } = await aRepeat()
+  outlook.failRepeats = true
+  await save([{ type: 'event.patch', uid: repeat.uid, patch: { skip: [addDays(day(repeat), 35)] } }])
+  const refused = await sync()
+  expect(refused.error).not.toBeNull()
+  outlook.failRepeats = false
+  await sync()
+  expect(await sync()).toMatchObject({ error: null })
+  expect(outlook.live()).toHaveLength(count)
 })
 
 test('an account without a mailbox, and a sign-in Microsoft no longer takes, are named as such', async () => {

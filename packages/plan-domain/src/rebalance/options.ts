@@ -49,6 +49,8 @@ function hourLonger(w: StudyWindow, windows: StudyWindow[]): StudyWindow {
 
 /** The requests that add room to `request`, each in one way; a way the request already uses is left out. */
 export function roomierRequests(request: RebalanceRequest): { kind: RebalanceOptionKind; request: RebalanceRequest }[] {
+  // A repair is not a search for room: more room changes nothing it does.
+  if (request.repair) return []
   const { windows } = request
   const has = (day: number) => windows.some((w) => w.day === day)
   const longer = windows.map((w) => hourLonger(w, windows))
@@ -63,6 +65,7 @@ export function roomierRequests(request: RebalanceRequest): { kind: RebalanceOpt
     ...(longer.some((w, i) => w.to !== windows[i]?.to)
       ? [{ kind: 'longer-days' as const, request: { ...request, windows: longer } }]
       : []),
+    ...(request.freeze ? [{ kind: 'unfrozen' as const, request: { ...request, freeze: undefined } }] : []),
   ]
 }
 

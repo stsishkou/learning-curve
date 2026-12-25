@@ -32,21 +32,34 @@ export function AppBar({ label, nav, children }: Props) {
     // Clear of the fade where it fits; a link wider than what shows starts at the row's start.
     else if (hidden > row.current.scrollLeft) row.current.scrollLeft = Math.min(current.offsetLeft, hidden + FADE)
   })
+  // The fade says there is more to scroll: a row whose sections fit shows its last one whole.
+  useEffect(() => {
+    const el = row.current
+    if (!el) return undefined
+    const mark = () => el.toggleAttribute('data-overflow', el.scrollWidth > el.clientWidth)
+    const sizes = new ResizeObserver(mark)
+    sizes.observe(el)
+    for (const child of el.children) sizes.observe(child)
+    return () => sizes.disconnect()
+  }, [nav])
   return (
     <header
       ref={stickyTop}
       className="sticky top-0 z-20 border-b border-line-soft bg-bg/90 backdrop-blur-md print:hidden"
     >
       <div className={`${PAGE_WIDTH} flex h-13 items-center gap-2 px-3 md:px-5`}>
-        {/* Scrolls sideways on a phone rather than push the page wider than the screen. */}
+        {/* Scrolls sideways on a phone rather than push the page wider than the screen; from md up it keeps its sections whole and
+            what comes next gives way. */}
         <nav
           ref={row}
           aria-label={label}
-          className="relative -my-1 flex min-w-0 flex-1 [scrollbar-width:none] gap-1.5 overflow-x-auto py-1 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)]"
+          className="relative -my-1 flex min-w-0 flex-1 [scrollbar-width:none] gap-1.5 overflow-x-auto py-1 max-md:gap-0.5 max-md:data-overflow:[mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)] md:flex-none md:overflow-visible"
         >
           {nav}
         </nav>
-        {children && <div className="flex flex-none items-center gap-2">{children}</div>}
+        {children && (
+          <div className="ml-auto flex items-center gap-2 max-md:flex-none md:min-w-0 md:shrink">{children}</div>
+        )}
       </div>
     </header>
   )

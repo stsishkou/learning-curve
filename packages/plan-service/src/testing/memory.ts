@@ -1,5 +1,7 @@
 import {
   applyEdits,
+  backupKind,
+  type BackupFiles,
   emptyEdits,
   emptyHistory,
   parseRevisions,
@@ -7,19 +9,33 @@ import {
   type CalendarProvider,
   type Plan,
   type PlanId,
+  type PushDevice,
   type Revisions,
   type StoredPlanFile,
   type UserId,
 } from '@lc/plan-domain'
-import { fixtureBase } from '@lc/plan-domain/fixtures'
+import { fixtureBase, intakePages, type RecordedPage } from '@lc/plan-domain/fixtures'
 import { EMPTY_FOCUS, type FocusState } from '@lc/plan-domain/focus'
+import type { PlanShare } from '@lc/plan-domain/ics'
+import { EMPTY_CONFLICTS, type ConflictState } from '@lc/plan-domain/insights'
+import type { NoteVersion, SessionNote } from '@lc/plan-domain/notes'
 import type { Solve } from '@lc/plan-domain/rebalance'
-import { parseCalendarSync, type CalendarSync } from '@lc/plan-domain/sync'
+import { parseAccountRead, parseCalendarSync, type AccountRead, type CalendarSync } from '@lc/plan-domain/sync'
 
 import { DEFAULT_PLAN, LOCAL_OWNER } from '../actor'
-import type { BusyFeedSetting, CalendarAdapter, CalendarConnector, PlanPorts, PlanRevision, StoredPlan } from '../ports'
+import type {
+  AccountReader,
+  BusyFeedSetting,
+  CalendarAdapter,
+  CalendarConnector,
+  PlanPorts,
+  PlanRevision,
+  PushSender,
+  StoredPlan,
+} from '../ports'
 import { ended } from '../queue'
 import { fail, ok } from '../result'
+import { memoryCoursePages } from './pages'
 
 /** What `createMemoryPorts` can be told; every field is optional. */
 export interface MemoryPortsOptions {
@@ -37,6 +53,10 @@ export interface MemoryPortsOptions {
   readonly solve?: Solve | undefined
   /** The fixed time `clock.now()` gives; default: real time */
   readonly now?: number | undefined
+  /** The sender of pushes; default: none, as a host without VAPID keys */
+  readonly pusher?: PushSender | undefined
+  /** The course pages `coursePages` serves, by address; default: the recorded `intakePages` */
+  readonly pages?: Readonly<Record<string, RecordedPage>> | undefined
 }
 
 /**
@@ -60,11 +80,23 @@ const noAdapter: CalendarAdapter = {
   restoreRepeat: noApps,
 }
 
+const noReader: AccountReader = { calendars: noApps, events: noApps }
+
 const noConnector = (provider: CalendarProvider): CalendarConnector => ({
   provider,
-  auth: { authorize: '', token: '', scope: '', page: {}, scopeOnToken: false, granted: () => false },
+  auth: {
+    authorize: '',
+    token: '',
+    scope: '',
+    page: {},
+    scopeOnToken: false,
+    granted: () => false,
+    reads: () => false,
+  },
   adapter: () => noAdapter,
+  reader: () => noReader,
   problemOf: () => null,
+  accountOf: () => Promise.resolve(null),
 })
 
 const noSolver: Solve = () => Promise.reject(new Error('No solver in memory'))
@@ -96,9 +128,21 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
   const files = new Map<UserId, Map<string, StoredPlanFile>>()
   const feeds = new Map<PlanId, Revisions>()
   const syncs = new Map<string, CalendarSync>()
+  const reads = new Map<string, AccountRead>()
   const syncTails = new Map<PlanId, Promise<void>>()
   const addresses = new Map<UserId, string>()
+  const backups = new Map<UserId, BackupFiles>()
   const focuses = new Map<UserId, FocusState>()
+  const notes = new Map<UserId, Map<string, SessionNote>>()
+  const notesOf = (who: UserId) => {
+    const mine = notes.get(who) ?? new Map<string, SessionNote>()
+    notes.set(who, mine)
+    return mine
+  }
+  const shares = new Map<UserId, PlanShare[]>()
+  const devices = new Map<UserId, PushDevice[]>()
+  const conflicts = new Map<UserId, ConflictState>()
+  const noteVersions = new Map<UserId, NoteVersion[]>()
   const listeners = new Map<UserId, Set<() => void>>()
   if (options.busyFeed?.url) addresses.set(owner, options.busyFeed.url)
   const fixed = options.busyFeed?.fixed ?? false
@@ -144,10 +188,20 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
         feeds.set(plan, structuredClone(revisions))
         return Promise.resolve()
       },
-      calendarSync: (plan, provider) =>
-        Promise.resolve(structuredClone(syncs.get(`${plan}/${provider}`) ?? parseCalendarSync(null))),
-      saveCalendarSync: (plan, provider, sync) => {
-        syncs.set(`${plan}/${provider}`, structuredClone(sync))
+      calendarSync: (plan, connection) =>
+        Promise.resolve(structuredClone(syncs.get(`${plan}/${connection}`) ?? parseCalendarSync(null))),
+      saveCalendarSync: (plan, connection, sync) => {
+        syncs.set(`${plan}/${connection}`, structuredClone(sync))
+        return Promise.resolve()
+      },
+      accountRead: (plan, connection) =>
+        Promise.resolve(structuredClone(reads.get(`${plan}/${connection}`) ?? parseAccountRead(null))),
+      saveAccountRead: (plan, connection, read) => {
+        reads.set(`${plan}/${connection}`, structuredClone(read))
+        return Promise.resolve()
+      },
+      forgetAccountRead: (plan, connection) => {
+        reads.delete(`${plan}/${connection}`)
         return Promise.resolve()
       },
       exclusive: (plan, work) => {
@@ -174,6 +228,68 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
         if ((focuses.get(who) ?? EMPTY_FOCUS).revision !== expected) return Promise.resolve(fail('conflict'))
         focuses.set(who, structuredClone(next))
         return Promise.resolve(ok(undefined))
+      },
+    },
+    notes: {
+      read: (who) => Promise.resolve(structuredClone([...(notes.get(who)?.values() ?? [])])),
+      write: (who, note, expected) => {
+        const mine = notesOf(who)
+        if ((mine.get(note.key)?.revision ?? 0) !== expected) return Promise.resolve(fail('conflict'))
+        mine.set(note.key, structuredClone(note))
+        return Promise.resolve(ok(undefined))
+      },
+      remove: (who, key, expected) => {
+        const mine = notesOf(who)
+        if ((mine.get(key)?.revision ?? 0) !== expected) return Promise.resolve(fail('conflict'))
+        mine.delete(key)
+        return Promise.resolve(ok(undefined))
+      },
+      versions: (who) => Promise.resolve(structuredClone(noteVersions.get(who) ?? [])),
+      changeVersions: (who, change) => {
+        const next = change(structuredClone(noteVersions.get(who) ?? []))
+        if (next) noteVersions.set(who, structuredClone(next))
+        return Promise.resolve()
+      },
+    },
+    shares: {
+      list: (who) => Promise.resolve(structuredClone(shares.get(who) ?? [])),
+      find: (key) => {
+        for (const [who, mine] of shares) {
+          const share = mine.find((one) => one.key === key)
+          if (share) return Promise.resolve({ owner: who, share: structuredClone(share) })
+        }
+        return Promise.resolve(null)
+      },
+      change: (who, change) => {
+        const next = change(structuredClone(shares.get(who) ?? []))
+        shares.set(who, structuredClone(next))
+        return Promise.resolve(next)
+      },
+    },
+    push: {
+      list: (who) => Promise.resolve(structuredClone(devices.get(who) ?? [])),
+      change: (who, change) => {
+        const next = change(structuredClone(devices.get(who) ?? []))
+        devices.set(who, structuredClone(next))
+        return Promise.resolve(next)
+      },
+    },
+    conflicts: {
+      read: (who) => Promise.resolve(structuredClone(conflicts.get(who) ?? EMPTY_CONFLICTS)),
+      change: (who, change) => {
+        const next = change(structuredClone(conflicts.get(who) ?? EMPTY_CONFLICTS))
+        conflicts.set(who, structuredClone(next))
+        return Promise.resolve(next)
+      },
+    },
+    pusher: options.pusher ?? null,
+    backup: {
+      read: (who) => Promise.resolve({ ...backups.get(who) }),
+      replace: (who, next) => {
+        const unknown = Object.keys(next).find((name) => backupKind(name) === null)
+        if (unknown !== undefined) return Promise.reject(new Error(`Not a file of a backup: ${unknown}`))
+        backups.set(who, { ...next })
+        return Promise.resolve()
       },
     },
     focusFeed: {
@@ -203,12 +319,15 @@ export function createMemoryPorts(options: MemoryPortsOptions = {}): MemoryPorts
           ),
         ),
     },
+    coursePages: memoryCoursePages(options.pages ?? intakePages),
     solve: options.solve ?? noSolver,
     connectors: { google: noConnector('google'), outlook: noConnector('outlook') },
     calendarSignIn: {
-      status: () => Promise.resolve({ configured: false, connectedAt: null }),
+      configured: () => Promise.resolve(false),
+      connections: () => Promise.resolve([]),
       saveClient: noApps,
       connectAddress: noApps,
+      pending: () => Promise.resolve(null),
       finishConnect: noApps,
       disconnect: noApps,
     },

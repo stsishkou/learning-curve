@@ -2,21 +2,31 @@
 // never from components. Nothing is read when it loads; `createFsPorts` is given the directory.
 import type { CalendarProvider } from '@lc/plan-domain'
 import type {
+  BackupStore,
   CalendarConnector,
   CalendarSignIn,
   CalendarTokens,
+  ConflictStore,
   FocusStore,
+  NotesStore,
   PlanLibrary,
   PlanRepository,
   PrivateSettings,
+  PushStore,
+  ShareStore,
   SyncStateStore,
 } from '@lc/plan-service'
 
+import { createFsBackup } from './backup'
 import { createFsCalendarAccounts, type HostClients } from './calendar-accounts'
+import { createFsConflicts } from './conflicts'
 import { createFsFocus } from './focus'
 import { createFsLibrary } from './library'
+import { createFsNotes } from './notes'
 import { canWritePlan, createFsPlans } from './plans'
+import { createFsPush } from './push'
 import { createFsSettings } from './settings'
+import { createFsShares } from './shares'
 import { createFsSyncState } from './sync-state'
 
 export { bundledPlan } from './bundled'
@@ -47,6 +57,16 @@ export interface FsPorts {
   readonly settings: PrivateSettings
   /** Each person's stopwatch, kept in `focus.json` */
   readonly focus: FocusStore
+  /** Each person's session notes, kept in `notes.json` */
+  readonly notes: NotesStore
+  /** The addresses each person gave to others, kept in `shares.json` */
+  readonly shares: ShareStore
+  /** Each person's devices that asked for reminders with the app closed, kept in `push.json` */
+  readonly push: PushStore
+  /** Each person's answers to conflicts with their other calendars, and the offers a notification holds, in `conflicts.json` */
+  readonly conflicts: ConflictStore
+  /** The files of each person's data a backup holds, replaced together */
+  readonly backup: BackupStore
   /** The host's account in each calendar app, kept in `local.json` */
   readonly calendarSignIn: CalendarSignIn
   /**
@@ -70,6 +90,11 @@ export function createFsPorts(options: FsOptions): FsPorts {
     syncState: createFsSyncState(options.dir, options.calendarIds),
     settings: createFsSettings(options.dir, options.busyFeedFromHost),
     focus: createFsFocus(options.dir),
+    notes: createFsNotes(options.dir),
+    shares: createFsShares(options.dir),
+    push: createFsPush(options.dir),
+    conflicts: createFsConflicts(options.dir),
+    backup: createFsBackup(options.dir),
     calendarSignIn: accounts.signIn,
     calendarTokens: accounts.tokens,
     canWrite: () => canWritePlan(options.dir),

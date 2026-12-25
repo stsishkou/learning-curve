@@ -1,7 +1,9 @@
+import { fmtPercent } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { parseLocal } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import { planStats } from '@lc/plan-domain/insights'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
 
@@ -33,8 +35,36 @@ const withRange = {
 export const WithRange: Story = {
   args: withRange,
   play: async ({ canvasElement }) => {
-    const label = m.dash_burnup_range().replaceAll('\u00a0', ' ')
+    const label = asRead(m.dash_burnup_range())
     await expect(within(canvasElement).getByText(label)).toBeVisible()
+  },
+}
+
+/** A forecast with too little logged to measure is the plan's, and the legend says so (SC-forecast-pool-named). */
+export const ForecastAsPlanned: Story = {
+  args: { forecast: parseLocal('2027-04-06T00:00'), basis: 'plan' },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(m.dash_burnup_forecast_plan())).toBeVisible()
+  },
+}
+
+/** A forecast that borrows every course's pace names it in the legend. */
+export const ForecastAtEveryCoursesPace: Story = {
+  args: { ...withRange, range: { ...withRange.range, scope: 'all' }, basis: 'all' },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText(m.dash_burnup_forecast_all())).toBeVisible()
+  },
+}
+
+/**
+ * From four worked weeks the dashed line's legend names the share of its plan a week ahead gets done, in one phrase
+ * with no stray comma (SC-forecast-week-named).
+ */
+export const ForecastAtTheShareOfTheWeek: Story = {
+  args: { ...withRange, week: { basis: 'worked', weeks: 4, share: 0.6 } },
+  play: async ({ canvasElement }) => {
+    const label = m.dash_burnup_forecast_week({ share: fmtPercent(0.6) })
+    await expect(within(canvasElement).getByText(asRead(label))).toBeVisible()
   },
 }
 

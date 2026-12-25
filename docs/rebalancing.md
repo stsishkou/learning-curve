@@ -1,7 +1,7 @@
 # Re-balancing a calendar
 
-Re-balancing moves the open sessions of **one calendar**, from a chosen day on, onto the study days ahead, and
-keeps them in order. It can work in two ways:
+Re-balancing moves the open sessions of **one calendar**, or of several that share the time, from a chosen day on,
+onto the study days ahead, and keeps each course in order. Each course goes in one of two ways:
 
 - **at a rhythm**: one session every three study days, every two, one a day, three in two days, two a day or three a
   day. The result shows when the course ends.
@@ -11,6 +11,10 @@ It is the `Re-balance` mode of the planner's `Reschedule` dialog (`⋮` → `Res
 `rebalance_calendar` tool. Either way, the result is a list of moves stored as one `events.move` with
 `reason: 'rebalance'`: one history step that a single Undo takes back. A deadline typed in the dialog is kept as
 the calendar's milestone, and is stored as its own step before the moves.
+
+Several courses go in one request, in order of priority, and share the room: [Several courses](#several-courses).
+A session that no free stretch before its deadline holds whole may go in sittings, as a last resort:
+[Sittings](#sittings).
 
 This document is for a reader who wants to trust the result or change how it is reached. It explains:
 
@@ -38,7 +42,9 @@ and this document is corrected.
 | Report | `packages/plan-domain/src/rebalance/report.ts` (`reportOf`) | through `planRebalance` |
 | Options | `packages/plan-domain/src/rebalance/options.ts` (`rebalanceOptions`) | `options.test.ts`, `highs/rebalance.test.ts` |
 | Study time | `packages/plan-domain/src/core/study-time.ts` (`studyTimeOf`, `defaultStudyHours`), `core/study-window.ts` | `request.test.ts`, `changes.test.ts` |
-| All together | `packages/plan-domain/src/rebalance/index.ts` (`planRebalance`) | `packages/plan-data/src/highs/rebalance.test.ts`, `highs/rebalance.example.test.ts` |
+| Several courses: each in the room the ones above leave | `packages/plan-domain/src/rebalance/model.ts` (`courseModels`, `buildCourses`), `room.ts` (`roomFor`) | `model.test.ts`, `room.test.ts` |
+| Sittings | `packages/plan-domain/src/rebalance/split.ts` (`sittingsOf`, `longestRun`, `linkedSittings`) | `split.test.ts`, `highs/rebalance.test.ts` |
+| All together | `packages/plan-domain/src/rebalance/plan.ts` (`planRebalance`) | `packages/plan-data/src/highs/rebalance.test.ts`, `highs/rebalance.example.test.ts` |
 | The change it stores | `packages/plan-domain/src/rebalance/change.ts` (`rebalanceChange`) | `change.test.ts` |
 | Server, MCP | `packages/plan-service/src/services/rebalance.ts` (the use case, with the busy calendar and one request at a time through `queue.ts`), `apps/web/src/server/reschedule.ts`, `apps/mcp/src/server.ts` | `services/rebalance.test.ts`, `queue.test.ts` |
 
@@ -57,6 +63,8 @@ request ─▶ 1. room          what the plan allows: study days, free half hour
         ─▶ report           the finish, the heaviest week, what moved, and why it cannot be better
 
    step 3 cannot fit what step 2 put on a day ─▶ that day gets less room, step 2 runs again (at most 3 rounds)
+   a session still out or late is longer than any free stretch before its deadline ─▶ it goes in sittings,
+   and the steps run again; that answer is kept only when it is better
 ```
 
 - **The room is rules.** Holidays, weekends, other events, the weekly budget and the study hours are facts of
@@ -77,23 +85,59 @@ runs again. After three rounds, whatever still does not fit is reported as witho
 
 ## What moves
 
-`movingSessions` takes the calendar's open sessions (not done) that start on or after the first day, in order
-of start. Some sessions are left out:
+`movingSessions` takes each named calendar's open sessions (not done) that start on or after the first day, in
+order of start. Some sessions are left out:
 
 - finished ones;
 - ones before the first day;
-- reviews, because their spacing after a finished module must not follow the course.
+- reviews, because their spacing after a finished module must not follow the course;
+- the one under way at the time of the request, started or not: it keeps its slot until it ends, so a re-balance
+  from today never moves a session just taken ahead (RB-under-way-stays).
 
-Everything else in the plan is fixed ground: other calendars, repeats such as the gym, and the excluded sessions.
+Everything else in the plan is fixed ground: calendars not named, repeats such as the gym, and the excluded sessions.
 
 The request (`RebalanceRequest`) carries:
 
-- the calendar;
+- the calendar, and in `also` the courses after it in order of priority, each with its own target and deadline;
 - the first day;
 - the target (`{ mode: 'rhythm', perDay }` with `perDay` one of `1/3, 1/2, 1, 3/2, 2, 3`, or `{ mode: 'deadline' }`);
 - optionally a deadline typed in the dialog (otherwise the calendar's own milestone, if any);
 - whether weeks may go over the budget;
-- the study time (`windows`): the weekdays sessions may go on, each with one window of hours or several.
+- the study time (`windows`): the weekdays sessions may go on, each with one window of hours or several;
+- optionally `freeze`, the near part that stays as it is: `today` or `week`.
+
+**The frozen part** (RB-frozen-part) is today's study day, or the days up to the Sunday of this week, counted from
+the moment of the request and not from the first day. `withoutFrozen` (`plan.ts`) takes out of the moving sessions,
+course by course, the ones at the head that are still ahead, inside the part and in a sound slot. They become fixed
+ground like any other event, and `roomOf` closes to the course every day before its last held session, so the rest
+cannot land in front of them. The run ends at the first session that is missed or stands in a slot at fault
+(RB-frozen-in-order): keeping the ones behind it would break the order of the course. The report counts the held
+sessions as `kept` and the ones the run could not reach as `loose`, so the dialog says "3 sessions of this part
+move all the same" where it would otherwise look as if the choice had been ignored. On the owner's plan, asked on a
+Monday before the first session, a frozen week turned 33 moves of one course into 9 and 90 moves of three courses
+into 79, with no more sessions late; asked a day later, after one session of each course was missed, it held
+nothing and said so. Moving a missed session's content along the slots that stand, so the week keeps its shape, is
+a repair of its own (ruling 8), not part of the freeze.
+
+**A repair in place of the search.** `repair: 'slide'` (RB-slide) skips step 2. `slideDays` (`slide.ts`) gives each
+course the days its sessions still ahead stand on, hands them to its open sessions in order and puts the sessions
+left over after the last day, as far apart as the course's sessions usually stand; a day or a week that cannot take
+what comes to it passes it on. Step 3 then picks the times as always. It is what a person does by hand after a
+missed evening: Tuesday's topic on Wednesday, Wednesday's on Friday, and the course one session longer. It takes
+2 to 7 ms on the owner's plan against up to ten seconds of search, and the same plan always gives the same answer.
+The targets, the deadlines and the frozen part shape nothing in it; the report still counts what lands after a
+deadline. A searched answer lists the slide in `repairs` with its report while a session of the request is not
+marked (RB-slide-offered), and the dialog shows it under `How`: it is offered, never done unasked (ruling 8).
+
+The dialog opens with this week frozen and remembers another choice per browser (RB-frozen-default,
+`use-freeze.ts`); a tool freezes nothing unless asked, so the answers of existing callers do not change.
+
+A frozen part can hold every session an answer would move: a course that ends next week has nothing left to move
+with this week frozen. The dialog then says that nothing moves while those sessions are left as they are, and one
+press asks again with nothing frozen (RB-frozen-held). Days opened for study are the case this was found on: taking
+a day off away moves nothing by itself, so the planner says which days opened and offers the re-balance from
+today with nothing frozen (TA-opened-offer in `docs/specs/time-away.md`). It starts from today because the sessions
+that want the day are the ones crowded before it: a re-balance from the opened day alone has nothing to bring.
 
 **The study time** is the plan's own (`meta.studyTime`, set in `Settings` → `Study days and hours` and stored by
 the `plan.studyTime` change) unless the request names other days or hours for this one re-balance. `studyTimeOf`
@@ -132,6 +176,12 @@ day takes a session only when the person switched it on, in Settings or for this
 **Days off** are study weekdays without study: the plan's holidays, every day a busy all-day event of the plan
 covers (a trip, sick leave), and every day the person's own calendar takes whole. No session goes on one, and the
 report names them all.
+
+**Several courses** share one room: the free slots, the day room, the day limit, one lab a day and the weeks. Each
+keeps its own deadline and its own days off (a course on pause has days of its own). A day off for every course is
+not a study day; one off for only some carries `closed`, the courses it is off for. `roomFor` gives one course its
+view of the room: its deadline, its days off, and the days not closed to it, each keeping its index so the courses'
+days compare.
 
 **A year.** The room covers the 366 days from the first day, at any rhythm and towards any deadline. A course kept
 to a few weekend days, or squeezed by full weeks, needs far more calendar days than it has sessions, and a
@@ -175,7 +225,9 @@ hours, or something else takes the time. The report turns this into the reason e
 
 **Week room.** `fixed_w` is the hours of everything else in week `w` that counts towards the weekly budget. That
 is every timed event that is busy and does not repeat, the same rule the week's load bar uses. The room left in
-the week is `left_w = max(0, budget − fixed_w)`.
+the week is `left_w = max(0, budget_w − fixed_w)`, where `budget_w` is the week's own budget (`weekBudget`): the
+weekly budget less a fifth for each of its Monday-to-Friday days that is a day off for every course, down to the
+half hour.
 
 ## Step 2: which session on which day
 
@@ -226,7 +278,14 @@ placements that are valid.
   before the deadline, far finer than a day. The rhythm starts at the course's first session here too. It keeps
   to the budget whenever that still finishes in time, even when going over is allowed, since going over serves only
   to be in time. When even the earliest placement cannot finish in time,
-  the targets are that placement, as nothing finishes sooner.
+  the targets are that placement, as nothing finishes sooner, with each week's sessions spread over that week's
+  days (RB-even-when-late, `spreadInWeeks`). The earliest placement fills a week from Monday until the budget is
+  used up, so on the owner's plan a course read `12... 1211. 1211.` week by week: three sessions on a day beside
+  empty days. Spread, the `j`-th of a week's `k` sessions aims at the middle of its share of the days,
+  `(2j − 1) / 2k` of the way along, and takes the first day from there with room: the same course reads
+  `1.1.1 11111 11111`. Every week keeps its sessions, so no week gets heavier and no session becomes late that was
+  not; the last week is left as it is, so the course ends on the same day. A week with a sitting, with a session
+  kept outside the study hours, or whose sessions do not all fit when spread, is left as it is.
 
 A session the rhythm cannot place has no target, and the rhythm costs nothing for it.
 
@@ -346,11 +405,24 @@ A level with no terms (going over, when it is not allowed) is skipped.
 Each level's bound is its best value plus `10⁻⁶ · max(1, |value|)`. Without that slack, a value that the solver
 met within its own tolerance would make the next level infeasible.
 
-**Time.** Each level has **2 seconds**. It starts from the solution of the level before it. Level 1 starts from
-the targets, or from the earliest placement when the targets leave out a session it can place. That start meets
-every bound so far, so a level stopped by its time limit always keeps a solution at least as good as the start.
-The result is then marked as not proven best, with the largest gap the solver reported. If a later level fails
-outright, the result of the levels before it stands, also marked as not proven.
+**Limits.** Each level starts from the solution of the level before it. Level 1 starts from the targets, or from
+the earliest placement when the targets leave out a session it can place. That start meets every bound so far.
+
+- **A count of nodes, 1,000 a level** (RB-work-limit). HiGHS is deterministic, so a search cut at a counted step
+  stops at the same solution on every run and every machine. A level stopped there keeps the best it found, at
+  least as good as its start.
+- **A clock, 10 seconds a level, as a guard** (RB-clock-guard). Where the clock cuts depends on how fast the
+  machine was, so a level it stops is dropped, and no level after it is solved: the answer is that of the levels
+  before it, which is again the same on every run.
+
+Either way the result is marked as not proven best, with the largest gap the solver reported. If a later level
+fails outright, the result of the levels before it stands, also marked as not proven.
+
+Until 22 December the only limit was a clock of 2 seconds, and a stopped level kept what it had. On the owner's
+plan, three courses towards dates they cannot meet gave two answers that differed in 11 sessions: one level needs
+3.5 s, all of it at the first node of the search, and the clock cut it at a different point each time. With the
+guard that request is proven best in about 9.5 s, with 10 sessions late where the stopped search left 11 or 14
+(`docs/rebalance-creative-approaches-research.md`, K1).
 
 ## Step 3: what time
 
@@ -363,14 +435,137 @@ outright, the result of the levels before it stands, also marked as not proven.
 3. the slot right **after the previous session** of the day;
 4. the free slot **nearest** to where the day's sessions are heading, the later one on a tie.
 
-Each session starts after the one before it ends, and takes whole half hours of the day's free slots that follow each
-other, so it never spans the gap between two windows. On a day of several windows the second session of the day
-goes, by rule 3 or 4, to the next window that holds it. A choice is
-taken only if the sessions after it still fit, each at its earliest start. Without that check, a session's own
-slot at 13:00 could shut the next session out of a day that has room for both. A session that finds no room
-fails, and the round described under [Why three steps](#why-three-steps) takes over.
+Each session starts after the one before it **in its course** ends, and takes whole half hours of the day's free slots
+that follow each other, so it never spans the gap between two windows. Sessions of two courses never meet but keep no
+order between them: a course named second keeps its 07:00 session on a day whose evening the first course takes. A choice is taken only if the sessions after it still fit,
+each at its earliest start. Without that check, a session's own slot at 13:00 could shut the next session out of a
+day that has room for both. A session that finds no room fails, and the round described under
+[Why three steps](#why-three-steps) takes over.
+
+**One window each first** (RB-spread-windows). On a day of several windows, among the choices after which the rest
+of the day still fits, the one that leaves the day's sessions in **the most windows** wins, and the order above breaks
+ties. The count completes the day greedily: each later session takes the first window nothing holds yet that still
+lets the rest fit, else its earliest start. A window holds a session when one lies in it that day, of any calendar,
+moving or staying. So a window takes a second session only when the others are full:
+
+```
+Windows 07:00–08:00, 12:30–13:30, 20:00–22:00, usual start 20:00, two sessions on the day:
+  before   20:00–21:00, 21:00–22:00
+  after    12:30–13:30, 20:00–21:00      (the first leaves the evening to the second)
+```
+
+Keeping a slot and the usual start yield to the spread: a session whose day stays may move inside it when that puts
+the day's own sessions in more windows, and its cause is the pace. A window a session that stays holds never pushes a
+session out of its slot: it only steers a session that moves anyway. So with one window, or one session that stays,
+nothing changes, and asking again moves nothing, since a spread day is already at its most windows. With several courses, `placeDay` places
+every course's sessions of the day together.
 
 A session **moves** when its slot changes, in day or in time. `moves` lists only those sessions.
+
+## Several courses
+
+Courses that share the time go in one request: `calendar` is the first in priority and `also` lists the rest in
+order, each `{ calendar, target, deadline? }`. The first day, the study time, going over the budget and `intoHours`
+are shared. A course named twice is refused, and at most 300 sessions move in all. They are one program, not a
+solve per course: a course solved alone would take the best days before the next course is even looked at, and the
+one after could only fill what is left. In one program a course above can give up some evenness, never its deadline
+or its rhythm, so that one below is not left out.
+
+**Targets in priority** (RB-room-by-priority). `courseModels` takes the courses in order. Each one's targets and
+earliest days are laid out in the room the courses above it leave at their own starts, so a course aims at days the
+courses above have not taken. Its start for the solver is its targets, or its earliest days when the targets leave a
+session out. The bound on each `y` is the course's earliest days alone in its room, which no placement can beat.
+
+**One program.** `buildCourses` numbers every course's sessions in order of priority. `order`, `tail` and `late` are
+rows of each course; `room`, `labs`, `load`, `week`, `peakw` and `peakd` are shared. Each course keeps only the days
+it needs (`reachOf` per course), so a course with a near deadline does not carry a year of variables. `Pd` is the
+heaviest day of every moving session.
+
+**Levels** (RB-aims-several). Each aim is a level per course, in order of priority:
+
+| Level | Several courses |
+|---|---|
+| 1 | left out, the first course, then the next, … |
+| 2 | each course's own aim, in order: late towards a deadline, the rhythm at a rhythm |
+| 3 | over the budget, when allowed |
+| 4 | the even pace of each course towards a deadline, in order |
+| 5 | the heaviest week |
+| 6 | the heaviest day |
+| 7 | staying on their day |
+| 8 | the earliest days |
+
+With one course this is the table of [The order of aims](#the-order-of-aims): a level with no terms (the even pace at
+a rhythm, going over when it is not allowed) is dropped.
+
+**A level at its floor is not solved** (RB-floor-skipped). When every term of a level is a non-negative cost on a
+variable bounded below by 0, and the solution so far already gives it 0, the level is bound at 0 without a solve. It
+is the best by construction. Most per-course levels are like this: nothing left out, nothing late, a course on its
+targets.
+
+**The answer.** `courses` gives each course's own report, in order of priority: its finish before and after, its
+moves, what is late or left out, and its reasons. `report` is then the whole: the moves, the late and left-out
+sessions summed, the latest finish, the shared week figures and reasons. The change is one `events.move` with every
+course's moves and `calendars`, every course named, beside `calendar`, the first. History names them all
+(«Перераспределено: HF LLM, HF Agents»), and one Undo takes all of it back.
+
+**In the dialog** (RB-dialog-several, RB-gain-each), Re-balance takes every course picked. With two or more, they are
+listed in order of priority: the nearest deadline first, then the ones without one in the queue order, set in
+Calendars apart from the list (SC-queue-reads). ↑ and ↓ move a course, and the order is the request. Each row has its deadline field. A course without a
+deadline has a rhythm in its row: **As now, done by** its last open session's day, the default, aims at the day after
+it as Finish by does, so the course keeps its own pace, never rounded to an offered rhythm, and ends no later than now
+while the room allows; or one of the offered rhythms (`severalRequest`). The answer is the whole in a line, what binds
+more than one course said once under it, then a card per course. A course below another that ends later is said to
+give way to the ones above when it aims at its finish of now or at a rhythm no slower than its pace (`keepsUp`); at a
+slower rhythm it is not, since that alone moves its finish. On the owner's plan Practical Python, at 0.65 a study day,
+ended 27 days later when it was rounded to one in two; aiming at its finish it ends on 9 March as now. The MCP tool takes
+`also` as `[{ calendar, mode, perDay?, deadline? }]` and answers `courses` beside the update.
+
+**Time.** On a copy of this repository's plan on 14 December 2026, from 08:00, with the 12 h budget and the study
+hours guessed, every answer is proven best:
+
+| Request | Sessions | Solve |
+|---|---|---|
+| Gemini Agent Development, towards its deadline | 20 | 48 ms |
+| HF LLM, 1 a day | 35 | 70 ms |
+| HF Agents, 1 a day | 26 | 38 ms |
+| Practical Python, 1 every 2 study days | 30 | 78 ms |
+| All four, in that order | 111 | 261 ms |
+| All four, over the budget allowed | 111 | 299 ms |
+
+Most per-course levels are at their floor and are not solved, which is why four courses cost about as much as the
+four alone.
+
+## Sittings
+
+A session is split into **sittings** only as a last resort (RB-split-sittings), and the report says why
+(RB-split-said). `planRebalance` first solves whole, with every round. A session is then a candidate when:
+
+- the whole answer leaves it out or puts it on or after its deadline;
+- it can be split at all: not a lab, a repeat or done (`splitProblem`, the rule of `event.split`);
+- it does not keep its own slot outside the study hours;
+- it is longer than its course's **longest run**: the longest stretch of free half hours in one window on one study
+  day before the course's deadline, no more than the day's room (`longestRun`).
+
+Each candidate becomes `⌈length / longest run⌉` sittings, at most 8, of the longest run each and the last one the
+rest; the first keeps the uid. Sittings fall on the half-hour grid and none is shorter than half an hour
+(RB-split-length, `sittingLengths`): a rest shorter than that takes half an hour from the sitting before it, so 1 h
+15 min over hour-long lunches goes as 30 and 45 minutes, not 60 and 15. Over runs of only half an hour such a session
+stays whole. They take the session's place in the course's order, and in the rhythm they count as
+one session (RB-split-pace): a sitting after the first aims at the day of the one before it and does not move the
+rhythm on. Then every step runs again. That answer is kept only when it leaves fewer sessions out, or as many out and
+fewer late; otherwise the whole answer stands.
+
+```
+«ADK: tools (2/3)» длится 2 ч, а до 25 дек ни одно окно не вмещает больше 1 ч: оно пойдёт двумя заходами.
+```
+
+The answer carries `splits: { uid, parts }[]`, and `rebalanceChange` puts them in the same `events.move`, applied
+as an `event.split` of each in the same step. A split session is not in `moves`. Sittings already in the plan,
+linked by `from` to the session before them, count as one session when asked again (`linkedSittings`), so a second
+ask moves nothing.
+
+A session is split only by its shape, never because other sessions took the long windows: a session late only
+because the long windows are taken stays whole and late, and the reasons name what would help.
 
 ## The report
 
@@ -383,9 +578,12 @@ A session **moves** when its slot changes, in day or in time. `moves` lists only
 | `overWeeks` | each week over the budget, with how far over |
 | `moved`, `late`, `unplaced` | sessions that move, that land on or after the deadline, that found no room |
 | `lateBefore` | sessions that stand on or after the deadline now |
-| `provenBest` | false when a level stopped at its time limit, or a later level failed |
+| `provenBest` | false when a level stopped at a limit, or a later level failed |
 | `reasons` | the facts that bound the result |
 | `causes` | for each moved session, by uid, why it left its slot |
+| `weeks` | each week up to the finish: the budget left (`left`), the hours its study days hold (`free`) and the hours the course takes there after the re-balance (`used`); the preview's room and binding read it |
+
+With several courses, the result's `courses` holds this report for each course, and `report` is the whole.
 
 **The gain.** `gainOf(report)` names what the re-balance buys against the plan as it stands, and the dialog leads
 with it as a sentence. `nothing`: no session moves, the plan already does what was asked. `none`: sessions would move,
@@ -393,9 +591,33 @@ yet the finish is the same day, no week gets lighter, nothing stops being late a
 pace. `change`: anything else, with the days the finish moves by and the hours the heaviest week changes by. A
 re-balance that gains nothing can still be applied, but Apply is not the dialog's leading button then.
 
-A cause is what was wrong with the slot the session had: `past`, `not-study-day`, `day-off`, `outside-hours` or
-`taken`. A session whose slot was sound moved for the `pace`: the rhythm or the deadline asked for another day. The
-dialog shows the cause under each row of "What moves".
+A cause is first what was wrong with the slot the session had: `past`, `not-study-day`, `day-off`, `outside-hours`
+or `taken` (RB-why-moved).
+
+A session whose slot was sound gets its cause from a test, not from the solver (RB-why-put-back, `why.ts`): the
+session is put back on its old day alone, everything else as the re-balance has it, and the first thing that breaks
+is the cause. The levels of the program share one solution, so "the level that moved it" has no answer; "what goes
+wrong if the move is undone" always has one, and anyone can check it on the calendar.
+
+| Cause | What would break |
+|---|---|
+| `order` | a neighbour of its course moved past its day or onto it, for a reason of its own |
+| `day-full` | the other courses' sessions leave the day no room for it |
+| `week-full` | the other courses' sessions leave the week no budget for it |
+| `in-time` | it would be after its date |
+| `lighter-week` | its week would be the heaviest |
+| `lighter-day` | its day would hold more of the course than any other |
+| `sooner` | nothing; it went earlier in a course that cannot meet its date |
+| `pace` | nothing; the rhythm asked for another day |
+
+A session that only follows a neighbour takes the neighbour's cause when that is `in-time`, `sooner` or `pace`,
+which are true of the whole course, and `order` otherwise: "its day is full" is true of the first session of a run
+and false of the ones behind it. A day or a week counts as full only by what the other courses put there, since the
+course's own sessions slide along one another. The dialog shows the cause under each row of "What moves"; a row of
+the list of changes and a ghost on the grid leave out `pace` and `order`, which most moves share.
+
+On the owner's plan (22 Dec) the 85 moves of three courses towards dates they cannot meet, all "pace" before, read:
+50 order, 20 sooner, 10 pace, 4 lighter week, 2 day full. A change of rhythm reads as pace throughout, which it is.
 
 At a rhythm, the deadline is not an aim, but `late` still counts the sessions that land after it.
 
@@ -407,15 +629,29 @@ The reasons, and when each one appears:
 | `full-weeks` | the budget is hard and weeks up to the finish have no room left, as runs of weeks | "The weeks of … are full: widen the study hours or allow going over the budget to finish sooner." |
 | `days-off` | study weekdays without study up to the finish: holidays, busy all-day events of the plan, days the person's calendar takes whole | "Days off, so nothing goes there: …" |
 | `day-limit` | the plan has a day limit and days up to the finish are filled to it, or left no room by it | "The day limit of … is reached on …: a higher limit in Settings would finish sooner." |
+| `split` | a session no free run before the deadline holds whole goes in sittings | "“…” takes 2 h, and before … no window holds more than 1 h: it goes in 2 sittings." |
 | `late` | sessions land on or after the deadline | "Fits … of … sessions before …: a later deadline, wider study hours, going over the budget or starting the course sooner with Move would help." |
 | `no-lab-block` | a lab is left out and no study day has two free hours in a row | "“…” needs two free hours in a row, and the study hours have none." |
 | `limit` | other sessions find no room within the year | "Some sessions find no room within a year: widen the study hours or allow going over the budget." |
-| `not-proven` | a level stopped at its time limit | "The search stopped at its time limit, so a better placement may exist." |
+| `not-proven` | a level stopped at a limit | "The search stopped at its limit, so a better placement may exist." |
 
 While any session is without room, nothing is offered to store: `rebalanceChange` gives no change, so the
 dialog's Apply stays off and the MCP tool's `update` is null. Storing the rest would move them around that session
 and leave it where it was, on top of whatever took its place. The dialog also lists the rule warnings that
 `previewUpdate` gives for the resulting `events.move`.
+
+**The table of rhythms** (RB-paces, `paces.ts`). For one course the answer carries, for each of the six rhythms,
+the day it would end, the heaviest week and the sessions after the deadline. No solve is behind it: `targetDays`
+already lays the sessions out at a rhythm inside the room, the day limit and the budget, and the program follows
+those days unless a level above the rhythm pulls a session away. On the owner's plan all 18 rows (three courses,
+six rhythms) equal the solved answer. It reads `2 a day: 16 Feb` and `3 a day: 16 Feb` side by side, which is how a
+person sees that the faster rhythm buys nothing. The dialog draws it under the rhythms and a row picks its rhythm.
+
+**Torn topics.** The program ties the parts of a topic only by the order of the course, so a slower rhythm or
+several courses in one room pull them apart. The report says so (RB-torn-topics): of the course's topics that take
+several sessions, how many have two parts four or more calendar days apart, after the answer and as the sessions
+stand now. A weekend alone is three days and does not count. On the owner's plan three courses towards 12 March
+tear 4 of 10, 6 of 7 and 5 of 9 topics where 0, 0 and 5 are torn now. The count is a measure, not yet an aim.
 
 ## The options: what would give more
 
@@ -428,6 +664,7 @@ A report says what bounds the result. The options say what the person could chan
 | `saturday` | Saturday is a study day too, with the windows most study days keep |
 | `weekend` | Saturday and Sunday are |
 | `longer-days` | the last window of every study day ends an hour later: at 24:00 at the latest, unless it already runs past midnight, and never into the next day's window |
+| `unfrozen` | nothing is frozen, when the request freezes a part: the answer says what the freeze costs |
 
 A way the request already uses is not tried. Each is solved in full, and only those that do better than the
 result are kept: fewer sessions without room, then fewer after the deadline, then an earlier end. They come best
@@ -435,7 +672,7 @@ first, each with its own report and the request that gives it.
 
 Nothing is stored and the plan's study time does not change: taking an option re-balances once on those terms.
 In the dialog the options appear by themselves when a session finds no room or lands after the deadline, and
-behind `What would finish sooner?` at a rhythm. `Use` puts the option's days and budget switch into the form. The
+behind `What would finish sooner?` at a rhythm. `Use` puts the option's days, budget switch and frozen part into the form, for this re-balance only. The
 MCP tool returns them when called with `options: true`. They cost one solve each, so they are never worked out
 unasked for a result that meets its aim.
 
@@ -460,22 +697,28 @@ RB-gentlest, RB-rhythm, RB-no-crunch and RB-stable.
 
 ## What it does not do
 
-- **Other calendars never move**, and nor does anything else outside the moving sessions. To make room in
-  another course, re-balance that course too.
-- **Lengths never change.** Sessions are not split or merged. Catch up's options work with lengths.
+- **Calendars it does not name never move**, and nor does anything else outside the moving sessions. To make room
+  in another course, name that course too.
+- **Lengths change only as a last resort.** A session is split into sittings only when no free run before the
+  deadline holds it whole and the answer without sittings leaves it out or late; sessions are never merged. Catch
+  up's options work with lengths.
 - **Reviews and finished sessions stay**, and so do sessions before the first day.
-- **2 seconds a level.** On this repository's plan, HF LLM (35 sessions) is proven best at every rhythm and towards
-  every deadline tried, from 16 February to 31 May, each in 1.5 s or less in all. A larger or more crowded course
-  can still stop a level at its limit: the result is valid and the dialog says it may not be the best.
+- **A long wait in the worst case.** On this repository's plan, HF LLM (35 sessions) is proven best at every rhythm
+  and towards every deadline tried, from 17 February to 31 May, each in 1.5 s or less in all, and four courses
+  together, 111 sessions, take about 0.3 s ([Several courses](#several-courses)). Three courses towards dates they
+  cannot meet take about 9.5 s. A larger or more crowded plan can still stop a level at a limit: the result is
+  valid and the dialog says it may not be the best.
+- **The count of nodes is not tuned.** Every level of every request measured on the owner's plan is proven at its
+  first node, so no request there reaches 1,000 nodes; the number waits for a plan whose search grows.
 - **The heaviest week is not the first aim.** Towards a deadline the rhythm ranks above it, so a week can be
   heavier than the lightest possible. It stays inside the budget unless going over is allowed.
-- **Determinism ends at the time limit.** A level stopped by the clock depends on how far the solver got, so two
-  asks can then differ. The `not-proven` reason says when this applies.
+- **Two asks can differ only around the guard.** A level that takes close to 10 seconds can be proven on one ask
+  and dropped on the next. The `not-proven` reason says when a limit stopped a level.
 - **Step 2 counts hours, not shapes.** Free time in pieces can refuse a session that the day's hours would hold.
   Three rounds usually settle this. What still does not fit is reported, never forced in.
 - **The person's calendar is read when asked.** If it does not answer, its busy time is unknown and treated as
   free. The person's own calendar is never written to.
-- **Limits.** At most 300 sessions: a larger request is refused with a message. The room is the year from the first
+- **Limits.** At most 300 sessions in all courses: a larger request is refused with a message. The room is the year from the first
   day, and a session that finds none within it is reported without room. The server solves one request at a time,
   because a solve blocks its thread. A request still waiting when a newer one comes is dropped: the dialog asks
   again on every change and keeps only the newest answer.
@@ -519,16 +762,17 @@ remove.
 | 9 | Fri 15 Jan | 11:00–14:00 | 3 | yes |
 
 The weekends are not study days, because the study time names Monday to Friday. The sessions' own slots count as free, which is
-why Monday 4 still has three hours. Each talk takes an hour of its week's budget. The weeks of 4 and 11 January
-have `fixed_w = 1` and `left_w = 5`; the week of 18 January has 6.
+why Monday 4 still has three hours. Each talk takes an hour of its week's budget. The holiday leaves the week
+of 4 January four fifths of the budget, 4.5 h to the half hour, so it has `fixed_w = 1` and `left_w = 3.5`. The
+week of 11 January has `fixed_w = 1` and `left_w = 5`; the week of 18 January has 6.
 
 ### Towards a deadline of Friday 15 January
 
 **Earliest days.** The pass without a gap puts:
 
 - s1, s2 and s3 on Mon 4, which then holds its 3 h;
-- s4 on Wed 6. Tuesday has no two-hour block, and the week now holds 5 h of its 5;
-- s5 and s6 on Mon 11.
+- s4 on Mon 11: the first week holds 3 h of its 3.5 and has no room for a two-hour lab;
+- s5 on Mon 11 too, which then holds its 3 h, and s6 on Tue 12.
 
 Every session can be before the deadline, so the program is built only on the 8 study days before 15 January.
 
@@ -540,7 +784,7 @@ a gap `g`, the sessions aim at `d = 1, 1 + g, …, 1 + 5g`, each rounded down. s
 |---|---|---|---|---|
 | s1 | 1 | 1 | Mon 4 | its own slot |
 | s2 | ≈ 2.6 | 2 | Tue 5 | its own slot |
-| s3 | ≈ 4.2 | 4 | Fri 8 | the week holds 3 h of its 5 |
+| s3 | ≈ 4.2 | 4 | Fri 8 | the week holds 3 h of its 3.5 |
 | s4 | ≈ 5.8 | 5 | Mon 11 | a lab block |
 | s5 | ≈ 7.4 | 7 | Wed 13 | |
 | s6 | just under 9 | 8 | Thu 14 | the week holds 4 h of its 5 |
@@ -614,8 +858,9 @@ Re-balancing either result with the same request moves nothing.
 
 ## Changing it safely
 
-- **A priority.** The levels are the two arrays at the end of `buildModel` (`model.ts`). Move a level, and
-  update the table in [The order of aims](#the-order-of-aims). `model.test.ts` pins the first levels of each mode
+- **A priority.** The levels are the array at the end of `buildCourses` (`model.ts`), one entry per course where an
+  aim is per course. Move a level, and update the tables in [The order of aims](#the-order-of-aims) and
+  [Several courses](#several-courses). `model.test.ts` pins the first levels of each mode
   ("towards a deadline: nothing unplaced, nothing late, the least over the budget, then the rhythm", "at a rhythm:
   nothing unplaced, then the rhythm, …"). The worked example pins the rest: putting the heaviest week ahead of the
   rhythm in rhythm mode fails it. Towards a deadline, the brute-force test and "HF LLM towards a far deadline …"
@@ -623,7 +868,7 @@ Re-balancing either result with the same request moves nothing.
 - **The rhythm.** `rhythmDays` and `targetDays` decide what each session aims at; their tests in `model.test.ts`
   give the rules by example. The tests under "a re-balance never makes up for lost days with a crunch" fail when a
   change brings the catch-up back.
-- **A new aim.** Add its variables and rows in `buildModel`. Name them by index, so they stay valid in an LP
+- **A new aim.** Add its variables and rows in `buildCourses`. Name them by index, so they stay valid in an LP
   file. Give them their values in `startOf`, because the first level starts from that solution and it must meet
   every row ("starts from the days the sessions aim at, or the earliest when those leave one out, meeting every
   row" checks it). Then add the level where it ranks.
@@ -633,5 +878,5 @@ Re-balancing either result with the same request moves nothing.
 - **A placement preference.** Change the candidate order in `placeDay` and `placement.test.ts`. Keep the check
   that the rest of the day still fits, or a re-balance stops being stable ("asking again moves nothing").
 - **Always** run `pnpm run test`. The real-plan tests ("on the generated schedule of this repository": every
-  rhythm, far deadlines, and 16 February) show whether a change still solves within its time. If the worked example's numbers
+  rhythm, far deadlines, and 17 February) show whether a change still solves within its time. If the worked example's numbers
   change, change this document in the same commit and say why in the message.

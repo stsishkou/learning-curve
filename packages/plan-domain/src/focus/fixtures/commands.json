@@ -35,6 +35,21 @@
   {
     "revision": 3,
     "at": 1796204400000,
+    "type": "postpone",
+    "uid": "certs-015@learning-curve",
+    "minutes": 10
+  },
+  {
+    "revision": 3,
+    "at": 1796204400000,
+    "type": "postpone",
+    "uid": "certs-015@learning-curve",
+    "minutes": 10,
+    "push": true
+  },
+  {
+    "revision": 3,
+    "at": 1796204400000,
     "type": "finish"
   },
   {
@@ -61,6 +76,12 @@
       "banked": 1500000,
       "began": 1796202600000
     }
+  },
+  {
+    "revision": 3,
+    "at": 1796204400000,
+    "type": "reopen",
+    "uid": "certs-015@learning-curve"
   },
   {
     "revision": 3,

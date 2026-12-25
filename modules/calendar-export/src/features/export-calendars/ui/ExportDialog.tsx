@@ -166,18 +166,18 @@ export function ExportDialog({
             <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-0.5">
               {c.name}
               {mode === 'separate' && c.isNew && (
-                <span className="rounded-md border border-current px-[5px] text-[11.5px] whitespace-nowrap text-focus">
+                <span className="rounded-md border border-current px-[5px] text-[0.75rem] whitespace-nowrap text-focus">
                   {m.create_calendar()}
                 </span>
               )}
             </span>
-            <em className="text-[13px] whitespace-nowrap text-muted not-italic tabular-nums">
+            <em className="text-[0.8125rem] whitespace-nowrap text-muted not-italic tabular-nums">
               {m.events_count({ count: countOf(c.id) })}
             </em>
             {mode === 'separate' && countOf(c.id) > 0 && (
               <button
                 type="button"
-                className="ml-1.5 rounded-md border border-line bg-surface px-[7px] py-px text-[12px]"
+                className="ml-1.5 rounded-md border border-line bg-surface px-[7px] py-px text-[0.75rem]"
                 onClick={(e) => {
                   e.preventDefault()
                   downloadOne(c)
@@ -189,18 +189,18 @@ export function ExportDialog({
           </label>
         ))}
       </div>
-      <label className="flex items-center gap-2.5 px-2 py-[7px] text-[13.5px]">
+      <label className="flex items-center gap-2.5 px-2 py-[7px] text-[0.84375rem]">
         <input type="checkbox" checked={markDone} onChange={(e) => setMarkDone(e.target.checked)} />
         {m.export_mark_done()}
       </label>
-      <label className="flex items-center gap-2.5 px-2 py-[7px] text-[13.5px]">
+      <label className="flex items-center gap-2.5 px-2 py-[7px] text-[0.84375rem]">
         <input type="checkbox" checked={alarms} onChange={(e) => setAlarms(e.target.checked)} />
         {m.export_alarms({ minutes: ALARM_MINUTES })}
       </label>
       {alarms && provider === 'google' && (
-        <p className="px-2 pb-1 text-[12.5px] text-muted">{m.export_alarms_google()}</p>
+        <p className="px-2 pb-1 text-[0.78125rem] text-muted">{m.export_alarms_google()}</p>
       )}
-      <div className="mt-2.5 text-[13px]">
+      <div className="mt-2.5 text-[0.8125rem]">
         <Segmented
           label={m.export_where()}
           value={provider}
@@ -213,14 +213,14 @@ export function ExportDialog({
           onChange={pickProvider}
         />
       </div>
-      <ol className="mt-2.5 list-decimal pl-[18px] text-[13px] text-muted *:my-[3px]">
+      <ol className="mt-2.5 list-decimal pl-[18px] text-[0.8125rem] text-muted *:my-[3px]">
         {mode === 'separate' && <li>{m.howto_unzip()}</li>}
         {mode === 'separate' && chosen().some((c) => c.isNew) && <li>{m.howto_create_first()}</li>}
         <li>{HOWTO[provider]()}</li>
         {mode === 'single' && <li>{m.howto_single()}</li>}
         <li>{m.howto_duplicates()}</li>
       </ol>
-      <p className="mt-2 min-h-[1.4em] text-[13px] text-muted" role="status">
+      <p className="mt-2 min-h-[1.4em] text-[0.8125rem] text-muted" role="status">
         {status}
       </p>
     </Modal>

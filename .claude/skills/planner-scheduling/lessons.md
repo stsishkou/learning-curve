@@ -1,6 +1,6 @@
 # Verification
 
-Reviewed: 2026-12-03 at 41343d0.
+Reviewed: 2026-12-15 at ae6cafb8.
 
 How to check a scheduling change so the check finds what the owner would. Lessons about one area stay in that area's leaf.
 
@@ -13,6 +13,16 @@ How to check a scheduling change so the check finds what the owner would. Lesson
 - **Stories run as browser tests** in `apps/stand`, in the light and dark themes, with axe. A UI change gets a story with a `play` test that does what the person would do.
   - Text that appears after a change may not be laid out at the next line: wait for it with `waitFor` before `toBeVisible` (3 Dec, the Move to hint).
   - Run one file from `apps/stand`: `pnpm exec vitest run ../../modules/planner/src/<path>.stories.tsx`.
+  - Story files run side by side in one browser and share its `localStorage`: a story that set `lc-help` showed the
+    help marks in another file's story (StudyHours › BestHoursNamed, 15 Dec). A story asks for help mode with
+    `parameters: { help: true }`, which the stand's preview holds for that story alone (`holdHelpMode`).
+  - Check a layout at the widths the stand names (`apps/stand/.storybook/preview.tsx`): 375 and 390 px phones, 1024 and
+    1440 px laptops. The runway's late words ran out of the card beside the page title at 1024 and 1440 px, where no
+    story looked, though on a phone they had a row of their own (RWY-late-below, 15 Dec).
+  - axe runs when `play` ends. A dialog that fades its answer while it works one out (`aria-busy`) failed contrast
+    in the full light run (RescheduleDialog › RhythmAgainstTheCurrentOne, 15 Dec): end a play that changes the
+    request on `waitFor` of the settled state, such as Apply enabled. A slow mock shows the failure every time.
+- **Strip the colours before searching a tool's output.** Nx prints `error` and ` TS2322` in separate colour codes, so `grep "error TS"` found nothing while a typecheck failed; pipe through `sed 's/\x1b\[[0-9;]*m//g'` first, and let `pnpm run check` have the last word (14 Dec).
 - **See every new test fail before the fix.** A free-slot test of busy time after midnight passed at once because the busy event also took the week over its budget; it only checked the rule once the event was a weekly repeat that the budget does not see (3 Dec).
 
 ## The live app
@@ -20,10 +30,19 @@ How to check a scheduling change so the check finds what the owner would. Lesson
 - **The owner's plan is live data.**
   - Drive the real app with Playwright and abort every non-GET request except the computation you mean to see. A re-balance preview is a computation; Apply is a write.
   - Say in the report what was blocked and what ran.
-- **Before rebuilding, see what serves :3000** (`lsof -i :3000`). A Vite dev server reloads by itself; a production build under `apps/web/.output` must not be rebuilt in place.
+- **Before rebuilding, see what serves :3000** (`lsof -i :3000`). A Vite dev server reloads by itself; a production build (the `.output` folder of `apps/web`) must not be rebuilt in place.
 - **Look at a changed dialog before calling it done.** A field added to the Calendars dialog passed its story, which only typed and saved, while it squeezed the name to nothing: the kit's `INPUT` is `w-full`, so a width goes on a wrapper, not on the input (3 Dec).
 - **Drags need the real app.** A story missed the click that ends a drag closing a dialog opened on the drop.
+- **The desktop window is WebKit; the stories run in Chromium.** Try a new pointer or key gesture with Playwright's
+  `webkit` against the app, every non-GET aborted (`require('playwright').webkit`, resolved from `apps/stand`). On
+  9 Dec modifier clicks, the Shift box and `Alt` + arrows on a selection behaved there as in Chromium. A save that
+  fails because it was aborted also changes what follows it: check each step from a fresh page.
 
 ## Storybook for screenshots
 
 - **A long-running Storybook cannot index story files that have moved since it started.** Start a fresh one on a free port for screenshots, and stop it afterwards.
+- **Vitest browser `page.screenshot` cannot write files in this sandbox;** take screenshots with Playwright against a Storybook.
+- **The week grid scrolls inside itself only from 1024 px wide** (`LAID_TO_WINDOW`). Narrower, the page scrolls and
+  the grid's own `scrollTop` stays 0, so a screenshot of a scrolled grid needs a desktop viewport; narrow the card of a
+  `WeekGrid` story, not the window, to make the days scroll sideways too (10 Dec); the planner's own week never does
+  from 1024 px (`fit`).

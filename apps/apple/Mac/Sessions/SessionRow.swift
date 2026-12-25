@@ -15,7 +15,6 @@ struct SessionRow: View {
     /// A session of a later day, offered to work on now: its start asks the planner to move it to today
     var take = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.openURL) private var openURL
     @State private var hovered = false
 
     private var watch: FocusWatch? { model.focus.snapshot?.state.watch }
@@ -81,8 +80,8 @@ struct SessionRow: View {
 
     private var words: some View {
         VStack(alignment: .leading, spacing: 3) {
+            // Done and skipped fade to grey, never struck through: the word beside says which (LOOK-skipped-quiet).
             Text(verbatim: session.topic)
-                .strikethrough(session.state == .skipped)
                 .foregroundStyle(past ? .secondary : .primary)
                 .lineLimit(3)
             HStack(spacing: 6) {
@@ -112,7 +111,7 @@ struct SessionRow: View {
     }
 
     private func open() {
-        openURL(model.settings.planner(event: session.uid))
+        PlannerOpener.open(event: session.uid, settings: model.settings)
     }
 
     /// What became of the row, or that its hours are now, in a word
@@ -157,16 +156,16 @@ struct SessionRow: View {
     private var finish: some View {
         let reading = model.focus.reading()
         let early = reading?.kind == .rest || (reading?.elapsed ?? 0) < 1000
-        return Button("Finish", systemImage: "checkmark") { model.press(.finish(nil)) }
-            .buttonStyle(RoundButtonStyle(fill: Color.primary.opacity(0.2), ink: .primary, size: 24))
+        return FinishButton(size: 24, calm: reduceMotion, plain: true) { model.press(.finish(nil)) }
             .disabled(!timed || early || model.focus.waiting || !model.focus.canCommand)
-            .help(Text("Finish"))
     }
 
     private var elapsed: some View {
         // Read so the time is drawn again every second.
         let _ = model.tick
-        return Text(verbatim: TimeText.clock(model.focus.reading()?.elapsed ?? 0))
+        let settings = model.settings
+        let shown = model.focus.reading()?.shownTime(for: settings.face, counting: settings.counting) ?? 0
+        return Text(verbatim: TimeText.clock(shown))
             .fontWeight(.semibold)
             .monospacedDigit()
     }

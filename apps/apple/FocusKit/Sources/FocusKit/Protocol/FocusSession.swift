@@ -16,6 +16,8 @@ public struct FocusSession: Codable, Equatable, Identifiable, Sendable {
     /// Only an open row can be timed
     public var state: SessionState = .open
     public var allDay = false
+    /// The event's own reminder; nil when it takes the lead this Mac keeps
+    public var reminder: SessionReminder?
 
     public var id: String { uid }
 
@@ -48,5 +50,6 @@ extension FocusSession {
         planned = try fields.decode(Double.self, forKey: .planned)
         state = try fields.decodeIfPresent(SessionState.self, forKey: .state) ?? .open
         allDay = try fields.decodeIfPresent(Bool.self, forKey: .allDay) ?? false
+        reminder = try fields.decodeIfPresent(SessionReminder.self, forKey: .reminder)
     }
 }

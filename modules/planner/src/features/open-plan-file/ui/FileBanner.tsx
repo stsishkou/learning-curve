@@ -35,7 +35,7 @@ export function FileBanner({ name, changes, onDownload, onSave, onClose }: Props
 
   return (
     <div
-      className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-focus bg-[color-mix(in_srgb,var(--focus)_8%,var(--surface))] px-4 py-2.5 text-[13.5px]"
+      className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-focus bg-[color-mix(in_srgb,var(--focus)_8%,var(--surface))] px-4 py-2.5 text-[0.84375rem]"
       role="status"
     >
       <span className="min-w-0 flex-1">

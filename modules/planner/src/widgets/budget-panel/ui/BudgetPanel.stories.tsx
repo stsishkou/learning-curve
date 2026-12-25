@@ -1,7 +1,9 @@
-import { DAY, mondayOf, occurrences, parseLocal, type Plan } from '@lc/plan-domain'
+import { fmtHours, fmtShort } from '@lc/i18n/format'
+import { m } from '@lc/i18n/messages'
+import { DAY, mondayOf, occurrences, parseLocal, ymd, type Plan } from '@lc/plan-domain'
 import { fixturePlan, fixtureWeek } from '@lc/plan-domain/fixtures'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect } from 'storybook/test'
+import { expect, fn, userEvent, within as inside } from 'storybook/test'
 
 import { BudgetPanel } from './BudgetPanel'
 
@@ -31,6 +33,50 @@ export const ThreeCourses: Story = { args: { weekItems: week(mondayOf(parseLocal
 
 export const EmptyWeek: Story = { args: { weekItems: [] } }
 
+/** Two weekdays off leave three fifths of the budget, and the panel says why the number is smaller. */
+export const DaysOffLowerTheBudget: Story = {
+  args: {
+    week: fixtureWeek,
+    plan: {
+      ...fixturePlan,
+      meta: {
+        ...fixturePlan.meta,
+        weeklyBudgetHours: 10,
+        holidays: [ymd(fixtureWeek + DAY), ymd(fixtureWeek + 2 * DAY)],
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('small')?.textContent).toContain(fmtHours(6))
+    await expect(canvasElement.querySelector('[data-budget-lowered]')?.textContent).toContain(fmtHours(10))
+    await expect(canvasElement.querySelector('[data-budget-lowered]')?.textContent).toContain(
+      fmtShort(fixtureWeek + DAY),
+    )
+  },
+}
+
+/** A week the person lowered says so beside its hours and shows its way back; lowering another asks before it stores. */
+export const ALoweredWeekSaysSo: Story = {
+  args: {
+    week: fixtureWeek,
+    onCapacity: fn(async () => {}),
+    now: fixtureWeek,
+    plan: {
+      ...fixturePlan,
+      meta: { ...fixturePlan.meta, weeklyBudgetHours: 12, weekCapacity: { [ymd(fixtureWeek)]: { share: 0.5 } } },
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    await expect(canvasElement.querySelector('small')?.textContent).toContain(fmtHours(6))
+    await expect(canvasElement.querySelector('[data-budget-lowered]')?.textContent).toContain('50')
+    const panel = inside(canvasElement)
+    await userEvent.click(panel.getByRole('button', { name: m.week_cap_clear() }))
+    await expect(args.onCapacity).toHaveBeenCalledWith([
+      { type: 'week.capacity', week: ymd(fixtureWeek), capacity: null },
+    ])
+  },
+}
+
 /** The colour that `var(<name>)` computes to here, to compare a part of the bar with. */
 const tokenColor = (root: HTMLElement, name: string) => {
   const probe = document.createElement('i')
@@ -58,6 +104,7 @@ export const OverBudget: Story = {
   play: async ({ canvasElement }) => {
     const parts = barParts(canvasElement)
     await expect(parts).toHaveLength(2)
+    await expect(canvasElement.querySelector('p[data-red="late"]')?.textContent).toContain(fmtHours(2))
     const [within, over] = parts
     if (!within || !over) throw new Error('the bar has no parts')
     await expect(getComputedStyle(within).backgroundColor).toBe(tokenColor(canvasElement, '--muted'))

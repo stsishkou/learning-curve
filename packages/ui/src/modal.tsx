@@ -2,17 +2,17 @@ import { useEffect, useId, useLayoutEffect, useRef, type MouseEvent, type ReactN
 
 import { X } from './icons'
 
-const TITLE = 'mb-1 text-[18px]/[1.3] font-semibold'
-const META = 'flex flex-wrap items-center gap-2 text-[13.5px] text-muted'
+const TITLE = 'mb-1 text-[1.125rem]/[1.3] font-semibold'
+const META = 'flex flex-wrap items-center gap-2 text-[0.84375rem] text-muted'
 // The button row stays in view at the bottom of a dialog that scrolls. It reaches over the padding of the dialog's
-// body (22px across, 20px below), so it has to be the body's last element; its top fades in, so that what scrolls
-// under it fades out instead of being cut, and a dialog that does not scroll looks as it would without it.
-const FOOT =
-  'sticky bottom-0 z-10 -mx-[22px] mt-1.5 -mb-5 flex flex-wrap justify-end gap-2 bg-[linear-gradient(to_bottom,transparent,var(--surface)_12px)] px-[22px] pt-3 pb-5'
+// body (22px across, 20px below), so it has to be the body's last element. While something is scrolled under it
+// (`data-over`), a line and a shadow mark its edge: a faded edge let half a row and a list's frame show through right
+// above the buttons. A dialog that does not scroll looks as it would without it.
+const OVER = 'border-transparent bg-surface data-over:border-line'
+const FOOT = `sticky bottom-0 z-10 -mx-[22px] mt-1.5 -mb-5 flex flex-wrap justify-end gap-2 border-t ${OVER} px-[22px] pt-3 pb-5 data-over:shadow-[0_-10px_14px_-12px_rgb(10_16_30/0.28)]`
 // Its mirror at the top, for a heading row that stays in view: the body's first element, reaching over the padding
-// above (20px), its lower edge fading.
-const HEAD =
-  'sticky top-0 z-10 -mx-[22px] -mt-5 bg-[linear-gradient(to_top,transparent,var(--surface)_12px)] px-[22px] pt-5 pb-3'
+// above (20px), its lower edge marked the same way.
+const HEAD = `sticky top-0 z-10 -mx-[22px] -mt-5 border-b ${OVER} px-[22px] pt-5 pb-3 data-over:shadow-[0_10px_14px_-12px_rgb(10_16_30/0.28)]`
 // On a phone the title and the × keep the first line, and the actions take a line of their own under them.
 const ACTIONS = 'flex items-start gap-2 empty:hidden max-md:order-last max-md:basis-full max-md:flex-wrap'
 // On a phone every button and link is a 44 px target, a group or a line of text takes a row of its own, and the
@@ -22,7 +22,7 @@ const FOOT_PHONE =
 
 const CLOSE =
   'grid size-8 max-md:size-11 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink'
-const BIG_TITLE = 'mb-1 min-w-0 flex-1 break-words text-[22px]/[1.3] font-semibold'
+const BIG_TITLE = 'mb-1 min-w-0 flex-1 break-words text-[1.375rem]/[1.3] font-semibold'
 // Lifts the × by half of what it is taller than the title's first line (23.4 px, large 28.6 px), so it sits on it.
 const CLOSE_ON_LINE = { normal: '-mt-1 max-md:-mt-2.5', large: '-mt-0.5 max-md:-mt-2' }
 const CONTROL = 'button, [href], input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])'
@@ -84,15 +84,19 @@ function placeBeside(dlg: HTMLDialogElement, target: Element | null) {
 }
 
 /**
- * Pads the dialog's scrolling by the rows that stick to its top and bottom (the head and the footer), as the theme pads the
- * page by its sticky bars: a control reached with Tab is scrolled clear of them. Without it, a control half under a
- * row counts as in view and stays there.
+ * Pads the dialog body's scrolling by the rows that stick to its top and bottom (the head and the footer), as the theme
+ * pads the page by its sticky bars: a control reached with Tab is scrolled clear of them. Without it, a control half
+ * under a row counts as in view and stays there. It also marks each row that has something scrolled under it.
  */
 function padStickyRows(dlg: HTMLDialogElement) {
+  const body = dlg.querySelector<HTMLElement>('[data-modal-scroll]')
   const head = dlg.querySelector<HTMLElement>('[data-modal-head]')
   const foot = dlg.querySelector<HTMLElement>('[data-modal-foot]')
-  dlg.style.scrollPaddingTop = `${head?.offsetHeight ?? 0}px`
-  dlg.style.scrollPaddingBottom = `${foot?.offsetHeight ?? 0}px`
+  if (!body) return
+  body.style.scrollPaddingTop = `${head?.offsetHeight ?? 0}px`
+  body.style.scrollPaddingBottom = `${foot?.offsetHeight ?? 0}px`
+  head?.toggleAttribute('data-over', body.scrollTop > 0)
+  foot?.toggleAttribute('data-over', body.scrollTop + body.clientHeight < body.scrollHeight - 1)
 }
 
 const SIZE = {
@@ -130,6 +134,8 @@ export function Modal({
     ? 'backdrop:bg-[rgb(10_16_30/0.12)]'
     : 'backdrop:bg-[rgb(10_16_30/0.45)] backdrop:backdrop-blur-[2px]'
   const ref = useRef<HTMLDialogElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  const content = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const dlg = ref.current
     if (!dlg) return
@@ -147,7 +153,7 @@ export function Modal({
 
   // A dialog that changes size starts again at its top: a row that sticks in one size scrolls away in the other.
   useLayoutEffect(() => {
-    ref.current?.scrollTo({ top: 0 })
+    scroller.current?.scrollTo({ top: 0 })
   }, [size])
 
   const latestAnchor = useRef(anchor)
@@ -167,8 +173,8 @@ export function Modal({
     }
     const resized = new ResizeObserver(settle)
     resized.observe(dlg)
-    // The body too: a heading that wraps on a narrower window makes its row taller without resizing the dialog.
-    if (dlg.firstElementChild) resized.observe(dlg.firstElementChild)
+    // The content too: a heading that wraps on a narrower window makes its row taller without resizing the dialog.
+    if (content.current) resized.observe(content.current)
     window.addEventListener('resize', settle)
     // Capturing: the page and the panes inside it scroll under an open dialog.
     window.addEventListener('scroll', settle, true)
@@ -197,39 +203,51 @@ export function Modal({
       {...{ closedby: 'any' }}
       aria-labelledby={titleId}
       // m-auto / mx-auto: Tailwind's reset zeroes the margin that centers a modal dialog
-      className={`lc-layer ${SIZE[size]} ${place} ${backdrop} max-h-[calc(100dvh-32px)] overflow-y-auto rounded-2xl border border-line bg-surface text-ink shadow-[0_24px_60px_rgb(10_16_30/0.25)]`}
+      // max-h: the browser's own is shorter than the body's, and the button row would hang below the frame
+      className={`lc-layer ${SIZE[size]} ${place} ${backdrop} max-h-[calc(100dvh-32px)] overflow-visible rounded-2xl border border-line bg-surface text-ink shadow-[0_24px_60px_rgb(10_16_30/0.25)]`}
       onClose={onClose}
       onClick={backdropClick}
     >
-      <div className={`px-[22px] py-5 ${size === 'full' ? 'flex h-full flex-col' : ''}`}>
-        <div data-modal-head className={HEAD}>
-          <div className="flex items-start gap-2 max-md:flex-wrap">
-            <h2 id={titleId} className={titleSize === 'large' ? BIG_TITLE : `${TITLE} min-w-0 flex-1 break-words`}>
-              {title}
-            </h2>
-            {actions === undefined ? null : <div className={ACTIONS}>{actions}</div>}
-            <button
-              type="button"
-              className={`${CLOSE} ${CLOSE_ON_LINE[titleSize ?? 'normal']} shrink-0`}
-              aria-label={closeLabel}
-              data-tip={closeLabel}
-              data-autofocus={focusClose ? '' : undefined}
-              onClick={() => ref.current?.close()}
-            >
-              <X size={18} />
-            </button>
+      {/*
+        The body scrolls, not the dialog: a calendar or a list opened from a field inside is drawn whole. The padding
+        is inside the scroller, never on it: a sticky row stops at its scroller's padding, and the rows must meet the
+        frame's edges to hide what scrolls under them.
+      */}
+      <div
+        ref={scroller}
+        data-modal-scroll
+        className={`max-h-[calc(100dvh-34px)] overflow-y-auto rounded-[inherit] ${size === 'full' ? 'h-full' : ''}`}
+      >
+        <div ref={content} className={`px-[22px] py-5 ${size === 'full' ? 'flex h-full flex-col' : ''}`}>
+          <div data-modal-head className={HEAD}>
+            <div className="flex items-start gap-2 max-md:flex-wrap">
+              <h2 id={titleId} className={titleSize === 'large' ? BIG_TITLE : `${TITLE} min-w-0 flex-1 break-words`}>
+                {title}
+              </h2>
+              {actions === undefined ? null : <div className={ACTIONS}>{actions}</div>}
+              <button
+                type="button"
+                className={`${CLOSE} ${CLOSE_ON_LINE[titleSize ?? 'normal']} shrink-0`}
+                aria-label={closeLabel}
+                data-tip={closeLabel}
+                data-autofocus={focusClose ? '' : undefined}
+                onClick={() => ref.current?.close()}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            {meta === undefined ? null : <div className={META}>{meta}</div>}
+            {head}
           </div>
-          {meta === undefined ? null : <div className={META}>{meta}</div>}
-          {head}
-        </div>
-        <div data-modal-body className="contents">
-          {children}
-        </div>
-        {footer === undefined ? null : (
-          <div data-modal-foot className={`${FOOT} ${FOOT_PHONE}`}>
-            {footer}
+          <div data-modal-body className="contents">
+            {children}
           </div>
-        )}
+          {footer === undefined ? null : (
+            <div data-modal-foot className={`${FOOT} ${FOOT_PHONE}`}>
+              {footer}
+            </div>
+          )}
+        </div>
       </div>
     </dialog>
   )

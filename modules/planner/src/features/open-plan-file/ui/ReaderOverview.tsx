@@ -42,7 +42,7 @@ export function ReaderOverview({ plan, compareWith, compareName }: Props) {
         {plan.calendars.map((c) => (
           <li
             key={c.id}
-            className="inline-flex items-center gap-[7px] rounded-full border border-line px-2.5 py-[3px] text-[12.5px]"
+            className="inline-flex items-center gap-[7px] rounded-full border border-line px-2.5 py-[3px] text-[0.78125rem]"
             style={calendarColor(c.color)}
           >
             <Dot className="size-2" />
@@ -54,13 +54,13 @@ export function ReaderOverview({ plan, compareWith, compareName }: Props) {
         ))}
       </ul>
 
-      <h3 className="mt-5 mb-2 text-[14px] font-semibold">
+      <h3 className="mt-5 mb-2 text-[0.875rem] font-semibold">
         {compareName ? m.lib_compare_with({ name: compareName }) : m.file_compare()}
       </h3>
       {!compareWith ? (
-        <p className="text-[13.5px] text-muted">{m.reader_is_project()}</p>
+        <p className="text-[0.84375rem] text-muted">{m.reader_is_project()}</p>
       ) : same ? (
-        <p className="text-[13.5px] text-muted">{m.file_same()}</p>
+        <p className="text-[0.84375rem] text-muted">{m.file_same()}</p>
       ) : (
         <PlanDiffList
           diff={diff}
@@ -80,8 +80,10 @@ export function ReaderOverview({ plan, compareWith, compareName }: Props) {
 function Stat({ label, value, small = false }: { label: string; value: ReactNode; small?: boolean }) {
   return (
     <div className="rounded-xl bg-surface-2 px-3 py-2.5">
-      <dt className="text-[12px] text-muted">{label}</dt>
-      <dd className={`font-semibold tabular-nums ${small ? 'text-[13.5px]/[1.5]' : 'font-display text-[20px]/[1.3]'}`}>
+      <dt className="text-[0.75rem] text-muted">{label}</dt>
+      <dd
+        className={`font-semibold tabular-nums ${small ? 'text-[0.84375rem]/[1.5]' : 'font-display text-[1.25rem]/[1.3]'}`}
+      >
         {value}
       </dd>
     </div>

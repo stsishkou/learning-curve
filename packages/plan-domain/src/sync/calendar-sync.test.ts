@@ -1,10 +1,11 @@
 import { expect, test } from 'vitest'
 
 import { applyChange } from '../core/changes'
+import type { PlanChange } from '../core/changes'
 import { courseShort } from '../core/course-title'
 import { applyEdits, emptyEdits } from '../core/edits'
 import { isSession } from '../core/progress'
-import type { Plan } from '../core/types'
+import type { Plan, PlanCalendar, PlanEvent } from '../core/types'
 import { fixturePlan, itemAt } from '../fixtures'
 import {
   fileProposals,
@@ -19,6 +20,7 @@ import {
   type RemoteEvent,
   type SyncState,
 } from './calendar-sync'
+import type { CalendarChoice, SyncChoices } from './choices'
 
 const session = itemAt(fixturePlan.events.filter((e) => isSession(e) && !e.done))
 const repeat = itemAt(fixturePlan.events.filter((e) => e.rrule))
@@ -31,6 +33,11 @@ function synced(plan: Plan): SyncState {
     state.events[e.uid] = rowOf(writtenOf(e, plan), `c-${e.calendar}`, `id-${e.uid}`, `v-${e.uid}`)
   return state
 }
+const retitledIn = (event: PlanEvent): PlanChange => ({
+  type: 'event.patch',
+  uid: event.uid,
+  patch: { title: `${event.title} (moved on)` },
+})
 const changed = (plan: Plan, ...changes: Parameters<typeof applyChange>[2][]) => {
   let edits = emptyEdits()
   for (const change of changes) edits = applyChange(plan, edits, change)
@@ -198,6 +205,54 @@ test('a calendar gone from the plan is dropped; a new reading of an event replac
   expect(fileProposals(inbox, 'other', [])).toEqual(inbox)
 })
 
+test('an unticked calendar is dropped and its events are neither written nor removed one by one', () => {
+  const state = synced(fixturePlan)
+  const off = itemAt(fixturePlan.calendars)
+  const moved = changed(fixturePlan, ...fixturePlan.events.filter((e) => e.calendar === off.id).map(retitledIn))
+  const push = planPush(moved, state, new Set(), {
+    calendars: { [off.id]: 'off' },
+    sendNew: true,
+    saved: true,
+    shown: [],
+  })
+  expect(push.drop).toEqual([off.id])
+  const theirs = new Set(fixturePlan.events.filter((e) => e.calendar === off.id).map((e) => e.uid))
+  expect(theirs.size).toBeGreaterThan(0)
+  for (const list of [push.insert, push.patch, push.move, push.remove]) {
+    expect(list.filter((item) => theirs.has(item.uid))).toEqual([])
+  }
+})
+
+test('a new plan calendar is made only where new calendars are sent', () => {
+  const state = synced(fixturePlan)
+  const added: PlanCalendar = { id: 'new-one', name: 'New', color: '#000000', isNew: false }
+  const plan = { ...fixturePlan, calendars: [...fixturePlan.calendars, added] }
+  expect(planPush(plan, state, new Set(), { calendars: {}, sendNew: true, saved: true, shown: [] }).create).toEqual([
+    added,
+  ])
+  expect(planPush(plan, state, new Set(), { calendars: {}, sendNew: false, saved: true, shown: [] })).toMatchObject({
+    create: [],
+    // Calendars made before, never chosen since, stop being sent once new ones are not.
+    drop: fixturePlan.calendars.map((c) => c.id),
+  })
+})
+
+test('a One-way calendar is pushed like a Two-way one', () => {
+  const state = synced(fixturePlan)
+  const plan = changed(fixturePlan, retitledIn(session))
+  const calendars: Record<string, CalendarChoice> = {}
+  for (const c of fixturePlan.calendars) calendars[c.id] = 'one-way'
+  expect(planPush(plan, state, new Set(), { calendars, sendNew: false, saved: true, shown: [] })).toEqual(
+    planPush(plan, state),
+  )
+})
+
+test('a sync part keeps its choices', () => {
+  const choices: SyncChoices = { calendars: { a: 'one-way' }, sendNew: false, saved: true, shown: [] }
+  expect(parseCalendarSync({ choices }).choices).toEqual(choices)
+  expect(parseCalendarSync({}).choices).toBeUndefined()
+})
+
 test('the stored state is read back, rows of the time before ids were kept included', () => {
   const state = synced(fixturePlan)
   const inbox = fileProposals([], 'x', [])
@@ -212,6 +267,15 @@ test('the stored state is read back, rows of the time before ids were kept inclu
     events: { [session.uid]: { id: `made-${session.uid}` } },
   })
   expect(parseCalendarSync(before).events).toEqual({})
+})
+
+test('a round stopped by a taken calendar name keeps the name; a file written before has none', () => {
+  expect(parseCalendarSync({ error: 'name-taken', errorCalendar: 'AI Journey' })).toMatchObject({
+    error: 'name-taken',
+    errorCalendar: 'AI Journey',
+  })
+  expect(parseCalendarSync({ error: 'offline', errorCalendar: 5 }).errorCalendar).toBeUndefined()
+  expect(parseCalendarSync({ error: 'offline' }).errorCalendar).toBeUndefined()
 })
 
 /** What reading `edit` of the session in the app proposes. */
@@ -243,4 +307,33 @@ test('an edit made in the app is taken unless the planner changed the same thing
   // One the plan cannot take waits too.
   const backwards = { start: `${day}T08:00`, end: `${day}T07:00` }
   expect(triage(fixturePlan, state, proposed(backwards, state)).hold).toMatchObject([{ hold: 'misfit' }])
+})
+
+test('a session made a whole day in the app is written back as the plan has it, not stretched to 24 hours', () => {
+  const state = synced(fixturePlan)
+  const day = session.start.slice(0, 10)
+  const reading = readRemote(remote(session.uid, { start: day, end: '2099-01-01' }), fixturePlan, state)
+  expect(reading).toEqual({ kind: 'reset', uid: session.uid, etag: 'edited' })
+})
+
+test('a whole-day event given hours in the app is written back as a whole day', () => {
+  const trip = { ...session, allDay: true, start: '2026-12-01T00:00', end: '2026-12-04T00:00' }
+  const plan = { ...fixturePlan, events: fixturePlan.events.map((e) => (e.uid === trip.uid ? trip : e)) }
+  const item: RemoteEvent = {
+    id: `id-${trip.uid}`,
+    uid: trip.uid,
+    etag: 'edited',
+    cancelled: false,
+    summary: writtenOf(trip, plan).summary,
+    start: '2026-12-01T10:00',
+    end: '2026-12-01T11:00',
+  }
+  expect(readRemote(item, plan, synced(plan))).toEqual({ kind: 'reset', uid: trip.uid, etag: 'edited' })
+})
+
+test('one repeat made a whole day in the app proposes nothing the plan cannot hold', () => {
+  const state = synced(fixturePlan)
+  const day = repeat.start.slice(0, 10)
+  const item = remote(repeat.uid, { id: 'one', day, start: day, end: day })
+  expect(readRemote(item, fixturePlan, state)).toEqual({ kind: 'none' })
 })

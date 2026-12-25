@@ -1,5 +1,5 @@
 import { parsePlanId, parseRevisions, type PlanId, type Revisions } from '@lc/plan-domain'
-import { parseCalendarSync, type CalendarSync } from '@lc/plan-domain/sync'
+import { parseAccountRead, parseCalendarSync, type AccountRead, type CalendarSync } from '@lc/plan-domain/sync'
 import { describe, expect, test } from 'vitest'
 
 import type { SyncStateStore } from '../../ports'
@@ -11,6 +11,16 @@ const revisions: Revisions = { 'event-1': { seq: 2, modified: 1_000, hash: 'abc'
 const syncOf = (summary: string): CalendarSync => ({
   ...parseCalendarSync(null),
   calendars: { study: { id: `app-${summary}`, summary } },
+})
+
+const readOf = (title: string): AccountRead => ({
+  calendars: [{ id: 'work', name: 'Calendar', color: '#0078d4', main: true }],
+  events: { work: [{ title, s: 1_000, e: 2_000 }] },
+  from: 0,
+  to: 10_000,
+  readAt: 5,
+  failed: [],
+  gone: [],
 })
 
 const later = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
@@ -51,13 +61,58 @@ export function describeSyncStateStore(
       expect(await store.calendarSync(plan, 'outlook')).toEqual(parseCalendarSync(null))
     })
 
+    test('an account read reads back per connection, and leaves the connection’s sync state as it was', async () => {
+      const { store, plan } = await make()
+      expect(await store.accountRead(plan, 'outlook')).toEqual(parseAccountRead(null))
+      await store.saveCalendarSync(plan, 'outlook', syncOf('Study'))
+      await store.saveAccountRead(plan, 'outlook', readOf('Standup'))
+      await store.saveAccountRead(plan, 'outlook-3f9a0c1b', readOf('Review'))
+      expect(await store.accountRead(plan, 'outlook')).toEqual(readOf('Standup'))
+      expect(await store.accountRead(plan, 'outlook-3f9a0c1b')).toEqual(readOf('Review'))
+      expect(await store.calendarSync(plan, 'outlook')).toEqual(syncOf('Study'))
+      await store.saveCalendarSync(plan, 'outlook', syncOf('Other'))
+      expect(await store.accountRead(plan, 'outlook')).toEqual(readOf('Standup'))
+    })
+
+    test('a forgotten account read reads back empty, and leaves the other connections and the sync state', async () => {
+      const { store, plan } = await make()
+      await store.saveCalendarSync(plan, 'outlook', syncOf('Study'))
+      await store.saveAccountRead(plan, 'outlook', readOf('Standup'))
+      await store.saveAccountRead(plan, 'google', readOf('Review'))
+      await store.forgetAccountRead(plan, 'outlook')
+      expect(await store.accountRead(plan, 'outlook')).toEqual(parseAccountRead(null))
+      expect(await store.accountRead(plan, 'google')).toEqual(readOf('Review'))
+      expect(await store.calendarSync(plan, 'outlook')).toEqual(syncOf('Study'))
+      await store.forgetAccountRead(plan, 'never-read')
+      expect(await store.accountRead(plan, 'google')).toEqual(readOf('Review'))
+    })
+
+    test('an account read saved is not kept by reference', async () => {
+      const { store, plan } = await make()
+      const read = readOf('Standup')
+      await store.saveAccountRead(plan, 'google', read)
+      read.failed.push('work')
+      const back = await store.accountRead(plan, 'google')
+      back.calendars.length = 0
+      expect(await store.accountRead(plan, 'google')).toEqual(readOf('Standup'))
+    })
+
     test('saved feed revisions read back', async () => {
       const { store, plan } = await make()
       await store.saveFeedRevisions(plan, revisions)
       expect(await store.feedRevisions(plan)).toEqual(revisions)
     })
 
-    test('a saved calendar sync reads back per provider and leaves the feed and the other app alone', async () => {
+    test('a second connection of one app reads back on its own', async () => {
+      const { store, plan } = await make()
+      await store.saveCalendarSync(plan, 'outlook', syncOf('first'))
+      await store.saveCalendarSync(plan, 'outlook-abc123', syncOf('second'))
+      expect(await store.calendarSync(plan, 'outlook')).toEqual(syncOf('first'))
+      expect(await store.calendarSync(plan, 'outlook-abc123')).toEqual(syncOf('second'))
+      expect(await store.calendarSync(plan, 'outlook-def456')).toEqual(parseCalendarSync(null))
+    })
+
+    test('a saved calendar sync reads back per connection and leaves the feed and the other app alone', async () => {
       const { store, plan } = await make()
       await store.saveFeedRevisions(plan, revisions)
       await store.saveCalendarSync(plan, 'google', syncOf('google'))

@@ -5,7 +5,7 @@ import { expect, waitFor } from 'storybook/test'
 const rows = (count: number) =>
   Array.from({ length: count }, (_, i) => (
     <li key={i} className="border-b border-line-soft">
-      <button type="button" className="w-full py-2 text-left text-[13.5px]">
+      <button type="button" className="w-full py-2 text-left text-[0.84375rem]">
         Занятие {i + 1}
       </button>
     </li>

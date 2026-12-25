@@ -13,7 +13,7 @@ import { calendarColor, Dot, Hint } from '@lc/ui'
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 
 import { logDomain, logScale, ratioTicks, stepIndex, useWidth } from '../../../shared/lib'
-import { Card, ChartTip, LegendKey, type Tip, DATA_TABLE } from '../../../shared/ui'
+import { Card, ChartTip, LegendKey, type Tip, DATA_TABLE, DISCLOSURE } from '../../../shared/ui'
 import { countTicks } from '../model/trend'
 
 const HEIGHT = 150
@@ -99,16 +99,16 @@ function TrendPanel({ panel, lo, hi, last }: PanelProps) {
 
   return (
     <div className="min-w-0" style={calendarColor(calendar.color)}>
-      <div className="text-[13px]/[1.35]">
+      <div className="text-[0.8125rem]/[1.35]">
         <span className="flex items-baseline gap-2">
           <Dot className="size-2.5 flex-none -translate-y-px" />
           <b className="truncate font-semibold">{calendar.name}</b>
         </span>
-        <span className="block text-[12px] text-muted tabular-nums">{text}</span>
+        <span className="block text-[0.75rem] text-muted tabular-nums">{text}</span>
       </div>
       <div ref={box} className="relative mt-1.5" style={{ height: HEIGHT }}>
         {!end ? (
-          <p className="grid h-full place-items-center rounded-xl border border-dashed border-line px-4 text-center text-[12.5px] text-muted">
+          <p className="grid h-full place-items-center rounded-xl border border-dashed border-line px-4 text-center text-[0.78125rem] text-muted">
             {m.dash_trend_wait({ min: MIN_LOGGED, left: MIN_LOGGED - logged })}
           </p>
         ) : (
@@ -142,7 +142,7 @@ function TrendPanel({ panel, lo, hi, last }: PanelProps) {
                     x={PAD.left - 6}
                     y={y(tick) + 4}
                     textAnchor="end"
-                    className={`text-[11px] tabular-nums ${tick === 1 ? 'fill-ink font-semibold' : 'fill-muted'}`}
+                    className={`text-[0.75rem] tabular-nums ${tick === 1 ? 'fill-ink font-semibold' : 'fill-muted'}`}
                   >
                     {fmtFactor(tick)}
                   </text>
@@ -154,7 +154,7 @@ function TrendPanel({ panel, lo, hi, last }: PanelProps) {
                   x={x(count)}
                   y={HEIGHT - 6}
                   textAnchor="middle"
-                  className="fill-muted text-[11px] tabular-nums"
+                  className="fill-muted text-[0.75rem] tabular-nums"
                 >
                   {count}
                 </text>
@@ -205,7 +205,7 @@ function TrendPanel({ panel, lo, hi, last }: PanelProps) {
                 <text
                   x={x(end.count) + 8}
                   y={y(end.typical.ratio) + 4}
-                  className="fill-ink text-[11.5px] font-semibold tabular-nums"
+                  className="fill-ink text-[0.75rem] font-semibold tabular-nums"
                 >
                   {fmtFactor(end.typical.ratio)}
                 </text>
@@ -245,18 +245,19 @@ export function BiasTrend({ plan }: { plan: Plan }) {
       }
     >
       {panels.length === 0 ? (
-        <p className="text-[13px] text-muted">{m.dash_trend_none({ min: MIN_LOGGED })}</p>
+        <p className="text-[0.8125rem] text-muted">{m.dash_trend_none({ min: MIN_LOGGED })}</p>
       ) : (
         <>
-          <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
+          {/* One course has the card to itself: half of it would stand empty. */}
+          <div className={`grid gap-x-6 gap-y-4 ${panels.length > 1 ? 'md:grid-cols-2' : ''}`}>
             {panels.map((panel) => (
               <TrendPanel key={panel.calendar.id} panel={panel} lo={lo} hi={hi} last={last} />
             ))}
           </div>
-          <p className="mt-2 text-[12px] text-muted">{m.dash_trend_axis()}</p>
+          <p className="mt-2 text-[0.75rem] text-muted">{m.dash_trend_axis()}</p>
           {typicals.length > 0 && (
             <details className="mt-3">
-              <summary className="cursor-pointer text-[13px] font-semibold">{m.dash_trend_table()}</summary>
+              <summary className={`${DISCLOSURE} text-[0.8125rem]`}>{m.dash_trend_table()}</summary>
               <div className="mt-2 overflow-x-auto">
                 <table className={`${DATA_TABLE} min-w-[420px]`}>
                   <thead>

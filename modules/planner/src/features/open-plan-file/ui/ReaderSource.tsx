@@ -82,7 +82,7 @@ export function ReaderSource({ text }: { text: string }) {
           }}
         />
         {needle && (
-          <span className="text-[12.5px] text-muted tabular-nums" role="status">
+          <span className="text-[0.78125rem] text-muted tabular-nums" role="status">
             {total ? m.reader_matches({ current: index + 1, total }) : m.reader_no_matches()}
           </span>
         )}
@@ -117,7 +117,7 @@ export function ReaderSource({ text }: { text: string }) {
           onClick={() => void copy()}
         />
         {/* Outside the button: a live region inside one is not announced reliably. */}
-        <span className={`text-[12.5px] ${copied === 'failed' ? 'text-today-ink' : 'text-done-ink'}`} role="status">
+        <span className={`text-[0.78125rem] ${copied === 'failed' ? 'text-today-ink' : 'text-done-ink'}`} role="status">
           {copied === 'yes' ? m.copied() : copied === 'failed' ? m.copy_failed() : ''}
         </span>
       </div>
@@ -125,7 +125,7 @@ export function ReaderSource({ text }: { text: string }) {
       <div ref={host} className="mt-3 min-h-0 flex-1 overflow-hidden rounded-xl border border-line-soft bg-surface-2">
         {!ready && (
           <pre
-            className="h-full overflow-auto px-3.5 py-2.5 font-mono text-[12.5px]/[20px]"
+            className="h-full overflow-auto px-3.5 py-2.5 font-mono text-[0.78125rem]/[20px]"
             // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolling region without controls must be reachable from the keyboard
             tabIndex={0}
           >

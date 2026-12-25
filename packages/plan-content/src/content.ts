@@ -9,7 +9,7 @@ export const CALENDARS: PlanCalendar[] = [
   { id: 'hfagents',name: 'Hugging Face: AI Agents Course',  short: 'HF Agents', color: '#14897A', isNew: false, note: 'Уже существует' },
   { id: 'pypy',    name: 'Practical Python',                color: '#7A5AC8', isNew: true,  note: 'Python для опытного разработчика' },
   { id: 'journey', name: 'AI Journey',                      color: '#7D8796', isNew: false, note: 'Субботний буфер, позже — короткие курсы' },
-  { id: 'personal',name: 'Личное',                          color: '#C2456E', isNew: true,  note: 'Спорт, здоровье, семья' },
+  { id: 'personal',name: 'Личное',                          color: '#C2456E', isNew: true,  note: 'Спорт, здоровье, семья', system: true },
 ];
 
 const CPS = 'https://goo.gle/cps';

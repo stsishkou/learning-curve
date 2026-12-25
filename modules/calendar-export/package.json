@@ -15,7 +15,7 @@
     "@lc/i18n": "workspace:*",
     "@lc/plan-domain": "workspace:*",
     "@lc/ui": "workspace:*",
-    "jszip": "3.10.2"
+    "jszip": "catalog:"
   },
   "devDependencies": {
     "@storybook/react-vite": "catalog:",

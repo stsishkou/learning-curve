@@ -6,7 +6,6 @@ import SwiftUI
 struct SessionMenu: View {
     let session: FocusSession
     let model: AppModel
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
         let watch = model.focus.snapshot?.state.watch
@@ -24,8 +23,14 @@ struct SessionMenu: View {
             }
             Divider()
         }
+        if session.state == .done {
+            Button("Continue", systemImage: "arrow.uturn.backward") { model.press(.reopen(uid: session.uid)) }
+                .disabled(locked || watch != nil)
+            Divider()
+        }
+        Button("Add to the note…", systemImage: "square.and.pencil") { model.addNote(for: session) }
         Button("Open in the planner", systemImage: "arrow.up.forward") {
-            openURL(model.settings.planner(event: session.uid))
+            PlannerOpener.open(event: session.uid, settings: model.settings)
         }
         Button("Copy the title", systemImage: "doc.on.doc", action: copy)
     }

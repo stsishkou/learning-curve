@@ -1,5 +1,5 @@
 import { addDays, DAY, parseLocal, ymd } from '../core/dates'
-import { deadlineOf } from '../core/deadlines'
+import { deadlineOf, examOf } from '../core/deadlines'
 import { isDone, isSession, plannedHours } from '../core/progress'
 import type { Plan, PlanEvent } from '../core/types'
 
@@ -7,6 +7,8 @@ import type { Plan, PlanEvent } from '../core/types'
 export interface Target {
   kind: 'deadline' | 'planned'
   day: string
+  /** An exam's own day, when `day` is the one its material must end before */
+  exam?: string
 }
 
 /**
@@ -32,10 +34,15 @@ const daysFrom = (from: string, to: string) => Math.round((parseLocal(to) - pars
 
 /** The day of the last session that is not skipped, of sessions in order; null without one. */
 export const finishOf = (sessions: readonly PlanEvent[]): string | null =>
-  sessions.findLast((e) => !e.skipped)?.start.slice(0, 10) ?? null
+  sessions.findLast((e) => !e.skipped && e.kind !== 'review')?.start.slice(0, 10) ?? null
 
-/** The course's deadline, else its planned finish; null when it has neither. */
+/**
+ * The course's deadline, else its planned finish; null when it has neither. For an exam the day is the one the
+ * material must end before, and `exam` is the exam's own.
+ */
 export function courseTarget(plan: Plan, calendar: string): Target | null {
+  const exam = examOf(plan, calendar)
+  if (exam) return { kind: 'deadline', day: exam.materialBy, exam: exam.day }
   const deadline = deadlineOf(plan, calendar)
   if (deadline !== null) return { kind: 'deadline', day: deadline }
   const finish = plan.calendars.find((c) => c.id === calendar)?.finish

@@ -1,6 +1,9 @@
+import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
+  countsToBudget,
   DAY,
+  durationHours,
   mondayOf,
   occurrences,
   parseLocal,
@@ -8,14 +11,20 @@ import {
   startOfMonth,
   toLocalString,
   ymd,
+  type DayKind,
+  type GroupShift,
+  type Occurrence,
   type Plan,
   type PlanEvent,
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
+import type { OtherEvent } from '@lc/plan-domain/sync'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor } from 'storybook/test'
 
+import { eventKey } from '../../../shared/lib'
 import { MonthGrid } from './MonthGrid'
 
 function month(offset: number, plan: Plan = fixturePlan) {
@@ -38,7 +47,112 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 
+/**
+ * A title cut short keeps its hidden counter inside itself. Held by the grid instead, the counter sits where the uncut
+ * title would end, past the last day, and the month scrolls sideways.
+ */
+export const ALongTitleDoesNotWidenTheGrid: Story = {
+  args: {
+    items: month(0).items.map((o) => ({
+      ...o,
+      title: `${'A module whose name runs far past one day. '.repeat(6)}${o.title}`,
+    })),
+  },
+  play: async ({ canvasElement }) => {
+    const parts = [...canvasElement.querySelectorAll<HTMLElement>('[data-part]')]
+    await expect(parts.length).toBeGreaterThan(0)
+    for (const part of parts) {
+      const title = part.previousElementSibling
+      await expect(title?.querySelector<HTMLElement>('.sr-only')?.offsetParent).toBe(title)
+    }
+  },
+}
+
+/**
+ * In a day too narrow for the time, the title and the counter on one line, the part counter stays whole inside its
+ * chip and the title keeps room to be read: it was cut to «2/» and the title to 1 to 3 letters.
+ */
+export const NarrowDaysKeepTheCounterWhole: Story = {
+  decorators: [
+    (Story) => (
+      <div className="w-[520px]">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const parts = [...canvasElement.querySelectorAll<HTMLElement>('[data-part]')]
+    await expect(parts.length).toBeGreaterThan(0)
+    for (const part of parts) {
+      const chip = part.closest('button')?.getBoundingClientRect()
+      const at = part.getBoundingClientRect()
+      if (!chip) throw new Error('no chip')
+      await expect(at.width).toBeGreaterThan(0)
+      await expect(at.left).toBeGreaterThanOrEqual(chip.left)
+      await expect(at.right).toBeLessThanOrEqual(chip.right + 0.5)
+      await expect(part.textContent).toMatch(/^\d+\/\d+$/)
+      const title = part.previousElementSibling
+      await expect(title?.getBoundingClientRect().width).toBeGreaterThan(40)
+    }
+  },
+}
+
+/** On a phone the day is one dot per event, so the month needs no sideways scroll. */
+export const APhoneMonthIsDotsAndFits: Story = {
+  globals: { viewport: { value: 'mobile2', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const box = canvasElement.querySelector<HTMLElement>('[data-month-day]')?.parentElement?.parentElement
+    if (!box) throw new Error('no month box')
+    await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth)
+    const dots = canvasElement.querySelectorAll('[data-month-dots]')
+    await expect(dots.length).toBeGreaterThan(0)
+    await expect(canvasElement.querySelector('[data-key]')?.getBoundingClientRect().width).toBe(0)
+  },
+}
+
 export const NextMonth: Story = { args: month(1) }
+
+/** The day of the fixture's clock, at midnight, and that time of day */
+const otherDay = startOfDay(fixtureNow)
+const HOUR_MS = 3_600_000
+const others = (onOpen: (event: OtherEvent) => void) => ({
+  events: [
+    { title: 'Стендап', s: otherDay + 9.5 * HOUR_MS, e: otherDay + 10 * HOUR_MS, calendar: 'outlook/main' },
+    { title: 'Ретро', s: otherDay + 16 * HOUR_MS, e: otherDay + 17 * HOUR_MS, calendar: 'outlook/main' },
+    { title: 'Ужин', s: otherDay + 19 * HOUR_MS, e: otherDay + 20 * HOUR_MS, calendar: 'outlook/main' },
+    { title: 'Лекция', s: otherDay + 21 * HOUR_MS, e: otherDay + 22 * HOUR_MS, calendar: 'outlook/main' },
+  ],
+  colorOf: () => '#0078d4',
+  nameOf: () => 'Calendar',
+  onOpen,
+})
+
+/**
+ * Each day lists the shown account calendars' events after the plan's, a ring in their calendar's colour; what does
+ * not fit is counted in "more", and a click opens the read-only card.
+ */
+export const OtherCalendars: Story = {
+  args: { others: others(fn()) },
+  play: async ({ args, canvasElement }) => {
+    const cell = canvasElement.querySelector(`[data-month-day="${otherDay}"]`)
+    if (!(cell instanceof HTMLElement)) throw new Error('No cell for the day')
+    const shown = cell.querySelectorAll('[data-other]')
+    await expect(shown.length).toBeGreaterThan(0)
+    await expect(shown.length).toBeLessThan(4)
+    await expect(cell).toHaveTextContent(new RegExp(m.and_more({ count: 9 }).replace('9', '\\d+')))
+    // The day's study hours are the plan's alone.
+    const study = args.items
+      .filter((o) => startOfDay(o.s) === otherDay && countsToBudget(o))
+      .reduce((sum, o) => sum + durationHours(o), 0)
+    const hours = cell.querySelector(`[data-tip="${m.study_that_day()}"]`)
+    if (study > 0) await expect(hours).toHaveTextContent(asRead(fmtHours(study)))
+    else await expect(hours).toBeNull()
+    const [first] = shown
+    if (!(first instanceof HTMLElement)) throw new Error('No event of an other calendar')
+    await userEvent.click(first)
+    await expect(args.others?.onOpen).toHaveBeenCalled()
+  },
+}
 
 /** Without `onMove` the events cannot be dragged to another day. */
 export const ReadOnly: StoryObj<typeof MonthGrid> = { args: { onMove: undefined } }
@@ -157,6 +271,45 @@ export const TopicHovered: Story = {
       '3',
     ])
     await expect(threadOf(canvasElement)?.querySelector('[data-thread-link]')).not.toHaveAttribute('stroke-dasharray')
+  },
+}
+
+/** The topic's second part split in two on its day: 12:00–12:30 and 12:30–13:00 */
+const SPLIT = 'split-2b@learning-curve'
+const splitTopic: Plan = (() => {
+  const second = itemAt(fixturePlan.events.filter((e) => e.uid === itemAt(TOPIC.slice(1))))
+  const half = toLocalString(parseLocal(second.start) + 30 * MINUTE)
+  return {
+    ...fixturePlan,
+    events: [
+      ...fixturePlan.events.map((e) => (e.uid === second.uid ? { ...e, end: half } : e)),
+      { ...second, uid: SPLIT, start: half, from: second.uid },
+    ],
+  }
+})()
+
+/**
+ * Hovering a half of a split part draws its topic: `2a` and `2b` on a dashed link, the parts on a whole one. The third
+ * part is the fourth event of its day, behind "+N more", so it has no chip to join.
+ */
+export const SplitPartHovered: Story = {
+  args: { plan: splitTopic, ...month(0, splitTopic) },
+  play: async ({ canvasElement }) => {
+    const half = chipOf(canvasElement, SPLIT)
+    await expect(half).toBeDefined()
+    if (!half) return
+    await expect(chipOf(canvasElement, itemAt(TOPIC.slice(2)))).toBeUndefined()
+    await userEvent.hover(half)
+    await waitFor(() =>
+      expect(TOPIC.slice(0, 2).map((uid) => chipOf(canvasElement, uid)?.dataset.thread)).toEqual(['sister', 'sister']),
+    )
+    await expect([...(threadOf(canvasElement)?.querySelectorAll('text') ?? [])].map((t) => t.textContent)).toEqual([
+      '1',
+      '2a',
+      '2b',
+    ])
+    const links = [...(threadOf(canvasElement)?.querySelectorAll('[data-thread-link]') ?? [])]
+    await expect(links.map((link) => link.hasAttribute('stroke-dasharray'))).toEqual([false, true])
   },
 }
 
@@ -372,5 +525,244 @@ export const AMultiDayEventFillsItsDays: Story = {
       .filter((cell) => cell.textContent.includes('Поездка'))
       .map((cell) => ymd(Number(cell.dataset.monthDay)))
     await expect(days).toEqual(['2026-12-01', '2026-12-02', '2026-12-03'])
+  },
+}
+
+const HOLIDAY: DayKind = 'holiday'
+const awayTrip: Plan = {
+  ...fixturePlan,
+  meta: {
+    ...fixturePlan.meta,
+    days: [
+      ...fixturePlan.meta.holidays.map((day) => ({ id: `holiday-${day}`, kind: HOLIDAY, from: day })),
+      { id: 'trip', kind: 'vacation', from: '2026-12-14', to: '2026-12-16', name: 'Горы' },
+    ],
+  },
+}
+
+/** Time away is a layer: the days of a vacation and a holiday are tinted in «Личное»'s colour with nothing shown. */
+export const DaysAwayAreTintedWhateverIsShown: Story = {
+  args: { plan: awayTrip, ...month(0, awayTrip), items: [] },
+  play: async ({ canvasElement }) => {
+    const tinted = [...canvasElement.querySelectorAll<HTMLElement>('[data-month-day][data-away]')].map((cell) =>
+      ymd(Number(cell.dataset.monthDay)),
+    )
+    await expect(tinted).toEqual(expect.arrayContaining(['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-25']))
+    await expect(tinted).not.toContain('2026-12-17')
+  },
+}
+
+const picking = {
+  onPick: fn<(events: Occurrence[], how: 'toggle' | 'add') => void>(),
+  onClearPicks: fn<() => void>(),
+  onMoveGroup: fn<(shift: GroupShift) => void>(),
+}
+const resetPicking = () => {
+  picking.onPick.mockClear()
+  picking.onClearPicks.mockClear()
+  picking.onMoveGroup.mockClear()
+}
+
+/** Two one-day events on different days, the first ones of the month, with their chips. */
+function twoChips(canvas: HTMLElement, items: Occurrence[]) {
+  const [a, b] = pickFirstTwo(items)
+  const chipAt = (o: Occurrence | undefined) => o && canvas.querySelector<HTMLElement>(`[data-key="${eventKey(o)}"]`)
+  const [ca, cb] = [chipAt(a), chipAt(b)]
+  if (!a || !b || !ca || !cb) throw new Error('no two chips')
+  return [
+    { o: a, chip: ca },
+    { o: b, chip: cb },
+  ] as const
+}
+
+function pickFirstTwo(items: Occurrence[]): Occurrence[] {
+  const out: Occurrence[] = []
+  for (const o of items.toSorted((x, y) => x.s - y.s)) {
+    if (o.away !== undefined || startOfDay(o.s) !== startOfDay(o.e - 1)) continue
+    if (out.some((f) => startOfDay(f.s) === startOfDay(o.s))) continue
+    out.push(o)
+    if (out.length === 2) break
+  }
+  return out
+}
+
+const cellOf = (canvas: HTMLElement, day: number) => {
+  const cell = canvas.querySelector<HTMLElement>(`[data-month-day="${day}"]`)
+  if (!cell) throw new Error('no day cell')
+  return cell
+}
+
+/** A Ctrl, Meta or Shift click picks the event instead of opening it, and Shift+Enter does the same. */
+export const MonthModifierClickPicks: Story = {
+  args: { ...picking },
+  play: async ({ args, canvasElement }) => {
+    resetPicking()
+    const [{ o, chip }] = twoChips(canvasElement, args.items)
+    for (const modifier of ['ctrlKey', 'metaKey', 'shiftKey'] as const) {
+      await fireEvent.click(chip, { [modifier]: true })
+      await expect(picking.onPick).toHaveBeenLastCalledWith([o], 'toggle')
+    }
+    await fireEvent.keyDown(chip, { key: 'Enter', shiftKey: true })
+    await expect(picking.onPick).toHaveBeenCalledTimes(4)
+    await expect(args.onSelect).not.toHaveBeenCalled()
+    await fireEvent.click(chip)
+    await expect(args.onSelect).toHaveBeenCalledOnce()
+  },
+}
+
+/** Dispatches a key as the browser does, and gives the event back to tell whether its default was prevented. */
+const keyOn = (target: HTMLElement, type: 'keydown' | 'keyup', init: KeyboardEventInit) => {
+  const event = new KeyboardEvent(type, { bubbles: true, cancelable: true, ...init })
+  target.dispatchEvent(event)
+  return event
+}
+
+/**
+ * Held down, Shift+Enter and Shift+Space toggle once, and their repeats do not click the chip. A Space let go after the
+ * focus left is not waited for: the next chip's Space still clicks.
+ */
+export const MonthHeldPickKeyTogglesOnce: Story = {
+  args: { ...picking },
+  play: async ({ args, canvasElement }) => {
+    resetPicking()
+    const [{ chip }, { chip: next }] = twoChips(canvasElement, args.items)
+    chip.focus()
+    for (const key of ['Enter', ' ']) {
+      keyOn(chip, 'keydown', { key, shiftKey: true })
+      for (const repeat of [1, 2]) {
+        const held = keyOn(chip, 'keydown', { key, shiftKey: true, repeat: true })
+        await expect([repeat, held.defaultPrevented]).toEqual([repeat, true])
+      }
+    }
+    await expect(picking.onPick).toHaveBeenCalledTimes(2)
+    next.focus()
+    await expect(keyOn(next, 'keyup', { key: ' ' }).defaultPrevented).toBe(false)
+  },
+}
+
+/** A picked chip is marked and named for a screen reader. */
+export const MonthPicked: Story = {
+  args: { ...picking },
+  render: (args) => <MonthGrid {...args} picked={pickFirstTwo(args.items).slice(0, 1)} />,
+  play: async ({ canvasElement }) => {
+    const marked = canvasElement.querySelectorAll<HTMLElement>('[data-picked]')
+    await expect(marked).toHaveLength(1)
+    await expect(marked[0]?.getAttribute('aria-description')).toBe(m.event_selected())
+    await expect(marked[0]?.querySelector('[data-picked-mark]')).not.toBeNull()
+  },
+}
+
+/** Dragging one of two picked chips two days on previews both there, and the drop moves the group. */
+export const MonthDragsTheGroupByDays: Story = {
+  args: { ...picking },
+  render: (args) => <MonthGrid {...args} picked={pickFirstTwo(args.items)} />,
+  play: async ({ args, canvasElement }) => {
+    resetPicking()
+    const [a, b] = twoChips(canvasElement, args.items)
+    const start = a.chip.getBoundingClientRect()
+    const pointer = { pointerId: 1, pointerType: 'mouse', button: 0 }
+    await fireEvent.pointerDown(a.chip, { ...pointer, clientX: start.x + 10, clientY: start.y + 5 })
+    const over = cellOf(canvasElement, startOfDay(a.o.s) + 2 * DAY).getBoundingClientRect()
+    const at = { ...pointer, clientX: over.x + 20, clientY: over.y + 20 }
+    await fireEvent.pointerMove(window, at)
+    await waitFor(() =>
+      expect(
+        [a.o, b.o].every((o) => cellOf(canvasElement, startOfDay(o.s) + 2 * DAY).querySelector('[data-preview]')),
+      ).toBe(true),
+    )
+    await fireEvent.pointerUp(window, at)
+    await expect(picking.onMoveGroup).toHaveBeenCalledOnce()
+    await expect(picking.onMoveGroup).toHaveBeenCalledWith({ days: 2, time: 0 })
+    await expect(args.onMove).not.toHaveBeenCalled()
+  },
+}
+
+/** One picked chip is a group of one: dragged two days on, it sends a shift for the group and no move of its own. */
+export const MonthOnePickDragsAsAGroup: Story = {
+  args: { ...picking },
+  render: (args) => <MonthGrid {...args} picked={pickFirstTwo(args.items).slice(0, 1)} />,
+  play: async ({ args, canvasElement }) => {
+    resetPicking()
+    const [a] = twoChips(canvasElement, args.items)
+    const start = a.chip.getBoundingClientRect()
+    const pointer = { pointerId: 1, pointerType: 'mouse', button: 0 }
+    await fireEvent.pointerDown(a.chip, { ...pointer, clientX: start.x + 10, clientY: start.y + 5 })
+    const over = cellOf(canvasElement, startOfDay(a.o.s) + 2 * DAY).getBoundingClientRect()
+    const at = { ...pointer, clientX: over.x + 20, clientY: over.y + 20 }
+    await fireEvent.pointerMove(window, at)
+    await fireEvent.pointerUp(window, at)
+    await expect(picking.onMoveGroup).toHaveBeenCalledOnce()
+    await expect(picking.onMoveGroup).toHaveBeenCalledWith({ days: 2, time: 0 })
+    await expect(args.onMove).not.toHaveBeenCalled()
+  },
+}
+
+/** A drag of a chip outside the picks lets go of them once it moves, not when it is pressed. */
+export const MonthDragOutsideTheGroupClears: Story = {
+  args: { ...picking },
+  render: (args) => <MonthGrid {...args} picked={pickFirstTwo(args.items)} />,
+  play: async ({ args, canvasElement }) => {
+    resetPicking()
+    const [a, b] = twoChips(canvasElement, args.items)
+    const other = [...canvasElement.querySelectorAll<HTMLElement>('[data-key]')].find(
+      (chip) =>
+        chip !== a.chip && chip !== b.chip && chip.dataset.key !== eventKey(a.o) && chip.dataset.key !== eventKey(b.o),
+    )
+    if (!other) throw new Error('no other chip')
+    const start = other.getBoundingClientRect()
+    const pointer = { pointerId: 1, pointerType: 'mouse', button: 0 }
+    await fireEvent.pointerDown(other, { ...pointer, clientX: start.x + 10, clientY: start.y + 5 })
+    await expect(picking.onClearPicks).not.toHaveBeenCalled()
+    await fireEvent.pointerMove(window, { ...pointer, clientX: start.x + 10, clientY: start.y + 60 })
+    await expect(picking.onClearPicks).toHaveBeenCalledOnce()
+    await fireEvent.pointerUp(window, { ...pointer, clientX: start.x + 10, clientY: start.y + 60 })
+  },
+}
+
+const monthItems = month(0).items
+const [keptChip, passedChip, forgottenChip] = monthItems
+  .filter((o) => o.kind === 'study' && !o.allDay && o.e <= fixtureNow)
+  .slice(-3)
+const outcomeItems = monthItems.map((o) =>
+  o === keptChip
+    ? { ...o, done: true, skipped: false }
+    : o === passedChip
+      ? { ...o, done: true, skipped: true }
+      : o === forgottenChip
+        ? { ...o, done: false, skipped: false }
+        : o,
+)
+const keyed = (canvas: HTMLElement, o: Occurrence | undefined) => {
+  const chip = o && canvas.querySelector<HTMLElement>(`[data-key="${eventKey(o)}"]`)
+  if (!chip) throw new Error('no chip')
+  return chip
+}
+
+/**
+ * The month's chips tell the outcomes apart without a strikethrough: done a full dot and ✓, skipped a hollow dot in
+ * the course colour (the word for a screen reader), missed a red ring with «!» in it and its title in ink. Today's
+ * number is an ink circle.
+ */
+export const MonthKeptSkippedAndMissed: Story = {
+  args: { items: outcomeItems },
+  play: async ({ canvasElement }) => {
+    const [done, skipped, missed] = [keptChip, passedChip, forgottenChip].map((o) => keyed(canvasElement, o))
+    if (!done || !skipped || !missed) return
+    for (const chip of [done, skipped, missed]) {
+      const title = chip.querySelector('.truncate')
+      await expect(title && getComputedStyle(title).textDecorationLine).toBe('none')
+    }
+    await expect(done).toHaveTextContent('✓')
+    await expect(skipped).toHaveTextContent(m.skipped_mark())
+    await expect(skipped.querySelector('.border-cal')).not.toBeNull()
+    await expect(missed.querySelector('[data-missed]')).toHaveTextContent(m.missed())
+    // A shape of its own, not only a colour: a skipped Gemini chip and a missed one are both near salmon in dark.
+    await expect(missed.querySelector('[data-missed] svg')).not.toBeNull()
+    await expect(skipped.querySelector('svg')).toBeNull()
+    await expect(getComputedStyle(missed).color).not.toBe(getComputedStyle(done).color)
+
+    const today = canvasElement.querySelector<HTMLElement>('[aria-current="date"]')
+    await expect(today).not.toBeNull()
+    await expect(today && getComputedStyle(today).backgroundColor).toBe(getComputedStyle(missed).color)
   },
 }

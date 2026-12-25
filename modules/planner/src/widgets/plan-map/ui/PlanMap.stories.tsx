@@ -58,3 +58,17 @@ export const AYearLongPlan: Story = {
     await expect(at.right).toBeLessThanOrEqual(view.right)
   },
 }
+
+/** Time away is a layer: a week of vacation is tinted in «Личное»'s colour, whichever calendars are hidden. */
+export const DaysAwayAreTintedWhateverIsShown: Story = {
+  args: {
+    plan: {
+      ...fixturePlan,
+      meta: { ...fixturePlan.meta, days: [{ id: 'trip', kind: 'vacation', from: '2026-12-14', to: '2026-12-20' }] },
+    },
+    hidden: new Set(fixturePlan.calendars.map((c) => c.id)),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelectorAll('[data-away]')).toHaveLength(7)
+  },
+}

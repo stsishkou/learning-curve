@@ -1,8 +1,8 @@
 import { m } from '@lc/i18n/messages'
-import { Check, Copy, ExternalLink, FIELD, INPUT } from '@lc/ui'
-import { useEffect, useState, type ReactNode } from 'react'
+import { CopyValue as Copied, ExternalLink, FIELD, INPUT } from '@lc/ui'
+import type { ReactNode } from 'react'
 
-export const NOTE = 'text-[13px]/[1.45] text-today-ink'
+export const NOTE = 'text-[0.8125rem]/[1.45] text-today-ink'
 
 /** A page of the app's console, opened beside the planner. */
 export function PageLink({ href, children }: { href: string; children: ReactNode }) {
@@ -20,44 +20,16 @@ export function PageLink({ href, children }: { href: string; children: ReactNode
 }
 
 /** A value to paste into the app's console, with a button that copies it. */
-export function CopyValue({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false)
-  useEffect(() => {
-    if (!copied) return undefined
-    const timer = setTimeout(() => setCopied(false), 1500)
-    return () => clearTimeout(timer)
-  }, [copied])
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value)
-      setCopied(true)
-    } catch {
-      // No clipboard here: the value is selectable as text.
-    }
-  }
-
-  return (
-    <span className="flex min-w-0 items-center gap-2 rounded-lg border border-line-soft bg-surface-2 py-1 pr-1 pl-2.5">
-      <code className="min-w-0 flex-1 font-mono text-[12.5px] break-all text-ink select-all">{value}</code>
-      <button
-        type="button"
-        className="flex flex-none items-center gap-1 rounded-md px-2 py-1 text-[12.5px] font-medium text-muted hover:bg-surface hover:text-ink"
-        onClick={() => void copy()}
-      >
-        {copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
-        <span aria-live="polite">{copied ? m.sync_copied() : m.sync_copy()}</span>
-      </button>
-    </span>
-  )
-}
+export const CopyValue = ({ value }: { value: string }) => (
+  <Copied value={value} labels={{ copy: m.sync_copy(), copied: m.sync_copied() }} />
+)
 
 export function Step({ n, text, children }: { n: number; text: string; children?: ReactNode }) {
   return (
     <li className="grid grid-cols-[22px_minmax(0,1fr)] gap-x-2.5">
       <span
         aria-hidden
-        className="grid size-[22px] place-items-center rounded-full bg-surface-2 text-[12px] font-semibold text-muted tabular-nums"
+        className="grid size-[22px] place-items-center rounded-full bg-surface-2 text-[0.75rem] font-semibold text-muted tabular-nums"
       >
         {n}
       </span>
@@ -107,7 +79,7 @@ export function ClientFields({
           onChange={(e) => onSecret(e.target.value)}
         />
       </label>
-      <p className="text-[12.5px] text-muted">{m.sync_client_kept()}</p>
+      <p className="text-[0.78125rem] text-muted">{m.sync_client_kept()}</p>
     </>
   )
 }

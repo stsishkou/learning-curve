@@ -7,9 +7,14 @@ public enum FocusPress: Equatable, Sendable {
     case reset
     case finish(FinishAs?)
     case restore(FocusWatch)
+    /// Open a done session again: the planner puts its logged time back on the stopwatch, stopped
+    case reopen(uid: String)
     case rhythm(FocusRhythm)
     case takeBreak
     case skip
+    /// Put an event off by about so many minutes: the planner picks the moment and moves it in the plan. With
+    /// `push` it also moves each event that would then lie under a moved one
+    case postpone(uid: String, minutes: Int, push: Bool)
 
     /// The command's `type` in the protocol, with `+pull` for a start that takes a session ahead
     public var word: String {
@@ -20,9 +25,11 @@ public enum FocusPress: Equatable, Sendable {
         case .reset: "reset"
         case .finish: "finish"
         case .restore: "restore"
+        case .reopen: "reopen"
         case .rhythm: "rhythm"
         case .takeBreak: "break"
         case .skip: "skip"
+        case .postpone: "postpone"
         }
     }
 }

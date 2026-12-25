@@ -50,19 +50,29 @@ const failed = (status: LpSolution['status']): LpSolution => ({ status, values: 
 /** HiGHS meets integrality within a tolerance: 0.9999999 is the 1 it means. */
 const integral = (v: LpVariable, value: number) => (v.kind === 'continuous' ? value : Math.round(value))
 
-/** Solves a model with HiGHS. The solve blocks the thread for at most `timeLimit` seconds. */
-export const solveLp: Solve = async (model, { timeLimit, start }) => {
+/**
+ * Solves a model with HiGHS. The solve blocks the thread for at most `timeLimit` seconds. A search cut at
+ * `nodeLimit` stops at the same step on every run, which a search cut by the clock does not.
+ */
+export const solveLp: Solve = async (model, { timeLimit, nodeLimit, start }) => {
   const solver = await highs()
   const { modelStatus: codes } = solver.constants
   return solver.withModel({ format: 'lp', data: lpText(model) }, (instance): LpSolution => {
-    instance.options.set({ output_flag: false, time_limit: timeLimit })
+    instance.options.set({
+      output_flag: false,
+      time_limit: timeLimit,
+      random_seed: 0,
+      ...(nodeLimit === undefined ? {} : { mip_max_nodes: nodeLimit }),
+    })
     const { numCols } = instance.getDimensions()
     const names = Array.from({ length: numCols }, (_, i) => instance.getColName(i))
     if (start) instance.setSolution({ colValue: names.map((name) => start[name] ?? 0) })
     const { modelStatus } = instance.run()
     if (modelStatus === codes.infeasible || modelStatus === codes.unboundedOrInfeasible) return failed('infeasible')
-    if (modelStatus !== codes.optimal && modelStatus !== codes.timeLimit) return failed('error')
-    // A time limit can stop the search before any feasible point: there is nothing to keep then.
+    const stopped =
+      modelStatus === codes.timeLimit ? 'time-limit' : modelStatus === codes.solutionLimit ? 'work-limit' : null
+    if (modelStatus !== codes.optimal && stopped === null) return failed('error')
+    // A limit can stop the search before any feasible point: there is nothing to keep then.
     if (Number(instance.info.get('primal_solution_status')) !== 2) return failed('error')
     const { colValue } = instance.getSolution()
     const found = new Map(names.map((name, i) => [name, colValue[i] ?? 0]))
@@ -71,7 +81,7 @@ export const solveLp: Solve = async (model, { timeLimit, start }) => {
     )
     const gap = modelStatus === codes.optimal ? 0 : Number(instance.info.get('mip_gap'))
     return {
-      status: modelStatus === codes.optimal ? 'optimal' : 'time-limit',
+      status: stopped ?? 'optimal',
       values,
       objective: instance.getObjectiveValue(),
       gap: Number.isFinite(gap) ? gap : 1,

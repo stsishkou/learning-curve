@@ -27,10 +27,10 @@ export function GuideLink({ children }: { children: ReactNode }) {
 export function StoryMap() {
   const locale = useSyncExternalStore(subscribe, getLocale)
   return (
-    <div className="grid gap-6 font-sans text-[15px]/[1.5] text-ink">
+    <div className="grid gap-6 font-sans text-[0.9375rem]/[1.5] text-ink">
       {PARTS.map((part) => (
         <section key={part.id}>
-          <h3 className="mb-2 text-[13px] font-semibold tracking-wide text-muted uppercase">
+          <h3 className="mb-2 text-[0.8125rem] font-semibold tracking-wide text-muted uppercase">
             Part {part.number} · {part.title}
           </h3>
           <ol className="overflow-hidden rounded-2xl border border-line bg-surface">
@@ -43,11 +43,11 @@ export function StoryMap() {
                   href={chapterHref(chapter, locale)}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-semibold text-focus hover:underline"
+                  className="hit font-semibold text-focus hover:underline"
                 >
                   {chapter.number}. {chapter.title} ↗
                 </a>
-                <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-[14px]">
+                <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-[0.875rem]">
                   {chapter.stories.length > 0 ? (
                     chapter.stories.map((id) => (
                       <a key={id} href={`?path=/story/${id}`} onClick={open} className="text-focus hover:underline">

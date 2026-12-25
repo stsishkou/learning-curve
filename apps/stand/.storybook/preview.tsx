@@ -1,10 +1,12 @@
 import { Tooltips } from '@lc/ui'
+import { holdHelpMode } from '@lc/ui/testing'
 import { DocsContainer, type DocsContainerProps } from '@storybook/addon-docs/blocks'
 import type { Decorator, Preview } from '@storybook/react-vite'
 import { Fragment, useSyncExternalStore, type PropsWithChildren } from 'react'
 import { GLOBALS_UPDATED, SET_GLOBALS } from 'storybook/internal/core-events'
 import { addons } from 'storybook/preview-api'
 import { themes } from 'storybook/theming'
+import { MINIMAL_VIEWPORTS } from 'storybook/viewport'
 
 import { ComponentPage } from '../src/docs/page'
 import { applyGlobals, askPage, getLocale, getTheme, subscribe } from '../src/globals'
@@ -55,6 +57,9 @@ function ThemedDocs(props: PropsWithChildren<DocsContainerProps>) {
 const preview: Preview = {
   tags: ['autodocs'],
   decorators: [withToolbar],
+  // Stories run side by side in one browser and share its storage: each keeps a help mode of its own, on only with
+  // its `help` parameter, so a switch pressed in one story never shows the marks of another.
+  beforeEach: ({ parameters }) => holdHelpMode(parameters.help === true),
   // `pnpm run stand:test` runs the stories a second time in the dark theme through this variable.
   initialGlobals: { theme: import.meta.env.VITE_STAND_THEME === 'dark' ? 'dark' : 'light', locale: 'ru' },
   globalTypes: {
@@ -89,6 +94,17 @@ const preview: Preview = {
     controls: { expanded: true },
     // An accessibility violation fails the story's test (`pnpm run stand:test`), not only the panel.
     a11y: { test: 'error' },
+    // The two phone widths a phone layout is checked at: an iPhone SE or mini, and a current iPhone; the narrowest
+    // window that has a side column, and a common laptop.
+    viewport: {
+      options: {
+        ...MINIMAL_VIEWPORTS,
+        phone375: { name: 'Phone 375', styles: { width: '375px', height: '812px' }, type: 'mobile' },
+        phone390: { name: 'Phone 390', styles: { width: '390px', height: '844px' }, type: 'mobile' },
+        laptop1024: { name: 'Laptop 1024', styles: { width: '1024px', height: '768px' }, type: 'desktop' },
+        laptop1440: { name: 'Laptop 1440', styles: { width: '1440px', height: '900px' }, type: 'desktop' },
+      },
+    },
     docs: { container: ThemedDocs, page: ComponentPage },
     options: {
       storySort: {

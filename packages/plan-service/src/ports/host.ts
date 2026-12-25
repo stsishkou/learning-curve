@@ -9,4 +9,6 @@ export interface HostRules {
   readonly writable: () => boolean
   /** The plan anyone may read, signed out included (`PUBLIC_PLAN_ID`); null when no plan is public. */
   readonly publicPlan: PlanId | null
+  /** The commit of the app the host runs, when it knows it; a backup says which app made it. */
+  readonly build?: string | null | undefined
 }

@@ -38,7 +38,7 @@ const warningKey = (warning: RuleWarning) =>
 export function RuleWarningList({ warnings }: { warnings: RuleWarning[] }) {
   if (!warnings.length) return null
   return (
-    <div className="text-[13px]/[1.45] text-today-ink" role="status">
+    <div className="text-[0.8125rem]/[1.45] text-today-ink" role="status" data-red="late">
       <p className="flex items-center gap-2 font-medium">
         <TriangleAlert size={15} aria-hidden className="flex-none" />
         {m.ai_warnings()}

@@ -6,11 +6,14 @@ import { reviewOffers } from '../insights/reviews'
 import { planStats } from '../insights/stats'
 import { UPDATE_CHANGE_TYPES, UPDATE_SCHEMA } from '../protocol/schema'
 import { parseUpdate, previewUpdate } from '../protocol/update'
+import { blockedDays } from './blocked-days'
 import { applyChange, parseChange, splitInHalves, type NewEvent, type PlanChange } from './changes'
-import { addDays, DAY, hm, parseLocal, toLocalString, toMinsk, ymd } from './dates'
+import { addDays, DAY, HOUR, hm, parseLocal, toLocalString, toMinsk, ymd } from './dates'
+import type { DayDraft } from './days'
 import { deadlineEvent, deadlineOf } from './deadlines'
 import { changedFields } from './diff'
 import { applyEdits, emptyEdits, parseEdits, shownPlan, type PlanEdits } from './edits'
+import { nextFreeSlot } from './free-slot'
 import { weekOutcomes, weekReview } from './goals'
 import { emptyHistory, recordChange } from './history'
 import { isCheckpoint } from './kinds'
@@ -72,6 +75,15 @@ const milestoneOn = (day: string): PlanChange => ({
 })
 const parseShift = (by: object) => () => parseChange({ type: 'events.shift', from: '2026-11-23', ...by })
 
+const slid = base.events.find((e) => e.calendar === 'certs' && isSession(e) && !e.done && e.start >= '2026-11-24')
+if (!slid) throw new Error('The fixture plan has no open session to slide')
+/** A pause of the certs calendar on a day it has an open session */
+const SLIDE_DAY: PlanChange = {
+  type: 'calendar.pause',
+  id: 'certs',
+  pauses: [{ from: slid.start.slice(0, 10), to: slid.start.slice(0, 10) }],
+}
+
 /**
  * One example of every kind of change. The type makes a new kind fail to compile here until it has an example, so
  * the round trips below cover it.
@@ -105,9 +117,18 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
   'calendar.remove': { type: 'calendar.remove', id: 'journey' },
   'calendar.clear': { type: 'calendar.clear', id: 'journey' },
   'calendars.order': { type: 'calendars.order', ids: ['personal', 'certs'] },
+  'queue.order': { type: 'queue.order', ids: ['hfllm', 'certs'] },
   'calendar.hide': { type: 'calendar.hide', id: 'journey', hidden: true },
   'calendar.labels': { type: 'calendar.labels', id: 'journey', labels: ['Partners', 'Certification'] },
   'calendar.finish': { type: 'calendar.finish', id: 'journey', day: '2027-03-01' },
+  'calendar.exam': { type: 'calendar.exam', id: 'journey', exam: { margin: 7 } },
+  'calendar.aside': { type: 'calendar.aside', id: 'journey', aside: true },
+  'calendar.pause': {
+    type: 'calendar.pause',
+    id: 'certs',
+    pauses: [{ from: '2026-12-21', to: '2026-12-23' }],
+    slide: true,
+  },
   'label.rename': { type: 'label.rename', from: 'Partners', to: 'Google Partners' },
   'label.hide': { type: 'label.hide', label: 'Partners', hidden: true },
   'week.review': { type: 'week.review', week: '2026-11-23', note: 'Two modules done, one missed' },
@@ -135,9 +156,30 @@ const EXAMPLES: { [K in PlanChange['type']]: Extract<PlanChange, { type: K }> } 
   'plan.budget': { type: 'plan.budget', hours: 10 },
   'plan.dayLimit': { type: 'plan.dayLimit', hours: 3 },
   'plan.studyTime': { type: 'plan.studyTime', windows: [{ day: 1, from: '19:00', to: '22:00' }] },
+  'plan.away': { type: 'plan.away', kind: 'busy', switches: { dayOff: true, study: false } },
+  'plan.quiet': { type: 'plan.quiet', on: true },
+  'plan.goodHours': { type: 'plan.goodHours', on: true },
+  'plan.streak': { type: 'plan.streak', shown: false },
+  'streak.pause': { type: 'streak.pause', week: '2026-11-23', paused: true },
+  'week.capacity': { type: 'week.capacity', week: '2026-11-23', capacity: { share: 0.5 } },
   'reviews.plan': { type: 'reviews.plan', reviews: [session({ title: 'Review' })] },
   'course.add': { type: 'course.add', name: 'New course', color: '#0A7F5A', sessions: [courseSession] },
   'events.add': { type: 'events.add', events: [session(), session({ title: 'Extra 2' })] },
+  'day.save': {
+    type: 'day.save',
+    entry: {
+      id: 'day-trip',
+      kind: 'vacation',
+      from: '2026-12-14',
+      to: '2026-12-16',
+      name: 'Trip',
+      repeat: { weeks: 4, until: '2027-03-01' },
+    },
+  },
+  'day.remove': { type: 'day.remove', id: 'day-trip' },
+  'events.slide': { type: 'events.slide', from: '2026-11-24', calendars: ['certs'] },
+  'goal.draft': { type: 'goal.draft', goals: [{ uid: SESSION, goal: 'доступ есть, модули сверены' }] },
+  'goal.decide': { type: 'goal.decide', keep: [{ uid: SESSION, goal: 'доступ есть' }], drop: [] },
 }
 
 const refuseStudyTime = (value: unknown) => () => parseChange({ type: 'plan.studyTime', windows: value })
@@ -152,6 +194,23 @@ describe('every kind of change', () => {
   const before: Partial<Record<PlanChange['type'], PlanChange[]>> = {
     'label.rename': [EXAMPLES['calendar.labels']],
     'label.hide': [EXAMPLES['calendar.labels']],
+    'day.remove': [EXAMPLES['day.save']],
+    'events.slide': [SLIDE_DAY],
+    'goal.decide': [EXAMPLES['goal.draft']],
+    'calendar.exam': [
+      {
+        type: 'event.add',
+        event: {
+          calendar: 'journey',
+          title: 'Дедлайн: Journey',
+          start: '2027-03-01T00:00',
+          end: '2027-03-01T00:00',
+          description: '',
+          availability: 'free',
+          kind: 'milestone',
+        },
+      },
+    ],
   }
   test.each(Object.values(EXAMPLES))('$type applies to the generated plan', (change) => {
     expect(() => apply([...(before[change.type] ?? []), change])).not.toThrow()
@@ -163,7 +222,7 @@ describe('every kind of change', () => {
   })
 
   test.each(UPDATE_CHANGE_TYPES)('%s goes from an update through the preview without a problem', (type) => {
-    const update = parseUpdate(JSON.stringify({ summary: type, changes: [EXAMPLES[type]] }))
+    const update = parseUpdate(JSON.stringify({ summary: type, changes: [...(before[type] ?? []), EXAMPLES[type]] }))
     expect(previewUpdate(base, update.changes, NOW).problem).toBeNull()
   })
 })
@@ -200,8 +259,90 @@ describe('event.patch', () => {
   })
 })
 
+const remind = (uid: string, reminder: number | 'off' | 'usual'): PlanChange => ({
+  type: 'event.patch',
+  uid,
+  patch: { reminder },
+})
+
+describe("an event's own reminder", () => {
+  test('a generated event keeps the minutes or the off it was given, and "usual" takes it back', () => {
+    const early = apply([remind(SESSION, 30)])
+    expect(find(planOf(early), SESSION)?.reminder).toBe(30)
+    const off = apply([remind(SESSION, 'off')], early)
+    expect(find(planOf(off), SESSION)?.reminder).toBe('off')
+    const usual = apply([remind(SESSION, 'usual')], off)
+    expect(find(planOf(usual), SESSION)?.reminder).toBeUndefined()
+    expect(usual.events).toEqual({})
+  })
+
+  test('a new event carries its reminder, changes it and gives it up', () => {
+    const edits = apply([{ type: 'event.add', event: session({ reminder: 0 }) }])
+    const { uid } = added(edits)
+    expect(added(edits).reminder).toBe(0)
+    expect(added(apply([remind(uid, 60)], edits)).reminder).toBe(60)
+    expect(added(apply([remind(uid, 'usual')], edits)).reminder).toBeUndefined()
+  })
+
+  test('survives the edits file', () => {
+    const edits = apply([remind(SESSION, 'off'), { type: 'event.add', event: session({ reminder: 15 }) }])
+    const read = parseEdits(structuredClone(edits))
+    expect(read.events[SESSION]).toEqual({ reminder: 'off' })
+    expect(read.added.at(-1)?.reminder).toBe(15)
+  })
+
+  test('refuses anything that is not minutes within a week, off or usual', () => {
+    for (const reminder of [-5, 1.5, 10_081, 'soon', true]) {
+      expect(() => parseChange({ type: 'event.patch', uid: SESSION, patch: { reminder } })).toThrow(/wrong type/)
+    }
+    expect(() => parseChange({ type: 'event.add', event: { ...session(), reminder: 'usual' } })).toThrow(/reminder/)
+  })
+})
+
+describe('busy time away', () => {
+  test('an event added to «Личное» is time away, not a session', () => {
+    const edits = apply([{ type: 'event.add', event: session({ calendar: 'personal', title: 'Стоматолог' }) }])
+    expect(added(edits)).toMatchObject({ kind: 'personal', availability: 'busy' })
+    expect(isSession(added(edits))).toBe(false)
+  })
+
+  test('an event added as busy, not study keeps that kind in a course calendar, from a model too', () => {
+    const change = parseChange({ type: 'event.add', event: session({ kind: 'personal' }) })
+    expect(change).toMatchObject({ event: { kind: 'personal' } })
+    const edits = apply([change])
+    expect(added(edits)).toMatchObject({ calendar: 'journey', kind: 'personal' })
+    expect(isSession(added(edits))).toBe(false)
+  })
+
+  test('a session becomes busy time away and back, and the change goes when it is undone', () => {
+    const edits = apply([{ type: 'event.patch', uid: SESSION, patch: { kind: 'personal' } }])
+    expect(find(planOf(edits), SESSION)?.kind).toBe('personal')
+    expect(apply([{ type: 'event.patch', uid: SESSION, patch: { kind: 'study' } }], edits).events).toEqual({})
+    expect(parseChange({ type: 'event.patch', uid: SESSION, patch: { kind: 'personal' } })).toMatchObject({
+      patch: { kind: 'personal' },
+    })
+  })
+
+  test('a repeat and a day without hours never turn into time away or out of it', () => {
+    expect(() => apply([{ type: 'event.patch', uid: GYM, patch: { kind: 'study' } }])).toThrow(/busy time away/)
+    const edits = apply([{ type: 'event.add', event: session({ rrule: 'FREQ=WEEKLY;BYDAY=TH' }) }])
+    expect(() => apply([{ type: 'event.patch', uid: added(edits).uid, patch: { kind: 'personal' } }], edits)).toThrow(
+      /busy time away/,
+    )
+  })
+
+  test('the update schema lets a model add busy time away and turn a session into it', () => {
+    const valid = new Ajv2020({ strict: false }).compile(UPDATE_SCHEMA)
+    const changes = [
+      { type: 'event.add', event: session({ kind: 'personal' }) },
+      { type: 'event.patch', uid: SESSION, patch: { kind: 'personal' } },
+    ]
+    expect(valid({ changes }), JSON.stringify(valid.errors)).toBe(true)
+  })
+})
+
 describe('checkpoints', () => {
-  const ONLY_SESSIONS = 'Only a session (study, lab, quiz or exam) changes its kind'
+  const ONLY_SESSIONS = 'Only a session (study, lab, quiz or exam) or busy time away with hours changes its kind'
 
   test('labs, quizzes and exams are checkpoints; other sessions and deadlines are not', () => {
     const kinds = ['study', 'lab', 'quiz', 'exam', 'review', 'buffer', 'personal', 'milestone'] as const
@@ -493,6 +634,26 @@ describe('adding events', () => {
     expect(parseChange({ ...EXAMPLES['course.add'], short: ' New ' })).toMatchObject({ short: 'New' })
   })
 
+  test('a session course.add marks paced is stored paced, and only true is taken (IN-pace-once)', () => {
+    const plan = planOf(apply([{ ...EXAMPLES['course.add'], sessions: [{ ...courseSession, paced: true }] }]))
+    expect(plan.events.find((e) => e.title === courseSession.title)?.paced).toBe(true)
+    const parsed = parseChange({ ...EXAMPLES['course.add'], sessions: [{ ...courseSession, paced: true }] })
+    expect(parsed.type === 'course.add' && parsed.sessions[0]?.paced).toBe(true)
+    expect(() => parseChange({ ...EXAMPLES['course.add'], sessions: [{ ...courseSession, paced: 1 }] })).toThrow(
+      /paced/,
+    )
+  })
+
+  test('a course.add session keeps the stated minutes it covers; the schema names them (IN-pace-once)', () => {
+    const change: PlanChange = { ...EXAMPLES['course.add'], sessions: [{ ...courseSession, paced: true, stated: 25 }] }
+    expect(new Ajv2020({ strict: false }).compile(UPDATE_SCHEMA)({ changes: [change] })).toBe(true)
+    const plan = planOf(apply([change]))
+    expect(plan.events.find((e) => e.title === courseSession.title)?.stated).toBe(25)
+    for (const stated of [0, 2.5, '25', 2000]) {
+      expect(() => parseChange({ ...change, sessions: [{ ...courseSession, stated }] })).toThrow(/stated/)
+    }
+  })
+
   test('calendar.save takes the course off the titles of its sessions, and off nothing else', () => {
     const course = apply([
       {
@@ -542,7 +703,9 @@ describe('repeats', () => {
     const edits = apply([{ ...EXAMPLES['event.detach'], fields: { title: 'Бассейн' } }])
     expect(added(edits)).toMatchObject({ title: 'Бассейн', series: GYM, seriesDay: '2026-11-26' })
     expect(parseEdits(structuredClone(edits)).added.at(-1)).toMatchObject({ series: GYM })
-    expect(() => parseChange({ ...EXAMPLES['event.detach'], fields: { done: true } })).toThrow(/fields may carry/)
+    expect(() => parseChange({ ...EXAMPLES['event.detach'], fields: { rrule: 'FREQ=WEEKLY;BYDAY=MO' } })).toThrow(
+      /fields may carry/,
+    )
   })
 
   test('removing a series takes the repeats moved alone with it', () => {
@@ -704,9 +867,10 @@ describe('calendar order and visibility', () => {
     expect(apply([{ type: 'calendar.hide', id: 'journey', hidden: false }], hidden).hidden).toBeUndefined()
   })
 
-  test('the last calendar shown cannot be hidden', () => {
-    const all = natural.map((id): PlanChange => ({ type: 'calendar.hide', id, hidden: true }))
-    expect(() => apply(all)).toThrow(/last calendar/)
+  test('every course calendar may be hidden, and «Личное» stays shown', () => {
+    const courses = natural.filter((id) => id !== 'personal')
+    const all = courses.map((id): PlanChange => ({ type: 'calendar.hide', id, hidden: true }))
+    expect(shownPlan(planOf(apply(all))).calendars.map((c) => c.id)).toEqual(['personal'])
   })
 
   test('the order and the hidden calendars survive a trip through the edits file', () => {
@@ -785,9 +949,10 @@ describe('labels', () => {
     expect(() => apply([{ type: 'label.hide', label: 'Nope', hidden: true }], tagged)).toThrow('Unknown label "Nope"')
   })
 
-  test('label.hide keeps one calendar shown', () => {
+  test('label.hide keeps «Личное» shown', () => {
     const all = ids(base).map((id) => tag(id, ['Everything']))
-    expect(() => apply([...all, { type: 'label.hide', label: 'Everything', hidden: true }])).toThrow(/last calendar/)
+    const hidden = apply([...all, { type: 'label.hide', label: 'Everything', hidden: true }])
+    expect(shownPlan(planOf(hidden)).calendars.map((c) => c.id)).toEqual(['personal'])
   })
 
   test('groupByLabel puts an item under each label of its calendar, then the ones without', () => {
@@ -845,6 +1010,29 @@ describe('planned finish', () => {
     expect(finishOf(named, newCourse(named))).toBe('2027-01-15')
     expect(parseChange({ ...EXAMPLES['course.add'], finish: '2027-01-15' })).toMatchObject({ finish: '2027-01-15' })
     expect(() => parseChange({ ...EXAMPLES['course.add'], finish: '2027-02-30' })).toThrow(/finish/)
+  })
+
+  test('a re-balance never moves or splits a session done or skipped since it was worked out', () => {
+    const slot = { start: '2026-12-29T20:00', end: '2026-12-29T21:00' }
+    const moved: PlanChange = { type: 'events.move', moves: [{ uid: SESSION, ...slot }], reason: 'rebalance' }
+    const halves = splitInHalves(
+      itemAt(
+        base.events.filter((e) => e.uid === SESSION),
+        0,
+      ),
+    )
+    if (!halves) throw new Error('the session cannot be split')
+    const split: PlanChange = { type: 'events.move', moves: [], reason: 'rebalance', splits: [halves] }
+    const done = apply([{ type: 'event.patch', uid: SESSION, patch: { done: true } }])
+    const skipped = apply([{ type: 'event.patch', uid: SESSION, patch: { done: true, skipped: true } }])
+    for (const edits of [done, skipped]) {
+      expect(() => apply([moved], edits)).toThrow(/done/)
+      expect(() => apply([split], edits)).toThrow(/done/)
+    }
+    // A move asked by name is the person's own: it may still move a done session.
+    const byHand: PlanChange = { type: 'events.move', moves: [{ uid: SESSION, ...slot }] }
+    expect(find(planOf(apply([byHand], done)), SESSION)?.start).toBe(slot.start)
+    expect(find(planOf(apply([moved])), SESSION)?.start).toBe(slot.start)
   })
 
   test('moving, re-balancing or shifting sessions never changes a planned finish', () => {
@@ -1019,6 +1207,354 @@ describe('week review', () => {
   })
 })
 
+const off = (entry: object): PlanChange => ({ type: 'day.save', entry: { kind: 'off', from: '2026-12-14', ...entry } })
+const pauseOf = (id: string, from = '2026-12-14'): PlanChange => ({
+  type: 'calendar.pause',
+  id,
+  pauses: [{ from, to: from }],
+})
+
+describe('days set apart', () => {
+  const [holiday] = base.meta.holidays
+  if (!holiday) throw new Error('The fixture plan has no holiday')
+
+  test("a day off for every calendar joins the days without study, beside the plan's own", () => {
+    const plan = planOf(apply([off({ to: '2026-12-16', name: 'Trip' })]))
+    expect(plan.meta.holidays).toEqual([...base.meta.holidays, '2026-12-14', '2026-12-15', '2026-12-16'].toSorted())
+    expect(plan.meta.days?.find((entry) => entry.name === 'Trip')).toMatchObject({ kind: 'off', to: '2026-12-16' })
+    expect(blockedDays(plan).has('2026-12-15')).toBe(true)
+  })
+
+  test('a label on a day never keeps study off it', () => {
+    const plan = planOf(apply([off({ kind: 'note', name: 'Payday' })]))
+    expect(plan.meta.holidays).toEqual(base.meta.holidays)
+    expect(blockedDays(plan).has('2026-12-14')).toBe(false)
+  })
+
+  test('a pause of one calendar keeps that calendar alone off the day', () => {
+    const plan = planOf(apply([pauseOf('certs')]))
+    expect(plan.meta.holidays).toEqual(base.meta.holidays)
+    expect(blockedDays(plan).has('2026-12-14')).toBe(false)
+    expect(blockedDays(plan, 'certs').has('2026-12-14')).toBe(true)
+    expect(blockedDays(plan, 'hfllm').has('2026-12-14')).toBe(false)
+    expect(() => apply([pauseOf('nowhere')])).toThrow(/Unknown course/)
+  })
+
+  test('a free slot for a paused course skips its day, and another course may still take it', () => {
+    const plan = planOf(apply([pauseOf('certs', '2026-12-15')]))
+    const from = parseLocal('2026-12-15T00:00')
+    const slot = (calendar: string) => nextFreeSlot(plan, { from, length: HOUR, calendar, days: 3 })
+    expect(ymd(slot('hfllm')?.s ?? 0)).toBe('2026-12-15')
+    expect(ymd(slot('certs')?.s ?? 0)).not.toBe('2026-12-15')
+  })
+
+  test('saving under an id changes that entry, and removing it leaves the plan as it was', () => {
+    const set = apply([off({ id: 'day-a' }), off({ id: 'day-a', from: '2026-12-15', kind: 'sick' })])
+    expect(planOf(set).meta.days?.filter((entry) => entry.id === 'day-a')).toEqual([
+      { id: 'day-a', kind: 'sick', from: '2026-12-15' },
+    ])
+    const back = apply([{ type: 'day.remove', id: 'day-a' }], set)
+    expect(back.days).toBeUndefined()
+    expect(planOf(back).meta).toEqual(base.meta)
+    expect(() => apply([{ type: 'day.remove', id: 'day-a' }])).toThrow(/Unknown day/)
+  })
+
+  test("a holiday of the plan's own can be taken away, and stays away when the edits are read again", () => {
+    const edits = apply([{ type: 'day.remove', id: `holiday-${holiday}` }])
+    expect(planOf(edits).meta.holidays).not.toContain(holiday)
+    expect(planOf(parseEdits(structuredClone(edits))).meta.holidays).not.toContain(holiday)
+  })
+
+  test('an entry that ends before it starts, or runs past a year, is refused', () => {
+    expect(() => parseChange(off({ to: '2026-12-01' }))).toThrow(/entry/)
+    expect(() => parseChange(off({ to: '2028-12-14' }))).toThrow(/entry/)
+    expect(() => parseChange(off({ from: '2026-02-30' }))).toThrow(/entry/)
+    expect(parseChange(off({ to: '2026-12-14', name: '  ' }))).toEqual(off({}))
+  })
+
+  test('a session moved onto a day its calendar is paused on is warned about', () => {
+    const moved = firstSessionOf('certs')
+    if (!moved) throw new Error('No session')
+    const paused = planOf(apply([pauseOf('certs')]))
+    const move: PlanChange = {
+      type: 'event.patch',
+      uid: moved.uid,
+      patch: { start: '2026-12-14T19:00', end: '2026-12-14T20:00' },
+    }
+    expect(previewUpdate(paused, [move], NOW).warnings.map((w) => w.rule)).toContain('holiday')
+  })
+})
+
+const open = (plan: Plan, calendar: string) =>
+  plan.events
+    .filter((e) => e.calendar === calendar && isSession(e) && !e.done && !e.rrule && e.kind !== 'review')
+    .toSorted((a, b) => a.start.localeCompare(b.start))
+
+describe('events.slide', () => {
+  const day = slid.start.slice(0, 10)
+  const before = planOf(apply([SLIDE_DAY]))
+  const after = planOf(apply([SLIDE_DAY, { type: 'events.slide', from: day, calendars: ['certs'] }]))
+
+  test('no open session of the course stays on the day off, and their order is kept', () => {
+    expect(open(before, 'certs').some((e) => e.start.startsWith(day))).toBe(true)
+    expect(open(after, 'certs').some((e) => e.start.startsWith(day))).toBe(false)
+    expect(open(after, 'certs').map((e) => e.uid)).toEqual(open(before, 'certs').map((e) => e.uid))
+  })
+
+  test('each session takes the slot of the one after it, and the last goes past the old end', () => {
+    const was = open(before, 'certs').filter((e) => e.start >= day)
+    const now = open(after, 'certs').filter((e) => e.start >= day)
+    const freed = was.filter((e) => !e.start.startsWith(day)).map((e) => e.start)
+    expect(now.slice(0, freed.length).map((e) => e.start)).toEqual(freed)
+    expect(itemAt(now, now.length - 1).start > itemAt(was, was.length - 1).start).toBe(true)
+    for (const [i, e] of now.entries()) {
+      expect(parseLocal(e.end) - parseLocal(e.start)).toBe(
+        parseLocal(itemAt(was, i).end) - parseLocal(itemAt(was, i).start),
+      )
+    }
+  })
+
+  test('sessions before the day, other calendars and everything done stay where they were', () => {
+    const moved = after.events.filter((e) => find(before, e.uid)?.start !== e.start)
+    expect(moved.length).toBeGreaterThan(0)
+    expect(moved.every((e) => e.calendar === 'certs' && !e.done && e.start >= day)).toBe(true)
+  })
+
+  test('saving the day alone warns of each open session left on it, and sliding them clears the warning', () => {
+    const left = previewUpdate(base, [SLIDE_DAY], NOW).warnings.filter((w) => w.rule === 'holiday')
+    expect(left.map((w) => w.event.uid)).toEqual(
+      open(before, 'certs')
+        .filter((e) => e.start.startsWith(day))
+        .map((e) => e.uid),
+    )
+    const slidden = previewUpdate(base, [SLIDE_DAY, { type: 'events.slide', from: day, calendars: ['certs'] }], NOW)
+    expect(slidden.warnings.filter((w) => w.rule === 'holiday')).toEqual([])
+  })
+
+  test('a day saved with its slide is one change that does both, and is not refused when nothing is under it', () => {
+    const together = planOf(apply([{ ...SLIDE_DAY, slide: true }]))
+    expect(open(together, 'certs').map((e) => [e.uid, e.start])).toEqual(
+      open(after, 'certs').map((e) => [e.uid, e.start]),
+    )
+    const empty: PlanChange = { type: 'day.save', entry: { kind: 'off', from: '2026-11-22' }, slide: true }
+    expect(parseChange(structuredClone(empty))).toEqual(empty)
+    expect(() => apply([empty])).not.toThrow()
+  })
+
+  test('nothing to slide is refused, so a slide never stores an empty step', () => {
+    expect(() => apply([{ type: 'events.slide', from: day, calendars: ['certs'] }])).toThrow(/No session/)
+  })
+})
+
+describe('a new day off and what happens to the sessions on it, as one change', () => {
+  const day = slid.start.slice(0, 10)
+  const entry: DayDraft = { kind: 'off', from: day }
+  const week = addDays(day, 7)
+  const moves = [{ uid: slid.uid, start: `${week}T19:00`, end: toLocalString(parseLocal(`${week}T19:00`) + HOUR) }]
+  const busyDay = session({
+    calendar: 'personal',
+    title: 'Busy',
+    start: `${day}T00:00`,
+    end: `${addDays(day, 1)}T00:00`,
+  })
+  const wholeBusy: NewEvent = { ...busyDay, allDay: true }
+
+  test('the days and the moves a re-balance worked out on them are stored together, as one step', () => {
+    const change: PlanChange = { type: 'day.save', entry, moves }
+    const history = recordChange(emptyHistory(), base, change, apply([change]), undefined, NOW)
+    expect(history.steps).toHaveLength(1)
+    const after = planOf(apply([change]))
+    expect(after.meta.holidays).toContain(day)
+    expect(find(after, slid.uid)).toMatchObject({ start: moves[0]?.start, end: moves[0]?.end })
+    expect(parseChange(structuredClone(change))).toEqual(change)
+  })
+
+  test("the days carry the re-balance's sittings too, each split as event.split splits it, in the same step", () => {
+    const half = length(slid) / 2
+    const at = (from: string) => ({ start: from, end: toLocalString(parseLocal(from) + half) })
+    const splits = [{ uid: slid.uid, parts: [at(`${week}T19:00`), at(`${week}T20:00`)] }]
+    const change: PlanChange = { type: 'day.save', entry, splits }
+    const history = recordChange(emptyHistory(), base, change, apply([change]), undefined, NOW)
+    expect(history.steps).toHaveLength(1)
+    const after = planOf(apply([change]))
+    expect(find(after, slid.uid)).toMatchObject(at(`${week}T19:00`))
+    expect(after.events.filter((e) => e.from === slid.uid).map((e) => e.start)).toEqual([`${week}T20:00`])
+    const busy: PlanChange = { type: 'event.add', event: wholeBusy, splits }
+    expect(find(planOf(apply([busy])), slid.uid)?.start).toBe(`${week}T19:00`)
+    for (const carried of [change, busy]) expect(parseChange(structuredClone(carried))).toEqual(carried)
+
+    const onDayOff = [{ uid: slid.uid, parts: [at(`${day}T19:00`), at(`${week}T20:00`)] }]
+    expect(() => apply([{ type: 'day.save', entry, splits: onDayOff }])).toThrow(/without study/)
+    expect(() => apply([{ type: 'day.save', entry, moves, splits }])).toThrow(/once/)
+    expect(() => parseChange({ type: 'day.save', entry, slide: true, splits })).toThrow(/slide/)
+    expect(() => parseChange({ type: 'day.save', entry, splits: [] })).toThrow(/splits/)
+  })
+
+  test('a busy whole day added by hand takes its slide or its moves in the same change', () => {
+    const slide = planOf(apply([{ type: 'event.add', event: wholeBusy, slide: true }]))
+    expect(blockedDays(slide).has(day)).toBe(true)
+    expect(open(slide, 'certs').some((e) => e.start.startsWith(day))).toBe(false)
+    const moved = planOf(apply([{ type: 'event.add', event: wholeBusy, moves }]))
+    expect(find(moved, slid.uid)?.start).toBe(moves[0]?.start)
+    for (const change of [
+      { type: 'event.add', event: wholeBusy, slide: true },
+      { type: 'event.add', event: wholeBusy, moves },
+    ] satisfies PlanChange[]) {
+      expect(parseChange(structuredClone(change))).toEqual(change)
+    }
+  })
+
+  test('sliding and moving at once is refused, and so is a move that is not a slot', () => {
+    expect(() => parseChange({ type: 'day.save', entry, slide: true, moves })).toThrow(/slide or moves/)
+    expect(() => apply([{ type: 'event.add', event: wholeBusy, slide: true, moves }])).toThrow(/slide or moves/)
+    expect(() => parseChange({ type: 'day.save', entry, moves: [{ uid: slid.uid, start: day }] })).toThrow(/Times/)
+    expect(() => parseChange({ type: 'event.add', event: wholeBusy, moves: [] })).toThrow(/moves/)
+  })
+
+  test('moves are for open single sessions, each once, never onto a day kept off', () => {
+    const slot = moves[0]?.start ?? ''
+    const to = (uid: string, start = slot) => ({ uid, start, end: toLocalString(parseLocal(start) + HOUR) })
+    const save =
+      (...list: ReturnType<typeof to>[]) =>
+      () =>
+        apply([{ type: 'day.save', entry, moves: list }])
+    const marked = apply([{ type: 'events.done', uids: [SESSION], done: true }])
+    const deadline = itemAt(base.events.filter((e) => e.kind === 'milestone'))
+    const trip = apply([{ type: 'day.save', entry: { id: 'trip', kind: 'vacation', from: addDays(day, 40) } }])
+    const repeats = apply([{ type: 'event.add', event: session({ rrule: 'FREQ=WEEKLY;COUNT=3' }) }])
+    const repeating = itemAt(repeats.added).uid
+    expect(() => apply([{ type: 'day.save', entry, moves: [to(SESSION)] }], marked)).toThrow(/open session/)
+    expect(save(to(deadline.uid))).toThrow(/open session/)
+    expect(() => apply([{ type: 'day.save', entry, moves: [to('away-trip@learning-curve')] }], trip)).toThrow(
+      /open session/,
+    )
+    expect(() => apply([{ type: 'day.save', entry, moves: [to(repeating)] }], repeats)).toThrow(/open session/)
+    expect(save(to('nobody@learning-curve'))).toThrow(/open session/)
+    expect(save(to(slid.uid), to(slid.uid))).toThrow(/once/)
+    expect(save(to(slid.uid, `${day}T10:00`))).toThrow(/without study/)
+    expect(() => apply([{ type: 'event.add', event: wholeBusy, moves: [to(slid.uid, `${day}T10:00`)] }])).toThrow(
+      /without study/,
+    )
+  })
+
+  test('only time away that keeps study off may take a slide or moves when it is added', () => {
+    expect(() => apply([{ type: 'event.add', event: busyDay, slide: true }])).toThrow(/whole day/)
+    expect(() => apply([{ type: 'event.add', event: { ...wholeBusy, availability: 'free' }, moves }])).toThrow(
+      /whole day/,
+    )
+  })
+})
+
+const whole = (from: string, more: Partial<NewEvent> = {}): NewEvent =>
+  session({ calendar: 'personal', title: 'Busy', start: `${from}T00:00`, end: `${addDays(from, 1)}T00:00`, ...more })
+const roundTrip = (change: PlanChange) => expect(parseChange(structuredClone(change))).toEqual(change)
+const busyOn = (from: string, more: Partial<NewEvent> = {}) =>
+  apply([{ type: 'event.add', event: { ...whole(from, more), allDay: true } }])
+
+describe('a re-balance keeps off the days without study, as the moves riding on a day off do', () => {
+  const day = slid.start.slice(0, 10)
+  const dayOff: PlanChange = { type: 'day.save', entry: { kind: 'off', from: day } }
+  const long = length(find(base, SESSION))
+  const at = (start: string) => ({ start, end: toLocalString(parseLocal(start) + long) })
+  const half = (start: string) => ({ start, end: toLocalString(parseLocal(start) + long / 2) })
+  const moved = (start: string): Extract<PlanChange, { type: 'events.move' }> => ({
+    type: 'events.move',
+    reason: 'rebalance',
+    calendar: 'certs',
+    moves: [{ uid: SESSION, ...at(start) }],
+  })
+  const split = (start: string): PlanChange => ({
+    type: 'events.move',
+    reason: 'rebalance',
+    calendar: 'certs',
+    moves: [],
+    splits: [{ uid: SESSION, parts: [half(start), half(`${addDays(day, 7)}T07:00`)] }],
+  })
+  // Every day keeps a window from 22:00 to 01:00, so the hour after midnight is the evening's study.
+  const nights: PlanChange = {
+    type: 'plan.studyTime',
+    windows: [0, 1, 2, 3, 4, 5, 6].map((d) => ({ day: d, from: '22:00', to: '01:00' })),
+  }
+
+  test('a move or a sitting onto a day set apart earlier in the same update is refused', () => {
+    expect(() => apply([dayOff, moved(`${day}T07:00`)])).toThrow(/without study/)
+    expect(() => apply([dayOff, split(`${day}T07:00`)])).toThrow(/without study/)
+    expect(() => apply([moved(`${day}T07:00`)])).not.toThrow()
+    expect(() => apply([split(`${day}T07:00`)])).not.toThrow()
+    // A move asked by name is the person's own: it stays a warning.
+    expect(() => apply([dayOff, { ...moved(`${day}T07:00`), reason: undefined }])).not.toThrow()
+  })
+
+  test("after midnight inside the evening's window it is the evening's study, for a re-balance and a day off alike", () => {
+    expect(() => apply([nights, dayOff, moved(`${day}T00:00`)])).not.toThrow()
+    expect(() => apply([nights, dayOff, moved(`${day}T23:00`)])).toThrow(/without study/)
+    expect(() => apply([nights, { ...dayOff, moves: [{ uid: SESSION, ...at(`${day}T00:00`) }] }])).not.toThrow()
+    expect(() => apply([dayOff, moved(`${day}T00:00`)])).toThrow(/without study/)
+  })
+})
+
+describe('a change that newly keeps study off days carries what happens to the sessions on them', () => {
+  const day = slid.start.slice(0, 10)
+  const week = addDays(day, 7)
+  const moves = [{ uid: slid.uid, start: `${week}T19:00`, end: toLocalString(parseLocal(`${week}T19:00`) + HOUR) }]
+  // A day no session is on, a week before the one with sessions: time away there lands on nothing.
+  const quiet = itemAt(
+    Array.from({ length: 60 }, (_, i) => addDays('2026-12-01', i)).filter(
+      (d) => d > day && !base.events.some((e) => isSession(e) && e.start.startsWith(d)),
+    ),
+  )
+  const onDay = { start: `${day}T00:00`, end: `${addDays(day, 1)}T00:00` }
+
+  test('a busy whole day dragged onto sessions takes the moves in the same step', () => {
+    const busy = busyOn(quiet)
+    const uid = added(busy).uid
+    const change: PlanChange = { type: 'event.patch', uid, patch: onDay, moves }
+    const after = planOf(apply([change], busy))
+    expect(find(after, uid)?.start).toBe(onDay.start)
+    expect(find(after, slid.uid)?.start).toBe(moves[0]?.start)
+    roundTrip(change)
+  })
+
+  test('a day set apart moved onto sessions slides them past it', () => {
+    const trip = apply([{ type: 'day.save', entry: { id: 'trip', kind: 'vacation', from: quiet } }])
+    const after = planOf(
+      apply([{ type: 'event.patch', uid: 'away-trip@learning-curve', patch: onDay, slide: true }], trip),
+    )
+    expect(blockedDays(after).has(day)).toBe(true)
+    expect(open(after, 'certs').some((e) => e.start.startsWith(day))).toBe(false)
+  })
+
+  test('study turned off on a whole day, a repeat moved one day, and a kind kept off by default carry them too', () => {
+    const busy = busyOn(day)
+    const uid = added(busy).uid
+    const studyOn = apply([{ type: 'event.patch', uid, patch: { study: true } }], busy)
+    const turnedOff: PlanChange = { type: 'event.patch', uid, patch: { study: false }, moves }
+    expect(find(planOf(apply([turnedOff], studyOn)), slid.uid)?.start).toBe(moves[0]?.start)
+    const repeats = busyOn(quiet, { rrule: 'FREQ=WEEKLY;COUNT=2' })
+    const detach: PlanChange = { type: 'event.detach', uid: added(repeats).uid, day: quiet, ...onDay, moves }
+    expect(find(planOf(apply([detach], repeats)), slid.uid)?.start).toBe(moves[0]?.start)
+    const studying = apply([
+      { type: 'plan.away', kind: 'vacation', switches: { dayOff: true, study: true } },
+      { type: 'day.save', entry: { kind: 'vacation', from: day } },
+    ])
+    const usual: PlanChange = { type: 'plan.away', kind: 'vacation', switches: null, slide: true }
+    expect(open(planOf(apply([usual], studying)), 'certs').some((e) => e.start.startsWith(day))).toBe(false)
+    for (const change of [turnedOff, detach, usual]) roundTrip(change)
+  })
+
+  test('a change that keeps no new day off takes neither', () => {
+    expect(() => apply([{ type: 'event.patch', uid: SESSION, patch: { title: 'Renamed' }, slide: true }])).toThrow(
+      /keeps study off/,
+    )
+    expect(() => apply([{ type: 'plan.away', kind: 'note', switches: { dayOff: true, study: true }, moves }])).toThrow(
+      /keeps study off/,
+    )
+    expect(() => parseChange({ type: 'event.patch', uid: SESSION, patch: onDay, slide: true, moves })).toThrow(
+      /slide or moves/,
+    )
+  })
+})
+
 describe('settings', () => {
   test('the weekly budget and the day limit go into the meta, and back out', () => {
     const set = apply([
@@ -1036,6 +1572,36 @@ describe('settings', () => {
     expect(back.budget).toBeUndefined()
     expect(planOf(back).meta.dayLimit).toBeUndefined()
     expect(parseEdits(structuredClone(set))).toEqual(set)
+  })
+
+  test('the quiet switch, good hours, the streak shown and a paused week go into the meta, and back out', () => {
+    const set = apply([
+      { type: 'plan.quiet', on: true },
+      { type: 'plan.goodHours', on: true },
+      { type: 'plan.streak', shown: false },
+      { type: 'streak.pause', week: '2026-12-07', paused: true },
+      { type: 'streak.pause', week: '2026-11-30', paused: true },
+    ])
+    expect(planOf(set).meta).toMatchObject({
+      quiet: true,
+      goodHours: true,
+      streak: { off: true, paused: ['2026-11-30', '2026-12-07'] },
+    })
+    expect(parseEdits(structuredClone(set))).toEqual(set)
+    const back = apply(
+      [
+        { type: 'plan.quiet', on: false },
+        { type: 'plan.goodHours', on: false },
+        { type: 'plan.streak', shown: true },
+        { type: 'streak.pause', week: '2026-12-07', paused: false },
+        { type: 'streak.pause', week: '2026-11-30', paused: false },
+      ],
+      set,
+    )
+    expect(back.quiet).toBeUndefined()
+    expect(back.streak).toBeUndefined()
+    expect(() => parseChange({ type: 'streak.pause', week: '2026-12-08', paused: true })).toThrow(/Monday/)
+    expect(() => parseChange({ type: 'week.capacity', week: '2026-12-08', capacity: { share: 0.5 } })).toThrow(/Monday/)
   })
 
   test('hours are kept to the half hour inside their range, and an update cannot carry them', () => {
@@ -1205,6 +1771,52 @@ describe('several sessions', () => {
     const history = recordChange(emptyHistory(), base, change, apply([change]))
     expect(history.steps).toHaveLength(1)
     expect(history.steps[0]?.subject).toBe(base.calendars.find((c) => c.id === 'certs')?.name)
+  })
+
+  test('a re-balance of several calendars is one step, named after all of them', () => {
+    const change = parseChange({ ...EXAMPLES['events.move'], calendars: ['certs', 'hfllm'] })
+    expect(change).toMatchObject({ calendar: 'certs', calendars: ['certs', 'hfllm'] })
+    const history = recordChange(emptyHistory(), base, change, apply([change]))
+    const name = (id: string) => base.calendars.find((c) => c.id === id)?.name
+    expect(history.steps).toHaveLength(1)
+    expect(history.steps[0]?.subject).toBe(`${name('certs')}, ${name('hfllm')}`)
+    expect(() => apply([{ ...EXAMPLES['events.move'], calendars: ['certs', 'nope'] }])).toThrow(
+      'Unknown calendar "nope"',
+    )
+    expect(() => parseChange({ ...EXAMPLES['events.move'], calendars: 'certs' })).toThrow('calendars must list')
+  })
+
+  test("a re-balance's sittings are the same step: the first part keeps the uid, the others link to it", () => {
+    const { uid, parts } = EXAMPLES['event.split']
+    const change = parseChange({ ...EXAMPLES['events.move'], moves: [], splits: [{ uid, parts }] })
+    expect(change).toMatchObject({ type: 'events.move', moves: [], splits: [{ uid, parts }] })
+    const history = recordChange(emptyHistory(), base, change, apply([change]))
+    expect(history.steps).toHaveLength(1)
+    const plan = planOf(apply([change]))
+    expect(find(plan, uid)).toMatchObject(parts[0] ?? {})
+    expect(plan.events.filter((e) => e.from === uid).map((e) => e.start)).toEqual([parts[1]?.start])
+    expect(() => parseChange({ ...EXAMPLES['events.move'], splits: [{ uid, parts: parts.slice(0, 1) }] })).toThrow(
+      'parts must list 2 to 8 slots',
+    )
+    expect(() => parseChange({ type: 'events.move', moves: [] })).toThrow('moves must be a list')
+  })
+
+  test('events.move takes one day of a repeat out of its series, in the same step', () => {
+    const detach = EXAMPLES['event.detach']
+    const move = { uid: detach.uid, day: detach.day, start: detach.start, end: detach.end }
+    const change = parseChange({ type: 'events.move', moves: [...EXAMPLES['events.move'].moves, move] })
+    expect(change.type === 'events.move' ? change.moves : []).toContainEqual(move)
+    const edits = apply([change])
+    const plan = planOf(edits)
+    expect(plan.events.find((e) => e.series === detach.uid)).toMatchObject({
+      seriesDay: detach.day,
+      start: detach.start,
+      end: detach.end,
+    })
+    expect(find(plan, detach.uid)?.skip).toContain(detach.day)
+    expect(find(plan, SESSION)).toMatchObject({ start: '2026-11-23T19:00' })
+    expect(recordChange(emptyHistory(), base, change, edits).steps).toHaveLength(1)
+    expect(() => parseChange({ type: 'events.move', moves: [{ ...move, day: 'Tuesday' }] })).toThrow(/day/)
   })
 
   test('events.move refuses an unknown reason', () => {

@@ -95,7 +95,7 @@ export function TrashDialog({ plan, trash, open, onChange, onClose }: Props) {
       meta={m.trash_hint({ days: TRASH_DAYS })}
       head={
         total > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 text-[13px]">
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 text-[0.8125rem]">
             <label className="flex items-center gap-2 max-md:min-h-11">
               <input
                 type="checkbox"
@@ -126,7 +126,7 @@ export function TrashDialog({ plan, trash, open, onChange, onClose }: Props) {
             <span className="mr-auto flex flex-wrap items-center gap-2">
               {asking ? (
                 <>
-                  <span className="text-[13px] text-today-ink">
+                  <span className="text-[0.8125rem] text-today-ink">
                     {m.trash_delete_confirm({ count: asking === 'all' ? total : count })}
                   </span>
                   <Button
@@ -168,7 +168,7 @@ export function TrashDialog({ plan, trash, open, onChange, onClose }: Props) {
       }
       onClose={onClose}
     >
-      {total === 0 && <p className="mt-6 mb-2 text-center text-[14px] text-muted">{m.trash_empty()}</p>}
+      {total === 0 && <p className="mt-6 mb-2 text-center text-[0.875rem] text-muted">{m.trash_empty()}</p>}
 
       {trash.calendars.length > 0 && (
         <Section title={m.calendars()}>
@@ -212,7 +212,7 @@ export function TrashDialog({ plan, trash, open, onChange, onClose }: Props) {
       )}
 
       {error && (
-        <p className="mt-2 text-[13px] text-today-ink" role="alert">
+        <p className="mt-2 text-[0.8125rem] text-today-ink" role="alert">
           {error}
         </p>
       )}
@@ -223,7 +223,7 @@ export function TrashDialog({ plan, trash, open, onChange, onClose }: Props) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <>
-      <h3 className="mt-4 mb-1.5 text-[13px] font-semibold text-muted">{title}</h3>
+      <h3 className="mt-4 mb-1.5 text-[0.8125rem] font-semibold text-muted">{title}</h3>
       <ul className="grid grid-cols-[minmax(0,1fr)] gap-1">{children}</ul>
     </>
   )
@@ -246,7 +246,7 @@ function Row({ color, title, detail, daysLeft, picked, busy, onPick, onRestore, 
   // On a phone the controls take a second line under the title, which would otherwise be squeezed to nothing.
   return (
     <li
-      className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] items-center gap-x-2.5 gap-y-1 rounded-xl border border-line-soft py-2 pr-3 pl-1.5 text-[13.5px] md:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto_auto]"
+      className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] items-center gap-x-2.5 gap-y-1 rounded-xl border border-line-soft py-2 pr-3 pl-1.5 text-[0.84375rem] md:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto_auto]"
       style={calendarColor(color)}
     >
       <label className="grid place-items-center self-stretch px-1.5 max-md:row-span-2 max-md:min-h-11 max-md:min-w-11">
@@ -255,10 +255,10 @@ function Row({ color, title, detail, daysLeft, picked, busy, onPick, onRestore, 
       <Dot className="size-2.5" />
       <span className="min-w-0 max-md:col-span-3">
         <b className="block truncate font-medium">{title}</b>
-        <small className="block truncate text-[12.5px] text-muted tabular-nums">{detail}</small>
+        <small className="block truncate text-[0.78125rem] text-muted tabular-nums">{detail}</small>
       </span>
       <em
-        className={`text-[12.5px] whitespace-nowrap not-italic tabular-nums max-md:col-start-3 ${daysLeft <= 3 ? 'text-today-ink' : 'text-muted'}`}
+        className={`text-[0.78125rem] whitespace-nowrap not-italic tabular-nums max-md:col-start-3 ${daysLeft <= 3 ? 'text-today-ink' : 'text-muted'}`}
       >
         {m.trash_days_left({ count: daysLeft })}
       </em>

@@ -1,14 +1,12 @@
 import { m } from '@lc/i18n/messages'
 import { parseLocal, ymd } from '@lc/plan-domain'
 import {
-  Briefcase,
   Button,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Hint,
-  Kbd,
   Menu,
+  MoveHorizontal,
   PanelRight,
   Plus,
   Redo2,
@@ -17,14 +15,11 @@ import {
   SlidersHorizontal,
   stickyTop,
   Undo2,
-  ZoomIn,
-  ZoomOut,
   type MenuItem,
-  Link2,
 } from '@lc/ui'
-import { useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
-import { ScreenButtons } from '../../../shared/ui'
+import { MonthPicker, ScreenButtons } from '../../../shared/ui'
 import type { PlannerViewState } from '../model/use-planner-view'
 
 interface Props {
@@ -33,9 +28,16 @@ interface Props {
   mod: string
   /** The rows of the `⋮` menu */
   menu: MenuItem[]
+  /** The rows of the display menu: how the calendar looks */
+  display: MenuItem[]
   onSearch: () => void
   /** Present when the plan can be edited */
   onNewEvent?: (() => void) | undefined
+  /**
+   * Present when the plan can be edited: opens Reschedule from today. It waits, dimmed, while a change is shown: the
+   * focus comes back to it when that change is dropped
+   */
+  reschedule?: { open: () => void; disabled: boolean } | undefined
   /** Present when the plan can be edited: `can` says whether there is a step to take */
   history?:
     | {
@@ -48,8 +50,13 @@ interface Props {
         redoLabel?: string | undefined
       }
     | undefined
-  /** The label and calendar filters: one line above the bar */
+  /** The calendars shown: on the actions' line of the bar */
   children: ReactNode
+  /**
+   * Shown over the calendars' button while it is given: it stays under it, unseen, so the height does not change
+   * whatever the line holds, and the summary stays in sight beside it
+   */
+  selection?: ReactNode
   /** Shown at the end of the calendars' line, on a phone too */
   summary?: ReactNode
   /**
@@ -61,6 +68,8 @@ interface Props {
   fullscreen?: { on: boolean; toggle: () => void } | undefined
   /** Present in the wide layout: the switches of the side panels */
   panels?: MenuItem[] | undefined
+  /** What comes next: at the end of the bar where the app's own bar, which says it, is gone */
+  next?: ReactNode
   /** Something in the `⋮` menu waits for the person, such as a calendar app to sign in to again */
   attention?: boolean | undefined
 }
@@ -74,39 +83,35 @@ const PINNED =
 const COMPACT =
   'relative max-2xl:px-2.5 max-2xl:[&>.lc-label]:sr-only max-2xl:[&>.lc-label]:top-0 max-2xl:[&>.lc-label]:left-0 max-2xl:[&>kbd]:hidden'
 const STEP =
-  'grid size-9 place-items-center rounded-[10px] border border-line bg-surface whitespace-nowrap transition-[background-color,transform] duration-150 hover:bg-surface-2 motion-safe:active:scale-[0.96] disabled:opacity-40 disabled:hover:bg-surface motion-safe:disabled:active:scale-100'
+  'hit grid size-9 place-items-center rounded-[10px] border border-line bg-surface whitespace-nowrap transition-[background-color,transform] duration-150 hover:bg-surface-2 motion-safe:active:scale-[0.96] disabled:opacity-40 disabled:hover:bg-surface motion-safe:disabled:active:scale-100'
 
 /**
- * The calendars on one line, then one bar that touches the calendar: which view and period, how it shows (zoom, work
- * week, whole day), search and editing. Nothing else stands between the bar and the days it drives.
+ * One bar that touches the calendar: what is looked at first (the view, the period, the calendars and how they
+ * look), then what is done (search, undo, re-balance, a new event). Nothing else stands between the bar and the days
+ * it drives.
  */
 export function PlannerToolbar({
   nav,
   mod,
   menu,
+  display,
   onSearch,
   onNewEvent,
+  reschedule,
   history,
   children,
+  selection,
   summary,
   pinned = false,
   fullscreen,
   panels,
+  next,
   attention = false,
 }: Props) {
-  const datePicker = useRef<HTMLInputElement>(null)
-  const timeGrid = nav.view === 'week' || nav.view === 'day'
+  const selecting = selection !== undefined && selection !== null && selection !== false
   return (
-    // The single column may not grow with its content: the calendar chips scroll inside their row instead.
-    <div className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-2.5 print:hidden">
-      {/* One line whatever the number of calendars: it scrolls sideways and never pushes the calendar down. */}
-      <div
-        data-row="filters"
-        className="flex [scrollbar-width:none] items-center gap-2 overflow-x-auto md:[scrollbar-width:thin]"
-      >
-        {children}
-        {summary !== undefined && summary !== false && <div className="ml-auto flex-none pl-2">{summary}</div>}
-      </div>
+    // The single column may not grow with its content.
+    <div className="mb-3 grid grid-cols-[minmax(0,1fr)] print:hidden">
       <div
         ref={pinned ? stickyTop : undefined}
         data-row="controls"
@@ -131,6 +136,7 @@ export function PlannerToolbar({
             aria-label={m.palette_navigate()}
             className="order-last flex w-full items-center gap-1.5 md:order-none md:w-auto"
           >
+            <Button onClick={nav.today}>{m.go_today()}</Button>
             <button
               type="button"
               className={STEP}
@@ -140,26 +146,6 @@ export function PlannerToolbar({
             >
               <ChevronLeft size={18} aria-hidden />
             </button>
-            <h2 className="relative mx-0.5 flex-1 text-center md:min-w-[170px] md:flex-none">
-              <button
-                type="button"
-                className="w-full rounded-lg px-2 py-1.5 text-[14px]/[1.2] font-semibold whitespace-nowrap hover:bg-surface-2 md:text-[16px]/[1.2]"
-                data-tip={m.jump_to_date()}
-                onClick={() => datePicker.current?.showPicker()}
-              >
-                {nav.title}
-              </button>
-              {/* The native date picker opens from the title; the field itself stays out of sight and out of the tab order. */}
-              <input
-                ref={datePicker}
-                type="date"
-                tabIndex={-1}
-                aria-label={m.jump_to_date()}
-                className="pointer-events-none absolute bottom-0 left-1/2 size-px opacity-0"
-                value={ymd(nav.anchorDay)}
-                onChange={(e) => e.target.value && nav.goTo(parseLocal(`${e.target.value}T00:00`))}
-              />
-            </h2>
             <button
               type="button"
               className={STEP}
@@ -169,88 +155,63 @@ export function PlannerToolbar({
             >
               <ChevronRight size={18} aria-hidden />
             </button>
-            <Button onClick={nav.today}>{m.go_today()}</Button>
+            <h2 className="relative mx-0.5 min-w-0 flex-1 text-center md:min-w-[170px] md:flex-none">
+              <MonthPicker
+                className="hit w-full rounded-lg px-2 py-1.5 text-[0.875rem]/[1.2] font-semibold hover:bg-surface-2 md:text-[1rem]/[1.2]"
+                label={m.jump_to_date()}
+                tip={m.jump_to_date()}
+                value={ymd(nav.anchorDay)}
+                onChange={(day) => nav.goTo(parseLocal(`${day}T00:00`))}
+              >
+                <span className="block text-balance md:truncate">{nav.title}</span>
+              </MonthPicker>
+            </h2>
           </div>
         )}
-        <div role="group" aria-label={m.view()} className="hidden items-center gap-1.5 md:flex">
-          {timeGrid && (
-            <div role="group" aria-label={m.time_scale()} className="flex gap-1.5">
-              <button
-                type="button"
-                className={STEP}
-                aria-label={m.zoom_out()}
-                data-tip={m.zoom_out()}
-                disabled={!nav.canZoomOut}
-                onClick={nav.zoomOut}
-              >
-                <ZoomOut size={16} aria-hidden />
-              </button>
-              <button
-                type="button"
-                className={STEP}
-                aria-label={m.zoom_in()}
-                data-tip={m.zoom_in()}
-                disabled={!nav.canZoomIn}
-                onClick={nav.zoomIn}
-              >
-                <ZoomIn size={16} aria-hidden />
-              </button>
+        {/* How the calendar looks is one menu, so the bar keeps to its lines and the calendar starts where it does in
+            every other view. */}
+        <div className="hidden md:block">
+          <Menu label={m.calendar_display()} icon={<SlidersHorizontal size={16} aria-hidden />} items={display} />
+        </div>
+        {/* The slot asks room enough for a selection's bar, which lies over it: from `md` it shares a line
+            with the period, or with the actions under it when that line has too little; on a phone, where the actions
+            leave too little beside them, it is a line of its own. */}
+        <div
+          data-row="filters"
+          className="flex min-w-0 basis-full items-center md:flex-[1_1_260px] lg:flex-[1_1_420px]"
+        >
+          <div className="relative min-w-0 flex-1">
+            <div inert={selecting} className={`flex items-center gap-1.5 ${selecting ? 'invisible' : ''}`}>
+              {children}
+            </div>
+            {/* Over the button, not in its place: the line keeps its height and the calendar stays. The inset leaves
+                room for the focus rings, which the sideways scroll would cut. */}
+            {selecting && (
+              <div className="absolute -inset-1 flex [scrollbar-width:none] items-center overflow-x-auto p-1">
+                {selection}
+              </div>
+            )}
+          </div>
+          {/* Beside the bar too: the week's hours are what a moved group changes. */}
+          {summary !== undefined && summary !== false && (
+            <div data-summary className="flex-none pl-2">
+              {summary}
             </div>
           )}
-          {/* The switches of how the grid shows share one menu, so the week's bar keeps to one line and the calendar
-              starts where it does in every other view. */}
-          {(timeGrid || nav.view === 'month') && (
-            <Menu
-              label={m.calendar_display()}
-              icon={<SlidersHorizontal size={16} aria-hidden />}
-              items={[
-                ...(nav.view === 'week'
-                  ? [
-                      {
-                        id: 'work-week',
-                        label: m.work_week(),
-                        icon: <Briefcase size={15} aria-hidden />,
-                        keys: '5',
-                        checked: nav.workWeek,
-                        run: nav.toggleWorkWeek,
-                      },
-                    ]
-                  : []),
-                ...(timeGrid
-                  ? [
-                      {
-                        id: 'full-day',
-                        label: m.full_day(),
-                        icon: <Clock size={15} aria-hidden />,
-                        keys: 'F',
-                        checked: nav.fullDay,
-                        run: nav.toggleFullDay,
-                      },
-                    ]
-                  : []),
-                {
-                  id: 'threads',
-                  label: m.show_threads(),
-                  icon: <Link2 size={15} aria-hidden />,
-                  keys: 'K',
-                  checked: nav.threads,
-                  run: nav.toggleThreads,
-                },
-              ]}
-            />
-          )}
         </div>
-        <div className="ml-auto flex items-center gap-1.5">
-          <Hint title={m.help_event_title()} text={m.help_event()} />
-          <Button
-            className={`hidden items-center gap-2 text-muted md:flex ${COMPACT}`}
-            icon={<Search size={15} aria-hidden />}
-            label={m.search()}
+        {/* As tall with New event as without it, so the calendar stays put while a change is shown. */}
+        <div data-row="actions" className="ml-auto flex min-h-10 items-center gap-1.5">
+          {/* A button, not a field: the search is typed in the panel it opens. */}
+          <button
+            type="button"
+            className={`${STEP} max-md:hidden`}
+            aria-label={m.search()}
             data-tip={`${m.palette_title()} · ${mod} K`}
             onClick={onSearch}
           >
-            <Kbd>{mod} K</Kbd>
-          </Button>
+            <Search size={17} aria-hidden />
+          </button>
+          <Hint title={m.help_event_title()} text={m.help_event()} />
           {history && (
             <div role="group" aria-label={m.history()} className="hidden gap-1.5 md:flex">
               <button
@@ -275,6 +236,16 @@ export function PlannerToolbar({
               </button>
             </div>
           )}
+          {reschedule && (
+            <Button
+              className="hidden items-center gap-1.5 max-lg:px-2.5 md:flex max-lg:[&>.lc-label]:sr-only"
+              icon={<MoveHorizontal size={16} aria-hidden />}
+              label={m.reschedule()}
+              data-tip={m.reschedule_hint()}
+              disabled={reschedule.disabled}
+              onClick={reschedule.open}
+            />
+          )}
           {onNewEvent && (
             <Button
               primary
@@ -286,9 +257,16 @@ export function PlannerToolbar({
             />
           )}
           {history && <Hint title={m.help_history_title()} text={m.help_history()} className="max-md:hidden" />}
-          <Menu label={m.more_actions()} items={menu} dot={attention} />
+          {/* A reader changes nothing: with no row for a wide screen the button goes there too. */}
+          <Menu
+            label={m.more_actions()}
+            items={menu}
+            dot={attention}
+            className={menu.some((item) => item.className === undefined) ? '' : 'md:hidden'}
+          />
           <Hint title={m.help_more_title()} text={m.help_more()} />
-          <div className="hidden items-center gap-1.5 md:flex">
+          <div className="hidden items-center gap-1.5 md:not-empty:flex">
+            {next}
             {panels && <Menu label={m.side_panels()} icon={<PanelRight size={17} aria-hidden />} items={panels} />}
             {/* The app's bar has Expand and Full screen; where it is gone the pinned bar has them. */}
             {pinned && (

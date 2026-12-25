@@ -1,2 +1,7 @@
 export { useBusy, type BusySource } from './model/use-busy'
+export { useHiddenOthers } from './model/use-hidden-others'
+export { placeBusyOf } from './model/place-busy'
+export { useOthers, type OtherCalendars, type OthersSource } from './model/use-others'
 export { BusyFeedDialog } from './ui/BusyFeedDialog'
+export { OtherCalendarRows, otherOrigin } from './ui/OtherCalendarRows'
+export { OtherEventCard, otherWhen } from './ui/OtherEventCard'

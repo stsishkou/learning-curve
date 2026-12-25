@@ -1,6 +1,6 @@
 import { m } from '@lc/i18n/messages'
 import { LABEL_MAX, cleanLabel, planLabels, type Plan, type PlanChange, type PlanLabel } from '@lc/plan-domain'
-import { Button, Eye, EyeOff, INPUT, Pencil, Tag, Trash2 } from '@lc/ui'
+import { Button, calendarColor, Eye, EyeOff, INPUT, Pencil, Tag, Trash2 } from '@lc/ui'
 import { useId, useState, type KeyboardEvent } from 'react'
 
 interface Props {
@@ -17,10 +17,10 @@ export function LabelsSection({ plan, onChange }: Props) {
   const shown = plan.calendars.filter((c) => !c.hidden).map((c) => c.id)
   return (
     <section className="mt-4" aria-labelledby={heading}>
-      <h3 id={heading} className="mb-0.5 text-[13px] font-semibold text-muted">
+      <h3 id={heading} className="mb-0.5 text-[0.8125rem] font-semibold text-muted">
         {m.labels()}
       </h3>
-      <p className="mb-2 text-[12.5px] text-muted">{m.labels_hint()}</p>
+      <p className="mb-2 text-[0.78125rem] text-muted">{m.labels_hint()}</p>
       <ul className="grid gap-1">
         {labels.map((label) => (
           <LabelRow
@@ -92,14 +92,14 @@ function LabelRow({ plan, label, canHide, onChange }: RowProps) {
           />
         </form>
       ) : (
-        <span className={`min-w-0 flex-1 truncate text-[14px] font-medium ${allHidden ? 'text-muted' : ''}`}>
+        <span className={`min-w-0 flex-1 truncate text-[0.875rem] font-medium ${allHidden ? 'text-muted' : ''}`}>
           {label.name}
         </span>
       )}
-      <span className="flex flex-none items-center gap-1.5 text-[12.5px] text-muted tabular-nums" data-tip={names}>
+      <span className="flex flex-none items-center gap-1.5 text-[0.78125rem] text-muted tabular-nums" data-tip={names}>
         <span className="flex -space-x-1" aria-hidden>
           {calendars.slice(0, 5).map((c) => (
-            <i key={c.id} className="size-2.5 rounded-full ring-2 ring-surface" style={{ background: c.color }} />
+            <i key={c.id} className="size-2.5 rounded-full bg-cal ring-2 ring-surface" style={calendarColor(c.color)} />
           ))}
         </span>
         <span className="hidden md:inline">{m.calendars_count({ count: calendars.length })}</span>

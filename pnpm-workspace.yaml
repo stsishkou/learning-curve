@@ -5,12 +5,17 @@ packages:
 
 # One version of each shared dependency for the whole workspace: packages reference these as `catalog:`.
 catalog:
+  '@codemirror/commands': 6.11.1
   '@codemirror/lang-json': 6.0.2
+  '@codemirror/lang-markdown': 6.5.2
   '@codemirror/language': 6.13.1
   '@codemirror/search': 6.7.2
   '@codemirror/state': 6.7.6
   '@codemirror/view': 6.43.15
+  '@fontsource/golos-text': 5.3.1
+  '@fontsource/unbounded': 5.3.1
   '@inlang/paraglide-js': 3.2.2
+  '@internationalized/date': 3.12.4
   '@lezer/highlight': 1.2.5
   '@modelcontextprotocol/sdk': 1.32.2
   '@module-federation/runtime': 2.9.3
@@ -20,24 +25,34 @@ catalog:
   '@storybook/addon-vitest': 10.6.8
   '@storybook/react-vite': 10.6.8
   '@tailwindcss/vite': 4.3.5
+  '@tauri-apps/cli': 2.13.0
   '@types/node': 26.6.6
   '@types/react': 19.3.0
   '@types/react-dom': 19.3.0
+  '@types/web-push': 3.6.4
   '@vitejs/plugin-react': 6.3.0
   '@vitest/browser': 5.1.1
   '@vitest/browser-playwright': 5.1.1
   ajv: 8.20.0
   highs: 1.15.4
   ical.js: 2.2.1
+  jszip: 3.10.2
   lucide-react: 1.77.0
   playwright: 1.65.1
+  # The version react-aria-components depends on, so both share one copy: move them together.
+  react-aria: 3.54.0
+  react-aria-components: 1.23.0
   react-dom: 19.3.1
+  react-markdown: 10.1.0
   react: 19.3.1
+  remark-breaks: 4.0.0
+  remark-gfm: 4.0.1
   storybook: 10.6.8
   tailwindcss: 4.3.5
   tsx: 4.23.15
   vite: 8.3.8
   vitest: 5.1.1
+  web-push: 4.0.0
 
 allowBuilds:
   esbuild: true

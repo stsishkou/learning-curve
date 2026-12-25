@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import { fixtureBase, itemAt } from '../fixtures'
 import { paceForecast } from '../insights/forecast'
-import { MIN_LOGGED, accuracyOf, paceSessions, runningTypical } from './accuracy'
+import { MIN_LOGGED, MIN_PACE_MINUTES, accuracyOf, paceSessions, runningTypical } from './accuracy'
 import { applyChange, type PlanChange } from './changes'
 import { DAY, mondayOf, parseLocal, toLocalString } from './dates'
 import { applyEdits, emptyEdits, type EventPatch, type PlanEdits } from './edits'
@@ -37,6 +37,13 @@ describe('accuracyOf', () => {
     const accuracy = hourLong([90, 90, 90, 90, 90, 90, undefined, undefined])
     expect(accuracy.pace).toBeCloseTo(1.5)
     expect(accuracy.ifPlanned).toBeCloseTo((9 + 2) / 8)
+  })
+
+  test('a session finished within a minute or two is done and keeps its time, but the pace leaves it out', () => {
+    const steady = hourLong([60, 60, 60, 60, 60, 60])
+    const withSlip = hourLong([60, 60, 60, 60, 60, 60, 5])
+    expect(withSlip).toMatchObject({ done: 7, logged: 6, pace: steady.pace, typical: steady.typical })
+    expect(MIN_PACE_MINUTES).toBe(10)
   })
 
   test('gives the typical session as the geometric mean of the ratios, with its 95% interval', () => {

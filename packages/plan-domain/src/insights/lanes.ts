@@ -1,11 +1,12 @@
 import { addDays, DAY, mondayOf, parseLocal, startOfDay, ymd } from '../core/dates'
-import { deadlineOf } from '../core/deadlines'
+import { deadlineOf, examOf, type Exam } from '../core/deadlines'
 import type { PlanDiff } from '../core/diff'
+import { isMissed } from '../core/outcome'
 import { isSession } from '../core/progress'
 import type { Plan, PlanCalendar, PlanEvent } from '../core/types'
 import { courseTarget, finishOf, gapTo, type Target } from './schedule'
 
-export type LaneSessionState = 'done' | 'open' | 'missed'
+export type LaneSessionState = 'done' | 'skipped' | 'open' | 'missed'
 
 export interface LaneSession {
   uid: string
@@ -20,6 +21,8 @@ export interface CalendarLane {
   first: string
   last: string
   deadline: string | null
+  /** Set when the deadline is an exam: its material-by day and the days kept before it */
+  exam?: Exam
   /** The deadline, else the planned finish: what the lane's spare days count to */
   target: Target | null
   /** The day of the last session that is not skipped; null when every one is */
@@ -58,16 +61,25 @@ export function calendarLanes(plan: Plan, now: number | null, hidden: ReadonlySe
     const events = plan.events
       .filter((e) => e.calendar === calendar.id && isSession(e))
       .toSorted((a, b) => a.start.localeCompare(b.start))
-    const [head] = events
-    const tail = events.at(-1)
+    // A review goes back to what was studied: the span of a course is its material's.
+    const material = events.filter((e) => e.kind !== 'review')
+    const [head] = material.length ? material : events
+    const tail = (material.length ? material : events).at(-1)
     if (!head || !tail) return []
     const deadline = deadlineOf(plan, calendar.id)
+    const exam = examOf(plan, calendar.id)
     const open = events.find((e) => !e.done)
     if (!open && (deadline === null || deadline < today)) return []
     const sessions = events.map((e): LaneSession => ({
       uid: e.uid,
       day: e.start.slice(0, 10),
-      state: e.skipped ? 'missed' : e.done ? 'done' : now !== null && parseLocal(e.end) <= now ? 'missed' : 'open',
+      state: e.skipped
+        ? 'skipped'
+        : e.done
+          ? 'done'
+          : now !== null && isMissed(e, now, plan.meta.studyTime)
+            ? 'missed'
+            : 'open',
     }))
     return [
       {
@@ -75,6 +87,7 @@ export function calendarLanes(plan: Plan, now: number | null, hidden: ReadonlySe
         first: head.start.slice(0, 10),
         last: tail.start.slice(0, 10),
         deadline,
+        ...(exam ? { exam } : {}),
         target: courseTarget(plan, calendar.id),
         finish: finishOf(events),
         sessions,

@@ -25,6 +25,7 @@ export const spareText = (spare: number) =>
 /** What a lane's spare days count to, named with its day. */
 export const targetText = (target: Target) => {
   const date = fmtShort(parseLocal(`${target.day}T00:00`))
+  if (target.exam !== undefined) return m.target_material({ date })
   return target.kind === 'deadline' ? m.target_deadline({ date }) : m.target_planned({ date })
 }
 

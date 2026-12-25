@@ -61,12 +61,12 @@ const summary = (text: string) =>
 
 export function Catalog() {
   return (
-    <div className="grid gap-6 font-sans text-[15px]/[1.5] text-ink">
+    <div className="grid gap-6 font-sans text-[0.9375rem]/[1.5] text-ink">
       {SECTIONS.map((section) => {
         const rows = entries.filter((e) => e.section === section).toSorted((a, b) => a.name.localeCompare(b.name))
         return (
           <section key={section}>
-            <h3 className="mb-2 text-[13px] font-semibold tracking-wide text-muted uppercase">
+            <h3 className="mb-2 text-[0.8125rem] font-semibold tracking-wide text-muted uppercase">
               {section.replace('/', ' / ')} · {rows.length}
             </h3>
             <ul className="overflow-hidden rounded-2xl border border-line bg-surface">
@@ -75,12 +75,12 @@ export function Catalog() {
                   key={row.name}
                   className="grid gap-x-4 gap-y-0.5 border-b border-line-soft px-4 py-2.5 last:border-b-0 md:grid-cols-[190px_1fr]"
                 >
-                  <a href={row.href} className="font-semibold text-focus hover:underline" onClick={open}>
+                  <a href={row.href} className="hit font-semibold text-focus hover:underline" onClick={open}>
                     {row.name}
                   </a>
                   <span className="min-w-0">
-                    <span className="block text-[14px]">{summary(row.description)}</span>
-                    <span className="block truncate text-[12px] text-muted">
+                    <span className="block text-[0.875rem]">{summary(row.description)}</span>
+                    <span className="block truncate text-[0.75rem] text-muted">
                       {row.source} · {row.stories} {row.stories === 1 ? 'story' : 'stories'}
                     </span>
                   </span>

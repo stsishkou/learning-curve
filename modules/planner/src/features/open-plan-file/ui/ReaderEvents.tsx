@@ -4,6 +4,8 @@ import { hm, HOUR, parseLocal, startOfMonth, type Plan } from '@lc/plan-domain'
 import { calendarColor, Dot, INPUT } from '@lc/ui'
 import { useState } from 'react'
 
+import { DoneMark } from '../../../shared/ui'
+
 /** Every event of the document as a list that can be searched and narrowed to one calendar. */
 export function ReaderEvents({ plan }: { plan: Plan }) {
   const [query, setQuery] = useState('')
@@ -39,13 +41,13 @@ export function ReaderEvents({ plan }: { plan: Plan }) {
             </option>
           ))}
         </select>
-        <span className="text-[12.5px] text-muted tabular-nums">
+        <span className="text-[0.78125rem] text-muted tabular-nums">
           {m.reader_shown({ shown: shown.length, total: plan.events.length })}
         </span>
       </div>
 
       <div className="mt-3 min-h-0 flex-1 overflow-y-auto rounded-xl border border-line-soft">
-        {!shown.length && <p className="px-4 py-10 text-center text-[14px] text-muted">{m.reader_no_events()}</p>}
+        {!shown.length && <p className="px-4 py-10 text-center text-[0.875rem] text-muted">{m.reader_no_events()}</p>}
         {shown.map((e, i) => {
           const s = parseLocal(e.start)
           const end = parseLocal(e.end)
@@ -56,36 +58,41 @@ export function ReaderEvents({ plan }: { plan: Plan }) {
           return (
             <div key={e.uid}>
               {heading && (
-                <h3 className="sticky top-0 z-1 border-b border-line-soft bg-surface-2 px-3 py-1.5 text-[12.5px] font-semibold text-muted">
+                <h3 className="sticky top-0 z-1 border-b border-line-soft bg-surface-2 px-3 py-1.5 text-[0.78125rem] font-semibold text-muted">
                   {heading}
                 </h3>
               )}
               <details className="group border-b border-line-soft last:border-b-0" style={calendarColor(cal?.color)}>
-                <summary className="grid cursor-pointer grid-cols-[92px_1fr_auto] items-baseline gap-x-3 px-3 py-2 text-[13.5px] hover:bg-surface-2 md:grid-cols-[92px_96px_1fr_150px_52px]">
+                <summary className="grid cursor-pointer grid-cols-[92px_1fr_auto] items-baseline gap-x-3 px-3 py-2 text-[0.84375rem] hover:bg-surface-2 md:grid-cols-[92px_96px_1fr_150px_52px]">
                   <span className="text-muted tabular-nums">{fmtDay(s)}</span>
                   <span className="hidden text-muted tabular-nums md:block">
                     {e.allDay ? m.all_day() : `${hm(s)}–${hm(end)}`}
                     {e.rrule ? ' ↻' : ''}
                   </span>
-                  <span className={`min-w-0 truncate group-open:whitespace-normal ${e.done ? 'line-through' : ''}`}>
+                  <span
+                    className={`min-w-0 truncate group-open:whitespace-normal ${e.done || e.skipped ? 'text-muted' : ''}`}
+                  >
                     <Dot className="mr-2 inline-block size-2 -translate-y-px" />
                     {e.title}
+                    {(e.done || e.skipped) && (
+                      <DoneMark unlogged={false} skipped={e.skipped} className="ml-1.5 inline-block" />
+                    )}
                   </span>
-                  <span className="hidden truncate text-[12.5px] text-muted md:block">{cal?.name}</span>
-                  <span className="text-right text-[12.5px] text-muted tabular-nums">
+                  <span className="hidden truncate text-[0.78125rem] text-muted md:block">{cal?.name}</span>
+                  <span className="text-right text-[0.78125rem] text-muted tabular-nums">
                     {e.allDay || e.rrule ? '' : fmtHours((end - s) / HOUR)}
                   </span>
                 </summary>
-                <div className="px-3 pb-3 text-[13px]">
+                <div className="px-3 pb-3 text-[0.8125rem]">
                   <p className="text-muted tabular-nums md:hidden">
                     {e.allDay ? m.all_day() : `${hm(s)}–${hm(end)}`} · {cal?.name}
                   </p>
                   {e.description && (
-                    <pre className="mt-1.5 rounded-[10px] bg-surface-2 px-3 py-2.5 font-sans text-[13px]/[1.55] wrap-anywhere whitespace-pre-wrap">
+                    <pre className="mt-1.5 rounded-[10px] bg-surface-2 px-3 py-2.5 font-sans text-[0.8125rem]/[1.55] wrap-anywhere whitespace-pre-wrap">
                       {e.description}
                     </pre>
                   )}
-                  <code className="mt-1.5 block text-[11.5px] wrap-anywhere text-muted">{e.uid}</code>
+                  <code className="mt-1.5 block text-[0.75rem] wrap-anywhere text-muted">{e.uid}</code>
                 </div>
               </details>
             </div>

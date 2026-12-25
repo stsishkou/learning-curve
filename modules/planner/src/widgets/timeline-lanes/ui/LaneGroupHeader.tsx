@@ -34,11 +34,11 @@ export function LaneGroupHeader({ group, today }: Props) {
     // As wide as the days; the text keeps to the left edge of the view while the days scroll under it.
     <div className="col-span-2 border-b border-line-soft bg-surface-2">
       <div className="sticky left-0 inline-flex items-baseline gap-x-2.5 px-3 pt-2.5 pb-1.5 whitespace-nowrap md:px-4">
-        <span className="flex items-center gap-1.5 self-center text-[13px] font-semibold">
+        <span className="flex items-center gap-1.5 self-center text-[0.8125rem] font-semibold">
           <Tag size={13} aria-hidden className="text-muted" />
           {group.label ?? m.label_none()}
         </span>
-        <span className="text-[12px] text-muted tabular-nums">{facts.join(' · ')}</span>
+        <span className="text-[0.75rem] text-muted tabular-nums">{facts.join(' · ')}</span>
       </div>
     </div>
   )

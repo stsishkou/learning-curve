@@ -7,7 +7,10 @@ const config: StorybookConfig = {
     '../src/docs/*.mdx',
     '../../../packages/ui/src/**/*.stories.tsx',
     '../../../modules/*/src/**/*.stories.tsx',
+    '../src/desktop/*.stories.tsx',
   ],
+  // The desktop window's own page is plain HTML in apps/desktop: served as it is, and framed by a story.
+  staticDirs: [{ from: '../../desktop/ui', to: '/desktop-window' }],
   addons: ['@storybook/addon-docs', '@storybook/addon-a11y', '@storybook/addon-vitest'],
   core: {
     disableTelemetry: true,

@@ -1,9 +1,10 @@
 import { accuracyOf, type Accuracy } from './accuracy'
 import { DAY, mondayOf, parseLocal, startOfDay, ymd } from './dates'
 import { isCustomEvent } from './edits'
+import { isMissed } from './outcome'
 import { isDone, isSession, plannedHours, spentHours } from './progress'
 import { topicOf } from './topics'
-import type { Plan, PlanEvent } from './types'
+import type { Plan, PlanEvent, StudyWindow } from './types'
 
 /** A module of a course: the sessions that share a title once the `(2/3)` counter is taken off. */
 export interface ModuleGoal {
@@ -158,7 +159,11 @@ export function monthGoals(plan: Plan, from: number, to: number): CourseGoal[] {
 export function weekReview(plan: Plan, monday: number, now: number): WeekReview {
   const end = monday + 7 * DAY
   const week = sessionsBetween(plan, monday, end)
-  return { ...tally(week, now), goals: goalsBetween(plan, monday, end), accuracy: accuracyOf(week, plan.events) }
+  return {
+    ...tally(week, now, plan.meta.studyTime),
+    goals: goalsBetween(plan, monday, end),
+    accuracy: accuracyOf(week, plan.events),
+  }
 }
 
 type WeekTally = Omit<WeekReview, 'goals' | 'accuracy'>
@@ -169,7 +174,8 @@ const sessionsBetween = (plan: Plan, from: number, to: number) =>
     return isSession(e) && start >= from && start < to
   })
 
-function tally(week: PlanEvent[], now: number): WeekTally {
+// A session still waiting for its mark on its study day is not missed yet.
+function tally(week: PlanEvent[], now: number, studyTime: readonly StudyWindow[] | undefined): WeekTally {
   const review: WeekTally = { planned: 0, done: 0, spent: 0, sessions: 0, doneSessions: 0, missed: 0, skipped: 0 }
   for (const e of week) {
     review.sessions += 1
@@ -181,7 +187,7 @@ function tally(week: PlanEvent[], now: number): WeekTally {
     } else if (e.skipped) {
       review.missed += 1
       review.skipped += 1
-    } else if (parseLocal(e.end) <= now) {
+    } else if (isMissed(e, now, studyTime)) {
       review.missed += 1
     }
   }
@@ -213,7 +219,7 @@ export function weekOutcomes(plan: Plan, now: number): WeekOutcome[] {
   const weeks: WeekOutcome[] = []
   for (let monday = mondayOf(parseLocal(first)); monday <= now; monday += 7 * DAY) {
     const review = kept.get(ymd(monday))
-    const numbers = review ?? tally(sessionsBetween(plan, monday, monday + 7 * DAY), now)
+    const numbers = review ?? tally(sessionsBetween(plan, monday, monday + 7 * DAY), now, plan.meta.studyTime)
     const { planned, done, spent, missed, skipped } = numbers
     weeks.push({ monday, planned, done, spent, missed, skipped, note: review?.note ?? null })
   }
@@ -226,7 +232,7 @@ export function missedByCalendar(plan: Plan, now: number): Map<string, { missed:
   for (const e of plan.events) if (isSession(e)) byCalendar.set(e.calendar, [...(byCalendar.get(e.calendar) ?? []), e])
   return new Map(
     [...byCalendar].map(([calendar, sessions]) => {
-      const { missed, skipped } = tally(sessions, now)
+      const { missed, skipped } = tally(sessions, now, plan.meta.studyTime)
       return [calendar, { missed, skipped }]
     }),
   )

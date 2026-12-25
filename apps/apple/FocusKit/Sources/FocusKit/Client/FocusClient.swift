@@ -59,6 +59,8 @@ public struct FocusClient: FocusTransport {
     public func events() -> AsyncThrowingStream<FocusSnapshot, any Error> {
         // The server's heartbeat comes every 25 s: a minute of silence is a dead connection.
         var request = request("api/focus/events", timeout: 60)
+        // The server starts the stopwatch when the planner is opened only while a timer listens.
+        request.url?.append(queryItems: [URLQueryItem(name: "as", value: "timer")])
         request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
         let (session, ready) = (session, request)
         return AsyncThrowingStream { continuation in

@@ -23,6 +23,10 @@ public struct FaceView: View {
             case .ring: RingFace(reading: reading, still: still, compact: compact, tint: tint)
             case .grid: GridFace(reading: reading, still: still, compact: compact, tint: tint)
             case .hourglass: HourglassFace(reading: reading, still: still, compact: compact, tint: tint)
+            case .tide: TideFace(reading: reading, still: still, compact: compact, tint: tint)
+            case .candle: CandleFace(reading: reading, still: still, compact: compact, tint: tint)
+            case .sundown: SundownFace(reading: reading, still: still, compact: compact, tint: tint)
+            case .fuse: FuseFace(reading: reading, still: still, compact: compact, tint: tint)
             case .digits: EmptyView()
             }
         }

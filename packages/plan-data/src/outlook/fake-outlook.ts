@@ -37,10 +37,42 @@ export class FakeOutlook {
   revoked = false
   /** Set to answer every Graph call as for an account without a mailbox */
   noMailbox = false
+  /** The client secret Microsoft takes; null takes any. Another is refused as the secret's ID is */
+  secret: string | null = null
   /** The refresh token Microsoft takes now; each use hands out the next one */
   refresh = 'refresh-1'
   exchanged: Record<string, string> = {}
+  /** The account the person signs in with: the owner of its default calendar */
+  account = 'me@outlook.example'
   readonly calendars = new Map<string, string>()
+  /** Calendars made so far, for their ids: one deleted leaves its number unused */
+  private made = 0
+  /** What Graph lists of a calendar beyond its name: its colour, whether it is the default one, its owner */
+  readonly calendarMeta = new Map<string, { hexColor: string; isDefaultCalendar: boolean; owner: string }>()
+
+  /** A calendar the person has in Outlook, the default one or another; `shared` makes it another person's. */
+  addCalendar(
+    name: string,
+    options: { color?: string | undefined; main?: boolean | undefined; shared?: boolean } = {},
+  ) {
+    this.made += 1
+    const id = `cal-${this.made}`
+    this.calendars.set(id, name)
+    this.calendarMeta.set(id, {
+      hexColor: options.color ?? '',
+      isDefaultCalendar: options.main === true,
+      owner: options.shared ? 'colleague@work.example' : this.account,
+    })
+    return id
+  }
+
+  /** An event the person makes in one of their calendars; answers its id. */
+  addEvent(calendar: string, item: Item): string {
+    const id = `AAMk${this.version + 1}=`
+    const type = item.recurrence ? 'seriesMaster' : 'singleInstance'
+    this.put(calendar, { isCancelled: false, ...item, id, type })
+    return id
+  }
   readonly stored = new Map<string, Stored>()
   /** Repeats changed or cancelled on their own, by series id and day */
   readonly exceptions = new Map<string, Map<string, Item | 'cancelled'>>()
@@ -66,6 +98,12 @@ export class FakeOutlook {
     this.stored.delete(id)
   }
 
+  /** A calendar deleted by the person in Outlook, with its events. */
+  removeCalendar(id: string) {
+    this.calendars.delete(id)
+    for (const [key, stored] of this.stored) if (stored.calendar === id) this.stored.delete(key)
+  }
+
   /** One repeat of a series changed by the person in Outlook, or cancelled with `'cancelled'`. */
   repeat(series: string, on: string, patch: Item | 'cancelled') {
     const days = this.exceptions.get(series) ?? new Map<string, Item | 'cancelled'>()
@@ -82,8 +120,35 @@ export class FakeOutlook {
     return this.stored.get(id)?.item
   }
 
-  readonly fetch = (input: string | URL | Request, init: RequestInit = {}): Promise<Response> =>
-    Promise.resolve(this.answer(input, init))
+  /** Set to refuse every change to one repeat of a series, as a Graph outage would */
+  failRepeats = false
+  /** Series with a change to one of their repeats under way */
+  private readonly busy = new Set<string>()
+
+  /** Graph takes a moment over a change to a repeat, and refuses another change to the same series meanwhile. */
+  readonly fetch = async (input: string | URL | Request, init: RequestInit = {}): Promise<Response> => {
+    const series = this.seriesChanged(input, init)
+    if (series === null) return this.answer(input, init)
+    if (this.failRepeats) return failure(500, 'ErrorInternalServerError')
+    if (this.busy.has(series)) return failure(412, 'ErrorIrresolvableConflict')
+    this.busy.add(series)
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      return this.answer(input, init)
+    } finally {
+      this.busy.delete(series)
+    }
+  }
+
+  /** The series whose repeat a request changes, or null. */
+  private seriesChanged(input: string | URL | Request, init: RequestInit): string | null {
+    const method = init.method ?? 'GET'
+    if (method !== 'DELETE' && method !== 'PATCH') return null
+    const url = new URL(input instanceof Request ? input.url : input)
+    const [kind, id = ''] = url.pathname.slice('/v1.0/me/'.length).split('/').map(decodeURIComponent)
+    const repeat = kind === 'events' && !this.stored.has(id) ? this.repeatOf(id) : null
+    return repeat ? String(repeat.series.id) : null
+  }
 
   private answer(input: string | URL | Request, init: RequestInit): Response {
     const url = new URL(input instanceof Request ? input.url : input)
@@ -94,6 +159,7 @@ export class FakeOutlook {
     if (this.revoked) return failure(401, 'InvalidAuthenticationToken')
     const headers = new Headers(init.headers)
     if (headers.get('authorization') !== 'Bearer access') return failure(401, 'InvalidAuthenticationToken')
+    if (url.pathname === '/v1.0/me/calendar') return json(200, { owner: { name: 'Me', address: this.account } })
     if (this.noMailbox) return failure(404, 'MailboxNotEnabledForRESTAPI')
     if (!headers.get('prefer')?.includes('outlook.timezone="Belarus Standard Time"')) return failure(400, 'NoZone')
     const parsed: unknown = body ? JSON.parse(body) : {}
@@ -107,6 +173,14 @@ export class FakeOutlook {
 
   private token(form: URLSearchParams) {
     if (!form.get('scope')?.includes('Calendars.ReadWrite')) return json(400, { error: 'invalid_request' })
+    if (this.secret !== null && form.get('client_secret') !== this.secret) {
+      return json(401, {
+        error: 'invalid_client',
+        error_description:
+          'AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client ' +
+          "secret value, not the client secret ID, for a secret added to app 'id'.\r\nTrace ID: t\r\nCorrelation ID: c",
+      })
+    }
     const grant = { access_token: 'access', expires_in: 3599, scope: 'https://graph.microsoft.com/Calendars.ReadWrite' }
     if (form.get('grant_type') === 'authorization_code') {
       this.exchanged = Object.fromEntries(form)
@@ -118,8 +192,27 @@ export class FakeOutlook {
   }
 
   private calendar(method: string, id: string, part: string, data: Item, query: URLSearchParams) {
+    // Outlook keeps calendar names unique in a mailbox.
+    const named = typeof data.name === 'string' && !part && method !== 'DELETE'
+    if (named && [...this.calendars].some(([other, name]) => other !== id && name === data.name)) {
+      return failure(409, 'ErrorFolderExists')
+    }
+    if (!id && method === 'GET') {
+      const value = [...this.calendars].map(([made, name]) => {
+        const meta = this.calendarMeta.get(made)
+        return {
+          id: made,
+          name,
+          hexColor: meta?.hexColor ?? '',
+          isDefaultCalendar: meta?.isDefaultCalendar ?? false,
+          owner: { name: 'Owner', address: meta?.owner ?? this.account },
+        }
+      })
+      return json(200, { value })
+    }
     if (!id) {
-      const made = `cal-${this.calendars.size + 1}`
+      this.made += 1
+      const made = `cal-${this.made}`
       this.calendars.set(made, String(data.name))
       return json(201, { id: made, name: data.name })
     }
@@ -166,11 +259,14 @@ export class FakeOutlook {
     const days = new Set(Array.isArray(pattern.daysOfWeek) ? pattern.daysOfWeek : [])
     const first = wall(series.start)
     const length = ms(wall(series.end)) - ms(first)
+    const range = isRecord(recurrence.range) ? recurrence.range : {}
+    const until = typeof range.endDate === 'string' ? range.endDate : null
     const changed = this.exceptions.get(String(series.id))
     const out: Item[] = []
     for (let d = Math.max(ms(first.slice(0, 10)), Math.floor((start + MINSK) / DAY) * DAY); d < end + MINSK; d += DAY) {
       const original = d + ms(`1970-01-01T${first.slice(11)}`)
       if (!days.has(WEEKDAYS[new Date(d).getUTCDay()]) || original < ms(first)) continue
+      if (until && day(d) > until) continue
       const exception = changed?.get(day(d))
       if (exception === 'cancelled') continue
       const startAt = new Date(original).toISOString().slice(0, 16)
@@ -197,10 +293,20 @@ export class FakeOutlook {
 
   private view(calendar: string, query: URLSearchParams) {
     const [start, end] = this.range(query)
+    // On the plan's clock, as the items are kept.
+    const touches = (item: Item) => ms(wall(item.start)) < end + MINSK && ms(wall(item.end)) > start + MINSK
     const items = [...this.stored.values()]
       .filter((s) => s.calendar === calendar)
       .flatMap((s) => (s.item.type === 'seriesMaster' ? this.repeats(s.item, start, end) : [s.item]))
-    return json(200, { value: items })
+      .filter(touches)
+    // Graph answers the fields `$select` names and the id, nothing else.
+    const select = query.get('$select')?.split(',')
+    const shown = select
+      ? items.map((item) =>
+          Object.fromEntries(Object.entries(item).filter(([key]) => key === 'id' || select.includes(key))),
+        )
+      : items
+    return json(200, { value: shown })
   }
 
   /** A repeat of a series, by its id `<series>_<day>`. */

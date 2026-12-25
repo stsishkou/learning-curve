@@ -7,6 +7,8 @@ struct DayStrip: View {
     var progress: StudyProgress?
     /// The server's clock, epoch ms
     var now: Double
+    /// The days away the plan holds from today on; today's are named under the date
+    var away: [AwayDay] = []
     /// Switches the menu to the plan's list, where the missed sessions are
     var toPlan: @MainActor () -> Void = {}
 
@@ -17,7 +19,16 @@ struct DayStrip: View {
             HStack(spacing: 8) {
                 Text(verbatim: Self.written(MinskDay.of(now)))
                 Spacer(minLength: 8)
-                if let streak = progress?.streak, streak >= 2 {
+                // The run of weeks the planner counts (REW-mac-weeks); the days in a row only from a server without it.
+                if let weeks = progress?.weeks, weeks >= 2 {
+                    Label {
+                        Text("\(weeks) weeks in a row")
+                    } icon: {
+                        Image(systemName: "flame.fill")
+                            .foregroundStyle(.orange)
+                    }
+                    .foregroundStyle(.secondary)
+                } else if progress?.weeks == nil, let streak = progress?.streak, streak >= 2 {
                     // Orange for the flame alone: as the colour of small text it does not read on a light ground.
                     Label {
                         Text("\(streak) days in a row")
@@ -29,6 +40,18 @@ struct DayStrip: View {
                 }
             }
             .font(.subheadline.weight(.semibold))
+            let today = away.filter { $0.day == MinskDay.of(now) }
+            if !today.isEmpty {
+                // Time away is named as the planner names it, so the day reads as set apart and not as a day missed.
+                Label {
+                    Text(verbatim: today.map(Self.named).joined(separator: " · "))
+                } icon: {
+                    Image(systemName: today.contains { $0.blocks } ? "sun.max" : "tag")
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .help(Text(today.contains { $0.blocks } ? "No study planned today" : "A label of the day"))
+            }
             if board.missed > 0 {
                 Button {
                     toPlan()
@@ -56,6 +79,19 @@ struct DayStrip: View {
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
             }
+        }
+    }
+
+    /// What a day away is called: its own name, or its kind's in the app's language.
+    private static func named(_ day: AwayDay) -> String {
+        if let name = day.name, !name.isEmpty { return name }
+        switch day.kind {
+        case "holiday": return String(localized: "Holiday")
+        case "off": return String(localized: "Day off")
+        case "sick": return String(localized: "Sick leave")
+        case "vacation": return String(localized: "Vacation")
+        case "note": return String(localized: "Label")
+        default: return String(localized: "Busy all day")
         }
     }
 

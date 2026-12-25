@@ -35,6 +35,15 @@ function toggle(): void {
   for (const listener of listeners) listener()
 }
 
+/**
+ * Sets the help mode of this page alone, apart from the browser's storage that other pages share: a story starts with
+ * its own, whatever a story beside it switched. A press on `HelpToggle` still changes it.
+ */
+export function holdHelpMode(on: boolean): void {
+  remembered = on
+  for (const listener of listeners) listener()
+}
+
 const off = () => false
 
 /** Whether the help marks are shown, and the switch for it. The choice is kept in the browser, for every page. */
@@ -74,13 +83,18 @@ interface HintProps {
   children?: ReactNode
   /** Extra classes for the mark, e.g. to place it in a corner */
   className?: string
+  /** A 44 px target around the same circle, for a finger */
+  touch?: boolean | undefined
 }
+
+const CIRCLE =
+  'inline-grid size-[22px] flex-none place-items-center rounded-full border border-focus bg-[color-mix(in_srgb,var(--focus)_16%,var(--surface))] text-focus transition-transform duration-150'
 
 /**
  * A "?" mark that opens a short explanation of the thing next to it. It renders nothing until the help mode is
  * switched on with `HelpToggle`, so a page can carry as many as it needs.
  */
-export function Hint({ title, text, children, className = '' }: HintProps) {
+export function Hint({ title, text, children, className = '', touch = false }: HintProps) {
   const [on] = useHelpMode()
   const id = useId()
   const anchor = `--hint-${id.replaceAll(/[^a-z0-9]/gi, '')}`
@@ -89,7 +103,7 @@ export function Hint({ title, text, children, className = '' }: HintProps) {
     <>
       <button
         type="button"
-        className={`lc-hint-mark inline-grid size-[22px] flex-none place-items-center rounded-full border border-focus bg-[color-mix(in_srgb,var(--focus)_16%,var(--surface))] text-focus transition-transform duration-150 motion-safe:hover:scale-110 ${className}`}
+        className={`lc-hint-mark ${touch ? 'group/hint -mx-[11px] inline-grid size-11 flex-none place-items-center' : `${CIRCLE} motion-safe:hover:scale-110`} ${className}`}
         style={{ anchorName: anchor }}
         aria-label={title}
         data-tip={title}
@@ -97,16 +111,22 @@ export function Hint({ title, text, children, className = '' }: HintProps) {
         // A mark often sits inside something clickable: opening the note must not also press that.
         onClick={(e) => e.stopPropagation()}
       >
-        <CircleHelp size={14} aria-hidden />
+        {touch ? (
+          <span className={`${CIRCLE} motion-safe:group-hover/hint:scale-110`}>
+            <CircleHelp size={14} aria-hidden />
+          </span>
+        ) : (
+          <CircleHelp size={14} aria-hidden />
+        )}
       </button>
       <div
         id={id}
         popover="auto"
         role="note"
-        className="lc-hint lc-layer w-[min(340px,calc(100vw-24px))] rounded-xl border border-line bg-surface p-4 text-left text-[13.5px]/[1.5] font-normal tracking-normal whitespace-normal text-ink normal-case shadow-[0_16px_40px_rgb(10_16_30/0.25)]"
+        className="lc-hint lc-layer w-[min(340px,calc(100vw-24px))] rounded-xl border border-line bg-surface p-4 text-left text-[0.84375rem]/[1.5] font-normal tracking-normal whitespace-normal text-ink normal-case shadow-[0_16px_40px_rgb(10_16_30/0.25)]"
         style={{ positionAnchor: anchor }}
       >
-        <b className="block text-[14px] font-semibold">{title}</b>
+        <b className="block text-[0.875rem] font-semibold">{title}</b>
         <div className="mt-1.5 grid gap-1.5 text-muted [&_b]:font-semibold [&_b]:text-ink [&_li]:ml-4 [&_ul]:grid [&_ul]:list-disc [&_ul]:gap-1">
           {text?.split('\n').map((line) => (
             <p key={line}>{line}</p>

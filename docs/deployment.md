@@ -19,6 +19,7 @@ or a hosted service. Which host to pick and what each costs: [deployment-researc
 | The planner (`apps/web`) | one container, its data on one volume | this guide |
 | The guide and the component stand (`apps/docs`, `apps/stand`) | GitHub Pages, static | `.github/workflows/docs.yml`, on every push to `main` |
 | The MCP server (`apps/mcp`) | your machine, started by the assistant | `pnpm run mcp`; it edits the local data, not a deployed planner's |
+| The planner on the phone | this Mac, reached over Tailscale Serve; no container, no public address | [phone.md](phone.md) |
 
 | File | What it does |
 |---|---|
@@ -38,6 +39,9 @@ What the container needs, wherever it runs:
 - **One instance.** The files and the calendar-sync lock assume a single server: no replicas, no autoscaling past one.
 - **Port 3000**, or whatever `PORT` says (Railway sets it).
 - **Settings** from the environment: see `planner.env.example`.
+- **Reminders with the app closed** need `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`; see
+  "Reminders with the app closed" below. The reminders are sent by the web server's own clock, so they need the planner
+  running; the devices that asked are kept in `push.json` in the data volume.
 
 ## 1. Run it locally
 
@@ -135,7 +139,8 @@ HTTPS and a password. Tested locally on `https://localhost` (`pnpm run docker:sm
    - `PLANNER_DOMAIN=planner.example.com`
    - `PROXY_USER=<name>` and `PROXY_PASSWORD_HASH='<hash>'` (single quotes), the hash made with
      `docker run --rm caddy:2 caddy hash-password --plaintext '<password>'`
-   - the OAuth clients, if you use calendar apps.
+   - the OAuth clients, if you use calendar apps
+   - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`, if you want reminders with the app closed (below).
 5. **Start the planner:** `docker compose up -d --build`.
 6. **Your data.** From your own machine, copy the plan to a folder outside the server's checkout, then seed from it:
 
@@ -150,8 +155,9 @@ HTTPS and a password. Tested locally on `https://localhost` (`pnpm run docker:sm
    `https://planner.example.com` and sign in with the user and password from step 4.
 8. **Calendar apps:** register the callbacks (section 3) and connect the apps in the planner.
 
-Calendar apps that *subscribe* to the `.ics` feeds cannot type a password; the `Caddyfile` shows how to leave
-`/api/ics/*` open, which makes the feeds readable by anyone who has their address.
+Calendar apps that *subscribe* to an address from **Share the calendar** cannot type a password; the `Caddyfile` shows
+how to leave `/api/shared/*` open. Each such address holds a secret and says only what you chose. Keep `/api/ics/*`
+behind the password: those addresses are easy to guess and carry every title.
 
 ## 5. Hosted services
 
@@ -363,6 +369,30 @@ az webapp config appsettings set -g $rg -n <app> --settings \
 (`https://<app>.scm.azurewebsites.net`, *Debug console*), then restart the app. Sign-in in front: *Authentication* in
 the portal, or `az webapp auth`.
 
+## Reminders with the app closed
+
+The planner can send a reminder to a phone or a computer while no tab is open (Web Push; rules PH-push-keys to
+PH-push-worker in [specs/phone.md](specs/phone.md)). It is off until the host has a VAPID key pair:
+
+```bash
+pnpm --filter @lc/plan-data exec web-push generate-vapid-keys      # prints a public and a private key
+```
+
+Put them in `planner.env` (or the host's variables) as `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`, with
+`VAPID_SUBJECT=mailto:you@example.com` (a `mailto:` or `https:` address), and restart the planner. Settings then offers
+**Notify this device**. Keep the private key as secret as an OAuth secret, and keep the pair: with new keys every device
+must turn the reminders on again.
+
+- The page must be on `https://` (or `localhost`): a browser gives no push to a plain `http://` address. Tailscale Serve
+  and the proxy profile both give one.
+- The planner calls each device's push service (Google, Apple or Mozilla) from the server, so the server needs outgoing
+  HTTPS. Nothing is opened inward.
+- The devices are kept in `push.json` in the data directory (owner-only, untracked, not in a backup: it holds the keys a
+  push is encrypted for). Restoring a backup on another host leaves each device to turn the reminders on again.
+- What was told of a meeting on a session, and the pairs kept, are in `conflicts.json` beside it (same rules); a restore
+  on another host may tell a conflict once more.
+- The clock is the web server's: `pnpm run mcp` and `pnpm run plan` send nothing.
+
 ## 6. Updates, backups and restore
 
 | Task | VPS / local (`compose.yaml`) | Hosted |
@@ -372,6 +402,12 @@ the portal, or `az webapp auth`.
 | Settings change | edit `planner.env`, then `docker compose up -d` | the service's variables or secrets |
 
 The volume holds the plan, the history and the calendar tokens; back it up and keep the copies private.
+
+A person can also take their data out from **Settings, Your data, Download my data**: one zip with the plan, edits,
+history, notes, plan files and the stopwatch, and **Restore from a file…** puts such a zip back, after showing what it
+replaces (rules: [specs/backup.md](specs/backup.md)). That zip leaves out the calendar tokens and the addresses given to
+others, so it moves a person's plan and notes to another host but not their calendar connections; the volume copy below
+holds everything. Set `APP_COMMIT` on the host to have the zip name the app that made it.
 
 ```bash
 # back up the volume into ./plan-data-<date>.tgz

@@ -14,11 +14,21 @@
   --surface-2: light-dark(#f5f7fa, #202838);
   --ink: light-dark(#172033, #e5eaf1);
   --muted: light-dark(#5a6578, #9aa5b6);
+  /* Quiet words that sit on a course's tint (a block's fill, its hover): 4.5:1 up to a 16 % tint of the darkest course. */
+  --muted-ink: light-dark(#4d576a, #9aa5b6);
   --line: light-dark(#d4dbe5, #2c3547);
   --line-soft: light-dark(#e6ebf1, #242d3d);
-  --today: light-dark(#d8473b, #ff6b5e);
-  /* Text in the accent colours: the light fills are too light to read as text on a light surface. */
-  --today-ink: light-dark(#b93026, #ff6b5e);
+  /* Red is for now, late and missed. As a fill it carries white text at 4.5:1 in light; as a mark it keeps 3:1 on
+     every surface. Both reds keep ΔEOK 0.08 from every course colour as drawn: in dark, from where the mirror puts
+     deep reds (UI kit/Red). */
+  --today: light-dark(#d7352a, #ff7271);
+  /* The OKLCH hue of the dark --today. In dark no course mark is drawn within --now-hue-band degrees of it, since the
+     mirror turns deep reds into a salmon beside the now line (LOOK-red-hue). */
+  --now-hue: 22.8;
+  --now-hue-band: 30;
+  /* Text in the accent colours: the light fills are too light to read as text on a light surface. Red text keeps
+     4.5:1 on every surface and on the tints it sits on: a warning's, a picked row's and a course's fill. */
+  --today-ink: light-dark(#ab261e, #ff7977);
   --focus: light-dark(#2f5bea, #7c9bff);
   --done: light-dark(#1f9d6b, #46c692);
   --done-ink: light-dark(#14704b, #46c692);
@@ -27,8 +37,44 @@
   --scroll-thumb: light-dark(#7d899b, #7f8a9c);
   /* Checkboxes and other native controls take the colour of focus, not the system's. */
   accent-color: var(--focus);
+  /* A phone held sideways keeps the bar and the cards clear of the notch on either side (PH-safe-area). */
   padding-top: env(safe-area-inset-top, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+/* A course colour is stored as picked and drawn derived per theme, on the element that carries it (calendarColor), so
+   its children inherit the result: a custom property that uses var() is resolved where it is declared, and on :root
+   --c-pick is empty. Every mark keeps 3:1 on the surface for any hue. In light a colour is no lighter than OKLCH
+   lightness 0.60. In dark one darker than 0.62 is mirrored above it, so two dark courses stay apart instead of meeting
+   at a floor. Oklab keeps hue and chroma as they are without the powerless hue oklch gives a grey. Without relative
+   colour the stored colour is drawn as it is; @supports is tested with a literal, since a custom property passes. */
+[style*='--c-pick'] {
+  --c: var(--c-pick);
+}
+@supports (color: oklab(from red l a b)) {
+  [style*='--c-pick'] {
+    --c: light-dark(oklab(from var(--c-pick) min(l, 0.6) a b), oklab(from var(--c-pick) max(l, 1.085 - 0.75 * l) a b));
+  }
+}
+/* In dark a mirrored hue within the band around the now line's is turned to the band's nearer edge, lightness and
+   chroma kept; a colour of chroma 0.04 or less reads grey and keeps its hue. --c-off is how far the hue lies from the
+   now line's, -180° to 180°. */
+@supports (color: oklch(from red l c calc(h + max(0, sign(abs(mod(h, 360))))))) {
+  [style*='--c-pick'] {
+    --c-off: (mod(h - var(--now-hue) + 180, 360) - 180);
+    --c: light-dark(
+      oklab(from var(--c-pick) min(l, 0.6) a b),
+      oklch(
+        from oklab(from var(--c-pick) max(l, 1.085 - 0.75 * l) a b) l c
+          calc(
+            h + max(0, sign(var(--now-hue-band) - abs(var(--c-off)))) * max(0, sign(c - 0.04)) *
+              (sign(sign(var(--c-off)) + 0.5) * var(--now-hue-band) - var(--c-off))
+          )
+      )
+    );
+  }
 }
 
 @theme {
@@ -48,12 +94,14 @@
   --color-surface-2: var(--surface-2);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
+  --color-muted-ink: var(--muted-ink);
   --color-line: var(--line);
   --color-line-soft: var(--line-soft);
   --color-today: var(--today);
   --color-today-ink: var(--today-ink);
   --color-focus: var(--focus);
-  /* --c is the calendar color, set inline on the element that owns the event, chip or legend row */
+  /* --c is the calendar colour derived for the theme from --c-pick, set inline on the element that owns the event,
+     chip or legend row */
   --color-cal: var(--c);
   --color-done: var(--done);
   --color-done-ink: var(--done-ink);
@@ -66,6 +114,18 @@
     scroll-padding-top: calc(var(--lc-sticky-top, 0px) + env(safe-area-inset-top, 0px));
     /* Where scrollbars take room, the page keeps its width when its scrollbar comes and goes. */
     scrollbar-gutter: stable;
+    /* Every text size is in rem, so the browser's own default size and the step chosen in Settings both reach it. A
+       percentage keeps the browser's size as the base; 16px would throw it away. */
+    font-size: 100%;
+    /* A phone turned sideways would otherwise enlarge text on its own, on top of the step. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  html[data-text-size='large'] {
+    font-size: 112.5%;
+  }
+  html[data-text-size='larger'] {
+    font-size: 125%;
   }
   * {
     scrollbar-color: var(--scroll-thumb) transparent;
@@ -90,12 +150,16 @@
   body {
     background: var(--bg);
     color: var(--ink);
-    font-size: 15px;
+    font-size: 0.9375rem;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
   button {
     cursor: pointer;
+  }
+  /* The browser's <small> is 83 % of its parent, which turns a 12 px line into a 10 px one. */
+  small {
+    font-size: inherit;
   }
   /* Short headings break into even lines; running text keeps its last word company. */
   h1,
@@ -114,11 +178,65 @@
   }
 }
 
+/* Motion: every duration and easing on screen comes from here, and the Web Animations API reads the same values
+   (motionToken in motion.ts). Reduced motion keeps fades short and drops travel: nothing slides across the screen. */
+:root {
+  --lc-dur-tap: 100ms;
+  --lc-dur-layer: 150ms;
+  --lc-dur-enter: 180ms;
+  --lc-dur-step: 260ms;
+  --lc-dur-travel: 400ms;
+  --lc-dur-mark: 700ms;
+  --lc-dur-glow: 1200ms;
+  --lc-ease-move: cubic-bezier(0.42, 0, 0.58, 1);
+  --lc-ease-arrive: cubic-bezier(0, 0, 0.58, 1);
+  --lc-ease-leave: cubic-bezier(0.42, 0, 1, 1);
+  @media (prefers-reduced-motion: reduce) {
+    --lc-dur-layer: 100ms;
+    --lc-dur-travel: 0ms;
+  }
+}
+
 @keyframes lc-rise {
   from {
     opacity: 0;
     translate: 0 4px;
   }
+}
+
+/* A card that came into view rises into its place. */
+.lc-rise {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: lc-rise var(--lc-dur-enter) var(--lc-ease-arrive);
+  }
+}
+
+/* What comes over the page while something is held: after a moment, so a short drag never brings it. */
+.lc-tray {
+  animation: lc-fade-in var(--lc-dur-enter) var(--lc-ease-arrive) 200ms backwards;
+}
+
+/* A re-plan just stored, in the week on screen: each old slot fades out and each moved session loses its ring, so
+   the eye can follow what moved. Neither moves anything, so reduced motion keeps both. */
+@keyframes lc-afterglow {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes lc-landed {
+  from {
+    box-shadow: 0 0 0 2px var(--focus);
+  }
+}
+.lc-afterglow {
+  animation: lc-afterglow var(--lc-dur-glow) var(--lc-ease-leave) forwards;
+}
+/* lc-rise stays in the list, spent: were it to leave and come back when the ring ends, a block that has landed would
+   rise in a second time. */
+.lc-landed {
+  animation:
+    lc-rise 0s,
+    lc-landed var(--lc-dur-glow) var(--lc-ease-leave);
 }
 
 /* An event just marked done: its check springs in and the card glows once in the colour of done. Without motion
@@ -177,25 +295,62 @@
   }
 }
 
+/* A course's finish: sparks in the course colour leave the centre of their box once and fade. Each spark sets its
+   end offset in --dx and --dy. At rest they are hidden, so the end of the burst and reduced motion look the same. */
+.lc-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  & > i {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: 6px;
+    block-size: 6px;
+    margin: -3px;
+    border-radius: 9999px;
+    background: var(--c, var(--done));
+    opacity: 0;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: lc-spark 800ms cubic-bezier(0.2, 0.7, 0.3, 1);
+    }
+  }
+}
+@keyframes lc-spark {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+    scale: 1;
+  }
+  12% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: var(--dx) var(--dy);
+    scale: 0.5;
+  }
+}
+
 /* Dialogs, menus and help notes fade in and out; where motion is welcome they also grow from a little smaller.
    `overlay` and a transition of `display` keep them in the top layer until they have faded out. Browsers without
    those (Firefox, Safari) fade them in and close them at once. */
 .lc-layer {
   opacity: 0;
   transition-property: opacity, scale, display, overlay;
-  transition-duration: 150ms;
-  transition-timing-function: ease-out;
+  transition-duration: var(--lc-dur-layer);
+  transition-timing-function: var(--lc-ease-arrive);
   transition-behavior: allow-discrete;
   @media (prefers-reduced-motion: no-preference) {
     scale: 0.97;
   }
-  @media (prefers-reduced-motion: reduce) {
-    transition-duration: 100ms;
-  }
   &::backdrop {
     opacity: 0;
     transition-property: opacity, display, overlay;
-    transition-duration: 150ms;
+    transition-duration: var(--lc-dur-layer);
     transition-behavior: allow-discrete;
   }
 }
@@ -275,10 +430,10 @@
 }
 html:active-view-transition-type(lc-slide) {
   &::view-transition-old(lc-calendar) {
-    animation: 260ms ease-in-out both lc-slide-out;
+    animation: var(--lc-dur-step) var(--lc-ease-move) both lc-slide-out;
   }
   &::view-transition-new(lc-calendar) {
-    animation: 260ms ease-in-out both lc-slide-in;
+    animation: var(--lc-dur-step) var(--lc-ease-move) both lc-slide-in;
   }
 }
 html:active-view-transition-type(lc-forward) {
@@ -373,7 +528,7 @@ html:active-view-transition-type(lc-axis-y) {
   border-radius: 8px;
   background: var(--ink);
   color: var(--bg);
-  font-size: 12.5px;
+  font-size: 0.78125rem;
   font-weight: 500;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -408,4 +563,66 @@ html:active-view-transition-type(lc-axis-y) {
   display: block;
   font-weight: 400;
   opacity: 0.8;
+}
+
+/*
+ * A form field's look (`INPUT` in field.ts). It sits in the components layer, under every utility, so a field that
+ * needs another size, width or background says so with a utility (`h-8 py-0 text-[0.8125rem]`, `w-auto`, `bg-surface`) and
+ * that utility wins. Written as utilities in the same class string, the one Tailwind happened to write later won,
+ * whatever the string's order: `py-2` over `py-0`, `w-full` over `w-auto`.
+ */
+@layer components {
+  .field-input {
+    @apply w-full rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-[0.9375rem] text-ink;
+  }
+}
+
+/*
+ * A small control in a line of text keeps its look and still takes a finger: its hit area grows to at least 44 × 44 px
+ * around it, over the line's spacing, without moving anything. Used under a phone's width as `max-md:hit-44`.
+ */
+@utility hit-44 {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    translate: -50% -50%;
+  }
+}
+
+/*
+ * A control keeps its look and takes at least 24 × 24 px (WCAG 2.5.8) under a mouse and 44 × 44 px under a finger or at a phone's width:
+ * its hit area grows past its box without moving anything. Not for an element that is positioned already.
+ */
+@utility hit {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 24px);
+    height: max(100%, 24px);
+    translate: -50% -50%;
+
+    @media (pointer: coarse), (max-width: 767.98px) {
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+    }
+  }
+}
+
+/* A check box or a radio is at least as big as a finger's smallest allowed target. */
+@layer base {
+  input[type='checkbox'],
+  input[type='radio'] {
+    min-width: 24px;
+    min-height: 24px;
+  }
 }

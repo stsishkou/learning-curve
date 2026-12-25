@@ -1,5 +1,5 @@
 import { m } from '@lc/i18n/messages'
-import { deadlineChange, deadlineOf, isSession, type Plan, type PlanChange } from '@lc/plan-domain'
+import { deadlineChange, deadlineOf, examOf, isSession, type Plan, type PlanChange } from '@lc/plan-domain'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import { rebalanceChange } from '@lc/plan-domain/rebalance'
 
@@ -13,6 +13,8 @@ export interface CourseEdit {
   finishBy?: string | undefined
   /** The course's new deadline, `YYYY-MM-DD`; null removes it */
   deadline?: string | null | undefined
+  /** The deadline becomes an exam (`{}`: the default margin) or a plain "finish by" again (`null`); left out, it stays */
+  exam?: { margin?: number | undefined } | null | undefined
   /** The deadline does not move with the course */
   deadlineStays?: true | undefined
   /** The course's new planned finish, `YYYY-MM-DD`; null clears it. No move takes it along */
@@ -29,12 +31,14 @@ export function mergeEdit(old: CourseEdit = {}, patch: CourseEdit): CourseEdit |
   // Only a course that is laid out again may move by odd days: without a finish-by day each session keeps its weekday.
   const move = asked && !finishBy ? Math.ceil(asked / 7) * 7 : asked
   const deadline = 'deadline' in patch ? patch.deadline : old.deadline
+  const exam = 'exam' in patch ? patch.exam : old.exam
   const stays = 'deadlineStays' in patch ? patch.deadlineStays : old.deadlineStays
   const plannedFinish = 'plannedFinish' in patch ? patch.plannedFinish : old.plannedFinish
   const next: CourseEdit = {
     ...(move ? { move } : {}),
     ...(finishBy ? { finishBy } : {}),
     ...(deadline !== undefined ? { deadline } : {}),
+    ...(exam !== undefined ? { exam } : {}),
     // Only a move takes a deadline along, so only beside one can it be told to stay.
     ...(move && stays ? { deadlineStays: true } : {}),
     ...(plannedFinish !== undefined ? { plannedFinish } : {}),
@@ -59,6 +63,10 @@ export function courseSteps(plan: Plan, calendar: string, edit: CourseEdit, toda
   const steps: PlanChange[] = []
   const step = edit.deadline === undefined ? null : deadlineChange(plan, calendar, edit.deadline)
   if (step) steps.push(step)
+  const dueAfter = edit.deadline === undefined ? deadlineOf(plan, calendar) : edit.deadline
+  if (edit.exam !== undefined && dueAfter !== null && (edit.exam !== null || examOf(plan, calendar) !== null)) {
+    steps.push({ type: 'calendar.exam', id: calendar, exam: edit.exam })
+  }
   if (edit.plannedFinish !== undefined) steps.push({ type: 'calendar.finish', id: calendar, day: edit.plannedFinish })
   if (edit.move) {
     const first = resumeDay(plan, calendar)

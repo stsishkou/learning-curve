@@ -1,10 +1,12 @@
-import { fmtDay, fmtHours, fmtShort } from '@lc/i18n/format'
+import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   addDays,
+  aimDayOf,
   deadlineChange,
   deadlineOf,
   parseLocal,
+  queueOrder,
   sameStudyTime,
   shiftTargets,
   type Plan,
@@ -20,10 +22,9 @@ import {
   nearestRhythm,
   rebalanceChange,
   studyTimeOf,
-  type MoveCause,
   type RebalanceAnswer,
   type RebalanceOption,
-  type RebalanceReason,
+  type RebalancePace,
   type RebalanceReport,
   type RebalanceRequest,
 } from '@lc/plan-domain/rebalance'
@@ -31,10 +32,27 @@ import { Button, FIELD, INPUT, Modal, Segmented } from '@lc/ui'
 import { useId, useMemo, useState, type SubmitEvent } from 'react'
 
 import { useKept } from '../../../shared/lib'
-import { PlanDiffList, RuleWarningList, StudyTimeEditor, studyTimeProblem, studyTimeText } from '../../../shared/ui'
+import {
+  DateField,
+  moveCauseText,
+  PlanDiffList,
+  priceOfAnswer,
+  RuleWarningList,
+  StudyTimeEditor,
+  studyTimeProblem,
+  studyTimeText,
+  type ChangePrice,
+} from '../../../shared/ui'
+import { outcomeNow, outcomeOfAnswer, type Aside, type Settings } from '../model/aside'
+import { arrange, defaultOrder, keepsUp, moveCourse, queueWith, severalRequest } from '../model/courses'
 import { finishByRequest } from '../model/finish-by-request'
+import { useFreeze, type FreezeChoice } from '../model/use-freeze'
 import { useRebalance, type Rebalance } from '../model/use-rebalance'
 import { CalendarPicker } from './CalendarPicker'
+import { Compare } from './Compare'
+import { CourseCards } from './CourseCards'
+import { CourseOrder } from './CourseOrder'
+import { gainText, reasonText } from './report-text'
 
 interface Props {
   plan: Plan
@@ -42,17 +60,39 @@ interface Props {
   from: string | null
   /** Stores the changes in order, all or none. Rejects with the reason when they cannot be stored: the dialog shows it */
   onApply: (changes: PlanChange[]) => Promise<void>
-  /** Works out a re-balance of one calendar; without it the dialog only moves */
+  /**
+   * Present where the calendar can show a change before it is stored: takes the changes the dialog would store and,
+   * for a re-balance, what it costs. The page parks the dialog while the change is shown
+   */
+  onShow?: ((changes: PlanChange[], price: ChangePrice | null) => void) | undefined
+  /**
+   * Hidden while its change is shown on the calendar, keeping everything set in it, so that **Изменить** opens it
+   * again as it was
+   */
+  parked?: boolean | undefined
+  /** Works out a re-balance of one calendar or several; without it the dialog only moves */
   rebalance?: Rebalance | undefined
   /** What the dialog opens with, as a drag on the timeline asked */
   preset?: ReschedulePreset | undefined
+  /** Present where the page can open Calendars at the course priority: the hint of several courses links to it */
+  onOpenQueue?: (() => void) | undefined
   onClose: () => void
 }
 
-/** A calendar and a mode to open with: days to move by, or the day to finish by. Days are `YYYY-MM-DD`. */
+/**
+ * A calendar and a mode to open with: days to move by, or the day to finish by, or further courses to re-balance
+ * with it in one room (`also`). Days are `YYYY-MM-DD`.
+ */
 export type ReschedulePreset =
   | { calendar: string; mode: 'move'; days?: number | undefined }
-  | { calendar: string; mode: 'rebalance'; finishBy?: string | undefined }
+  | {
+      calendar: string
+      mode: 'rebalance'
+      finishBy?: string | undefined
+      also?: string[] | undefined
+      /** What stays as it is for this opening, whatever the browser remembers: days just opened want none */
+      freeze?: FreezeChoice | undefined
+    }
 
 type Mode = 'move' | 'rebalance'
 /** What a re-balance follows: a rhythm, or a day to finish by */
@@ -66,6 +106,71 @@ const RHYTHM_OPTIONS = [
   { key: '2', perDay: 2, label: () => m.reschedule_rhythm_2() },
   { key: '3', perDay: 3, label: () => m.reschedule_rhythm_3() },
 ] as const
+
+type RhythmKey = (typeof RHYTHM_OPTIONS)[number]['key']
+
+/** Where the course would end at each rhythm, before one is chosen: a row is a press. */
+function PaceTable({
+  paces,
+  dated,
+  rhythm,
+  onPick,
+}: {
+  paces: RebalancePace[]
+  /** The course has a deadline: a row says whether it is met */
+  dated: boolean
+  rhythm: string
+  onPick: (key: RhythmKey) => void
+}) {
+  const rows = RHYTHM_OPTIONS.flatMap((option) => {
+    const pace = paces.find((p) => Math.abs(p.perDay - option.perDay) < 1e-9)
+    return pace ? [{ option, pace }] : []
+  })
+  const noted = dated || rows.some(({ pace }) => pace.unplaced > 0)
+  return (
+    <table className="w-full border-collapse text-left text-[0.8125rem] text-ink" data-paces>
+      <caption className="pb-1 text-left text-[0.8125rem] text-muted">{m.reschedule_paces()}</caption>
+      <thead className="text-muted">
+        <tr>
+          <th className="py-0.5 pr-3 font-normal">{m.reschedule_rhythm()}</th>
+          <th className="py-0.5 pr-3 font-normal">{m.reschedule_paces_ends()}</th>
+          <th className="py-0.5 pr-3 font-normal">{m.catchup_peak()}</th>
+          {noted && <th className="py-0.5 font-normal">{m.catchup_deadline()}</th>}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ option, pace }) => (
+          <tr key={option.key} className={option.key === rhythm ? 'font-medium' : undefined}>
+            <th scope="row" className="py-0.5 pr-3 font-[inherit]">
+              <button
+                type="button"
+                className="underline decoration-line underline-offset-2 hover:decoration-ink"
+                aria-pressed={option.key === rhythm}
+                onClick={() => onPick(option.key)}
+              >
+                {option.label()}
+              </button>
+            </th>
+            <td className="py-0.5 pr-3 tabular-nums">{pace.finish ? fmtDay(dayOf(pace.finish)) : '—'}</td>
+            <td className="py-0.5 pr-3 tabular-nums">{fmtHours(pace.peakWeek)}</td>
+            {noted && (
+              <td className="py-0.5 text-muted">
+                {pace.unplaced > 0
+                  ? m.reschedule_paces_out({ count: pace.unplaced })
+                  : pace.late > 0
+                    ? m.reschedule_paces_late({ count: pace.late })
+                    : dated
+                      ? m.reschedule_paces_in_time()
+                      : ''}
+              </td>
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
 type Rhythm = (typeof RHYTHM_OPTIONS)[number]['key']
 
 const dayOf = (ymd: string) => parseLocal(`${ymd}T00:00`)
@@ -81,13 +186,13 @@ const LABELS = {
   removed: (count: number) => m.ai_removed({ count }),
   changed: (count: number) => m.reschedule_list({ count }),
 }
-const CHECK = 'flex items-center gap-2 text-[13.5px] text-ink'
-const HINT = 'text-[12.5px] text-muted'
+const CHECK = 'flex items-center gap-2 text-[0.84375rem] text-ink'
+const HINT = 'text-[0.78125rem] text-muted'
 
 /**
  * Reschedules the open sessions from a day on: moves them by days and hours, in every calendar or in those picked, or
- * re-balances one calendar at a rhythm or towards its deadline, with the result worked out on the host and shown
- * before anything is stored.
+ * re-balances one calendar at a rhythm or towards its deadline, or several in one room in order of priority, with the
+ * result worked out on the host and shown before anything is stored.
  */
 export function RescheduleDialog({ from, ...rest }: Props) {
   const kept = useKept(from, (a, b) => a === b)
@@ -99,13 +204,27 @@ function RescheduleForm({
   from: initial,
   open,
   onApply,
+  onShow,
   rebalance,
   preset,
+  parked = false,
+  onOpenQueue,
   onClose,
 }: Omit<Props, 'from'> & { from: string; open: boolean }) {
   const ids = useId()
   const formId = useId()
-  const [calendars, setCalendars] = useState<string[]>(preset ? [preset.calendar] : [])
+  const [calendars, setCalendars] = useState<string[]>(() =>
+    preset ? [preset.calendar, ...(preset.mode === 'rebalance' ? (preset.also ?? []) : [])] : [],
+  )
+  // The order the person made by moving a row; until then the list follows the deadlines and the course priority as
+  // they stand, so a priority changed in Calendars meanwhile shows on return.
+  const [ownOrder, setOwnOrder] = useState<string[] | null>(null)
+  const byDefault = useMemo(() => defaultOrder(plan, calendars), [plan, calendars])
+  const order = useMemo(() => arrange(plan, ownOrder ?? [], calendars, ownOrder !== null), [plan, ownOrder, calendars])
+  // Whether the order is the person's, by what the list shows: a row moved and moved back arranges nothing.
+  const arranged = order.join() !== byDefault.join()
+  const [deadlines, setDeadlines] = useState<Record<string, string>>({})
+  const [paces, setPaces] = useState<Record<string, number>>({})
   const [from, setFrom] = useState(initial)
   const [deadline, setDeadline] = useState(() => (preset ? (deadlineOf(plan, preset.calendar) ?? '') : ''))
   const [mode, setMode] = useState<Mode>(preset?.mode === 'rebalance' && rebalance ? 'rebalance' : 'move')
@@ -122,19 +241,31 @@ function RescheduleForm({
   const [windows, setWindows] = useState<StudyWindow[]>(() => studyTimeOf(plan))
   const [keepOutside, setKeepOutside] = useState(false)
   const [saveHours, setSaveHours] = useState(false)
+  const [saveQueue, setSaveQueue] = useState(false)
   // The request the options were asked for with the button: another request has to be asked about again.
   const [compared, setCompared] = useState('')
   const [overBudget, setOverBudget] = useState(false)
+  const {
+    freeze,
+    setFreeze,
+    choose: chooseFreeze,
+  } = useFreeze(preset?.mode === 'rebalance' ? preset.freeze : undefined)
+  const [sliding, setSliding] = useState(false)
+  const [aside, setAside] = useState<Aside<Rhythm> | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
   const rebalancing = mode === 'rebalance' && rebalance !== undefined
-  // A deadline and a re-balance belong to one course.
+  // A deadline field and an aim belong to one course; several courses each keep theirs in the priority list.
   const [calendar = ''] = calendars.length === 1 ? calendars : []
+  const several = rebalancing && calendars.length > 1
+  const courseDeadline = (id: string) => deadlines[id] ?? deadlineOf(plan, id) ?? ''
+  const steady = new Set(order.filter((id) => !(courseDeadline(id) > from) && keepsUp(plan, id, from, paces[id])))
   // A deadline on or before the first day cannot be aimed at: it is kept, but not sent.
-  const due = deadline > from ? deadline : ''
+  const aimed = calendar ? aimDayOf(plan, calendar, deadline, from) : deadline
+  const due = aimed > from ? aimed : ''
   const lastDay = calendar ? (movingSessions(plan, { calendar, from }).at(-1)?.start.slice(0, 10) ?? '') : ''
-  const finish = finishBy ?? (deadline ? addDays(deadline, -1) : lastDay)
+  const finish = finishBy ?? (aimed ? addDays(aimed, -1) : lastDay)
   const finishable = finish !== '' && finish >= from
   const perDay = RHYTHM_OPTIONS.find((p) => p.key === rhythm)?.perDay ?? 1
   const known = calendar !== '' && currentRhythm(plan, calendar, from) !== null
@@ -147,8 +278,10 @@ function RescheduleForm({
   const edited = !sameStudyTime(windows, studyTimeOf(plan))
   const stated = kept || edited
   const intoHours = stated && !keepOutside
-  const request = useMemo<RebalanceRequest | null>(() => {
-    if (!rebalancing || !calendar || !from || studyTimeProblem(windows)) return null
+  const asked = useMemo<RebalanceRequest | null>(() => {
+    if (!rebalancing || !from || studyTimeProblem(windows)) return null
+    if (several) return severalRequest(plan, { order, deadlines, paces, from, overBudget, windows, intoHours })
+    if (!calendar) return null
     if (aim === 'rhythm') {
       return {
         calendar,
@@ -163,22 +296,56 @@ function RescheduleForm({
     return finishable
       ? finishByRequest(plan, { calendar, from, finishBy: finish, overBudget, windows, intoHours })
       : null
-  }, [plan, rebalancing, calendar, from, due, aim, finish, finishable, perDay, overBudget, windows, intoHours])
+  }, [
+    plan,
+    rebalancing,
+    several,
+    order,
+    deadlines,
+    paces,
+    calendar,
+    from,
+    due,
+    aim,
+    finish,
+    finishable,
+    perDay,
+    overBudget,
+    windows,
+    intoHours,
+  ])
+  const request = useMemo<RebalanceRequest | null>(() => {
+    if (!asked) return null
+    if (sliding) return { ...asked, repair: 'slide' }
+    return freeze === 'none' ? asked : { ...asked, freeze }
+  }, [asked, freeze, sliding])
   const outcome = useRebalance(rebalance, plan, request, open)
   const { result } = outcome
-  // A goal that is not met asks by itself what would meet it; one that is met, only when the person asks.
-  const short = result !== null && !outcome.working && (result.report.unplaced > 0 || result.report.late > 0)
+  // A goal that is not met asks by itself what would meet it; one that is met, only when the person asks. Several
+  // courses ask only when the person does: each option solves them all again.
+  const slide = result?.repairs?.find((r) => r.kind === 'slide')
+  const short =
+    !sliding &&
+    !several &&
+    result !== null &&
+    !outcome.working &&
+    (result.report.unplaced > 0 || result.report.late > 0)
   const comparing = request !== null && (short || compared === JSON.stringify(request))
   const more = useRebalance(rebalance, plan, comparing ? request : null, open, true)
   const notes = useMemo(
     () =>
-      Object.fromEntries(Object.entries(result?.report.causes ?? {}).map(([uid, cause]) => [uid, causeText(cause)])),
+      Object.fromEntries(
+        Object.entries(result?.report.causes ?? {}).map(([uid, cause]) => [uid, moveCauseText(cause)]),
+      ),
     [result],
   )
-  const moves = useMemo<PlanChange | null>(
-    () => (result ? rebalanceChange(result, calendar) : null),
-    [result, calendar],
-  )
+  // The part left as it is holds every session the answer would move: said, with the way out, never a dead Apply.
+  const held =
+    !sliding && freeze !== 'none' && result !== null && !outcome.working && result.report.moved === 0
+      ? (result.report.kept ?? 0)
+      : 0
+  const lead = several ? (order[0] ?? '') : calendar
+  const moves = useMemo<PlanChange | null>(() => (result ? rebalanceChange(result, lead) : null), [result, lead])
 
   const count = shiftTargets(plan, { calendars: calendars.length ? calendars : undefined, from }).length
   const shifting = count > 0 && (days !== 0 || hours !== 0)
@@ -189,7 +356,12 @@ function RescheduleForm({
   const canFollow = !rebalancing && shifting && days !== 0 && hasDeadline
   const follows = canFollow && moveDeadline
   const stored = calendar ? deadlineOf(plan, calendar) : null
-  const deadlineStep = calendar && !follows ? deadlineChange(plan, calendar, deadline || null) : null
+  // A deadline typed for a course is kept as its calendar's, a step of its own as with one course.
+  const deadlineSteps = several
+    ? order.flatMap((id) => (id in deadlines ? (deadlineChange(plan, id, courseDeadline(id) || null) ?? []) : []))
+    : calendar && !follows
+      ? [deadlineChange(plan, calendar, deadline || null)].filter((change) => change !== null)
+      : []
   const shift = useMemo<PlanChange>(
     () => ({
       type: 'events.shift',
@@ -214,28 +386,111 @@ function RescheduleForm({
     />
   )
 
+  const settings: Settings<Rhythm> = {
+    from,
+    deadline,
+    aim,
+    rhythm,
+    finishBy,
+    finish,
+    windows,
+    keepOutside,
+    overBudget,
+    freeze,
+    sliding,
+    ownOrder,
+    deadlines,
+    paces,
+  }
+  const shownOutcome = result && outcomeOfAnswer(result.report, preview?.after ?? plan, dayOf(from))
+  const putAside = () => {
+    if (request && shownOutcome && !outcome.working) {
+      setAside({ settings, asked: JSON.stringify(request), plan, outcome: shownOutcome })
+    }
+  }
+  function bringBack({ settings: was }: Aside<Rhythm>) {
+    putAside()
+    setFrom(was.from)
+    setDeadline(was.deadline)
+    setAim(was.aim)
+    setRhythm(was.rhythm)
+    setFinishBy(was.finishBy)
+    setWindows(was.windows)
+    setKeepOutside(was.keepOutside)
+    setOverBudget(was.overBudget)
+    setFreeze(was.freeze)
+    setSliding(was.sliding)
+    setOwnOrder(was.ownOrder)
+    setDeadlines(was.deadlines)
+    setPaces(was.paces)
+  }
+  // An answer worked out on another plan says nothing about this one.
+  const besides = aside?.plan === plan ? aside : null
+  const compare =
+    result &&
+    shownOutcome &&
+    request &&
+    (besides ? (
+      <Compare
+        aside={besides}
+        current={besides.asked === JSON.stringify(request) ? null : { settings, outcome: shownOutcome }}
+        now={outcomeNow(result.report, plan, dayOf(from))}
+        working={outcome.working}
+        rhythmLabel={(key) => RHYTHM_OPTIONS.find((p) => p.key === key)?.label() ?? key}
+        onSwap={() => bringBack(besides)}
+        onDrop={() => setAside(null)}
+      />
+    ) : (
+      result.report.moved > 0 &&
+      !outcome.working && (
+        <div>
+          <Button onClick={putAside}>{m.compare_start()}</Button>
+        </div>
+      )
+    ))
+
   /** Takes the room an option adds, for this re-balance: the plan's own study time and budget stay as they are. */
   function use(option: RebalanceOption) {
+    // What it changes is seen against the answer it was offered for.
+    if (!besides) putAside()
     setWindows(option.request.windows)
     setOverBudget(option.request.overBudget)
+    setFreeze(option.request.freeze ?? 'none')
+    setSliding(option.request.repair === 'slide')
   }
   const hoursStep: PlanChange | null =
     rebalancing && saveHours && (edited || !kept) && !studyTimeProblem(windows)
       ? { type: 'plan.studyTime', windows }
       : null
+  const queued = several ? queueWith(plan, order) : []
+  // Only an order the person made here is offered as the course priority: the deadlines leading is no change of theirs.
+  const offerQueue =
+    several &&
+    arranged &&
+    queued.join() !==
+      queueOrder(plan)
+        .map((c) => c.id)
+        .join()
+  const queueStep: PlanChange | null = offerQueue && saveQueue ? { type: 'queue.order', ids: queued } : null
   // A re-balance that buys nothing is still the person's to take, but it is not what the dialog leads with.
   const gainless =
-    rebalancing && result !== null && !outcome.working && gainOf(result.report).kind === 'none' && hoursStep === null
+    rebalancing &&
+    result !== null &&
+    !outcome.working &&
+    gainOf(result.report).kind === 'none' &&
+    hoursStep === null &&
+    queueStep === null
   const ready = rebalancing
     ? request !== null &&
       !outcome.working &&
       result?.report.unplaced === 0 &&
-      (moves !== null || deadlineStep !== null || hoursStep !== null)
-    : shifting || deadlineStep !== null
+      (moves !== null || deadlineSteps.length > 0 || hoursStep !== null || queueStep !== null)
+    : shifting || deadlineSteps.length > 0
 
   function chooseCalendars(next: string[]) {
     const [only] = next.length === 1 ? next : []
     setCalendars(next)
+    setAside(null)
     setDeadline(only ? (deadlineOf(plan, only) ?? '') : '')
     setMoveDeadline(true)
     setRhythm(rhythmNow(plan, only, from))
@@ -247,11 +502,14 @@ function RescheduleForm({
     setHours(byHours)
   }
 
-  async function submit(e: SubmitEvent) {
-    e.preventDefault()
-    const changes = [hoursStep, deadlineStep, rebalancing ? moves : shifting ? shift : null].filter(
+  const changesNow = () =>
+    [hoursStep, queueStep, ...deadlineSteps, rebalancing ? moves : shifting ? shift : null].filter(
       (change) => change !== null,
     )
+
+  async function submit(e: SubmitEvent) {
+    e.preventDefault()
+    const changes = changesNow()
     setBusy(true)
     try {
       await onApply(changes)
@@ -263,9 +521,85 @@ function RescheduleForm({
     }
   }
 
+  /** The study days and hours of the re-balance, and whether weeks may go over the budget: one course or several */
+  const room = (
+    <>
+      <details className="rounded-xl border border-line-soft px-3 py-2">
+        <summary className="cursor-pointer text-[0.84375rem] font-medium">
+          {m.reschedule_study_time({ text: studyTimeText(windows) || '—' })}
+        </summary>
+        <div className="mt-2 grid gap-2">
+          <StudyTimeEditor value={windows} fallback={defaultStudyHours(plan)} onChange={setWindows} />
+          <p className={HINT}>{stated ? m.reschedule_study_time_hint() : m.reschedule_study_time_guess()}</p>
+          {(edited || !kept) && (
+            <label className={CHECK}>
+              <input type="checkbox" checked={saveHours} onChange={(e) => setSaveHours(e.target.checked)} />
+              {m.reschedule_save_study_time()}
+            </label>
+          )}
+          {stated && (
+            <label className={CHECK}>
+              <input type="checkbox" checked={keepOutside} onChange={(e) => setKeepOutside(e.target.checked)} />
+              {m.reschedule_keep_outside()}
+            </label>
+          )}
+        </div>
+      </details>
+      {studyTimeProblem(windows) && (
+        <p className="text-[0.8125rem] text-today-ink" role="alert">
+          {studyTimeProblem(windows)}
+        </p>
+      )}
+      <label className={CHECK}>
+        <input type="checkbox" checked={overBudget} onChange={(e) => setOverBudget(e.target.checked)} />
+        {m.reschedule_over_budget({ hours: plan.meta.weeklyBudgetHours })}
+      </label>
+      {(sliding || slide) && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.84375rem] text-ink" data-how>
+          <span>{m.reschedule_how()}</span>
+          <Segmented
+            label={m.reschedule_how()}
+            value={sliding ? 'slide' : 'search'}
+            options={[
+              { value: 'search', label: m.reschedule_rebalance() },
+              { value: 'slide', label: m.reschedule_how_slide() },
+            ]}
+            onChange={(how) => setSliding(how === 'slide')}
+          />
+          <span className="basis-full text-[0.8125rem] text-muted">
+            {sliding || !slide?.report.finish
+              ? m.reschedule_slide_hint()
+              : m.reschedule_slide_offer({ day: fmtDay(dayOf(slide.report.finish)) })}
+          </span>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.84375rem] text-ink" data-freeze>
+        <span>{m.reschedule_freeze()}</span>
+        <Segmented
+          label={m.reschedule_freeze()}
+          value={freeze}
+          options={[
+            { value: 'none', label: m.reschedule_freeze_none() },
+            { value: 'today', label: m.reschedule_freeze_today() },
+            { value: 'week', label: m.reschedule_freeze_week() },
+          ]}
+          onChange={chooseFreeze}
+        />
+        {result?.report.kept !== undefined && (
+          <span className="text-[0.8125rem] text-muted">{m.reschedule_freeze_kept({ count: result.report.kept })}</span>
+        )}
+        {result?.report.loose !== undefined && (
+          <span className="basis-full text-[0.8125rem] text-muted">
+            {m.reschedule_freeze_loose({ count: result.report.loose })}
+          </span>
+        )}
+      </div>
+    </>
+  )
+
   return (
     <Modal
-      open={open}
+      open={open && !parked}
       size="wide"
       title={m.reschedule()}
       closeLabel={m.close()}
@@ -275,12 +609,22 @@ function RescheduleForm({
           <Button type="button" onClick={onClose}>
             {m.cancel()}
           </Button>
+          {onShow && (
+            <Button
+              type="button"
+              disabled={busy || !ready}
+              onClick={() => onShow(changesNow(), rebalancing && result ? priceOfAnswer(result, lead) : null)}
+            >
+              {m.reschedule_show()}
+            </Button>
+          )}
           <Button primary={!gainless} type="submit" form={formId} disabled={busy || !ready}>
             {m.reschedule_apply()}
           </Button>
         </>
       }
-      onClose={onClose}
+      // Parking closes the native dialog too, and its close event must not end the form.
+      onClose={parked ? () => undefined : onClose}
     >
       <form id={formId} className="grid gap-3" onSubmit={(e) => void submit(e)}>
         {/* Above the calendars: a re-balance takes one of them, a move takes several. */}
@@ -297,28 +641,28 @@ function RescheduleForm({
             />
           </div>
         )}
-        <CalendarPicker calendars={plan.calendars} value={calendars} single={rebalancing} onChange={chooseCalendars} />
+        <CalendarPicker
+          calendars={plan.calendars}
+          value={calendars}
+          single={false}
+          all={!rebalancing}
+          onChange={chooseCalendars}
+        />
         <div className="grid items-start gap-3 md:grid-cols-2">
-          <label className={FIELD}>
-            {m.shift_from()}
-            <input className={INPUT} type="date" value={from} required onChange={(e) => setFrom(e.target.value)} />
-          </label>
+          <DateField className={FIELD} label={m.shift_from()} value={from} required onChange={setFrom} />
           {calendar && (
             <div className="grid gap-1">
-              <label className={FIELD}>
-                {m.reschedule_deadline()}
-                <input
-                  className={INPUT}
-                  type="date"
-                  value={follows && stored ? addDays(stored, days) : deadline}
-                  min={from}
-                  aria-describedby={`${ids}-deadline`}
-                  onChange={(e) => {
-                    setDeadline(e.target.value)
-                    setMoveDeadline(false)
-                  }}
-                />
-              </label>
+              <DateField
+                className={FIELD}
+                label={m.reschedule_deadline()}
+                value={follows && stored ? addDays(stored, days) : deadline}
+                min={from}
+                aria-describedby={`${ids}-deadline`}
+                onChange={(next) => {
+                  setDeadline(next)
+                  setMoveDeadline(false)
+                }}
+              />
               <p id={`${ids}-deadline`} className={HINT}>
                 {m.reschedule_deadline_hint()}
               </p>
@@ -340,7 +684,7 @@ function RescheduleForm({
                 />
               </div>
               {aim === 'rhythm' ? (
-                <div className="grid gap-1 text-[13px] text-muted">
+                <div className="grid gap-1 text-[0.8125rem] text-muted">
                   {nowLabel && <span>{m.reschedule_rhythm_now({ rhythm: nowLabel })}</span>}
                   {/* On a narrow screen the rhythms scroll sideways rather than squeeze their labels onto several lines. */}
                   <div className="-mx-1 overflow-x-auto px-1 pb-1">
@@ -354,56 +698,29 @@ function RescheduleForm({
                     </div>
                   </div>
                   <p className={HINT}>{m.reschedule_rhythm_hint()}</p>
+                  {result?.paces && (
+                    <PaceTable paces={result.paces} dated={due !== ''} rhythm={rhythm} onPick={setRhythm} />
+                  )}
                 </div>
               ) : (
                 <div className="grid gap-1">
-                  <label className={FIELD}>
-                    {m.reschedule_finish_by()}
-                    <input
-                      className={`${INPUT} w-auto justify-self-start`}
-                      type="date"
-                      value={finish}
-                      min={from}
-                      aria-describedby={`${ids}-finish`}
-                      onChange={(e) => setFinishBy(e.target.value || null)}
-                    />
-                  </label>
+                  <DateField
+                    className={`${FIELD} justify-items-start`}
+                    label={m.reschedule_finish_by()}
+                    value={finish}
+                    min={from}
+                    aria-describedby={`${ids}-finish`}
+                    onChange={(next) => setFinishBy(next || null)}
+                  />
                   <p id={`${ids}-finish`} className={HINT}>
                     {m.reschedule_finish_hint()}
                   </p>
                 </div>
               )}
-              <details className="rounded-xl border border-line-soft px-3 py-2">
-                <summary className="cursor-pointer text-[13.5px] font-medium">
-                  {m.reschedule_study_time({ text: studyTimeText(windows) || '—' })}
-                </summary>
-                <div className="mt-2 grid gap-2">
-                  <StudyTimeEditor value={windows} fallback={defaultStudyHours(plan)} onChange={setWindows} />
-                  <p className={HINT}>{stated ? m.reschedule_study_time_hint() : m.reschedule_study_time_guess()}</p>
-                  {(edited || !kept) && (
-                    <label className={CHECK}>
-                      <input type="checkbox" checked={saveHours} onChange={(e) => setSaveHours(e.target.checked)} />
-                      {m.reschedule_save_study_time()}
-                    </label>
-                  )}
-                  {stated && (
-                    <label className={CHECK}>
-                      <input type="checkbox" checked={keepOutside} onChange={(e) => setKeepOutside(e.target.checked)} />
-                      {m.reschedule_keep_outside()}
-                    </label>
-                  )}
-                </div>
-              </details>
-              {studyTimeProblem(windows) && (
-                <p className="text-[13px] text-today-ink" role="alert">
-                  {studyTimeProblem(windows)}
-                </p>
-              )}
-              <label className={CHECK}>
-                <input type="checkbox" checked={overBudget} onChange={(e) => setOverBudget(e.target.checked)} />
-                {m.reschedule_over_budget({ hours: plan.meta.weeklyBudgetHours })}
-              </label>
+              {room}
               {request && <Summary {...outcome} />}
+              {compare}
+              {held > 0 && <Held count={held} onMove={() => setFreeze('none')} />}
               {request && result && !outcome.working && (
                 <Options
                   answer={comparing ? more.result : null}
@@ -419,8 +736,53 @@ function RescheduleForm({
               {moved}
               <RuleWarningList warnings={warnings} />
             </>
+          ) : several ? (
+            <>
+              <CourseOrder
+                plan={plan}
+                order={order}
+                deadlineOf={courseDeadline}
+                from={from}
+                rhythms={RHYTHM_OPTIONS}
+                paceOf={(id) => paces[id]}
+                follows={arranged ? null : order.some((id) => deadlineOf(plan, id) !== null) ? 'deadlines' : 'queue'}
+                onMove={(id, by) => {
+                  const next = moveCourse(order, id, by)
+                  setOwnOrder(next.join() === byDefault.join() ? null : next)
+                }}
+                onDeadline={(id, value) => setDeadlines({ ...deadlines, [id]: value })}
+                onPace={(id, picked) => {
+                  const { [id]: _left, ...rest } = paces
+                  setPaces(picked === undefined ? rest : { ...rest, [id]: picked })
+                }}
+                onOpenQueue={onOpenQueue}
+              />
+              {offerQueue && (
+                <label className={CHECK}>
+                  <input type="checkbox" checked={saveQueue} onChange={(e) => setSaveQueue(e.target.checked)} />
+                  {m.reschedule_save_queue()}
+                </label>
+              )}
+              {room}
+              {request && <CourseCards plan={plan} {...outcome} steady={steady} queueSaved={queueStep !== null} />}
+              {compare}
+              {held > 0 && <Held count={held} onMove={() => setFreeze('none')} />}
+              {request && result && !outcome.working && (
+                <Options
+                  answer={comparing ? more.result : null}
+                  working={comparing && more.working}
+                  base={result.report}
+                  budget={plan.meta.weeklyBudgetHours}
+                  canAsk
+                  onAsk={() => setCompared(JSON.stringify(request))}
+                  onUse={use}
+                />
+              )}
+              {moved}
+              <RuleWarningList warnings={warnings} />
+            </>
           ) : (
-            <p className="text-[13.5px] text-muted" role="status">
+            <p className="text-[0.84375rem] text-muted" role="status">
               {m.reschedule_need_calendar()}
             </p>
           )
@@ -455,7 +817,7 @@ function RescheduleForm({
               </label>
             </div>
             {canFollow && (
-              <label className="flex items-center gap-2 text-[13.5px]">
+              <label className="flex items-center gap-2 text-[0.84375rem]">
                 <input
                   type="checkbox"
                   checked={moveDeadline}
@@ -475,15 +837,15 @@ function RescheduleForm({
               <Button onClick={() => fill(7, 0)}>{m.shift_week_later()}</Button>
               <Button onClick={() => fill(-7, 0)}>{m.shift_week_earlier()}</Button>
             </div>
-            <p className="text-[13.5px] text-muted" role="status">
-              {m.shift_count({ count })}
+            <p className="text-[0.84375rem] text-muted" role="status">
+              {follows ? m.shift_count_deadline({ count }) : m.shift_count({ count })}
             </p>
             {moved}
             <RuleWarningList warnings={warnings} />
           </>
         )}
         {error && (
-          <p className="text-[13px] text-today-ink" role="alert">
+          <p className="text-[0.8125rem] text-today-ink" role="alert">
             {error}
           </p>
         )}
@@ -493,10 +855,27 @@ function RescheduleForm({
 }
 
 /** When the course ends then, how heavy it gets, and why nothing better exists. */
+/** Nothing moves because the part left as it is holds the sessions: says so and lets them move in one press. */
+function Held({ count, onMove }: { count: number; onMove: () => void }) {
+  return (
+    <div
+      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-surface-2 px-3 py-2 text-[0.84375rem] text-ink"
+      data-held
+    >
+      <span role="status" className="min-w-0 flex-1 basis-full md:basis-0">
+        {m.reschedule_held({ count })}
+      </span>
+      <Button type="button" onClick={onMove}>
+        {m.reschedule_held_move()}
+      </Button>
+    </div>
+  )
+}
+
 function Summary({ result, working, error }: { result: RebalanceAnswer | null; working: boolean; error: string }) {
   if (error) {
     return (
-      <p className="text-[13px] text-today-ink" role="alert">
+      <p className="text-[0.8125rem] text-today-ink" role="alert">
         {m.reschedule_failed({ reason: error })}
       </p>
     )
@@ -523,8 +902,10 @@ function Summary({ result, working, error }: { result: RebalanceAnswer | null; w
   ].filter((part) => part !== null)
   return (
     <div className="grid gap-1.5" role="status" aria-busy={working}>
-      <p className={`text-[14.5px]/[1.45] font-medium text-ink ${working ? 'opacity-60' : ''}`}>{gainText(report)}</p>
-      <p className={`flex flex-wrap gap-x-1.5 text-[13px] text-muted ${working ? 'opacity-60' : ''}`}>
+      <p className={`text-[0.90625rem]/[1.45] font-medium text-ink ${working ? 'opacity-60' : ''}`}>
+        {gainText(report)}
+      </p>
+      <p className={`flex flex-wrap gap-x-1.5 text-[0.8125rem] text-muted ${working ? 'opacity-60' : ''}`}>
         {parts.map((part, i) => (
           <span key={part}>
             {i > 0 && <span className="mr-1.5 text-muted">·</span>}
@@ -532,9 +913,9 @@ function Summary({ result, working, error }: { result: RebalanceAnswer | null; w
           </span>
         ))}
       </p>
-      {working && <p className="text-[13px] text-muted">{m.reschedule_working()}</p>}
+      {working && <p className="text-[0.8125rem] text-muted">{m.reschedule_working()}</p>}
       {report.reasons.length > 0 && (
-        <ul className="grid list-disc gap-0.5 pl-5 text-[13px]/[1.45] text-muted">
+        <ul className="grid list-disc gap-0.5 pl-5 text-[0.8125rem]/[1.45] text-muted">
           {report.reasons.map((reason) => (
             <li key={JSON.stringify(reason)}>{reasonText(reason)}</li>
           ))}
@@ -542,86 +923,6 @@ function Summary({ result, working, error }: { result: RebalanceAnswer | null; w
       )}
     </div>
   )
-}
-
-/**
- * What the re-balance buys against the plan as it stands, the gain first: how the finish moves, how the heaviest
- * week changes and whether anything stops being late; or that nothing is gained, or that nothing needs to change.
- */
-function gainText(report: RebalanceReport): string {
-  const gain = gainOf(report)
-  if (gain.kind === 'nothing') return m.reschedule_gain_nothing()
-  if (gain.kind === 'none') return m.reschedule_gain_none()
-  const day = report.finish ? fmtDay(dayOf(report.finish)) : ''
-  const ends =
-    gain.days === null
-      ? null
-      : gain.days < 0
-        ? m.reschedule_gain_sooner({ count: -gain.days, day })
-        : gain.days > 0
-          ? m.reschedule_gain_later({ count: gain.days, day })
-          : m.reschedule_gain_same_day({ day })
-  const peak =
-    gain.peak === 0
-      ? m.reschedule_gain_peak_same({ hours: fmtHours(report.peakWeek) })
-      : m.reschedule_gain_peak({ hours: fmtHours(report.peakWeek), before: fmtHours(report.peakWeekBefore) })
-  const onTime = report.lateBefore > 0 && report.late === 0 ? m.reschedule_gain_on_time() : null
-  return [ends, peak, onTime].filter((part) => part !== null).join(' ')
-}
-
-/** A binding fact of the re-balance in the person's language. */
-function reasonText(reason: RebalanceReason): string {
-  switch (reason.kind) {
-    case 'nothing-to-move':
-      return m.reschedule_reason_nothing_to_move()
-    case 'full-weeks':
-      return m.reschedule_reason_full_weeks({ from: fmtShort(dayOf(reason.from)), to: fmtShort(dayOf(reason.to)) })
-    case 'days-off': {
-      const shown = reason.days.slice(0, 6).map((day) => fmtShort(dayOf(day)))
-      return m.reschedule_reason_days_off({ days: `${shown.join(', ')}${reason.days.length > 6 ? ', …' : ''}` })
-    }
-    case 'day-limit': {
-      const shown = reason.days.slice(0, 6).map((day) => fmtShort(dayOf(day)))
-      return m.reschedule_reason_day_limit({
-        hours: fmtHours(reason.hours),
-        days: `${shown.join(', ')}${reason.days.length > 6 ? ', …' : ''}`,
-      })
-    }
-    case 'late':
-      return m.reschedule_reason_late({
-        placed: reason.placed,
-        total: reason.total,
-        deadline: fmtShort(dayOf(reason.deadline)),
-      })
-    case 'no-lab-block':
-      return m.reschedule_reason_no_lab_block({ title: reason.title })
-    case 'limit':
-      return m.reschedule_reason_limit()
-    case 'not-proven':
-      return m.reschedule_reason_not_proven()
-    default:
-      return reason satisfies never
-  }
-}
-
-/** Why a session left its slot, in the person's language. */
-function causeText(cause: MoveCause): string {
-  switch (cause) {
-    case 'not-study-day':
-      return m.reschedule_cause_not_study_day()
-    case 'day-off':
-      return m.reschedule_cause_day_off()
-    case 'outside-hours':
-      return m.reschedule_cause_outside_hours()
-    case 'taken':
-      return m.reschedule_cause_taken()
-    case 'past':
-      return m.reschedule_cause_past()
-    case 'pace':
-      return m.reschedule_cause_pace()
-    default:
-      return cause satisfies never
-  }
 }
 
 /** What an option would bring, in a line: the end, what fits, and how heavy the weeks get. */
@@ -652,7 +953,7 @@ interface OptionsProps {
 function Options({ answer, working, base, budget, canAsk, onAsk, onUse }: OptionsProps) {
   if (working) {
     return (
-      <p className="text-[13px] text-muted" role="status">
+      <p className="text-[0.8125rem] text-muted" role="status">
         {m.reschedule_options_working()}
       </p>
     )
@@ -665,7 +966,7 @@ function Options({ answer, working, base, budget, canAsk, onAsk, onUse }: Option
       </div>
     ) : null
   }
-  if (!answer.options.length) return <p className="text-[13px] text-muted">{m.reschedule_options_none()}</p>
+  if (!answer.options.length) return <p className="text-[0.8125rem] text-muted">{m.reschedule_options_none()}</p>
   const label = (option: RebalanceOption) => {
     switch (option.kind) {
       case 'over-budget':
@@ -676,16 +977,20 @@ function Options({ answer, working, base, budget, canAsk, onAsk, onUse }: Option
         return m.reschedule_option_weekend()
       case 'longer-days':
         return m.reschedule_option_longer_days()
+      case 'unfrozen':
+        return m.reschedule_option_unfrozen()
+      case 'slide':
+        return m.reschedule_how_slide()
       default:
         return option.kind satisfies never
     }
   }
   return (
     <section className="grid gap-1.5 rounded-xl border border-line-soft px-3 py-2">
-      <h3 className="text-[13.5px] font-medium">{m.reschedule_options()}</h3>
+      <h3 className="text-[0.84375rem] font-medium">{m.reschedule_options()}</h3>
       <ul className="grid gap-1.5">
         {answer.options.map((option) => (
-          <li key={option.kind} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+          <li key={option.kind} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8125rem]">
             <span className="min-w-0 flex-1">
               <b className="font-medium text-ink">{label(option)}</b>
               <span className="block text-muted">{brings(option)}</span>

@@ -2,12 +2,13 @@ import { dowShort, fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
+  PERSONAL_CALENDAR,
   SESSION_KINDS,
   addDays,
   allDaySpan,
   countOf,
   intervalOf,
-  isSessionKind,
+  isKindChoice,
   parseLocal,
   toLocalString,
   untilOf,
@@ -15,12 +16,15 @@ import {
   weekdaysOf,
   weeklyRule,
   ymd,
+  type KindChoice,
   type PlanCalendar,
-  type SessionKind,
+  type Reminder,
 } from '@lc/plan-domain'
 import { FIELD, INPUT } from '@lc/ui'
-import { useEffect, useId, useState, type SubmitEvent } from 'react'
+import { useEffect, useId, useState, type ReactNode, type SubmitEvent } from 'react'
 
+import { EVENT_REMINDERS, reminderText } from '../../../shared/lib'
+import { DateField, TimeField } from '../../../shared/ui'
 import { OverlapNote, type Overlap } from './OverlapNote'
 
 export interface EventFormValues {
@@ -34,30 +38,51 @@ export interface EventFormValues {
   allDay?: true
   /** Present when the event repeats and the person set or changed how */
   rrule?: string
-  /** Present when the person changed what the session is */
-  kind?: SessionKind
+  /** Present when the person changed what the event is: a kind of session, or busy time that is not study */
+  kind?: KindChoice
+  /** Present when the person changed the event's own reminder; `usual` gives it up for the lead kept in Settings */
+  reminder?: Reminder | 'usual'
 }
 
-const KIND_OPTIONS: Record<SessionKind, () => string> = {
+const KIND_OPTIONS: Record<KindChoice, () => string> = {
   study: m.kind_option_study,
   lab: m.kind_option_lab,
   quiz: m.kind_option_quiz,
   exam: m.kind_option_exam,
+  personal: m.kind_option_personal,
 }
+const KINDS: readonly KindChoice[] = [...SESSION_KINDS, 'personal']
+
+/** Reminder texts are written to follow other words; an option starts with them */
+const capital = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1)
 
 const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0]
 const ENDS = ['never', 'until', 'count'] as const
 type Ends = (typeof ENDS)[number]
 const A_SUNDAY = parseLocal('2026-11-22T00:00')
-const PRESETS = [m.preset_vacation, m.preset_day_off, m.preset_sick, m.preset_busy]
+/** What a day without hours is often for. The ones with a `kind` are time away from study, kept in Days off */
+const PRESETS = [
+  { label: m.preset_vacation, kind: 'vacation' },
+  { label: m.preset_day_off, kind: 'off' },
+  { label: m.preset_sick, kind: 'sick' },
+  { label: m.preset_busy, kind: null },
+] as const
+
+/** Time away from study asked for in the form of an event: its kind and its days, `YYYY-MM-DD` */
+export interface TimeOff {
+  kind: 'vacation' | 'off' | 'sick'
+  from: string
+  to: string
+}
 
 // A finger needs the whole row; with a pointer the fields stay as compact as the rest of the app's.
-const CONTROL = `${INPUT} max-md:min-h-11`
-const CHECK = 'flex items-center gap-2 text-[13.5px] max-md:min-h-11'
+const TALL = 'max-md:min-h-11'
+const CONTROL = `${INPUT} ${TALL}`
+const CHECK = 'flex items-center gap-2 text-[0.84375rem] max-md:min-h-11'
 const SWITCH =
-  'relative h-5 w-9 flex-none cursor-pointer appearance-none rounded-full bg-line transition-colors duration-150 before:absolute before:top-0.5 before:left-0.5 before:size-4 before:rounded-full before:bg-surface before:transition-transform before:duration-150 checked:bg-ink checked:before:translate-x-4'
+  'relative h-5 min-h-0 w-9 flex-none cursor-pointer appearance-none rounded-full bg-line transition-colors duration-150 before:absolute before:top-0.5 before:left-0.5 before:size-4 before:rounded-full before:bg-surface before:transition-transform before:duration-150 checked:bg-ink checked:before:translate-x-4'
 const CHIP =
-  'rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-[13px] text-muted transition-colors duration-150 hover:text-ink max-md:min-h-11 max-md:px-1 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg disabled:cursor-default'
+  'rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-[0.8125rem] text-muted transition-colors duration-150 hover:text-ink max-md:min-h-11 max-md:px-1 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg disabled:cursor-default'
 
 interface Props {
   /** The form's id: a button outside it submits it with `form` */
@@ -77,11 +102,28 @@ interface Props {
   /** What a timed, busy event in this slot would overlap, `YYYY-MM-DDTHH:MM` to the same: shown as a warning */
   overlaps?: ((start: string, end: string) => Overlap[]) | undefined
   /** Called with the fields as they stand after every change, so the page can show the event before it is saved */
-  onValues?: ((values: EventFormValues) => void) | undefined
+  onValues?: ((values: Omit<EventFormValues, 'reminder'>) => void) | undefined
   /** In the expanded dialog: the description starts with more room */
   expanded?: boolean | undefined
-  /** What the session is: given, the form offers to change it; left out for anything that is not a session */
-  kind?: SessionKind | undefined
+  /**
+   * What the event is, a kind of session or busy time away: given, the form offers to change it; left out for anything
+   * else
+   */
+  kind?: KindChoice | undefined
+  /**
+   * Present where the page keeps days off: Vacation, Day off and Sick leave then go there with the chosen days
+   * instead of naming an event, so one list holds the time away from study
+   */
+  onTimeOff?: ((away: TimeOff) => void) | undefined
+  /** The event's own reminder; left out, it takes the usual lead */
+  reminder?: Reminder | undefined
+  /**
+   * Present where this browser can remind: whether reminders are on, and the usual lead in minutes. Without it the
+   * form still keeps the event's reminder, for the calendars the plan is exported to
+   */
+  reminders?: { on: boolean; lead: number } | undefined
+  /** What a new busy whole day asks about the open sessions on its days: shown under the switch that makes it busy */
+  ask?: ReactNode | undefined
 }
 
 export function EventForm({
@@ -98,6 +140,10 @@ export function EventForm({
   onValues,
   expanded = false,
   kind,
+  reminder,
+  reminders,
+  onTimeOff,
+  ask,
 }: Props) {
   const ids = useId()
   const [title, setTitle] = useState(initial.title)
@@ -109,7 +155,8 @@ export function EventForm({
   const [from, setFrom] = useState(allDay ? '09:00' : initial.start.slice(11, 16))
   const [to, setTo] = useState(allDay ? '10:00' : initial.end.slice(11, 16))
   const [free, setFree] = useState(initial.availability === 'free')
-  const [type, setType] = useState<SessionKind>(kind ?? 'study')
+  const [type, setType] = useState<KindChoice>(kind ?? 'study')
+  const [remind, setRemind] = useState<Reminder | 'usual'>(reminder ?? 'usual')
   const [repeats, setRepeats] = useState(rrule !== undefined)
   const [days, setDays] = useState<number[]>(rrule ? weekdaysOf(rrule) : [])
   const [until, setUntil] = useState(rrule ? (untilOf(rrule) ?? '') : '')
@@ -120,8 +167,8 @@ export function EventForm({
   )
   // A rule read from another calendar may say more than this form shows: it is rewritten only when it was changed.
   const [ruleChanged, setRuleChanged] = useState(false)
-  // Free time is not study, and neither is a day without hours or a habit: none is a session to give a type.
-  const typed = kind !== undefined && !free && !whole && !repeats
+  // Free time is not study, and neither is a day without hours, a habit or anything in «Личное»: none has a type.
+  const typed = kind !== undefined && !free && !whole && !repeats && calendar !== PERSONAL_CALENDAR
 
   // A repeat without hours is one day each time.
   const lastDay = whole && repeats ? date : endDate
@@ -148,6 +195,7 @@ export function EventForm({
     ...(whole ? { allDay: true } : {}),
     ...(rule ? { rrule: rule } : {}),
     ...(typed && type !== kind ? { kind: type } : {}),
+    ...(!whole && remind !== (reminder ?? 'usual') ? { reminder: remind } : {}),
   }
   useEffect(() => {
     onValues?.({
@@ -158,9 +206,10 @@ export function EventForm({
       end,
       availability: values.availability,
       ...(whole ? { allDay: true } : {}),
+      ...(rule ? { rrule: rule } : {}),
     })
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the fields are the trigger, not the callback's identity
-  }, [title, description, calendar, start, end, values.availability, whole])
+  }, [title, description, calendar, start, end, values.availability, whole, rule])
 
   function moveStart(next: string) {
     setEndDate(addDays(endDate, (parseLocal(next) - parseLocal(date)) / DAY))
@@ -249,17 +298,17 @@ export function EventForm({
               value={type}
               aria-describedby={`${ids}-kind-hint`}
               onChange={(e) => {
-                if (isSessionKind(e.target.value)) setType(e.target.value)
+                if (isKindChoice(e.target.value)) setType(e.target.value)
               }}
             >
-              {SESSION_KINDS.map((option) => (
+              {KINDS.map((option) => (
                 <option key={option} value={option}>
                   {KIND_OPTIONS[option]()}
                 </option>
               ))}
             </select>
-            <p id={`${ids}-kind-hint`} className="text-[12.5px] text-muted">
-              {m.field_kind_hint()}
+            <p id={`${ids}-kind-hint`} className="text-[0.78125rem] text-muted">
+              {type === 'personal' ? m.field_kind_personal_hint() : m.field_kind_hint()}
             </p>
           </div>
         )}
@@ -282,41 +331,59 @@ export function EventForm({
             </label>
             {whole && (
               <div role="group" aria-label={m.preset_label()} className="flex flex-wrap gap-1.5">
-                {PRESETS.map((preset) => (
-                  <button
-                    key={preset()}
-                    type="button"
-                    className={CHIP}
-                    aria-pressed={title === preset()}
-                    onClick={() => setTitle(preset())}
-                  >
-                    {preset()}
-                  </button>
-                ))}
+                {PRESETS.map(({ label, kind: away }) =>
+                  away && onTimeOff ? (
+                    <button
+                      key={label()}
+                      type="button"
+                      className={CHIP}
+                      aria-describedby={`${ids}-away-hint`}
+                      onClick={() => onTimeOff({ kind: away, from: date, to: lastDay < date ? date : lastDay })}
+                    >
+                      {label()}…
+                    </button>
+                  ) : (
+                    <button
+                      key={label()}
+                      type="button"
+                      className={CHIP}
+                      aria-pressed={title === label()}
+                      onClick={() => {
+                        setTitle(label())
+                        // Busy time is time away: it goes to «Личное» when the plan offers it.
+                        if (calendars.some((c) => c.id === PERSONAL_CALENDAR)) setCalendar(PERSONAL_CALENDAR)
+                      }}
+                    >
+                      {label()}
+                    </button>
+                  ),
+                )}
               </div>
+            )}
+            {whole && onTimeOff && (
+              <p id={`${ids}-away-hint`} className="text-[0.78125rem] text-muted">
+                {m.preset_away_hint()}
+              </p>
             )}
           </div>
         )}
         <div className={FIELD}>
           <span id={`${ids}-start`}>{m.field_start()}</span>
           <div className={`grid ${dates} gap-2`}>
-            <input
-              className={CONTROL}
-              type="date"
+            <DateField
+              boxClassName={TALL}
               aria-label={m.field_start_date()}
               value={date}
               required
-              onChange={(e) => e.target.value && moveStart(e.target.value)}
+              onChange={(next) => next && moveStart(next)}
             />
             {!whole && (
-              <input
-                className={CONTROL}
-                type="time"
-                step={900}
+              <TimeField
+                boxClassName={TALL}
                 aria-label={m.field_start_time()}
                 value={from}
                 required
-                onChange={(e) => moveFrom(e.target.value)}
+                onChange={moveFrom}
               />
             )}
           </div>
@@ -324,30 +391,27 @@ export function EventForm({
         <div className={FIELD}>
           <span>{m.field_end()}</span>
           <div className={`grid ${dates} gap-2`}>
-            <input
-              className={CONTROL}
-              type="date"
+            <DateField
+              boxClassName={TALL}
               aria-label={m.field_end_date()}
               value={lastDay}
               required
               disabled={whole && repeats}
-              onChange={(e) => e.target.value && setEndDate(e.target.value)}
+              onChange={(next) => next && setEndDate(next)}
             />
             {!whole && (
-              <input
-                className={CONTROL}
-                type="time"
-                step={900}
+              <TimeField
+                boxClassName={TALL}
                 aria-label={m.field_end_time()}
                 aria-describedby={`${ids}-end-hint`}
                 value={to}
                 required
-                onChange={(e) => moveTo(e.target.value)}
+                onChange={moveTo}
               />
             )}
           </div>
           {nextDay && (
-            <p id={`${ids}-end-hint`} className="text-[12.5px] text-muted">
+            <p id={`${ids}-end-hint`} className="text-[0.78125rem] text-muted">
               {m.field_ends_next_day({ length: fmtDuration(parseLocal(end) - parseLocal(start)) })}
             </p>
           )}
@@ -401,16 +465,14 @@ export function EventForm({
                   </select>
                 </label>
                 {ends === 'until' && (
-                  <label className={FIELD}>
-                    {m.repeat_until()}
-                    <input
-                      className={CONTROL}
-                      type="date"
-                      required
-                      value={until}
-                      onChange={(e) => changeRule(() => setUntil(e.target.value))}
-                    />
-                  </label>
+                  <DateField
+                    className={FIELD}
+                    label={m.repeat_until()}
+                    boxClassName={TALL}
+                    required
+                    value={until}
+                    onChange={(next) => changeRule(() => setUntil(next))}
+                  />
                 )}
                 {ends === 'count' && (
                   <label className={FIELD}>
@@ -458,6 +520,41 @@ export function EventForm({
         )}
       </div>
       {!whole && !free && end > start && <OverlapNote overlaps={overlaps?.(start, end) ?? []} />}
+      {!whole && (
+        <div className={FIELD}>
+          <label htmlFor={`${ids}-reminder`}>{m.field_reminder()}</label>
+          <select
+            id={`${ids}-reminder`}
+            className={CONTROL}
+            value={String(remind)}
+            aria-describedby={`${ids}-reminder-hint`}
+            onChange={(e) => {
+              const { value } = e.target
+              setRemind(value === 'usual' || value === 'off' ? value : Number(value))
+            }}
+          >
+            <option value="usual">
+              {reminders ? m.reminder_usual({ text: reminderText(reminders.lead) }) : m.reminder_usual_plain()}
+            </option>
+            <option value="off">{capital(reminderText('off'))}</option>
+            {/* A reminder set elsewhere, through a chat or a tool, may be one this list does not offer. */}
+            {[...new Set([...EVENT_REMINDERS, ...(typeof reminder === 'number' ? [reminder] : [])])]
+              .toSorted((a, b) => a - b)
+              .map((minutes) => (
+                <option key={minutes} value={minutes}>
+                  {capital(reminderText(minutes))}
+                </option>
+              ))}
+          </select>
+          <p id={`${ids}-reminder-hint`} className="text-[0.78125rem] text-muted">
+            {rrule !== undefined && !isNew
+              ? m.field_reminder_series()
+              : reminders && !reminders.on
+                ? m.field_reminder_off_hint()
+                : m.field_reminder_hint()}
+          </p>
+        </div>
+      )}
       {isNew && !whole && (
         <label className={CHECK}>
           <input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} />
@@ -475,21 +572,22 @@ export function EventForm({
             />
             {m.field_count_busy()}
           </label>
-          <p id={`${ids}-busy-hint`} className="text-[12.5px] text-muted">
+          <p id={`${ids}-busy-hint`} className="text-[0.78125rem] text-muted">
             {m.field_count_busy_hint()}
           </p>
+          {!free && ask && <div className="mt-1.5">{ask}</div>}
         </div>
       )}
       <label className={FIELD}>
         {m.field_description()}
         <textarea
-          className={`${INPUT} field-sizing-content max-h-[18lh] ${expanded ? 'min-h-[240px]' : 'min-h-[120px]'} resize-y text-[14px]/[1.5]`}
+          className={`${INPUT} field-sizing-content max-h-[18lh] ${expanded ? 'min-h-[240px]' : 'min-h-[120px]'} resize-y text-[0.875rem]/[1.5]`}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
       </label>
       {error && (
-        <p className="text-[13px] text-today-ink" role="alert">
+        <p className="text-[0.8125rem] text-today-ink" role="alert">
           {error}
         </p>
       )}

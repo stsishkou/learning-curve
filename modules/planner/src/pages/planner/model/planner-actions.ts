@@ -24,6 +24,12 @@ export interface PlannerAction {
   disabled?: boolean
   /** Lists it in the `⋮` menu: always, or only on a narrow screen, where the toolbar has no room for its button */
   menu?: 'always' | 'narrow' | undefined
+  /** Lists it in the display menu of a wide screen, where how the calendar looks is set */
+  display?: boolean | undefined
+  /** Starts a new group in the menus */
+  divided?: boolean | undefined
+  /** Keeps the menu open after a press */
+  stays?: boolean | undefined
   /** false keeps it out of the command search */
   palette?: boolean
   run: () => void
@@ -41,6 +47,8 @@ export const toMenuItem = (a: PlannerAction): MenuItem => ({
   badge: a.badge,
   checked: a.checked,
   disabled: a.disabled,
+  divided: a.divided,
+  stays: a.stays,
   run: a.run,
 })
 
@@ -48,6 +56,9 @@ export const toMenuItems = (actions: PlannerAction[]): MenuItem[] =>
   actions
     .filter((a) => a.menu)
     .map((a) => ({ ...toMenuItem(a), className: a.menu === 'narrow' ? 'md:hidden' : undefined }))
+
+/** The rows of the display menu, in the order the actions stand. */
+export const toDisplayItems = (actions: PlannerAction[]): MenuItem[] => actions.filter((a) => a.display).map(toMenuItem)
 
 export const toShortcuts = (actions: PlannerAction[]): Shortcuts =>
   Object.fromEntries(actions.flatMap((a) => (a.keys ? [[a.keys.toLowerCase(), a.run]] : [])))

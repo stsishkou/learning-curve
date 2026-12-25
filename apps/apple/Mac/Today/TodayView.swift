@@ -15,7 +15,7 @@ struct TodayView: View {
         if let snapshot = model.focus.snapshot {
             let board = DayBoard.of(snapshot)
             let done = board.done || posed
-            DayStrip(board: board, progress: snapshot.progress, now: snapshot.now) { model.settings.mode = .plan }
+            DayStrip(board: board, progress: snapshot.progress, now: snapshot.now, away: snapshot.away) { model.settings.mode = .plan }
             // The height is stated, as the plan's list states its own: a menu-bar window offers a scroll view no room.
             ThinScrollView {
                 VStack(alignment: .leading, spacing: 12) {

@@ -24,7 +24,7 @@ export function LeaveDraftDialog({ open, onStay, onLeave }: Props) {
       }
       onClose={onStay}
     >
-      <p className="text-[14px] text-muted">{m.timeline_leave_text()}</p>
+      <p className="text-[0.875rem] text-muted">{m.timeline_leave_text()}</p>
     </Modal>
   )
 }

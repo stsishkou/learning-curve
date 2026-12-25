@@ -20,6 +20,8 @@ test('each wider request adds room in one way, and a weekend day takes the hours
   expect(saturday?.windows).toEqual([...request.windows, { day: 6, from: '19:00', to: '22:00' }])
   expect(weekend?.windows.slice(-2)).toEqual(windowsOn([6, 0], { from: '19:00', to: '22:00' }))
   expect(longer?.windows.map((w) => w.to)).toEqual(['23:00', '23:00', '23:00', '23:00', '14:00'])
+  // A frozen part is one more thing to give up.
+  expect(roomierRequests({ ...request, freeze: 'week' }).at(-1)).toMatchObject({ kind: 'unfrozen' })
 })
 
 test('a weekend day takes the windows most study days keep, and a longer day ends its last window later', () => {

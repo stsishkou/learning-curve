@@ -1,0 +1,60 @@
+# Progress rules
+
+Reviewed: 2026-12-24 at 3f0ddc35. Prefix: PRG. Why and how: the design
+`docs/superpowers/specs/2026-12-15-v2-final-ux-design.md` (§10). Intent and open items:
+`.claude/skills/planner-scheduling/trajectory.md`.
+
+How the Progress page lays out its cards and what its tables keep at a phone's width. What the numbers mean is
+elsewhere: the gaps, the forecast and the pace in `docs/specs/schedule.md`, the streak in `docs/specs/rewards.md`,
+where you study in `docs/specs/session-loop.md`, and what red means in `docs/specs/look.md`.
+
+## Opening
+
+- **PRG-answer** (holds) Progress opens on one statement before any chart, about this week alone: on track while the
+  week is met or its open sessions still to come could meet its bar (`weekOutlook`), otherwise its done hours of its
+  plan with the rest free to move; then the week's done hours of its plan, and the day the target course ends. A week
+  with nothing planned says so. The plan-wide distance (Сделано к плану) and the gap to a target stay on their tiles
+  under **Подробно**.
+  Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const OpensOnTheAnswer: Story"
+  Pin: `packages/plan-domain/src/insights/streak.test.ts` "the answer's week is on track while its sessions still to come could meet its bar, whatever the plan behind it (PRG-answer)"
+  Why: `docs/product-gaps-research.md` §2 row 15 and B10, 2026-12-24: the page is 4,000 px of analyst charts and reads as
+  one to a beginner or an anxious learner (P6, P11); `docs/experience-review.md` X2 proposed the answer first.
+- **PRG-detail** (holds) Every card, the tiles and the table of weeks stand under one disclosure, **Подробно**, closed
+  until opened and remembered by the browser per device; a link to a card (`#id`) opens it.
+  Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const OpensOnTheAnswer: Story"
+  Why: the same; a learner who wants the charts loses none of them.
+
+## Quiet mode
+
+- **PRG-quiet** (holds) With quiet mode on in Settings (`meta.quiet`, a plan setting kept by `plan.quiet`), Progress
+  has no lateness word (`gap_late`, `forecast_late`), no ▲ or ▼, no red text (a week over
+  the budget, a course's not-done count, a late forecast, the budget line) and no Catch up; a forecast against a target
+  reads as a distance in days after or before it, the answer states the week's done hours of its plan, and the numbers
+  stay under **Подробно**.
+  Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const Quiet: Story"
+  Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const SwitchesApplyAtOnce"
+  Why: `docs/product-gaps-research.md` §2 row 15 and B10, 2026-12-24: "d late" and "later than planned" stand in
+  Progress for P11 (burnout) and P4 (long COVID); `docs/experience-review.md` X1 proposed a quiet response. The switch
+  is per plan, as the budget is: Settings keeps every plan value as a `PlanChange`, and the person's other devices read
+  the same plan.
+
+## Sections
+
+- **PRG-sections** (holds) Under **Подробно** Progress shows its cards under four headings, in this order: **Сейчас** (the tiles),
+  **Темп и сроки** (the chance of each deadline, `docs/specs/forecast.md`, the forecast, the burn-up, the courses, the module overruns, each session against the plan and
+  the typical session over time), **Что я знаю** (the topics by how solid they stand, `docs/specs/knowledge-map.md`) and
+  **Привычки** (the streak, the weeks, the weekly load, where you study and the
+  table of weeks); each heading is a level-2 heading that names its region, and each card's title a level-3 one.
+  Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const SectionsUnderHeadings"
+  Why: the review of 15 Dec found eleven cards in one column with nothing to say what each group answers.
+- **PRG-pairs** (holds) From 1500 px the forecast and the burn-up, the two cards of the time against the plan, and
+  the streak and the weeks stand two to a row, each pair one height; every other card and the tiles keep the whole
+  width.
+  Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const CardsPairUpOnAWideWindow"
+
+## On a phone
+
+- **PRG-forecast-phone** (holds) Where the forecast table has less than 560 px, it shows Курс, По плану and Прогноз
+  without a sideways scroll, and each course's pace and what is left stand, named, on a second line of its rows.
+  Pin: `modules/dashboard/src/widgets/pace-forecast/ui/PaceForecast.stories.tsx` "export const PhoneKeepsPlanAndForecast"
+  Why: the review of 15 Dec: at 375 px the table scrolled sideways and **Прогноз**, the column it is for, was off screen.

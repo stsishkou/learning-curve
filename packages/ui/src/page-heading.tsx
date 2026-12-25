@@ -12,7 +12,7 @@ interface Props {
 }
 
 /** The classes of the plan's name, as a heading of any level. */
-export const PAGE_TITLE = 'text-[22px]/[1.2] font-semibold tracking-[-0.01em]'
+export const PAGE_TITLE = 'text-[1.375rem]/[1.2] font-semibold tracking-[-0.01em]'
 
 /**
  * The top of a page: what plan this is, one line about it and the page's own controls, in one row that wraps on a
@@ -22,12 +22,12 @@ export function PageHeading({ title, summary, children, actions }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 print:hidden">
       {title}
-      {summary && <p className="text-[14px] text-muted">{summary}</p>}
+      {summary && <p className="text-[0.875rem] text-muted">{summary}</p>}
       {children}
       {/* Beside the name, controls up to 38px tall overhang the row instead of growing it: a taller row would centre
-          the name lower and push the page down, so the heading would jump between pages. On a phone they wrap under
-          the summary, where an overhang would crowd it. */}
-      {actions && <div className="ml-auto flex items-center gap-2 md:-my-1.5">{actions}</div>}
+          the name lower and push the page down, so the heading would jump between pages. Under lg they wrap under the
+          summary, where an overhang would crowd it. */}
+      {actions && <div className="ml-auto flex flex-wrap items-center justify-end gap-2 lg:-my-1.5">{actions}</div>}
     </div>
   )
 }

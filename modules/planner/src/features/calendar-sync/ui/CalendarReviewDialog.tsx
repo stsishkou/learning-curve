@@ -4,7 +4,7 @@ import { previewUpdate } from '@lc/plan-domain/protocol'
 import { Button, calendarColor, Dot, Modal } from '@lc/ui'
 import { useMemo } from 'react'
 
-import { appName } from '../../../shared/lib'
+import { connectionName } from '../../../shared/lib'
 import { RuleWarningList } from '../../../shared/ui'
 import { describeProposal } from '../model/describe'
 import type { HeldEdit } from '../model/source'
@@ -61,18 +61,18 @@ export function CalendarReviewDialog({ open, plan, items, working, error, onAcce
         {rows.map(({ item, event, detail, problem }) => (
           <li
             key={item.id}
-            className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line-soft px-3 py-2 text-[13.5px]"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line-soft px-3 py-2 text-[0.84375rem]"
             style={calendarColor(plan.calendars.find((c) => c.id === event?.calendar)?.color)}
           >
             <span className="flex min-w-0 flex-1 basis-60 items-baseline gap-2">
               <Dot className="size-2 flex-none -translate-y-px" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{event?.title ?? m.sync_unknown()}</span>
-                <span className={`block text-[12.5px] ${problem ? 'text-today-ink' : 'text-muted'}`}>
+                <span className={`block text-[0.78125rem] ${problem ? 'text-today-ink' : 'text-muted'}`}>
                   {problem || detail}
                 </span>
                 {item.hold === 'both' && !problem && (
-                  <span className="block text-[12.5px] text-today-ink">{m.sync_both()}</span>
+                  <span className="block text-[0.78125rem] text-today-ink">{m.sync_both()}</span>
                 )}
               </span>
             </span>
@@ -81,7 +81,7 @@ export function CalendarReviewDialog({ open, plan, items, working, error, onAcce
                 {m.sync_keep()}
               </Button>
               <Button disabled={working || Boolean(problem)} onClick={() => onAccept([item.id])}>
-                {m.sync_accept({ app: appName(item.provider) })}
+                {m.sync_accept({ app: connectionName(item) })}
               </Button>
             </span>
           </li>
@@ -91,7 +91,7 @@ export function CalendarReviewDialog({ open, plan, items, working, error, onAcce
         <RuleWarningList warnings={warnings} />
       </div>
       {error && (
-        <p className="mt-2 text-[13px] text-today-ink" role="alert">
+        <p className="mt-2 text-[0.8125rem] text-today-ink" role="alert">
           {m.sync_failed({ reason: error })}
         </p>
       )}

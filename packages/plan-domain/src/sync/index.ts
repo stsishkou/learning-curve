@@ -1,4 +1,24 @@
 export {
+  accountCalendarOfGoogle,
+  accountCalendarOfOutlook,
+  accountEventOfGoogle,
+  accountEventOfOutlook,
+  blocksOf,
+  EMPTY_READ,
+  eventsIn,
+  otherKey,
+  ownCalendars,
+  parseAccountRead,
+  readWindow,
+  type AccountCalendar,
+  type AccountEvent,
+  type AccountRead,
+  type GoogleListEntry,
+  type GraphCalendar,
+  type OtherCalendar,
+  type OtherEvent,
+} from './accounts'
+export {
   changeOf,
   fileProposals,
   parseCalendarSync,
@@ -21,7 +41,21 @@ export {
   type Written,
 } from './calendar-sync'
 export {
+  choicesOf,
+  FIRST_CHOICES,
+  LEGACY_CHOICES,
+  modeOf,
+  parseSyncChoices,
+  splitOneWay,
+  type CalendarChoice,
+  type SendMode,
+  type SyncChoices,
+} from './choices'
+export {
+  GOOGLE_READ_SCOPES,
+  GOOGLE_READ_SIGN_IN_SCOPE,
   GOOGLE_SCOPE,
+  GOOGLE_SIGN_IN_SCOPE,
   googleBody,
   googleEventId,
   googleTime,
@@ -45,4 +79,6 @@ export {
   type GraphBody,
   type GraphEvent,
   type GraphTime,
+  AWAY_PROPERTY,
+  type GraphProperty,
 } from './outlook-sync'

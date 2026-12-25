@@ -26,6 +26,9 @@ function confirmOf(value: unknown): FocusReply['confirm'] {
   return typeof minutes === 'number' && typeof overnight === 'boolean' ? { minutes, overnight } : undefined
 }
 
+/** Fired on the window after a press on the stopwatch was sent, so the top bar reads the stopwatch again. */
+export const FOCUS_PRESSED = 'lc:focus-pressed'
+
 const snapshotIn = (body: unknown): FocusSnapshot => parseFocusSnapshot(isFields(body) ? body['snapshot'] : null)
 
 /**
@@ -43,6 +46,8 @@ export function focusSource(initial: FocusSnapshot, onLogged: () => void): Focus
         body: JSON.stringify(command),
       })
       const body: unknown = await response.json()
+      // The chip in the top bar reads on a timer: a press made on this page tells it to read at once.
+      window.dispatchEvent(new Event(FOCUS_PRESSED))
       if (response.ok) {
         const finished = finishedOf(isFields(body) ? body['finished'] : null)
         const confirm = confirmOf(isFields(body) ? body['confirm'] : null)

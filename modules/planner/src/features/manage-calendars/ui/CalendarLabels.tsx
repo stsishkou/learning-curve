@@ -4,7 +4,7 @@ import { Plus, Tag, X } from '@lc/ui'
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
 
 export const LABEL_PILL =
-  'inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border border-line bg-surface-2 py-px pl-1.5 text-[12.5px]'
+  'inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border border-line bg-surface-2 py-px pl-1.5 text-[0.78125rem]'
 const PILL_BUTTON =
   'grid size-6 flex-none place-items-center rounded-[5px] text-muted hover:bg-surface hover:text-ink focus-visible:text-ink'
 
@@ -76,7 +76,7 @@ export function CalendarLabels({ calendar, known, adding, onAdding, onChange }: 
           }}
         >
           <input
-            className="h-7 w-44 min-w-0 rounded-md border border-line bg-surface px-2 text-[12.5px] outline-none focus-visible:border-focus"
+            className="h-7 w-44 min-w-0 rounded-md border border-line bg-surface px-2 text-[0.78125rem] outline-none focus-visible:border-focus"
             list={suggestions}
             aria-label={m.label_new({ name: calendar.name })}
             value={text}
@@ -105,7 +105,7 @@ export function CalendarLabels({ calendar, known, adding, onAdding, onChange }: 
         own.length < LABELS_MAX && (
           <button
             type="button"
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-line px-2 text-[12.5px] text-muted hover:text-ink focus-visible:text-ink"
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-line px-2 text-[0.78125rem] text-muted hover:text-ink focus-visible:text-ink"
             // The name starts with the word on the button, so it can be said to a voice control to press it.
             aria-label={m.label_add_named({ name: calendar.name })}
             data-tip={m.label_add_to({ name: calendar.name })}

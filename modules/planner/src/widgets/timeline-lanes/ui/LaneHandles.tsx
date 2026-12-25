@@ -20,6 +20,9 @@ interface SliderProps extends Common {
   describedBy: string
 }
 
+// A short course is a narrow bar: its hit area grows past it to 24 px, and to 44 on a phone, without moving the bar.
+const REACH =
+  "after:absolute after:top-1/2 after:left-1/2 after:h-[max(100%,24px)] after:w-[max(100%,24px)] after:-translate-1/2 after:content-[''] max-md:after:h-[max(100%,44px)] max-md:after:w-[max(100%,44px)]"
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus'
 const HANDLE = `absolute inset-y-0 w-6 cursor-ew-resize rounded-md touch-none ${FOCUS}`
 
@@ -28,7 +31,7 @@ function Tip({ at, children }: { at: number; children: ReactNode }) {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute bottom-full z-30 mb-1 -translate-x-1/2 rounded-md bg-ink px-1.5 py-0.5 text-[11.5px] font-medium whitespace-nowrap text-surface"
+      className="pointer-events-none absolute bottom-full z-30 mb-1 -translate-x-1/2 rounded-md bg-ink px-1.5 py-0.5 text-[0.75rem] font-medium whitespace-nowrap text-surface"
       style={{ left: `${Math.max(8, Math.min(92, at))}%` }}
     >
       {children}
@@ -89,7 +92,7 @@ export function LaneBody({
           total: lane.total,
         })}
         aria-pressed={selected}
-        className={`absolute inset-y-1 rounded-md ${FOCUS} ${canMove ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
+        className={`absolute inset-y-1 rounded-md ${REACH} ${FOCUS} ${canMove ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
         style={{ left: `${left}%`, width: `${clampPct(scale.at(end)) - left}%` }}
         onClick={() => {
           if (!nudge.afterDrop()) onSelect()
@@ -255,8 +258,9 @@ export function DeadlineHandle({
   today,
   describedBy,
   deadline: day0,
+  exam,
   onDeadline,
-}: SliderProps & { deadline: string; onDeadline: (day: string) => void }) {
+}: SliderProps & { deadline: string; exam: boolean; onDeadline: (day: string) => void }) {
   const deadline = dayMs(day0)
   const nudge = useNudge({
     days: scale.days,
@@ -285,7 +289,7 @@ export function DeadlineHandle({
         aria-valuenow={valueOf(scale, day)}
         aria-valuetext={fmtDay(day)}
         aria-describedby={describedBy}
-        data-tip={m.deadline_on({ date: fmtDay(day) })}
+        data-tip={exam ? m.exam_on({ date: fmtDay(day) }) : m.deadline_on({ date: fmtDay(day) })}
         className={`${HANDLE} z-[15] -ml-3 grid place-items-center`}
         style={{ left: `${clampPct(scale.at(day))}%` }}
         onPointerDown={nudge.onPointerDown}
@@ -295,7 +299,11 @@ export function DeadlineHandle({
         onKeyDown={nudge.onKeyDown}
         onBlur={nudge.onBlur}
       >
-        <i data-deadline className="size-2.5 rotate-45 rounded-[2px] bg-ink ring-2 ring-surface" />
+        <i
+          data-deadline
+          data-exam={exam || undefined}
+          className={`size-2.5 rounded-[2px] bg-ink ring-2 ring-surface ${exam ? '' : 'rotate-45'}`}
+        />
       </span>
       {nudge.offset !== 0 && (
         <Tip at={scale.at(day)}>

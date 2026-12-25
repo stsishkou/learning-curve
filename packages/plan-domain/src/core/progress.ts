@@ -1,5 +1,6 @@
 import { accuracyOf, type Accuracy, type RatioSummary } from './accuracy'
 import { HOUR, parseLocal } from './dates'
+import { isStudy } from './kinds'
 import { groupKey } from './sitting-state'
 import type { Plan, PlanCalendar, PlanEvent } from './types'
 
@@ -24,8 +25,8 @@ export interface CourseProgress {
   finish: string
 }
 
-/** A session that can be marked done: one dated block of study, not a repeat, not free and not personal time. */
-export const isSession = (e: PlanEvent) => !e.rrule && !e.allDay && e.availability !== 'free' && e.kind !== 'personal'
+/** A session that can be marked done: a block of study (`isStudy`). */
+export const isSession = (e: PlanEvent) => isStudy(e)
 
 export const plannedHours = (e: PlanEvent) => (parseLocal(e.end) - parseLocal(e.start)) / HOUR
 
@@ -38,6 +39,21 @@ export const spentHours = (e: PlanEvent) => (e.actual === undefined ? plannedHou
 /** How long a finished session really took, in ms, when that was logged; null for anything else. */
 export const realLength = (e: PlanEvent): number | null =>
   e.done && e.actual !== undefined && !e.rrule ? (e.actual * HOUR) / 60 : null
+
+/** How far before its planned end a session's real end must lie for the block to be drawn short */
+export const EARLY_MINUTES = 15
+
+/**
+ * Where a done session's block ends when it was done at least `EARLY_MINUTES` before its planned end: its start plus
+ * the time logged, wall-clock ms. Null otherwise. The event keeps its planned end, which the pace reads.
+ */
+export function earlyEnd(e: PlanEvent): number | null {
+  const real = realLength(e)
+  if (real === null || e.skipped) return null
+  const start = parseLocal(e.start)
+  const end = start + real
+  return parseLocal(e.end) - end >= EARLY_MINUTES * 60_000 ? end : null
+}
 
 /** A session marked done with no logged time: the pace cannot count it, so the planner asks for its time. */
 export const doneWithoutTime = (e: PlanEvent) => isSession(e) && isDone(e) && e.actual === undefined

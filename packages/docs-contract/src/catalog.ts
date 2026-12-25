@@ -255,7 +255,10 @@ export const CHAPTERS = [
     title: 'Every change is a step',
     commits: ['972da82', '32c9733', '931fbd6'],
     features: ['planner/features/history', 'planner/features/trash', 'planner/features/manage-calendars'],
-    stories: ['planner-features-historydialog--one-step-back', 'planner-features-trashdialog--default'],
+    stories: [
+      'planner-features-historydialog--weeks-fold-and-a-move-says-what-it-takes',
+      'planner-features-trashdialog--default',
+    ],
     minutes: 30,
   },
   {

@@ -1,0 +1,11 @@
+{
+  "key": "hf-tools-2@learning-curve",
+  "title": "Tools (2/3)",
+  "note": {
+    "key": "hf-tools-2@learning-curve",
+    "markdown": "## Done\n\n- 18:42 ran the notebook\n\n## Next\n\n- start at §4\n\n## Resources\n\n- [Trainer](https://huggingface.co/docs/transformers/main_classes/trainer)\n",
+    "created": "2026-12-09T15:42:00.000Z",
+    "updated": "2026-12-09T16:05:00.000Z",
+    "revision": 3
+  }
+}

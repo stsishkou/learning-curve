@@ -3,10 +3,11 @@
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { describe, expect, test } from 'vitest'
 
-import { toMinsk, type Plan, type PlanEvent } from '../core'
+import { toMinsk, type DayEntry, type Plan, type PlanEvent } from '../core'
 import { fixtureNow, fixturePlan, itemAt } from '../fixtures'
 import { reduceFocus } from './commands'
 import commands from './fixtures/commands.json'
+import withAway from './fixtures/snapshot-away.json'
 import idle from './fixtures/snapshot-idle.json'
 import withProgress from './fixtures/snapshot-progress.json'
 import reader from './fixtures/snapshot-reader.json'
@@ -100,6 +101,28 @@ describe('the snapshot', () => {
     expect(rows.every((row) => row.labels.join() === 'Google,Cert' && row.calendarName === calendar.name)).toBe(true)
   })
 
+  test('a session carries its own reminder, and none when the event has none', () => {
+    const second = focusSnapshot(fixturePlan, EMPTY_FOCUS, NOW, true).queue.find((row) => row.uid !== first.uid)
+    if (!second) throw new Error('the fixture plan has one open session only')
+    const events = fixturePlan.events.map((e) =>
+      e.uid === first.uid ? { ...e, reminder: 5 } : e.uid === second.uid ? { ...e, reminder: 'off' as const } : e,
+    )
+    const snapshot = focusSnapshot({ ...fixturePlan, events }, EMPTY_FOCUS, NOW, true)
+    const rows = [...snapshot.queue, ...snapshot.more]
+    expect(rows.find((row) => row.uid === first.uid)?.reminder).toBe(5)
+    expect(rows.find((row) => row.uid === second.uid)?.reminder).toBe('off')
+    expect(rows.filter((row) => 'reminder' in row)).toHaveLength(2)
+    expect(validSnapshot(snapshot), JSON.stringify(validSnapshot.errors)).toBe(true)
+    expect(parseFocusSnapshot(structuredClone(snapshot))).toEqual(snapshot)
+  })
+
+  test('a snapshot whose session has a reminder that is none is refused', () => {
+    const snapshot = focusSnapshot(fixturePlan, EMPTY_FOCUS, NOW, true)
+    const queue = snapshot.queue.map((row) => ({ ...row, reminder: -5 }))
+    expect(() => parseFocusSnapshot({ ...snapshot, queue })).toThrow('queue must list sessions')
+    expect(validSnapshot({ ...snapshot, queue })).toBe(false)
+  })
+
   test('an event that began on an earlier day is on today from the start of today', () => {
     const [calendar] = fixturePlan.calendars
     if (!calendar) throw new Error('the fixture plan has no calendar')
@@ -177,6 +200,23 @@ describe('the snapshot', () => {
     expect(validSnapshot(snapshot), JSON.stringify(validSnapshot.errors)).toBe(true)
     expect(parseFocusSnapshot(structuredClone(snapshot))).toEqual(snapshot)
     expect(() => parseFocusSnapshot({ ...idle, progress: { ...progress, days: 'none' } })).toThrow(/progress/)
+  })
+
+  test('the days away from today through the next six are carried by day, fit the schema and parse to themselves', () => {
+    const trip = { id: 'trip', kind: 'vacation', from: '2026-12-02', to: '2026-12-03', name: 'Горы' } satisfies DayEntry
+    const label = { id: 'pay', kind: 'note', from: '2026-12-09' } satisfies DayEntry
+    const plan: Plan = { ...fixturePlan, meta: { ...fixturePlan.meta, days: [trip, label] } }
+    const snapshot = focusSnapshot(plan, EMPTY_FOCUS, NOW, true)
+    expect(snapshot).toEqual(withAway)
+    expect(snapshot.away).toEqual([
+      { day: '2026-12-02', kind: 'vacation', name: 'Горы', blocks: true },
+      { day: '2026-12-03', kind: 'vacation', name: 'Горы', blocks: true },
+    ])
+    expect(validSnapshot(snapshot), JSON.stringify(validSnapshot.errors)).toBe(true)
+    expect(parseFocusSnapshot(structuredClone(snapshot))).toEqual(snapshot)
+    expect(() => parseFocusSnapshot({ ...idle, away: [{ day: '2026-12-02', kind: 'gym', blocks: true }] })).toThrow(
+      /away/,
+    )
   })
 
   test('a work block says where on the stopwatch it began', () => {
@@ -258,6 +298,12 @@ describe('a command', () => {
     ['no revision', { type: 'pause', at: 5 }, /revision/],
     ['no moment', { type: 'pause', revision: 1 }, /at/],
     ['a uid that is not text', { type: 'start', uid: 7, revision: 1, at: 5 }, /uid/],
+    [
+      'minutes to put off by that are not offered',
+      { type: 'postpone', uid: 'a', minutes: 7, revision: 1, at: 5 },
+      /minutes/,
+    ],
+    ['a push that is not true', { type: 'postpone', uid: 'a', minutes: 10, push: false, revision: 1, at: 5 }, /push/],
     ['a pull that is not true', { type: 'start', uid: 'a', pull: false, revision: 1, at: 5 }, /pull/],
     ['recalled minutes under 5', { type: 'finish', as: { recalled: 4 }, revision: 1, at: 5 }, /recalled/],
     ['recalled minutes over a day', { type: 'finish', as: { recalled: 1441 }, revision: 1, at: 5 }, /recalled/],

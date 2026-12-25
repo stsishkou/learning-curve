@@ -5,7 +5,7 @@ import { PLAN_SCHEMA, UPDATE_SCHEMA, parseUpdate, planBrief, planGuide, previewU
 import { Button, ExternalLink, FIELD, Hint, INPUT, TriangleAlert } from '@lc/ui'
 import { useMemo, useState } from 'react'
 
-import { downloadText } from '../../../shared/lib'
+import { CHATS, downloadText } from '../../../shared/lib'
 import { PlanDiffList, RuleWarningList } from '../../../shared/ui'
 
 interface Props {
@@ -17,10 +17,10 @@ interface Props {
   onApply?: ((changes: PlanChange[]) => Promise<void>) | undefined
 }
 
-const STEP = 'flex items-center gap-2 text-[14px] font-semibold'
+const STEP = 'flex items-center gap-2 text-[0.875rem] font-semibold'
 const CHIP =
-  'rounded-full border border-line bg-surface px-2.5 py-1 text-[12.5px] hover:bg-surface-2 aria-pressed:border-focus aria-pressed:text-focus'
-const CODE = 'overflow-x-auto rounded-[10px] bg-surface-2 p-3 font-mono text-[12px]/[1.5] whitespace-pre-wrap'
+  'rounded-full border border-line bg-surface px-2.5 py-1 text-[0.78125rem] hover:bg-surface-2 aria-pressed:border-focus aria-pressed:text-focus'
+const CODE = 'overflow-x-auto rounded-[10px] bg-surface-2 p-3 font-mono text-[0.75rem]/[1.5] whitespace-pre-wrap'
 
 const TEMPLATES = [
   { id: 'course', label: m.ai_tpl_course, text: m.ai_tpl_course_text },
@@ -29,13 +29,6 @@ const TEMPLATES = [
   { id: 'lighter', label: m.ai_tpl_lighter, text: m.ai_tpl_lighter_text },
   { id: 'done', label: m.ai_tpl_done, text: m.ai_tpl_done_text },
   { id: 'habit', label: m.ai_tpl_habit, text: m.ai_tpl_habit_text },
-]
-
-// A new, empty conversation of each app: the brief goes in through the clipboard, which works in all of them.
-const CHATS = [
-  { name: 'Claude', href: 'https://claude.ai/new' },
-  { name: 'ChatGPT', href: 'https://chatgpt.com/' },
-  { name: 'Gemini', href: 'https://gemini.google.com/app' },
 ]
 
 const MCP_ENTRY = JSON.stringify(
@@ -120,7 +113,7 @@ export function ReaderAssistant({ plan, now, onApply }: Props) {
   const read = useMemo(() => {
     if (!answer.trim()) return null
     try {
-      const update = parseUpdate(answer)
+      const update = parseUpdate(answer, plan)
       const order = update.changes.map((_, index) => index).filter((index) => !left.has(index))
       const kept = update.changes.filter((_, index) => !left.has(index))
       return { update, kept, order, preview: previewUpdate(plan, kept), invalid: '' }
@@ -166,12 +159,12 @@ export function ReaderAssistant({ plan, now, onApply }: Props) {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <section className="grid content-start gap-3">
-        <p className="text-[13.5px] text-muted">{m.ai_intro()}</p>
+        <p className="text-[0.84375rem] text-muted">{m.ai_intro()}</p>
         <h3 className={STEP}>
           {m.ai_step_brief()}
           <Hint title={m.help_ai_title()} text={m.help_ai()} />
         </h3>
-        <p className="text-[13px] text-muted">{m.ai_brief_hint()}</p>
+        <p className="text-[0.8125rem] text-muted">{m.ai_brief_hint()}</p>
         <label className={FIELD}>
           {m.ai_request()}
           <textarea
@@ -185,7 +178,7 @@ export function ReaderAssistant({ plan, now, onApply }: Props) {
           />
         </label>
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={m.ai_templates()}>
-          <span className="mr-1 text-[12.5px] text-muted">{m.ai_templates()}</span>
+          <span className="mr-1 text-[0.78125rem] text-muted">{m.ai_templates()}</span>
           {TEMPLATES.map((template) => (
             <button
               key={template.id}
@@ -201,7 +194,7 @@ export function ReaderAssistant({ plan, now, onApply }: Props) {
             </button>
           ))}
         </div>
-        <label className="flex items-center gap-2 text-[13px]">
+        <label className="flex items-center gap-2 text-[0.8125rem]">
           <input
             type="checkbox"
             checked={notes}
@@ -230,11 +223,11 @@ export function ReaderAssistant({ plan, now, onApply }: Props) {
           >
             {m.ai_download_schema()}
           </Button>
-          <span className="text-[12.5px] text-muted" role="status">
+          <span className="text-[0.78125rem] text-muted" role="status">
             {copied === 'failed' ? m.copy_failed() : m.ai_brief_size({ size: Math.round(brief.length / 1024) })}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-[13px]">
+        <div className="flex flex-wrap items-center gap-2 text-[0.8125rem]">
           <span className="text-muted">{m.ai_open_in()}</span>
           {CHATS.map((chat) => (
             <a
@@ -249,8 +242,8 @@ export function ReaderAssistant({ plan, now, onApply }: Props) {
             </a>
           ))}
         </div>
-        {copied === 'brief' && <p className="text-[12.5px] text-muted">{m.ai_open_hint()}</p>}
-        <details className="rounded-[10px] border border-line-soft px-3.5 py-2.5 text-[13px]">
+        {copied === 'brief' && <p className="text-[0.78125rem] text-muted">{m.ai_open_hint()}</p>}
+        <details className="rounded-[10px] border border-line-soft px-3.5 py-2.5 text-[0.8125rem]">
           <summary className="cursor-pointer font-medium">{m.ai_connect()}</summary>
           <div className="mt-3 grid gap-2.5">
             <p className="text-muted">{m.ai_connect_agent()}</p>
@@ -267,7 +260,7 @@ export function ReaderAssistant({ plan, now, onApply }: Props) {
                 {copied === 'mcp' ? m.copied() : m.ai_copy()}
               </Button>
             </div>
-            <p className="text-[12.5px]/[1.5] text-muted">{m.ai_tools()}</p>
+            <p className="text-[0.78125rem]/[1.5] text-muted">{m.ai_tools()}</p>
           </div>
         </details>
       </section>
@@ -275,7 +268,7 @@ export function ReaderAssistant({ plan, now, onApply }: Props) {
       <section className="grid content-start gap-3">
         <h3 className={STEP}>{m.ai_step_answer()}</h3>
         <textarea
-          className={`${INPUT} field-sizing-content max-h-[24lh] min-h-[120px] resize-y font-mono text-[12.5px]`}
+          className={`${INPUT} field-sizing-content max-h-[24lh] min-h-[120px] resize-y font-mono text-[0.78125rem]`}
           aria-label={m.ai_step_answer()}
           value={answer}
           spellCheck={false}
@@ -286,13 +279,13 @@ export function ReaderAssistant({ plan, now, onApply }: Props) {
           <Button onClick={() => void paste()}>{m.ai_paste()}</Button>
           {answer && <Button onClick={() => take('')}>{m.ai_clear()}</Button>}
           {pasteFailed && (
-            <span className="text-[12.5px] text-today-ink" role="alert">
+            <span className="text-[0.78125rem] text-today-ink" role="alert">
               {m.ai_paste_failed()}
             </span>
           )}
         </div>
         {read?.invalid && (
-          <p className="text-[13px] text-today-ink" role="alert">
+          <p className="text-[0.8125rem] text-today-ink" role="alert">
             {m.ai_invalid({ reason: read.invalid })}
           </p>
         )}
@@ -307,11 +300,11 @@ export function ReaderAssistant({ plan, now, onApply }: Props) {
           <>
             <h3 className={STEP}>{m.ai_step_check()}</h3>
             {read.update.summary && (
-              <p className="rounded-[10px] bg-surface-2 px-3.5 py-2.5 text-[13.5px]">{read.update.summary}</p>
+              <p className="rounded-[10px] bg-surface-2 px-3.5 py-2.5 text-[0.84375rem]">{read.update.summary}</p>
             )}
-            <p className="text-[13px] text-muted">{m.ai_changes_count({ count: read.update.changes.length })}</p>
+            <p className="text-[0.8125rem] text-muted">{m.ai_changes_count({ count: read.update.changes.length })}</p>
             {read.update.changes.length > 1 && (
-              <details className="rounded-[10px] border border-line-soft px-3.5 py-2.5 text-[13px]">
+              <details className="rounded-[10px] border border-line-soft px-3.5 py-2.5 text-[0.8125rem]">
                 <summary className="cursor-pointer">
                   {m.ai_changes_list()}
                   {left.size > 0 &&
@@ -338,18 +331,18 @@ export function ReaderAssistant({ plan, now, onApply }: Props) {
               </details>
             )}
             {preview.problem && (
-              <p className="flex items-start gap-2 text-[13px]/[1.45] text-today-ink" role="alert">
+              <p className="flex items-start gap-2 text-[0.8125rem]/[1.45] text-today-ink" role="alert">
                 <TriangleAlert size={15} aria-hidden className="mt-0.5 flex-none" />
                 {m.ai_problem({ index: at + 1, reason: preview.problem.message })}
               </p>
             )}
             {preview.calendars.length > 0 && (
-              <p className="text-[13px]">
+              <p className="text-[0.8125rem]">
                 {m.ai_new_calendars({ names: preview.calendars.map((c) => c.name).join(', ') })}
               </p>
             )}
             {preview.overBudget.length > 0 && (
-              <p className="flex items-start gap-2 text-[13px]/[1.45] text-today-ink" role="status">
+              <p className="flex items-start gap-2 text-[0.8125rem]/[1.45] text-today-ink" role="status">
                 <TriangleAlert size={15} aria-hidden className="mt-0.5 flex-none" />
                 {m.ai_over_budget({
                   budget: fmtHours(plan.meta.weeklyBudgetHours),
@@ -360,7 +353,7 @@ export function ReaderAssistant({ plan, now, onApply }: Props) {
               </p>
             )}
             <RuleWarningList warnings={preview.warnings} />
-            {empty && !preview.problem && <p className="text-[13px] text-muted">{m.ai_nothing()}</p>}
+            {empty && !preview.problem && <p className="text-[0.8125rem] text-muted">{m.ai_nothing()}</p>}
             {diff && (
               <PlanDiffList
                 diff={diff}
@@ -381,13 +374,13 @@ export function ReaderAssistant({ plan, now, onApply }: Props) {
               >
                 {m.ai_apply()}
               </Button>
-              {!onApply && <span className="text-[12.5px] text-muted">{m.ai_read_only()}</span>}
+              {!onApply && <span className="text-[0.78125rem] text-muted">{m.ai_read_only()}</span>}
             </div>
           </>
         )}
         {result && (
           <p
-            className={`text-[13px] ${result.ok ? 'text-done-ink' : 'text-today-ink'}`}
+            className={`text-[0.8125rem] ${result.ok ? 'text-done-ink' : 'text-today-ink'}`}
             role={result.ok ? 'status' : 'alert'}
           >
             {result.text}

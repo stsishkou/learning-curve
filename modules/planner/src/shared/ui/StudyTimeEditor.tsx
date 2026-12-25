@@ -1,8 +1,10 @@
 import { dowShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { clockOf, DAY, endsNextDay, parseLocal, spanOf, windowsMeet, type StudyWindow } from '@lc/plan-domain'
-import { INPUT, Plus, X } from '@lc/ui'
+import { Plus, X } from '@lc/ui'
 import { useId } from 'react'
+
+import { TimeField } from './DateTimeFields'
 
 type Hours = Pick<StudyWindow, 'from' | 'to'>
 
@@ -86,7 +88,7 @@ export function addedWindow(windows: Hours[]): Hours | null {
 }
 
 const ICON_BUTTON =
-  'inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[12.5px] text-muted hover:text-ink focus-visible:text-ink'
+  'inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-[0.78125rem] text-muted hover:text-ink focus-visible:text-ink'
 
 /** The seven days of the week, each a study day or not, with the windows of hours kept for study on it. */
 export function StudyTimeEditor({ value, onChange, fallback }: Props) {
@@ -110,7 +112,7 @@ export function StudyTimeEditor({ value, onChange, fallback }: Props) {
             windows.map((w, i) => (i === index ? { ...w, ...patch } : w)),
           )
         return (
-          <li key={day} className="flex items-start gap-3 text-[13.5px]">
+          <li key={day} className="flex items-start gap-3 text-[0.84375rem]">
             <label className="flex h-10 w-16 flex-none cursor-pointer items-center gap-2 text-ink">
               <input
                 type="checkbox"
@@ -121,35 +123,31 @@ export function StudyTimeEditor({ value, onChange, fallback }: Props) {
               <span className={windows.length ? 'font-medium' : 'text-muted'}>{name}</span>
             </label>
             {windows.length ? (
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
                 {windows.map((w, index) => {
                   const nextDay = endsNextDay(w)
                   const hint = `${ids}-${day}-${index}-next-day`
                   return (
                     // oxlint-disable-next-line react/no-array-index-key -- a window has no identity but its place: its hours change as they are typed
-                    <span key={index} className="flex items-center gap-2 text-muted">
-                      <input
-                        className={`${INPUT} w-auto`}
-                        type="time"
-                        step={1800}
+                    <span key={index} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
+                      <TimeField
+                        step={30}
                         required
                         value={typed(w.from)}
                         aria-label={m.study_time_from({ day: name })}
-                        onChange={(e) => e.target.value && change(index, { from: onGrid(e.target.value) })}
+                        onChange={(time) => time && change(index, { from: onGrid(time) })}
                       />
                       –
-                      <input
-                        className={`${INPUT} w-auto`}
-                        type="time"
-                        step={1800}
+                      <TimeField
+                        step={30}
                         required
                         value={typed(w.to)}
                         aria-label={m.study_time_to({ day: name })}
                         aria-describedby={nextDay ? hint : undefined}
-                        onChange={(e) => e.target.value && change(index, { to: untypedEnd(onGrid(e.target.value)) })}
+                        onChange={(time) => time && change(index, { to: untypedEnd(onGrid(time)) })}
                       />
                       {nextDay && (
-                        <span id={hint} className="text-[12.5px] whitespace-nowrap">
+                        <span id={hint} className="text-[0.78125rem] whitespace-nowrap">
                           {m.study_time_next_day()}
                         </span>
                       )}
@@ -187,7 +185,7 @@ export function StudyTimeEditor({ value, onChange, fallback }: Props) {
                 )}
               </div>
             ) : (
-              <span className="flex h-10 items-center text-[13px] text-muted">{m.study_time_day_off()}</span>
+              <span className="flex h-10 items-center text-[0.8125rem] text-muted">{m.study_time_day_off()}</span>
             )}
           </li>
         )

@@ -1,14 +1,17 @@
 import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, weekOutcomes, type Plan, type WeekOutcome } from '@lc/plan-domain'
+import { DAY, weekFigures, weekOutcomes, type Plan, type WeekOutcome } from '@lc/plan-domain'
+import { Button } from '@lc/ui'
 import { useMemo, useRef, useState } from 'react'
 
 import { niceTicks, useWidth } from '../../../shared/lib'
-import { Card, ChartTip, LegendKey, type Tip, DATA_TABLE } from '../../../shared/ui'
+import { Card, ChartTip, LegendKey, type Tip, DATA_TABLE, DISCLOSURE, BAND_FILL, CARD_ID } from '../../../shared/ui'
 
 const HEIGHT = 220
 const PAD = { above: 16, right: 16, bottom: 26, left: 40 }
 const MAX_BAR = 12
+/** The widest a week's band gets, px */
+const MAX_BAND = 96
 /** Surface-colored gap between the bars of one week, px */
 const GAP = 2
 
@@ -30,16 +33,43 @@ interface Props {
   plan: Plan
   /** Minsk wall-clock ms; null before the clock is known */
   now: number | null
+  /** Present when the host can open a week's review: called with its Monday */
+  onReview?: ((monday: number) => void) | undefined
 }
 
 /** Each week so far: the hours it planned, the ones done and the time they took, with its misses and review note. */
-export function WeekOutcomes({ plan, now }: Props) {
+export function WeekOutcomes({ plan, now, onReview }: Props) {
   const weeks = useMemo(() => (now === null ? [] : weekOutcomes(plan, now)), [plan, now])
   // The chart mounts with its box, so the box is there when its width is first measured.
-  return now !== null && weeks.length > 0 && <Outcomes weeks={weeks} now={now} />
+  return now !== null && weeks.length > 0 && <Outcomes plan={plan} weeks={weeks} now={now} onReview={onReview} />
 }
 
-function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
+/** A week's dates; where its review can be opened, they open it. */
+function Week({ monday, onReview }: { monday: number; onReview: Props['onReview'] }) {
+  if (!onReview) return span(monday)
+  return (
+    <button
+      type="button"
+      className="hit text-left text-focus hover:underline"
+      aria-label={m.dash_review_week({ week: span(monday) })}
+      onClick={() => onReview(monday)}
+    >
+      {span(monday)}
+    </button>
+  )
+}
+
+function Outcomes({
+  plan,
+  weeks,
+  now,
+  onReview,
+}: {
+  plan: Plan
+  weeks: WeekOutcome[]
+  now: number
+  onReview: Props['onReview']
+}) {
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
   const [hover, setHover] = useState<number | null>(null)
@@ -48,12 +78,14 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
   const peak = ticks.at(-1) ?? 1
   const plotW = Math.max(0, width - PAD.left - PAD.right)
   const plotH = HEIGHT - PAD.above - PAD.bottom
-  const band = plotW / weeks.length
+  // A plan of a few weeks keeps its bars together at the start of the axis instead of spreading them over it.
+  const band = Math.min(plotW / weeks.length, MAX_BAND)
   const bar = Math.max(2, Math.min(MAX_BAR, (band - 8 - 2 * GAP) / 3))
   const group = 3 * bar + 2 * GAP
   const y = (hours: number) => PAD.above + plotH - (hours / peak) * plotH
   const center = (i: number) => PAD.left + band * (i + 0.5)
   const every = Math.max(1, Math.ceil(weeks.length / Math.max(1, Math.floor(plotW / 64))))
+  const last = weeks.findLast((week) => week.monday + 7 * DAY <= now)
   const notes = weeks.filter((w) => w.note?.trim()).toReversed()
 
   const hovered = hover === null ? null : weeks[hover]
@@ -72,6 +104,7 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
 
   return (
     <Card
+      id={CARD_ID.weeks}
       title={m.dash_outcomes()}
       hint={m.dash_outcomes_hint()}
       aside={
@@ -88,7 +121,12 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
             {ticks.map((tick) => (
               <g key={tick}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} stroke="var(--line-soft)" />
-                <text x={PAD.left - 8} y={y(tick) + 4} textAnchor="end" className="fill-muted text-[11px] tabular-nums">
+                <text
+                  x={PAD.left - 8}
+                  y={y(tick) + 4}
+                  textAnchor="end"
+                  className="fill-muted text-[0.75rem] tabular-nums"
+                >
                   {tick}
                 </text>
               </g>
@@ -98,7 +136,7 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
               return (
                 <g key={week.monday}>
                   {hover === i && (
-                    <rect x={PAD.left + band * i} y={PAD.above} width={band} height={plotH} fill="var(--surface-2)" />
+                    <rect x={PAD.left + band * i} y={PAD.above} width={band} height={plotH} fill={BAND_FILL} />
                   )}
                   {SERIES.map((s, k) => {
                     const hours = week[s.key]
@@ -121,7 +159,7 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
                       x={center(i)}
                       y={HEIGHT - 6}
                       textAnchor="middle"
-                      className={`text-[11px] ${current ? 'fill-ink font-semibold' : 'fill-muted'}`}
+                      className={`text-[0.75rem] ${current ? 'fill-ink font-semibold' : 'fill-muted'}`}
                     >
                       {fmtShort(week.monday)}
                     </text>
@@ -144,17 +182,25 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
         <ChartTip tip={tip} width={width} />
       </div>
 
+      {onReview && last && (
+        <Button className="mt-3 text-[0.8125rem]" onClick={() => onReview(last.monday)}>
+          {m.dash_review_last()}
+        </Button>
+      )}
+
       {notes.length > 0 && (
         <>
-          <h3 className="mt-4 text-[12px] font-semibold tracking-wide text-muted uppercase">
+          <h4 className="mt-4 text-[0.75rem] font-semibold tracking-wide text-muted uppercase">
             {m.dash_outcomes_notes()}
-          </h3>
-          <ul className="mt-1.5 grid grid-cols-[minmax(0,1fr)] gap-2 text-[13.5px]">
+          </h4>
+          <ul className="mt-1.5 grid grid-cols-[minmax(0,1fr)] gap-2 text-[0.84375rem]">
             {notes.map((week) => (
               <li key={week.monday} className="min-w-0">
-                <span className="font-semibold tabular-nums">{span(week.monday)}</span>
+                <span className="font-semibold tabular-nums">
+                  <Week monday={week.monday} onReview={onReview} />
+                </span>
                 <Misses week={week} />
-                <p className="break-words">{week.note}</p>
+                <p className="break-words whitespace-pre-line">{week.note}</p>
               </li>
             ))}
           </ul>
@@ -162,7 +208,7 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
       )}
 
       <details className="mt-3">
-        <summary className="cursor-pointer text-[13px] font-semibold">{m.dash_outcomes_table()}</summary>
+        <summary className={`${DISCLOSURE} text-[0.8125rem]`}>{m.dash_outcomes_table()}</summary>
         <div className="mt-2 overflow-x-auto">
           <table className={`${DATA_TABLE} min-w-[640px]`}>
             <thead>
@@ -170,7 +216,14 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
                 <th scope="col" className="py-1.5 pr-3 font-medium">
                   {m.dash_week()}
                 </th>
-                {[...SERIES.map((s) => s.label()), m.dash_missed(), m.dash_skipped()].map((label) => (
+                {[
+                  m.dash_planned(),
+                  m.dash_capacity(),
+                  m.dash_done(),
+                  m.review_spent(),
+                  m.dash_missed(),
+                  m.dash_skipped(),
+                ].map((label) => (
                   <th key={label} scope="col" className="py-1.5 pl-3 text-right font-medium">
                     {label}
                   </th>
@@ -184,16 +237,15 @@ function Outcomes({ weeks, now }: { weeks: WeekOutcome[]; now: number }) {
               {weeks.map((week) => (
                 <tr key={week.monday} className="border-b border-line-soft align-top last:border-b-0">
                   <th scope="row" className="py-1.5 pr-3 text-left font-normal whitespace-nowrap">
-                    {span(week.monday)}
+                    <Week monday={week.monday} onReview={onReview} />
                   </th>
-                  {SERIES.map((s) => (
-                    <td key={s.key} className="py-1.5 pl-3 text-right">
-                      {fmtHours(week[s.key])}
-                    </td>
-                  ))}
+                  <td className="py-1.5 pl-3 text-right">{fmtHours(week.planned)}</td>
+                  <td className="py-1.5 pl-3 text-right">{fmtHours(weekFigures(plan, week.monday).capacity)}</td>
+                  <td className="py-1.5 pl-3 text-right">{fmtHours(week.done)}</td>
+                  <td className="py-1.5 pl-3 text-right">{fmtHours(week.spent)}</td>
                   <td className="py-1.5 pl-3 text-right">{week.missed}</td>
                   <td className="py-1.5 pl-3 text-right">{week.skipped}</td>
-                  <td className="py-1.5 pl-3">{week.note}</td>
+                  <td className="py-1.5 pl-3 whitespace-pre-line">{week.note}</td>
                 </tr>
               ))}
             </tbody>
