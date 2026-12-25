@@ -52,8 +52,8 @@ const topics = knowledgeMap(plan, [asked], NOW)
 const meta = {
   title: 'Dashboard/Widgets/KnowledgeMap',
   component: KnowledgeMap,
-  args: { plan, topics, onOpen: fn() },
-  argTypes: { plan: { control: false }, topics: { control: false } },
+  args: { plan, wholePlan: plan, now: NOW, topics, onOpen: fn(), onApply: fn(async () => Promise.resolve()) },
+  argTypes: { plan: { control: false }, wholePlan: { control: false }, topics: { control: false } },
 } satisfies Meta<typeof KnowledgeMap>
 
 export default meta
@@ -100,6 +100,23 @@ export const StatesInWords: Story = {
   },
 }
 
+/**
+ * A topic with gaps or not revisited offers one recall: half an hour in the calendar, said with its hour. A topic whose
+ * recall is planned, or that stands well, offers none (KNOW-recall-offer).
+ */
+export const PlansOneRecall: Story = {
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    const offers = canvas.getAllByRole('button', { name: new RegExp(m.know_recall_plan()) })
+    await expect(offers).toHaveLength(3)
+    await userEvent.click(canvas.getByRole('button', { name: m.know_recall_plan_for({ title: 'Old' }) }))
+    await expect(args.onApply).toHaveBeenCalledWith([
+      expect.objectContaining({ type: 'reviews.plan', reviews: [expect.objectContaining({ title: 'Повтор: Old' })] }),
+    ])
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('Old'))
+  },
+}
+
 /** A plan with no topic says so in a line, and shows no counts. */
 export const EmptyPlan: Story = {
   args: { plan: { ...fixturePlan, events: [] }, topics: [] },
@@ -125,6 +142,9 @@ export const PhoneKeepsTilesWithinTheScreen: Story = {
       const box = tile.getBoundingClientRect()
       await expect(box.height).toBeGreaterThanOrEqual(44)
       await expect(box.right).toBeLessThanOrEqual(window.innerWidth)
+      const cell = tile.closest('li')?.getBoundingClientRect()
+      await expect(box.right).toBeLessThanOrEqual((cell?.right ?? 0) + 1)
+      await expect(tile.scrollWidth).toBeLessThanOrEqual(tile.clientWidth)
     }
     const long = canvas.getByText(/^Retrieval-augmented/)
     await expect(long.scrollWidth).toBeLessThanOrEqual(long.clientWidth)

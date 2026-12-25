@@ -3750,5 +3750,10 @@
   "know_state_fading": "sin repasar",
   "know_parts": "sesiones {done} de {parts}",
   "know_touched": "último {day}",
+  "know_recall_plan": "Planificar un repaso",
+  "know_recall_plan_for": "Planificar un repaso: {title}",
+  "know_recall_on": "repaso {when}",
+  "know_recall_planned": "El repaso de «{title}» queda el {when}, media hora.",
+  "know_recall_no_room": "En las próximas cuatro semanas no hay sitio para un repaso de «{title}».",
   "know_again": "preguntas en «Otra vez»: {count}"
 }

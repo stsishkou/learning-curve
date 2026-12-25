@@ -5,7 +5,7 @@ import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { getKnowledge } from '#/server/notes'
 import { getPlanView, savePlanChanges } from '#/server/plan'
 
-/** The dashboard module rendered at `/dashboard`: the same plan as the planner; only the streak's pause is written here. */
+/** The dashboard module rendered at `/dashboard`: the same plan as the planner; only a few offers write here (the streak's pause, a recall). */
 export const Route = createFileRoute('/dashboard')({
   validateSearch: parseDashboardSearch,
   loader: async () => ({ ...(await getPlanView()), knowledge: await getKnowledge() }),

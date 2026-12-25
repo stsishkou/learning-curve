@@ -1,7 +1,7 @@
 # Knowledge map rules
 
 Reviewed: 2026-12-25 at d7f075cd. Prefix: KNOW. Why and how: the owner's brief for «What I know», 25 Dec 2026 (a map of
-what has been learned, coloured by how solid it is now, from data the planner already holds). Open item: KNOW-recall-offer below.
+what has been learned, coloured by how solid it is now, from data the planner already holds). 
 
 A tile per topic of every course, saying how solid the topic stands in words, from the sessions done, the reviews done
 and the answers kept in the notes; asking the person for nothing. The reviews themselves, and the owner's ruling that
@@ -58,11 +58,14 @@ where the map stands on Progress is in [progress.md](progress.md) (PRG-sections)
 - **KNOW-phone** (holds) At a phone's width the tiles never widen the page, a long title wraps inside its tile, and each
   tile is at least 44 px tall.
   Pin: `modules/dashboard/src/widgets/knowledge-map/ui/KnowledgeMap.stories.tsx` "export const PhoneKeepsTilesWithinTheScreen"
-- **KNOW-recall-offer** (question) A topic not revisited could offer to plan its recall sessions. The offer that exists,
-  `reviewOffers`, covers a module only for 14 days after its last session, so none exists for a faded topic and no tile
-  offers one.
-  Options: (a) as today, no offer from the map; (b) a request for one named topic that places the same 1, 3 and 7 day
-  reviews through the same free-slot rule, outside the 14 days.
+- **KNOW-recall-offer** (holds) A `shaky` or `fading` topic of a course that is not set aside, with no review still to
+  do, offers to plan one recall: a review session of half an hour in the first free study slot from tomorrow, inside the
+  week's budget and the day limit. The tile then says when it is; no room in four weeks is said and stores nothing.
+  Topics are planned one press at a time, and no count of them is shown as due.
+  Pin: `packages/plan-domain/src/notes/knowledge.test.ts` "a topic not revisited gets one review asked for by name, a session like any other; done, it reads as reviewed (KNOW-recall-offer)"
+  Pin: `modules/dashboard/src/widgets/knowledge-map/ui/KnowledgeMap.stories.tsx` "export const PlansOneRecall"
+  Why: one done recall already makes the topic `reviewed`, so three at once would book hours nobody asked for; reviews
+  are budgeted sessions, never a queue (LOOP-recall-review).
 
 ## For an agent
 

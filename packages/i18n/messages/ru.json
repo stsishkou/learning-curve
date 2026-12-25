@@ -3824,5 +3824,10 @@
   "know_state_fading": "не повторяли",
   "know_parts": "занятий {done} из {parts}",
   "know_touched": "последний раз {day}",
+  "know_recall_plan": "Запланировать повтор",
+  "know_recall_plan_for": "Запланировать повтор: {title}",
+  "know_recall_on": "повтор {when}",
+  "know_recall_planned": "Повтор темы «{title}» стоит {when}, полчаса.",
+  "know_recall_no_room": "На повтор темы «{title}» в ближайшие четыре недели нет места.",
   "know_again": "вопросов «Ещё раз»: {count}"
 }

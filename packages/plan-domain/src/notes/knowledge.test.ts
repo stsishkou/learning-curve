@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 
-import { parseLocal } from '../core'
+import { applyChange, applyEdits, emptyEdits, parseLocal } from '../core'
+import { recallReview } from '../insights'
 import { knowledgeMap } from './knowledge'
 import type { SessionNote } from './note'
 import { planOf, session } from './testing'
@@ -56,4 +57,19 @@ test('a topic is as solid as its own sessions, reviews and answered questions sa
   // The same answer without the notes: nothing is guessed about a question nobody was asked.
   expect(state('Shaky')).toBe('shaky')
   expect(knowledgeMap(plan, [], now).find((t) => t.title === 'Shaky')?.state).toBe('fading')
+})
+
+test('a topic not revisited gets one review asked for by name, a session like any other; done, it reads as reviewed (KNOW-recall-offer)', () => {
+  const topic = { calendar: plan.events[0]?.calendar ?? '', title: 'Old' }
+  const review = recallReview(plan, topic, now)
+  if (!review) throw new Error('no room for the review')
+  expect(review.start > '2026-12-25').toBe(true)
+  const edits = applyChange(plan, emptyEdits(), { type: 'reviews.plan', reviews: [review] }, now)
+  const planned = applyEdits(plan, edits).plan
+  const old = (given: typeof plan, at: number) => knowledgeMap(given, [], at).find((t) => t.title === 'Old')
+  expect(old(planned, now)).toMatchObject({ state: 'fading', reviews: 1, nextReview: review.start })
+  const recalled = { ...planned, events: planned.events.map((e) => (e.kind === 'review' ? { ...e, done: true } : e)) }
+  expect(old(recalled, parseLocal(review.end))).toMatchObject({ state: 'reviewed', nextReview: null })
+  // Nothing was studied in a topic not started: there is nothing to recall.
+  expect(recallReview(plan, { ...topic, title: 'Zero' }, now)).toBeNull()
 })

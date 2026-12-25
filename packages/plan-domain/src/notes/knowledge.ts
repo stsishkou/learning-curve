@@ -45,6 +45,8 @@ export interface KnowledgeTopic {
   /** Review sessions of it done, of those in the plan */
   reviewsDone: number
   reviews: number
+  /** The start of its next review session still to do; null when none is planned */
+  nextReview: string | null
   /** Questions of its notes whose last answer was Again */
   again: number
   /** The end of the latest session done, a review included, or the start of the latest answer: Minsk local string */
@@ -111,6 +113,7 @@ export function knowledgeMap(plan: Plan, notes: readonly SessionNote[], now: num
         parts: sessions.length,
         reviewsDone: doneRecalls.length,
         reviews: recalls.length,
+        nextReview: recalls.find((e) => !e.done)?.start ?? null,
         again,
         touched: latest(lastPart, lastRecall, ...marks.map((q) => q.at)),
         last: last ? { uid: last.uid, start: last.start } : null,

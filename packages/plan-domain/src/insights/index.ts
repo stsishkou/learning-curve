@@ -59,7 +59,7 @@ export {
   type WeekOutlook,
   type WeekStreak,
 } from './streak'
-export { REVIEW_GAPS, reviewOffers, type ReviewOffer } from './reviews'
+export { recallReview, REVIEW_GAPS, reviewOffers, type ReviewOffer } from './reviews'
 export {
   coursePace,
   finishRange,

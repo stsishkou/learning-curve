@@ -2,6 +2,7 @@ import { blockedDays } from '../core/blocked-days'
 import { sessionBrief } from '../core/brief'
 import type { NewEvent } from '../core/changes'
 import { DAY, HOUR, parseLocal, startOfDay, toLocalString, ymd } from '../core/dates'
+import { nextFreeSlot } from '../core/free-slot'
 import { occurrences } from '../core/occurrences'
 import { isDone, isSession } from '../core/progress'
 import { topicOf } from '../core/topics'
@@ -31,6 +32,48 @@ export interface ReviewOffer {
   title: string
   /** The review sessions, ready to be added */
   reviews: NewEvent[]
+}
+
+/** A review of `module`, whose latest session was `last`, starting at `start`. */
+function reviewOf(last: PlanEvent, module: string, start: number, counter = ''): NewEvent {
+  const { courseUrl, moduleUrl } = sessionBrief(last)
+  return {
+    calendar: last.calendar,
+    title: `${reviewPrefix(module)}${counter}`,
+    description: [
+      ...(courseUrl ? [`Course: ${courseUrl}`] : []),
+      ...(moduleUrl ? [`Module: ${moduleUrl}`] : []),
+      'Вспомнить ключевые идеи модуля по памяти, затем свериться с материалом.',
+      'Done: пересказ модуля без подсказок.',
+    ].join('\n'),
+    start: toLocalString(start),
+    end: toLocalString(start + REVIEW_LENGTH),
+    availability: 'busy',
+  }
+}
+
+/** The hour of the day `event` ends at, in ms into the day. */
+const endHour = (event: PlanEvent) => parseLocal(event.end) - startOfDay(parseLocal(event.end))
+
+/**
+ * One review of a topic asked for by name, however long ago it was finished: a half hour in the first study day from
+ * tomorrow with room for it, inside the week's budget and the day limit, near the hour its sessions used to end
+ * (KNOW-recall-offer). Null when no session of the topic was done, or the next four weeks have no room.
+ */
+export function recallReview(plan: Plan, topic: { calendar: string; title: string }, now: number): NewEvent | null {
+  const last = plan.events
+    .filter((e) => e.calendar === topic.calendar && isSession(e) && e.kind !== 'review' && topicOf(e) === topic.title)
+    .filter(isDone)
+    .toSorted((a, b) => a.end.localeCompare(b.end))
+    .at(-1)
+  if (!last) return null
+  const slot = nextFreeSlot(plan, {
+    from: startOfDay(now) + DAY,
+    length: REVIEW_LENGTH,
+    preferHour: endHour(last) / HOUR,
+    calendar: last.calendar,
+  })
+  return slot && reviewOf(last, topic.title, slot.s)
 }
 
 /** The first half hour of `day` that is free of busy events, looked for from `preferred` (ms into the day) on. */
@@ -69,9 +112,7 @@ export function reviewOffers(plan: Plan, now: number): ReviewOffer[] {
     if (parseLocal(last.end) < today - OFFER_FOR) continue
     if (reviewed.has(`${last.calendar}\n${reviewPrefix(module)}`)) continue
 
-    const preferred = parseLocal(last.end) - startOfDay(parseLocal(last.end))
-    const { courseUrl, moduleUrl } = sessionBrief(last)
-    const links = [...(courseUrl ? [`Course: ${courseUrl}`] : []), ...(moduleUrl ? [`Module: ${moduleUrl}`] : [])]
+    const preferred = endHour(last)
     const taken: number[] = []
     const blocked = blockedDays(plan, last.calendar)
     const reviews = REVIEW_GAPS.map((gap, i): NewEvent => {
@@ -79,18 +120,7 @@ export function reviewOffers(plan: Plan, now: number): ReviewOffer[] {
       while (blocked.has(ymd(day))) day += DAY
       const start = freeSlot(plan, day, preferred, taken)
       taken.push(start)
-      return {
-        calendar: last.calendar,
-        title: `${reviewPrefix(module)} (${i + 1}/${REVIEW_GAPS.length})`,
-        description: [
-          ...links,
-          'Вспомнить ключевые идеи модуля по памяти, затем свериться с материалом.',
-          'Done: пересказ модуля без подсказок.',
-        ].join('\n'),
-        start: toLocalString(start),
-        end: toLocalString(start + REVIEW_LENGTH),
-        availability: 'busy',
-      }
+      return reviewOf(last, module, start, ` (${i + 1}/${REVIEW_GAPS.length})`)
     })
     offers.push({ key, calendar: last.calendar, title: module, reviews })
   }

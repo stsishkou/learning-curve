@@ -255,7 +255,14 @@ export function DashboardPage({
 
             {knowledge && (
               <Section title={m.dash_section_know()}>
-                <KnowledgeMap plan={plan} topics={knowledge} onOpen={onOpenSession} />
+                <KnowledgeMap
+                  plan={plan}
+                  wholePlan={wholePlan}
+                  now={now}
+                  topics={knowledge}
+                  onOpen={onOpenSession}
+                  onApply={onApply}
+                />
               </Section>
             )}
 

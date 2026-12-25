@@ -3680,5 +3680,10 @@
   "know_state_fading": "not revisited",
   "know_parts": "sessions {done} of {parts}",
   "know_touched": "last {day}",
+  "know_recall_plan": "Plan a recall",
+  "know_recall_plan_for": "Plan a recall: {title}",
+  "know_recall_on": "recall {when}",
+  "know_recall_planned": "The recall of “{title}” is on {when}, for half an hour.",
+  "know_recall_no_room": "The next four weeks have no room for a recall of “{title}”.",
   "know_again": "questions at Again: {count}"
 }
