@@ -10,5 +10,5 @@ local owner, and the documents and their rules come from `@lc/plan-domain`.
 - `src/tools.ts`: their definitions.
 
 Run it from the repository root with `pnpm --silent run mcp` (stdout carries the protocol, so nothing else may print
-there); `.mcp.json` does. `PLAN_DATA_DIR` points it at another data directory and `PLAN_READONLY=1` switches writing
+there); `.mcp.json` does, through `scripts/mcp.sh`. `PLAN_DATA_DIR` points it at another data directory and `PLAN_READONLY=1` switches writing
 off. Tested with Vitest over an in-memory transport: `pnpm exec nx run @lc/mcp:test`.

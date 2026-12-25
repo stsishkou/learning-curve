@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "learning-curve": {
-      "command": "pnpm",
-      "args": ["--silent", "run", "mcp"]
+      "command": "sh",
+      "args": ["scripts/mcp.sh"]
     }
   }
 }

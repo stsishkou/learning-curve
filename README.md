@@ -748,7 +748,8 @@ The plan is described so that a model can change it without guessing. Three docu
 `rebalance_calendar` works out a re-balance of one calendar and changes nothing itself. It returns the moves as
 an update to pass to `preview_update` and `apply_update`, with the same report the dialog shows.
 
-`.mcp.json` registers the MCP server for Claude Code in this repository. For another client, run
+`.mcp.json` registers the MCP server for Claude Code in this repository, started by `scripts/mcp.sh`, which finds
+nvm's Node when the app was not opened from a terminal. For another client, run
 `pnpm --silent run mcp` from the repository root (`--silent` keeps stdout for the protocol). `pnpm run test`
 checks that the schemas, the examples of the guide and the parser agree.
 
