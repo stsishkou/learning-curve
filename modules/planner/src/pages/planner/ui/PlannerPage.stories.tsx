@@ -1713,7 +1713,7 @@ export const StartAgainShowsTheNewPlanFirst: Story = {
     const notices = region(canvasElement, 'notices')
     if (!notices) throw new Error('no notices')
     await userEvent.click(await within(notices).findByRole('button', { expanded: false }))
-    const card = notices.querySelector<HTMLElement>('[data-start-again]')
+    const card = notices.querySelector<HTMLElement>('[data-way-back]')
     if (!card) throw new Error('no card')
     await expect(within(notices).queryByRole('button', { name: new RegExp(m.overdue_mark()) })).toBeNull()
     await expect(elementsPainting(card, ['var(--today)', 'var(--today-ink)'])).toEqual([])

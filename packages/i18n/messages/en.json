@@ -3457,7 +3457,28 @@
   "focus_continue_done": "Continue",
   "focus_continue_done_hint": "Not finished: opens the session again with its logged time on the stopwatch",
   "start_again_title": "Start again from today",
-  "start_again_body": "A few sessions went unmarked, and that is fine. The open ones slide to your next study days, each week keeps its hours, and the plan now ends on {date}. Nothing changes until you apply it, and one Undo brings it back.",
+  "way_back_fine": "A few sessions went unmarked, and that is fine.",
+  "way_back_push": "The open sessions slide to your next study days, and each week keeps its hours.",
+  "way_back_squeeze": "The unmarked ones go into the free time of the coming days, and the rest stay where they are.",
+  "way_back_ends": "The plan then ends on {date}.",
+  "way_back_held": "The plan then ends on {date}, and «{name}» still makes its deadline.",
+  "way_back_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "The plan then ends on {date}, and «{name}» ends {count} day after its deadline.",
+        "countPlural=*": "The plan then ends on {date}, and «{name}» ends {count} days after its deadline."
+      }
+    }
+  ],
+  "way_back_unstored": "Nothing changes until you apply it.",
+  "focus_unmarked": "Not marked",
   "start_again_go": "See the new plan",
   "start_again_mark": "Mark what I did",
   "start_again_other": "Other ways",

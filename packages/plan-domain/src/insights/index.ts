@@ -91,12 +91,12 @@ export {
   catchUpOptions,
   catchUpScenarios,
   planOutlook,
-  startAgainOffer,
+  wayBack,
   withMoves,
   type CatchUpOption,
   type CatchUpScenario,
   type PlanOutlook,
-  type StartAgainOffer,
+  type WayBack,
 } from './replan'
 export { intoHours, outsideHours, type IntoHours } from './into-hours'
 export {

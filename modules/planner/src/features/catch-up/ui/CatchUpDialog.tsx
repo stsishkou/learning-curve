@@ -1,7 +1,7 @@
 import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { nextDeadline, type Plan, type PlanChange } from '@lc/plan-domain'
-import { catchUpOptions, type CatchUpScenario, type PlanOutlook } from '@lc/plan-domain/insights'
+import { catchUpOptions, wayBack, type CatchUpScenario, type PlanOutlook } from '@lc/plan-domain/insights'
 import { Button, Modal } from '@lc/ui'
 import { useMemo, useState } from 'react'
 
@@ -63,7 +63,8 @@ function Scenarios({ plan, now, open, onChange, onShift, onRebalance, onClose }:
     const kept: Option = { id: 'keep', moves: [], unplaced: [], outlook: asIs }
     return { keep: kept, options: [kept, ...scenarios] }
   }, [plan, now])
-  const [choice, setChoice] = useState<Choice>(options[1]?.id ?? 'keep')
+  // Opens on the way the notices recommend (PL-back-which); with nothing missed, on the first option there is.
+  const [choice, setChoice] = useState<Choice>(() => wayBack(plan, now)?.way?.id ?? options[1]?.id ?? 'keep')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const chosen = options.find((option) => option.id === choice) ?? keep

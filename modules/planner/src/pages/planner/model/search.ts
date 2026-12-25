@@ -45,7 +45,7 @@ export interface PlannerSearch {
   review?: string | undefined
   /** Reschedule opens from this day, YYYY-MM-DD */
   reschedule?: string | undefined
-  /** The new plan of Start again from today is shown on arrival, as the Today page asks */
+  /** The way back recommended after missed sessions is shown on arrival, as the Today page asks */
   startAgain?: true | undefined
   /** The sessions outside the study hours are shown moved into them on arrival, as the Settings page asks */
   intoHours?: true | undefined

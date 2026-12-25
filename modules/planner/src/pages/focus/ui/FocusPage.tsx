@@ -7,6 +7,7 @@ import {
   groupOf,
   hiddenCalendarIds,
   hm,
+  isMissed,
   isSession,
   likelyLength,
   likelySitting,
@@ -44,7 +45,7 @@ import {
   lighterDay,
   restRatio,
   returnOffer,
-  startAgainOffer,
+  wayBack,
   type CoursePace,
 } from '@lc/plan-domain/insights'
 import {
@@ -75,7 +76,7 @@ import {
   SittingBar,
   sittingLabel,
   ReturnCard,
-  StartAgainCard,
+  WayBackCard,
   UndoBar,
   type MoveOutcome,
 } from '../../../shared/ui'
@@ -137,7 +138,7 @@ interface Props {
   onStartHandled?: (() => void) | undefined
   /** The host asks to open the done `session` again as the page opens, as Continue in the event's card does */
   reopenNow?: boolean | undefined
-  /** Present when the host can take the person to the planner: after a missed stretch Today offers Start again there */
+  /** Present when the host can take the person to the planner: Today offers the way back after missed sessions there */
   onStartAgain?: (() => void) | undefined
   /** Back from sick leave, the weeks the person chose to lower, each with its share: Plan shows the plan to keep (CAP-return-today) */
   onReturn?: ((weeks: { monday: number; share: number }[]) => void) | undefined
@@ -150,6 +151,7 @@ interface Props {
 const MINUTE = 60_000
 /** How many sessions of other days stand under today */
 const LATER = 3
+const LIST_TITLE = 'mt-5 text-[0.75rem] font-semibold tracking-wide text-muted uppercase'
 
 const two = (value: number) => String(value).padStart(2, '0')
 /** A day and an hour, as the Unfinished row and the event dialog write when a sitting is */
@@ -261,7 +263,7 @@ export function FocusPage(props: Props) {
   const pick = (uid: string | undefined) => (onPick ? onPick(uid) : setOwn(uid))
   const { onStartAgain, onCatchUp } = props
   const again = useMemo(
-    () => (now === null || !canEdit || !onStartAgain ? null : startAgainOffer(plan, now)),
+    () => (now === null || !canEdit || !onStartAgain ? null : wayBack(plan, now)),
     [plan, now, canEdit, onStartAgain],
   )
   const [againHidden, setAgainHidden] = useState(false)
@@ -271,6 +273,7 @@ export function FocusPage(props: Props) {
     () => (now === null || !canEdit || !onReturn ? null : returnOffer(plan, now)),
     [plan, now, canEdit, onReturn],
   )
+  const returning = comeBack !== null && onReturn !== undefined && !answered.has(comeBack.key)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [logged, setLogged] = useState<Logged | null>(null)
@@ -302,8 +305,14 @@ export function FocusPage(props: Props) {
   const session = sessionToTime({ open, queue }, { now, picked, timed: watch.timed, running: watch.running })
   // The picked session is listed even when the queue of the day does not reach it.
   const isToday = (e: PlanEvent) => today !== null && startOfDay(parseLocal(e.start)) === today
-  const later = [...queue, ...more].filter((e) => !isToday(e)).slice(0, LATER)
-  const listed = session && !isToday(session) && !later.includes(session) ? [session, ...later] : later
+  // A session of a day gone by is not what comes next: it stands under its own heading (PL-back-where).
+  const isPast = (e: PlanEvent) => today !== null && parseLocal(e.start) < today
+  const unmarked = queue.filter(isPast)
+  const later = [...queue, ...more].filter((e) => !isToday(e) && !isPast(e)).slice(0, LATER)
+  const listed =
+    session && !isToday(session) && !unmarked.includes(session) && !later.includes(session)
+      ? [session, ...later]
+      : later
 
   const planned = session ? parseLocal(session.end) - parseLocal(session.start) : 0
   const found = session ? groupOf(plan, session.uid) : null
@@ -858,6 +867,41 @@ export function FocusPage(props: Props) {
     </>
   )
 
+  const behindCard = (className: string) =>
+    again &&
+    onStartAgain &&
+    now !== null &&
+    !againHidden && (
+      <WayBackCard
+        plan={plan}
+        now={now}
+        offer={again}
+        className={className}
+        onStart={onStartAgain}
+        onMark={() => setTicking(plan.events.filter((e) => isMissed(e, now, plan.meta.studyTime)).map((e) => e.uid))}
+        onOther={onCatchUp ?? onStartAgain}
+        onDismiss={() => setAgainHidden(true)}
+      />
+    )
+  const row = (e: PlanEvent) => (
+    <li key={e.uid} style={calendarColor(plan.calendars.find((c) => c.id === e.calendar)?.color)}>
+      <button
+        type="button"
+        className="block w-full rounded-lg px-2 py-1.5 text-left hover:bg-surface-2 aria-pressed:bg-surface-2"
+        aria-pressed={e.uid === session?.uid}
+        // A running stopwatch belongs to its session: pause or finish it before taking another.
+        disabled={watch.running && e.uid !== session?.uid}
+        onClick={() => pick(e.uid)}
+      >
+        <b className="flex items-baseline gap-2 text-[0.84375rem]/[1.35] font-semibold">
+          <Dot className="size-2 flex-none -translate-y-px" />
+          <span className="min-w-0">{e.title}</span>
+        </b>
+        <span className="block pl-4 text-[0.78125rem] text-muted tabular-nums">{when(e)}</span>
+      </button>
+    </li>
+  )
+
   return (
     <div
       className={`grid grid-cols-[minmax(0,1fr)] gap-4 px-3 md:px-5 ${wide ? 'pt-3 pb-4' : `${PAGE_WIDTH} pt-3.5 pb-10 md:pt-5 md:pb-12`}`}
@@ -867,17 +911,17 @@ export function FocusPage(props: Props) {
 
       {!wide && <PageHeading title={<h2 className={PAGE_TITLE}>{plan.meta.title}</h2>} summary={planSummary(plan)} />}
 
-      {again && onStartAgain && !againHidden && (
-        <StartAgainCard
-          offer={again}
-          onStart={onStartAgain}
-          onOther={onCatchUp ?? onStartAgain}
-          onDismiss={() => setAgainHidden(true)}
+      {/* One card at a time above the day: the weeks after an illness first (PL-back-where). */}
+      {returning && now !== null ? (
+        <ReturnCard
+          plan={plan}
+          now={now}
+          offer={comeBack}
+          onSet={onReturn}
+          onDismiss={() => answered.add(comeBack.key)}
         />
-      )}
-
-      {comeBack && onReturn && !answered.has(comeBack.key) && (
-        <ReturnCard offer={comeBack} onSet={onReturn} onDismiss={() => answered.add(comeBack.key)} />
+      ) : (
+        again?.stretch && behindCard('')
       )}
 
       <div ref={columns} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_21.25rem]">
@@ -1245,29 +1289,15 @@ export function FocusPage(props: Props) {
               onMoveBack={onTravel && moveBack}
             />
           )}
-          {listed.length > 0 && (
-            <h2 className="mt-5 text-[0.75rem] font-semibold tracking-wide text-muted uppercase">{m.focus_later()}</h2>
+          {unmarked.length > 0 && (
+            <div data-unmarked>
+              <h2 className={LIST_TITLE}>{m.focus_unmarked()}</h2>
+              <ul className="mt-2 grid gap-1">{unmarked.map(row)}</ul>
+              {again && !again.stretch && behindCard('mt-2')}
+            </div>
           )}
-          <ul className="mt-2 grid gap-1">
-            {listed.map((e) => (
-              <li key={e.uid} style={calendarColor(plan.calendars.find((c) => c.id === e.calendar)?.color)}>
-                <button
-                  type="button"
-                  className="block w-full rounded-lg px-2 py-1.5 text-left hover:bg-surface-2 aria-pressed:bg-surface-2"
-                  aria-pressed={e.uid === session?.uid}
-                  // A running stopwatch belongs to its session: pause or finish it before taking another.
-                  disabled={watch.running && e.uid !== session?.uid}
-                  onClick={() => pick(e.uid)}
-                >
-                  <b className="flex items-baseline gap-2 text-[0.84375rem]/[1.35] font-semibold">
-                    <Dot className="size-2 flex-none -translate-y-px" />
-                    <span className="min-w-0">{e.title}</span>
-                  </b>
-                  <span className="block pl-4 text-[0.78125rem] text-muted tabular-nums">{when(e)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {listed.length > 0 && <h2 className={LIST_TITLE}>{m.focus_later()}</h2>}
+          <ul className="mt-2 grid gap-1">{listed.map(row)}</ul>
           {!queue.length && <p className="mt-2 text-[0.84375rem] text-muted">{m.focus_empty()}</p>}
           {canEdit && (
             <UnfinishedList

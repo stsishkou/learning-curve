@@ -3527,7 +3527,28 @@
   "focus_continue_done": "Continuar",
   "focus_continue_done_hint": "Sin terminar: abre la sesión otra vez con su tiempo en el cronómetro",
   "start_again_title": "Empezar de nuevo desde hoy",
-  "start_again_body": "Algunas sesiones quedaron sin marcar, y no pasa nada. Las abiertas se desplazan a tus próximos días de estudio, cada semana conserva sus horas y el plan ahora termina el {date}. Nada cambia hasta que lo apliques, y un solo Deshacer lo devuelve.",
+  "way_back_fine": "Algunas sesiones quedaron sin marcar, y no pasa nada.",
+  "way_back_push": "Las sesiones abiertas se desplazan a tus próximos días de estudio y cada semana conserva sus horas.",
+  "way_back_squeeze": "Las que quedaron sin marcar ocupan el tiempo libre de los próximos días y el resto no se mueve.",
+  "way_back_ends": "El plan termina entonces el {date}.",
+  "way_back_held": "El plan termina entonces el {date} y «{name}» llega a su fecha límite.",
+  "way_back_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "El plan termina entonces el {date} y «{name}» acaba {count} día después de su fecha límite.",
+        "countPlural=*": "El plan termina entonces el {date} y «{name}» acaba {count} días después de su fecha límite."
+      }
+    }
+  ],
+  "way_back_unstored": "Nada cambia hasta que lo apliques.",
+  "focus_unmarked": "Sin marcar",
   "start_again_go": "Ver el plan nuevo",
   "start_again_mark": "Marcar lo que hice",
   "start_again_other": "Otras opciones",

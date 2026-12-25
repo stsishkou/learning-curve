@@ -15,7 +15,7 @@ A **placer** is any code that picks a day or a time for a session. Nine are buil
 
 - **24 Dec, B4 of the product-gaps research (approved by the owner, no words of theirs on it yet):** after a
   missed stretch the planner offers one calm way back, "Start again from today": the catch-up push, shown first, one
-  undo step, the compared options behind it (PL-again-stretch, PL-again-gentle, PL-again-where, PL-again-calm).
+  undo step, the compared options behind it (now PL-back-gentle and the rest of PL-back).
 
 - **14 Dec, ruling 17:** the one-click move takes the nearest slot within the day limit, even over the week's budget, and says so. **Ruling 18:** the free-slot button stays later-only; Take ahead pulls earlier. **Ruling 19:** after Take ahead, offer a re-balance of the rest of that course, never automatic.
 
@@ -41,7 +41,7 @@ Which rules each placer reads. "No" means a session can land where the room forb
 | Free slot | `packages/plan-domain/src/core/free-slot.ts` | the event card's Move, the Today card, the week review, MCP `find_free_time` and `GET /api/plan-free-time` | yes | yes | yes | yes, with an over-budget offer; one click takes it | **no** (and, only when switched on, the owner's good hours order a day's starts: GH-tie) |
 | New course | `packages/plan-domain/src/core/course-plan.ts` (`planCourse`) | the New course dialog | yes (25 Dec, PL-course-windows), from the dialog's start time on; a day picked without a window takes the start time alone | yes | yes | yes | yes, in list order |
 | Catch-up | `packages/plan-domain/src/insights/replan.ts` (`catchUpScenarios`) | the Catch up dialog | yes, over a weekday pattern | yes | the extra hour only | reports it | yes |
-| Start again | `startAgainOffer` in `packages/plan-domain/src/insights/replan.ts`, the `push` scenario as one `events.move` | the card in the Plan page's notices and above Today's day | as catch-up | as catch-up | as catch-up | as catch-up | as catch-up |
+| The way back | `wayBack` in `packages/plan-domain/src/insights/replan.ts`: the slide or the squeeze, whichever PL-back-which recommends | the card in the Plan page's notices and above Today's day | as catch-up | as catch-up | as catch-up | as catch-up | as catch-up |
 | Shift | `events.shift` in `packages/plan-domain/src/core/changes.ts` | Reschedule → Shift, the timeline | **no** | **no**: the guide says to fix those by hand | **no** | **no** | yes, all move together |
 | Take ahead | `packages/plan-domain/src/focus/pull.ts` (`pullStep`) | Focus, the Mac app; the planner then offers a re-balance of the course, which leaves the session under way in place | to now | n/a | **no** | **no** | takes the next one |
 | Put off, Shift later | `packages/plan-domain/src/focus/postpone.ts` (`postponeSteps`) | the Mac app's reminder mark | **no**: by overlap alone | **no**: runs past midnight into the next day | **no** | **no** | **no**: moves any event with a reminder |
@@ -82,7 +82,7 @@ Details: [rebalance.md](rebalance.md), [free-slot.md](free-slot.md) and [conflic
   `docs/specs/placement.md`.
 - **Conflict healing** keeps CF-slot, CF-slot-week, CF-slot-order and CF-slot-several in `docs/specs/conflicts.md`.
 - **Into the study hours** keeps PL-hours-who, PL-hours-into, PL-hours-card and PL-hours-settings in `docs/specs/placement.md`.
-- **Start again from today** keeps PL-again-stretch, PL-again-gentle, PL-again-where and PL-again-calm in `docs/specs/placement.md`.
+- **The way back** after missed sessions keeps PL-back-which, PL-back-gentle, PL-back-cost, PL-back-where and PL-back-calm in `docs/specs/placement.md`.
 - **A session done early** keeps PL-early-end, PL-early-offer and PL-early-quiet in `docs/specs/placement.md`; its offer
   ends in the Take ahead row's `session.pull`, so PL-pull-offer follows.
 - **Put off and Shift later** keep MAC-mark-put-off, MAC-mark-shift, MAC-mark-shift-chain, MAC-mark-shift-who, MAC-mark-past-midnight and MAC-mark-shift-step in `docs/specs/desktop-app-mark.md`.

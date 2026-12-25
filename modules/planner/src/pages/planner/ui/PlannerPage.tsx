@@ -55,7 +55,7 @@ import {
   hourPreference,
   returnOffer,
   reviewOffers,
-  startAgainOffer,
+  wayBack,
   intoHours,
   outsideHours,
 } from '@lc/plan-domain/insights'
@@ -141,7 +141,7 @@ import {
   type ChangeRow,
   type ShownSource,
   ReturnCard,
-  StartAgainCard,
+  WayBackCard,
   IntoHoursCard,
   UndoBar,
 } from '../../../shared/ui'
@@ -189,7 +189,6 @@ import { useWidePanels, type WidePanels } from '../model/use-wide-panels'
 import { AttentionRow, type Notice } from './AttentionRow'
 import { AwayElsewhereBar } from './AwayElsewhereBar'
 import { InsightTabs } from './InsightTabs'
-import { OverdueBar } from './OverdueBar'
 import { PlanHeading } from './PlanHeading'
 import { PlannerToolbar } from './PlannerToolbar'
 import { RuleWarningBar } from './RuleWarningBar'
@@ -708,9 +707,9 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             .toSorted((a, b) => a.start.localeCompare(b.start)),
     [plan, now],
   )
-  // A missed stretch gets one calm way back in place of the overdue bar (PL-again-stretch).
+  // The sessions missed get one answer (PL-back-which).
   const again = useMemo(
-    () => (now === null || !noticing || !canEdit ? null : startAgainOffer(wholePlan, now)),
+    () => (now === null || !noticing || !canEdit ? null : wayBack(wholePlan, now)),
     [wholePlan, now, noticing, canEdit],
   )
   // Back from sick leave: the first weeks at a lowered share, offered once and never stored unseen (CAP-return-offer).
@@ -947,7 +946,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     return () => document.removeEventListener('focusin', note)
   }, [])
   const [said, setSaid] = useState('')
-  // Start again has no form of its own: Edit opens the compared options it stands in front of.
+  // The way back has no form of its own: Edit opens the compared options it stands in front of.
   const editShown = () => {
     const source = shown?.source
     shownChange.drop()
@@ -1052,7 +1051,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     if (start) turnTo(parseLocal(start))
   }
   function startAgain() {
-    if (again) showChange(again.changes, null, 'start-again')
+    if (again?.way) showChange(again.changes, null, 'start-again')
   }
   async function showInHours() {
     const from = nowMinsk()
@@ -1179,7 +1178,15 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           {
             key: 'return',
             title: m.return_title(),
-            bar: <ReturnCard offer={comeBack} onSet={easeBack} onDismiss={() => backFromLeave.add(comeBack.key)} />,
+            bar: (
+              <ReturnCard
+                plan={wholePlan}
+                now={now ?? nowMinsk()}
+                offer={comeBack}
+                onSet={easeBack}
+                onDismiss={() => backFromLeave.add(comeBack.key)}
+              />
+            ),
           },
         ]
       : []),
@@ -1274,23 +1281,20 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
           {
             key: 'overdue',
             title: m.overdue({ count: overdue.length }),
-            bar: again ? (
-              <StartAgainCard
-                offer={again}
-                onStart={startAgain}
-                onMark={() => setLogDone(overdue.map((e) => e.uid))}
-                onOther={() => dialogs.show('catchUp')}
-                onDismiss={() => setOverdueHidden(true)}
-              />
-            ) : (
+            bar: again && now !== null && (
               <>
-                <OverdueBar
-                  count={overdue.length}
-                  onMarkDone={() => setLogDone(overdue.map((e) => e.uid))}
-                  onCatchUp={() => dialogs.show('catchUp')}
+                <WayBackCard
+                  plan={wholePlan}
+                  now={now}
+                  offer={again}
+                  onStart={startAgain}
+                  onMark={() => setLogDone(overdue.map((e) => e.uid))}
+                  onOther={() => dialogs.show('catchUp')}
                   onDismiss={() => setOverdueHidden(true)}
                 />
-                {timeGrid && <Backlog plan={plan} events={overdue} onSelect={select} onCarry={setCarried} />}
+                {timeGrid && !again.stretch && (
+                  <Backlog plan={plan} events={overdue} onSelect={select} onCarry={setCarried} />
+                )}
               </>
             ),
           },

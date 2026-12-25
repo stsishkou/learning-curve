@@ -9,7 +9,7 @@ import type { StudyWindow } from '../core/types'
 import { weekBudget, weeklyHours } from '../core/weekly-hours'
 import { fixtureBase, fixtureNow, fixturePlan, itemAt } from '../fixtures'
 import { previewUpdate } from '../protocol/update'
-import { catchUpOptions, catchUpScenarios, planOutlook, startAgainOffer, withMoves } from './replan'
+import { catchUpOptions, catchUpScenarios, planOutlook, wayBack, withMoves } from './replan'
 import { scheduleStatus } from './schedule'
 
 const plan = fixtureBase
@@ -73,7 +73,7 @@ test('catch-up leaves a session that waits for its mark, and takes it up once it
 const weekOf = (e: { start: string }) => ymd(mondayOf(parseLocal(e.start)))
 const dayAfter = (day: string) => parseLocal(`${day}T12:00`) + DAY
 
-test('a missed stretch gets one move to the next study days that keeps the weeks; one miss gets none (PL-again-stretch, PL-again-gentle)', () => {
+test('a missed stretch gets one move to the next study days that keeps the weeks; one miss, the way that keeps the deadline and moves least (PL-back-which, PL-back-gentle)', () => {
   const sessions = plan.events.filter(isSession).toSorted((a, b) => a.start.localeCompare(b.start))
   const days = [...new Set(sessions.map((e) => e.start.slice(0, 10)))]
   const oneDay = sessions.filter((e) => e.start.slice(0, 10) === days[0])
@@ -82,11 +82,26 @@ test('a missed stretch gets one move to the next study days that keeps the weeks
     ...plan,
     events: plan.events.map((e) => (e.uid === first.uid ? { ...e, done: false } : { ...e, done: true })),
   }
-  expect(startAgainOffer(one, dayAfter(days[0] ?? ''))).toBeNull()
+  expect(wayBack(one, dayAfter(days[0] ?? ''))).toMatchObject({ missed: 1, stretch: false })
+  // The deadline the day after the last session: sliding every session would lose it.
+  const second = days[1] ?? ''
+  const late = dayAfter(second)
+  const open = { ...plan, events: plan.events.map((e) => (e.start < second ? { ...e, done: true } : e)) }
+  const due = nextDeadline(open, late)?.calendar
+  const last = sessions.findLast((e) => e.calendar === due)?.start.slice(0, 10) ?? ''
+  const day = `${ymd(parseLocal(`${last}T00:00`) + DAY)}T00:00`
+  const tight = {
+    ...open,
+    events: open.events.map((e) => (e.kind === 'milestone' && e.calendar === due ? { ...e, start: day, end: day } : e)),
+  }
+  const { asIs, scenarios } = catchUpOptions(tight, late)
+  expect(asIs.deadlineMargin).toBe(0)
+  expect(scenarios.find((s) => s.id === 'push')?.outlook.deadlineMargin).toBeLessThan(0)
+  expect(wayBack(tight, late)?.way?.id).toBe('squeeze')
 
   const stretch = plan
   const now = dayAfter(days[4] ?? '')
-  const offer = startAgainOffer(stretch, now)
+  const offer = wayBack(stretch, now)
   if (!offer) throw new Error('five days missed offer a fresh start')
   expect(offer.days).toBe(5)
   expect(offer.changes).toHaveLength(1)
@@ -101,7 +116,7 @@ test('start again and the slide give a week it would overload its excess, which 
   const days = [...new Set(sessions.map((e) => e.start.slice(0, 10)))]
   const now = dayAfter(days[4] ?? '')
   // A week the plain slide loads more: the person lowers it to the hours it holds now.
-  const plain = startAgainOffer(plan, now)
+  const plain = wayBack(plan, now)
   const slid = previewUpdate(plan, plain?.changes ?? [], now).after
   const held = weeklyHours(plan)
   const grown = Object.entries(weeklyHours(slid)).find(([week, h]) => h > (held[week] ?? 0) + 1)?.[0]
@@ -111,7 +126,7 @@ test('start again and the slide give a week it would overload its excess, which 
     ...plan,
     meta: { ...plan.meta, weekCapacity: { [nextWeek]: { hours: Math.floor((held[nextWeek] ?? 0) * 2) / 2 } } },
   }
-  const offer = startAgainOffer(lowered, now)
+  const offer = wayBack(lowered, now)
   if (!offer) throw new Error('five days missed offer a fresh start')
   const stored = previewUpdate(lowered, offer.changes, now).after
   const open = stored.events.filter((e) => isSession(e) && !e.done)

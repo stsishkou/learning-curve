@@ -1,5 +1,5 @@
 import { m } from '@lc/i18n/messages'
-import { DAY, startOfDay, parseLocal, type Plan } from '@lc/plan-domain'
+import { DAY, startOfDay, parseLocal, ymd, type Plan } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -40,6 +40,28 @@ export const AFewDaysBehind: Story = {}
 
 /** Two weeks behind: pushing the plan back now runs past the certificate deadline. */
 export const TwoWeeksBehind: Story = { args: { plan: behind(14) } }
+
+/** A day behind with the plan full to its deadline: the option checked is the one that keeps it, not the first listed. */
+export const OpensOnTheWayThatKeepsTheDeadline: Story = {
+  args: {
+    plan: {
+      ...behind(1),
+      events: behind(1).events.map((e) => {
+        const last = fixturePlan.events
+          .filter((s) => s.calendar === 'certs' && s.kind !== 'milestone')
+          .map((s) => s.end)
+          .toSorted()
+          .at(-1)
+        const day = `${ymd(startOfDay(parseLocal(last ?? '')) + DAY)}T00:00`
+        return e.kind === 'milestone' && e.calendar === 'certs' ? { ...e, start: day, end: day } : e
+      }),
+    },
+  },
+  play: async () => {
+    const dialog = within(document.body).getByRole('dialog')
+    await expect(within(dialog).getByRole('radio', { name: new RegExp(m.catchup_squeeze()) })).toBeChecked()
+  },
+}
 
 /** Nothing is missed: only "leave as it is" is listed and there is nothing to apply. */
 export const NothingMissed: Story = { args: { plan: fixturePlan } }

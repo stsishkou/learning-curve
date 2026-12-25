@@ -1805,6 +1805,7 @@ export const BackFromSickLeaveOffersAnEasierStart: Story = {
     const card = canvasElement.querySelector<HTMLElement>('[data-return]')
     if (!card) throw new Error('no card')
     await expect(card).toBeVisible()
+    await expect(card.querySelector('[data-return-cost]')).toHaveTextContent('Gemini Certs')
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
     await userEvent.click(within(card).getByRole('button', { name: m.return_set() }))
     await expect(args.onReturn).toHaveBeenCalledWith([
@@ -1825,7 +1826,7 @@ export const StartAgainAfterAMissedStretch: Story = {
   args: { now: fixtureNow + 13 * 86_400_000, onStartAgain: fn(), onCatchUp: fn() },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
-    const card = canvasElement.querySelector<HTMLElement>('[data-start-again]')
+    const card = canvasElement.querySelector<HTMLElement>('[data-way-back]')
     if (!card) throw new Error('no card')
     await expect(card).toBeVisible()
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
@@ -1836,5 +1837,42 @@ export const StartAgainAfterAMissedStretch: Story = {
     await expect(args.onChange).not.toHaveBeenCalled()
     await userEvent.click(within(card).getByRole('button', { name: m.close() }))
     await expect(canvas.queryByRole('button', { name: m.start_again_go() })).toBeNull()
+  },
+}
+
+/**
+ * Yesterday's session left unmarked is not what comes next: it stands under its own heading, with one card that says
+ * what the way back does to the deadline, and the day above keeps its place.
+ */
+export const OneMissedSessionStandsApart: Story = {
+  args: {
+    onStartAgain: fn(),
+    onCatchUp: fn(),
+    plan: (() => {
+      const last = fixturePlan.events
+        .filter((e) => e.done && e.end < `${ymd(fixtureNow)}T00:00`)
+        .toSorted((a, b) => a.start.localeCompare(b.start))
+        .at(-1)
+      return {
+        ...fixturePlan,
+        events: fixturePlan.events.map((e) => {
+          if (e.uid !== last?.uid) return e
+          const { done: _done, ...unmarked } = e
+          return unmarked
+        }),
+      }
+    })(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const group = canvasElement.querySelector<HTMLElement>('[data-unmarked]')
+    if (!group) throw new Error('no list of the unmarked')
+    await expect(group.querySelectorAll('li')).toHaveLength(1)
+    const card = group.querySelector<HTMLElement>('[data-way-back]')
+    if (!card) throw new Error('no card')
+    await expect(card).toHaveTextContent('Gemini Certs')
+    await userEvent.click(within(card).getByRole('button', { name: m.start_again_go() }))
+    await expect(args.onStartAgain).toHaveBeenCalledTimes(1)
+    await userEvent.click(within(card).getByRole('button', { name: m.start_again_mark() }))
+    await waitFor(() => expect(within(document.body).getByRole('dialog')).toBeVisible())
   },
 }

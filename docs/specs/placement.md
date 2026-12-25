@@ -189,30 +189,39 @@ ruled here). Re-balance and its room are in
 
 ## Starting again
 
-- **PL-again-stretch** (holds) A missed stretch is three or more sessions missed, by the look's one test (LOOK-one-missed),
-  on two or more days; fewer, or all on one day, are left to the Overdue bar and Catch-up as before.
-  Pin: `packages/plan-domain/src/insights/replan.test.ts` "a missed stretch gets one move to the next study days that keeps the weeks; one miss gets none (PL-again-stretch, PL-again-gentle)"
-  Why: `docs/product-gaps-research.md` (24 Dec 2026), §2 row 20, §4 B4 and journey J5 of P2, P6, P9 and P11: after a
-  missed week the red rings, the count and the compared options are a lot for someone already overwhelmed. Three
-  sessions over two days is a week's start, not a bad evening; the threshold is a ruling to review with real use.
-- **PL-catch-up-windows** (holds) Catch-up's slide, and Start again with it, moves a session whose hour the windows of its
+- **PL-back-which** (holds) Sessions missed, by the look's one test (LOOK-one-missed), get one recommended way out of
+  Catch-up's slide and squeeze, the same in the notices, on Today and as the option Catch-up opens on. It is the way
+  that ends the course of the nearest deadline least past it, then leaves fewest sessions unplaced, then takes fewest
+  weeks past their capacity, then moves fewest sessions.
+  Yields to: PL-back-gentle
+  Pin: `packages/plan-domain/src/insights/replan.test.ts` "a missed stretch gets one move to the next study days that keeps the weeks; one miss, the way that keeps the deadline and moves least (PL-back-which, PL-back-gentle)"
+  Pin: `modules/planner/src/features/catch-up/ui/CatchUpDialog.stories.tsx` "export const OpensOnTheWayThatKeepsTheDeadline: Story"
+  Why: `docs/next-features-research.md` §3 (25 Dec 2026): Catch-up opened on 102 moves and a lost deadline beside an
+  option with 2 moves that kept it.
+- **PL-back-gentle** (holds) After a missed stretch, three or more sessions on two or more days, no way that takes a week
+  past its capacity goes before one that does not, whatever the deadline; between two that do not, the deadline
+  decides, then the slide goes before the squeeze. The change is one `events.move`, shown in the change preview first.
+  Pin: `packages/plan-domain/src/insights/replan.test.ts` "a missed stretch gets one move to the next study days that keeps the weeks; one miss, the way that keeps the deadline and moves least (PL-back-which, PL-back-gentle)"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const StartAgainShowsTheNewPlanFirst: Story"
+  Why: `docs/product-gaps-research.md` (24 Dec 2026), §4 B4: someone back after a missed week is not to be loaded with
+  it. The threshold is a ruling to review with real use.
+- **PL-catch-up-windows** (holds) Catch-up's slide, and the way back with it, moves a session whose hour the windows of its
   new day do not hold to the nearest free slot from that day on; one that stood outside the windows keeps its hour. The
   extra hour after a day's sessions is offered only inside a study window and within the day limit.
   Pin: `packages/plan-domain/src/insights/replan.test.ts` "catch-up keeps to the study windows of the day it lands on, and an extra hour to the day limit (PL-catch-up-windows)"
-- **PL-again-gentle** (holds) Start again from today is the Catch-up scenario that slides every open session to the next
-  study days (no session shortened, none stacked onto a buffer or an extra hour): each week keeps its hours and the plan
-  ends later, which of the three scenarios asks the least of the person. It is one `events.move`, shown through the
-  change preview before anything is stored (PV-shows-storable) and stored as one undoable step.
-  Pin: `packages/plan-domain/src/insights/replan.test.ts` "a missed stretch gets one move to the next study days that keeps the weeks; one miss gets none (PL-again-stretch, PL-again-gentle)"
-  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const StartAgainShowsTheNewPlanFirst: Story"
-- **PL-again-where** (holds) While a stretch stands and the plan can be edited, the offer is a card at the head of the
-  Plan page's notices, in place of the overdue bar and the missed chips, and above the day on Today, at any width; Today
-  does not store it but opens the planner on the new plan, shown (`?startAgain`), once.
-  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const StartAgainShowsTheNewPlanFirst: Story"
+- **PL-back-cost** (holds) The card says, before the press, when the plan would end and whether the course of the nearest
+  deadline makes it or by how many days it ends after it; so does the offer after sick leave, for the shares chosen.
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const OneMissedSessionStandsApart: Story"
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const BackFromSickLeaveOffersAnEasierStart: Story"
+- **PL-back-where** (holds) The card stands in the Plan page's notices, and on Today: after a stretch above the day,
+  else under **Not marked**, the list of the sessions of days gone by, which are not in **Next**. Above the day Today
+  shows one card at a time, the one after sick leave first. Today stores nothing but opens the planner on the new plan,
+  shown (`?startAgain`), once.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const StartAgainOpensFromTodayOnAPhone: Story"
   Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const StartAgainAfterAMissedStretch: Story"
-- **PL-again-calm** (holds) The card says no count and no loss or blame word, draws nothing red (REW-no-shame), names
-  the end of the plan and that nothing changes until Apply, and has one primary press; **Mark what I did** and **Other
-  ways** stand beside it, and **Edit** in the shown change opens the compared options of Catch-up.
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const OneMissedSessionStandsApart: Story"
+- **PL-back-calm** (holds) The card draws nothing red and has no word of blame (REW-no-shame), counts the missed only
+  below a stretch, and has one primary press; **Mark what I did** and **Other ways** stand beside it, and **Edit** in
+  the shown change opens Catch-up.
   Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const StartAgainShowsTheNewPlanFirst: Story"
-  Why: same research, §8 P6 and P9 ("a lot of red and options for someone already overwhelmed").
+  Why: `docs/product-gaps-research.md` §8 P6 and P9 ("a lot of red and options for someone already overwhelmed").

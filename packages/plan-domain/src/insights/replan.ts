@@ -255,40 +255,6 @@ export function catchUpScenarios(plan: Plan, now: number): CatchUpScenario[] {
   )
 }
 
-/** How many sessions, on how many days, make a stretch (PL-again-stretch) */
-const STRETCH_SESSIONS = 3
-const STRETCH_DAYS = 2
-
-/** The one calm way back after a missed stretch: what it moves and where the plan then ends */
-export interface StartAgainOffer {
-  /** The one change to show and store: every open session slides to the next study days */
-  changes: PlanChange[]
-  /** Missed sessions, and the days they were on */
-  missed: number
-  days: number
-  /** Day of the last open session after the move, wall-clock ms */
-  finish: number | null
-}
-
-/**
- * Three or more sessions missed on two or more days make a missed stretch: then the plan offers `push`, the
- * gentlest of the catch-up scenarios, since it keeps each week's hours and shortens no session. A one-off miss
- * is left to the Catch-up dialog (PL-again-stretch, PL-again-gentle).
- */
-export function startAgainOffer(plan: Plan, now: number): StartAgainOffer | null {
-  const missed = openSessions(plan).filter((e) => isMissed(e, now, plan.meta.studyTime))
-  const days = new Set(missed.map(dayOf)).size
-  if (missed.length < STRETCH_SESSIONS || days < STRETCH_DAYS) return null
-  const { moves } = push(plan, now)
-  if (!moves.length) return null
-  return {
-    changes: [{ type: 'events.move', moves }],
-    missed: missed.length,
-    days,
-    finish: planOutlook(withMoves(plan, moves), now).finish,
-  }
-}
-
 /** A way to catch up with the outlook of the plan it would give. */
 export interface CatchUpOption extends CatchUpScenario {
   outlook: PlanOutlook
@@ -302,5 +268,62 @@ export function catchUpOptions(plan: Plan, now: number): { asIs: PlanOutlook; sc
       ...scenario,
       outlook: planOutlook(withMoves(plan, scenario.moves), now),
     })),
+  }
+}
+
+/** How many sessions, on how many days, make a stretch (PL-back-which) */
+const STRETCH_SESSIONS = 3
+const STRETCH_DAYS = 2
+
+/** The one answer to the sessions missed: the way recommended, and what it would give */
+export interface WayBack {
+  /** None where no way moves anything: then the sessions can only be marked or left */
+  way: CatchUpOption | null
+  /** The one change to show and store */
+  changes: PlanChange[]
+  /** Missed sessions, and the days they were on */
+  missed: number
+  days: number
+  /** Three or more missed on two or more days */
+  stretch: boolean
+}
+
+/** Days the course of the nearest deadline ends past it */
+const late = ({ outlook }: CatchUpOption) => Math.max(0, -(outlook.deadlineMargin ?? 0))
+
+/** The first of the ways by the numbers of `order`, each compared in turn, the lower the better. */
+function least(ways: readonly CatchUpOption[], order: (way: CatchUpOption) => number[]): CatchUpOption | null {
+  const [first] = ways
+    .map((way) => ({ way, by: order(way) }))
+    .toSorted((a, b) => a.by.map((n, i) => n - (b.by[i] ?? 0)).find((d) => d !== 0) ?? 0)
+  return first?.way ?? null
+}
+
+/**
+ * The way recommended after missed sessions, and what the Catch-up dialog opens on (PL-back-which). One miss: the
+ * deadline first, then every session placed, no week overloaded, and the fewest moves. After a stretch no week is
+ * loaded past its capacity to win the time back, whatever the deadline: only then the deadline, and the slide before
+ * the squeeze (PL-back-gentle).
+ */
+export function wayBack(plan: Plan, now: number): WayBack | null {
+  const missed = openSessions(plan).filter((e) => isMissed(e, now, plan.meta.studyTime))
+  if (!missed.length) return null
+  const days = new Set(missed.map(dayOf)).size
+  const stretch = missed.length >= STRETCH_SESSIONS && days >= STRETCH_DAYS
+  const { asIs, scenarios } = catchUpOptions(plan, now)
+  const over = ({ outlook }: CatchUpOption) => Math.max(0, outlook.overWeeks - asIs.overWeeks)
+  const way = least(
+    scenarios.filter(({ id }) => id !== 'pace'),
+    (option) =>
+      stretch
+        ? [over(option), option.unplaced.length, late(option), option.id === 'push' ? 0 : 1]
+        : [late(option), option.unplaced.length, over(option), option.moves.length],
+  )
+  return {
+    way,
+    changes: way ? [{ type: 'events.move', moves: way.moves }] : [],
+    missed: missed.length,
+    days,
+    stretch,
   }
 }
