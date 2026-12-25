@@ -47,6 +47,8 @@ export interface PlannerSearch {
   reschedule?: string | undefined
   /** The new plan of Start again from today is shown on arrival, as the Today page asks */
   startAgain?: true | undefined
+  /** The sessions outside the study hours are shown moved into them on arrival, as the Settings page asks */
+  intoHours?: true | undefined
   /** The shares Today chose for the weeks back from sick leave, `0.5,0.75`: the plan is shown on arrival, once */
   returnWeeks?: string | undefined
   /** With `reschedule`: the calendar to re-balance */
@@ -90,6 +92,7 @@ export const parsePlannerSearch = (search: Record<string, unknown>): PlannerSear
   review: typeof search.review === 'string' && DATE.test(search.review) ? search.review : undefined,
   reschedule: typeof search.reschedule === 'string' && DATE.test(search.reschedule) ? search.reschedule : undefined,
   startAgain: search.startAgain === true ? true : undefined,
+  intoHours: search.intoHours === true ? true : undefined,
   returnWeeks:
     typeof search.returnWeeks === 'string' && SHARES.test(search.returnWeeks) ? search.returnWeeks : undefined,
   calendar: typeof search.calendar === 'string' && search.calendar ? search.calendar : undefined,

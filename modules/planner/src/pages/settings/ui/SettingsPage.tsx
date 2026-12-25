@@ -30,6 +30,8 @@ interface Props {
   /** Opens everything the plan meets other calendars with */
   onIntegrations: () => void
   onPlanFile: () => void
+  /** Opens the planner on the sessions outside the study hours moved into them, shown before they are stored */
+  onIntoHours?: (() => void) | undefined
   /** Download and restore of the person's data; absent where the host offers neither */
   backup?: BackupSource | undefined
   /** Told whether a field waiting for Save was changed: the host holds a move to another page while it was */
@@ -68,6 +70,7 @@ export function SettingsPage(props: Props) {
     onReview,
     onIntegrations,
     onPlanFile,
+    onIntoHours,
     backup,
     onDirty,
     leaving,
@@ -109,6 +112,7 @@ export function SettingsPage(props: Props) {
             plan={plan}
             now={now ?? undefined}
             onApply={onApply}
+            onIntoHours={onApply && onIntoHours}
             onSwitch={
               onApply &&
               (async (words, change, undo) => {

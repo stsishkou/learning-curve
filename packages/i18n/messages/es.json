@@ -3531,6 +3531,26 @@
   "start_again_go": "Ver el plan nuevo",
   "start_again_mark": "Marcar lo que hice",
   "start_again_other": "Otras opciones",
+  "into_hours_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} sesión abierta está fuera de tus horas de estudio",
+        "countPlural=*": "{count} sesiones abiertas están fuera de tus horas de estudio"
+      }
+    }
+  ],
+  "into_hours_body": "Pueden pasar a las horas que indicaste: cada una en su día si hay sitio, o en el siguiente día que lo tenga. Cada curso conserva su orden. Nada cambia hasta que lo apliques.",
+  "into_hours_full": "No hay tiempo libre para ellas dentro de tus horas de estudio. Con más horas en Ajustes habría sitio.",
+  "into_hours_go": "Verlas en mis horas",
+  "into_hours_keep": "Dejarlas donde están",
+  "into_hours_after_save": "Guarda primero las horas: después las sesiones pueden pasar a ellas.",
   "notes_tutor": "Pedir a un tutor",
   "notes_tutor_hint": "Un mensaje para tu propio asistente de chat: el curso, el tema y el objetivo de esta sesión y tu nota. Le pide preguntar y explicar, con una pista primero y la respuesta cuando la pidas. Desde aquí no se envía nada.",
   "notes_tutor_copy": "Copiar el mensaje",

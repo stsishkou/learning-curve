@@ -30,7 +30,14 @@ export interface ChangePrice {
  * Where a shown change came from: the form that opens again on **Изменить**, or the History window, which
  * **Отбросить** goes back to with its point still picked
  */
-export type ShownSource = 'reschedule' | 'days-off' | 'day-off-ask' | 'history' | 'start-again' | 'return'
+export type ShownSource =
+  | 'reschedule'
+  | 'days-off'
+  | 'day-off-ask'
+  | 'history'
+  | 'start-again'
+  | 'return'
+  | 'into-hours'
 
 /**
  * Changes a form would store, drawn on the calendar before they are; `price` is absent for a move. A move along the

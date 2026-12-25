@@ -98,6 +98,7 @@ export {
   type PlanOutlook,
   type StartAgainOffer,
 } from './replan'
+export { intoHours, outsideHours, type IntoHours } from './into-hours'
 export {
   leverHandOver,
   leverOfHandOver,

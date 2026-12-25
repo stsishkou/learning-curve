@@ -94,6 +94,14 @@ export function studyDayOf(t: number, byDay: ReadonlyMap<number, readonly Window
   return late ? before : day
 }
 
+/** Whether a stretch lies inside one study window of its study day; any stretch does in a plan that names none. */
+export function insideStudyTime(windows: readonly StudyWindow[] | undefined, s: number, e: number): boolean {
+  if (!windows?.length) return true
+  const byDay = windowsByDay(windows)
+  const day = studyDayOf(s, byDay)
+  return (byDay.get(weekday(day)) ?? []).some((w) => s >= day + w.open * MINUTE && e <= day + w.close * MINUTE)
+}
+
 /** True when the two lists name the same windows. */
 export const sameStudyTime = (a: readonly StudyWindow[], b: readonly StudyWindow[]) =>
   a.length === b.length &&

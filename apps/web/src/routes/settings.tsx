@@ -63,6 +63,7 @@ function SettingsRoute() {
       onReview={() => void navigate({ to: '/', search: { open: 'integrations' } })}
       onIntegrations={() => void navigate({ to: '/', search: { open: 'integrations' } })}
       onPlanFile={() => void navigate({ to: '/', search: { open: 'planFile' } })}
+      onIntoHours={() => void navigate({ to: '/', search: { intoHours: true } })}
       backup={BACKUP}
     />
   )

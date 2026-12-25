@@ -16,6 +16,7 @@ import {
   moveOccurrence,
   moveRepeats,
   FREE_SLOT_DAYS,
+  ONWARD_DAYS,
   nearestFreeSlot,
   nowMinsk,
   occurrences,
@@ -55,6 +56,8 @@ import {
   returnOffer,
   reviewOffers,
   startAgainOffer,
+  intoHours,
+  outsideHours,
 } from '@lc/plan-domain/insights'
 import type { IntakeAnswer } from '@lc/plan-domain/intake'
 import { previewUpdate, type UpdatePreview } from '@lc/plan-domain/protocol'
@@ -139,6 +142,7 @@ import {
   type ShownSource,
   ReturnCard,
   StartAgainCard,
+  IntoHoursCard,
   UndoBar,
 } from '../../../shared/ui'
 import { AgendaList } from '../../../widgets/agenda-list'
@@ -288,6 +292,8 @@ function takenLabel(steps: HistoryStep[], statuses: readonly CalendarSyncStatus[
 
 /** Where the phone's home links to: the calendar's controls */
 const CALENDAR_ID = 'plan-calendar'
+/** Fewer sessions outside the study hours are taken as placed there on purpose (PL-hours-card) */
+const OUTSIDE_LEAST = 3
 /** Where the preview stands beside the grid rather than in a sheet below it: Tailwind's `lg` */
 const SIDE_COLUMN = '(min-width: 64rem)'
 
@@ -713,6 +719,14 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     () => (now === null || !noticing || !canEdit ? null : returnOffer(wholePlan, now)),
     [wholePlan, now, noticing, canEdit],
   )
+  // Study hours set after the sessions leave them where they stood: one offer brings them in (PL-hours-card).
+  const hoursAnswered = useAnswered('learning-curve:into-hours')
+  const hoursKey = JSON.stringify(wholePlan.meta.studyTime ?? [])
+  const outside = useMemo(
+    () => (now === null || !noticing || !canEdit ? 0 : outsideHours(wholePlan, now).length),
+    [wholePlan, now, noticing, canEdit],
+  )
+  const [hoursFull, setHoursFull] = useState('')
   // Last week, while it had sessions and has no review kept yet.
   const lastMonday = today === null ? null : mondayOf(today) - 7 * DAY
   const lastWeekOpen = useMemo(
@@ -938,6 +952,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     const source = shown?.source
     shownChange.drop()
     if (source === 'start-again') dialogs.show('catchUp')
+    if (source === 'into-hours') dialogs.show('settings')
   }
   const endShown = () => {
     const source = shown?.source
@@ -1039,6 +1054,20 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
   function startAgain() {
     if (again) showChange(again.changes, null, 'start-again')
   }
+  async function showInHours() {
+    const from = nowMinsk()
+    const around = (await placeBusy?.(startOfDay(from), startOfDay(from) + (ONWARD_DAYS + 1) * DAY)) ?? []
+    const { changes } = intoHours(wholePlan, from, around)
+    setHoursFull(changes.length ? '' : hoursKey)
+    if (changes.length) showChange(changes, null, 'into-hours')
+  }
+  // Settings asks for the sessions to be shown in the hours it keeps, once.
+  useEffect(() => {
+    if (!search.intoHours || now === null) return
+    if (canEdit) void showInHours()
+    onSearchChange({ intoHours: undefined })
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- one show per arrival
+  }, [search.intoHours, now === null])
   function easeBack(weeks: { monday: number; share: number }[]) {
     if (!comeBack || now === null) return
     backFromLeave.add(comeBack.key)
@@ -1151,6 +1180,22 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
             key: 'return',
             title: m.return_title(),
             bar: <ReturnCard offer={comeBack} onSet={easeBack} onDismiss={() => backFromLeave.add(comeBack.key)} />,
+          },
+        ]
+      : []),
+    ...(outside >= OUTSIDE_LEAST && !hoursAnswered.has(hoursKey)
+      ? [
+          {
+            key: 'into-hours',
+            title: m.into_hours_count({ count: outside }),
+            bar: (
+              <IntoHoursCard
+                count={outside}
+                full={hoursFull === hoursKey}
+                onShow={() => void showInHours()}
+                onKeep={() => hoursAnswered.add(hoursKey)}
+              />
+            ),
           },
         ]
       : []),
@@ -1839,6 +1884,10 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
         open={dialogs.isOpen('settings')}
         onApply={canEdit ? changeAsking : undefined}
         reminder={reminders.supported ? reminders : undefined}
+        onIntoHours={() => {
+          dialogs.hide('settings')
+          void showInHours()
+        }}
         onClose={() => closeAsked('settings')}
       />
       {/* Parked while their change is shown, the day-off forms keep working as the plan's own: nothing is edited

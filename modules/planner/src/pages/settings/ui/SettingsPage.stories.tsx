@@ -113,6 +113,34 @@ export const AWeekAtAFractionIsSetAndCleared: Story = {
   },
 }
 
+/** The study hours say how many open sessions stand outside them: kept, they can be shown moved in; edited, only once saved (PL-hours-settings). */
+export const TheHoursSayWhatStandsOutside: Story = {
+  args: {
+    onIntoHours: fn(),
+    plan: {
+      ...fixturePlan,
+      events: fixturePlan.events.map((e) => ({
+        ...e,
+        start: `2099${e.start.slice(4)}`,
+        end: `2099${e.end.slice(4)}`,
+      })),
+      meta: {
+        ...fixturePlan.meta,
+        studyTime: [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, from: '20:00', to: '23:00' })),
+      },
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const line = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-outside-hours]')
+      if (!found) throw new Error('no line')
+      return found
+    })
+    await userEvent.click(within(line).getByRole('button', { name: m.into_hours_go() }))
+    await expect(args.onIntoHours).toHaveBeenCalledTimes(1)
+  },
+}
+
 /** Where the plan is read-only its limits cannot be set, and the page says why. */
 export const ReadOnly: Story = {
   args: { onApply: undefined },

@@ -2,7 +2,7 @@
 
 Reviewed: 2026-12-24 at c713d545. Source of truth: the code of each placer named below.
 
-A **placer** is any code that picks a day or a time for a session. Eight are built and a ninth, Slide, is planned. Each was built for its own feature, so each reads a different part of the [room](../../concepts/time-and-room.md). Fixing a rule in one placer does not fix it in the others.
+A **placer** is any code that picks a day or a time for a session. Nine are built and a tenth, Slide, is planned. Each was built for its own feature, so each reads a different part of the [room](../../concepts/time-and-room.md). Fixing a rule in one placer does not fix it in the others.
 
 ## Intent
 
@@ -25,6 +25,9 @@ A **placer** is any code that picks a day or a time for a session. Eight are bui
 
 - **8 Dec:** the reminder mark's Shift later moves "appropriatelly all events in a row to avoid overflow (event1: 13-14, event2: 14-15, event3: 18-19 when event1 shift a bit later for 10 minutes, then event1 is 13.10-14.10, and because even2 overflow, then shift also to 14.10-15.10, but event3 keep same 18-19)". It holds for "all events that has a reminder"; telling events that may move from events that may not "could be presented" in a later update.
 
+- **25 Dec, after `docs/next-features-research.md`:** told that 72 of 91 sessions from January stood outside the study
+  hours and that no placer moves them, the owner answered "Sure, go ahead!" to building the offer, first of four.
+
 - **24 Dec, the brief of conflict healing:** a meeting of the outside calendar on an open session is noticed, given the nearest good
   place, and offered with one tap; nothing moves by itself ([conflicts.md](conflicts.md), CF).
 
@@ -44,6 +47,7 @@ Which rules each placer reads. "No" means a session can land where the room forb
 | Put off, Shift later | `packages/plan-domain/src/focus/postpone.ts` (`postponeSteps`) | the Mac app's reminder mark | **no**: by overlap alone | **no**: runs past midnight into the next day | **no** | **no** | **no**: moves any event with a reminder |
 | Early finish | `earlyOffer` in `packages/plan-domain/src/focus/early.ts`; `earlyEnd` in `core/progress.ts` draws the block | the Focus status line after Finish | to now, and a study window | blocked today: refused | refused over it | refused over it, freed hours out | takes the next one |
 | Conflict healing | `conflictSlots` in `packages/plan-domain/src/insights/conflicts.ts` (the free slot, then a ceiling) | the question on the Plan notices, the push of a meeting on a session | yes | yes | yes | yes, inside budget only; never an over-budget offer | yes: ends before the course's next open session and before the material-by day |
+| Into the study hours | `intoHours` in `packages/plan-domain/src/insights/into-hours.ts` | the card in the Plan page's notices and the line under the study time in Settings | yes | yes | yes | yes, or what its week held already | yes |
 | Slide | `events.slide`, not built | time-off stage D | — | — | — | — | — |
 
 Busy time from outside the plan (the personal calendar, and the account calendars a connection shows) reaches
@@ -77,6 +81,7 @@ Details: [rebalance.md](rebalance.md), [free-slot.md](free-slot.md) and [conflic
 - **Free slot, the offer after a take ahead and what every placer in the browser reads** keep the PL rules in
   `docs/specs/placement.md`.
 - **Conflict healing** keeps CF-slot, CF-slot-week, CF-slot-order and CF-slot-several in `docs/specs/conflicts.md`.
+- **Into the study hours** keeps PL-hours-who, PL-hours-into, PL-hours-card and PL-hours-settings in `docs/specs/placement.md`.
 - **Start again from today** keeps PL-again-stretch, PL-again-gentle, PL-again-where and PL-again-calm in `docs/specs/placement.md`.
 - **A session done early** keeps PL-early-end, PL-early-offer and PL-early-quiet in `docs/specs/placement.md`; its offer
   ends in the Take ahead row's `session.pull`, so PL-pull-offer follows.

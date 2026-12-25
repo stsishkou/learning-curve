@@ -2160,6 +2160,69 @@ export const BackFromSickLeaveOpensFromToday: Story = {
   },
 }
 
+const eveningHours = [1, 2, 3, 4, 5].map((day) => ({ day, from: '20:00', to: '23:00' }))
+
+/**
+ * Study hours set after the sessions leave them outside: one card says how many, shows them moved in before anything
+ * is stored, and once told to leave them does not come back for those hours (PL-hours-card).
+ */
+export const SessionsOutsideTheStudyHours: Story = {
+  globals: DESKTOP,
+  beforeEach: () => {
+    const restore = clockAt(fixtureNow)()
+    localStorage.removeItem('learning-curve:into-hours')
+    return restore
+  },
+  args: {
+    plan: {
+      view: {
+        ...viewOf('owner', []),
+        plan: { ...fixturePlan, meta: { ...fixturePlan.meta, studyTime: eveningHours } },
+      },
+      change: fn(async () => {}),
+      changeAll: fn(async () => {}),
+      travel: fn(async () => 'stored' as const),
+      ...historyCalls(),
+    },
+  },
+  play: async ({ canvasElement, args }) => {
+    const notices = region(canvasElement, 'notices')
+    if (!notices) throw new Error('no notices')
+    const card = await waitFor(async () => {
+      const folded = within(notices).queryByRole('button', { expanded: false })
+      if (folded) await userEvent.click(folded)
+      const found = notices.querySelector<HTMLElement>('[data-into-hours]')
+      if (!found) throw new Error('no card')
+      return found
+    })
+    await userEvent.click(within(card).getByRole('button', { name: m.into_hours_go() }))
+    const side = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>('[data-preview="panel"]')
+      if (!found) throw new Error('no preview')
+      return found
+    })
+    await userEvent.click(within(side).getByRole('button', { name: m.timeline_discard() }))
+    await expect(args.plan.changeAll).not.toHaveBeenCalled()
+    await userEvent.click(within(notices).getByRole('button', { name: m.into_hours_keep() }))
+    await waitFor(() => expect(notices.querySelector('[data-into-hours]')).toBeNull())
+  },
+}
+
+/** Settings links here with `?intoHours`: on a phone the sessions are shown in the hours at once, and the link is spent. */
+export const SessionsIntoTheHoursFromSettingsOnAPhone: Story = {
+  ...SessionsOutsideTheStudyHours,
+  globals: PHONE,
+  args: {
+    ...SessionsOutsideTheStudyHours.args,
+    url: urlAt({ week: ymd(fixtureWeek), intoHours: true }),
+  },
+  play: async ({ canvasElement, args }) => {
+    await waitFor(() => expect(canvasElement.querySelector('[data-preview="sheet"]')).toBeVisible())
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+    await waitFor(() => expect(args.url.onSearchChange).toHaveBeenCalledWith({ intoHours: undefined }))
+  },
+}
+
 const fixtureDays = occurrences(fixturePlan, fixtureWeek, fixtureWeek + 7 * DAY, new Set())
 const sessionAt = (uid: string) => itemAt(fixtureDays.filter((o) => o.uid === uid))
 /** Monday's and Tuesday's first session, 12:00–13:00: the group the stories below pick */

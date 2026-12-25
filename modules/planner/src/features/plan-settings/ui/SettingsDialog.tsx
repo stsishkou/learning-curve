@@ -5,7 +5,7 @@ import { useId, useState } from 'react'
 import { useKept } from '../../../shared/lib'
 import { SettingsForm, type SettingsFormProps } from './SettingsForm'
 
-interface Props extends Pick<SettingsFormProps, 'plan' | 'onApply' | 'reminder' | 'now'> {
+interface Props extends Pick<SettingsFormProps, 'plan' | 'onApply' | 'reminder' | 'now' | 'onIntoHours'> {
   open: boolean
   onClose: () => void
 }

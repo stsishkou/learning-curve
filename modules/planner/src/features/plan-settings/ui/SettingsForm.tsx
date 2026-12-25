@@ -16,7 +16,7 @@ import {
   type PlanChange,
   type StudyWindow,
 } from '@lc/plan-domain'
-import { studyHoursOffer } from '@lc/plan-domain/insights'
+import { outsideHours, studyHoursOffer } from '@lc/plan-domain/insights'
 import { FIELD, INPUT } from '@lc/ui'
 import { useEffect, useId, useMemo, useState, type SubmitEvent } from 'react'
 
@@ -35,6 +35,8 @@ export interface SettingsFormProps {
   reminder?: { on: boolean; lead: number; setLead: (minutes: number) => void; toggle: () => void } | undefined
   /** Minsk wall-clock ms: the open sessions from then on are counted against the real hours */
   now?: number | undefined
+  /** Shows the open sessions outside the study hours moved into them, before anything is stored */
+  onIntoHours?: (() => void) | undefined
   /** For a Save button that stands outside the form */
   id: string
   /**
@@ -71,6 +73,7 @@ export function SettingsForm({
   onSwitch,
   reminder,
   now,
+  onIntoHours,
   onBusy,
   onDirty,
   onSaved,
@@ -121,6 +124,14 @@ export function SettingsForm({
     }
   }
   const offer = useMemo(() => studyHoursOffer(plan, now ?? nowMinsk()), [plan, now])
+  const hoursKept = kept && sameStudyTime(windows, studyTimeOf(plan))
+  const outside = useMemo(
+    () =>
+      kept || mine
+        ? outsideHours({ ...plan, meta: { ...plan.meta, studyTime: windows } }, now ?? nowMinsk()).length
+        : 0,
+    [plan, windows, kept, mine, now],
+  )
 
   async function submit(e: SubmitEvent) {
     e.preventDefault()
@@ -226,6 +237,18 @@ export function SettingsForm({
                 setMine(true)
               }}
             />
+            {onIntoHours && outside > 0 && (
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.84375rem] text-ink" data-outside-hours>
+                {m.into_hours_count({ count: outside })}
+                {hoursKept ? (
+                  <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onIntoHours}>
+                    {m.into_hours_go()}
+                  </button>
+                ) : (
+                  <span className="text-muted">{m.into_hours_after_save()}</span>
+                )}
+              </p>
+            )}
             {!kept && (
               <label className="flex items-center gap-2 text-[0.84375rem] text-ink">
                 <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />

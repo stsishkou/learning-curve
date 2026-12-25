@@ -164,6 +164,29 @@ ruled here). Re-balance and its room are in
   Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const FinishedEarlyOffersTheTime: Story"
   Why: REW-no-nudge's spirit: an offer that nags is a debt (`docs/specs/rewards.md`).
 
+## Into the study hours
+
+- **PL-hours-who** (holds) A session stands outside the study hours when it is open, still to start, no repeat, and
+  its study day has study windows none of which holds it whole. One on a weekday with no window is left out, as is every
+  session of a plan that names no study time.
+  Pin: `packages/plan-domain/src/insights/into-hours.test.ts` "the sessions outside new study hours move into them, on their own day where it has room, in their course’s order, clear of other calendars (PL-hours-who, PL-hours-into)"
+  Why: study on a day without study hours can only have been put there by hand.
+- **PL-hours-into** (holds) Moved in, each takes the free slot of its own study day nearest to its hour, else the first
+  day after with room, by the free slot's rules; a week that held the hours already may go on holding them over its
+  budget. No session passes the open one before it or after it in its course, and one no slot fits stays. It is one
+  `events.move`.
+  Pin: `packages/plan-domain/src/insights/into-hours.test.ts` "the sessions outside new study hours move into them, on their own day where it has room, in their course’s order, clear of other calendars (PL-hours-who, PL-hours-into)"
+- **PL-hours-card** (holds) With three or more outside, the Plan page's notices offer to show them moved in, through the
+  change preview, going around the other calendars; **Edit** there opens the settings. Told to leave them, the card is
+  not shown again on this device until the study hours change.
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const SessionsOutsideTheStudyHours: Story"
+  Why: `docs/next-features-research.md` §2.1 (25 Dec 2026): RB-keep-slot and PL-catch-up-windows both leave such a
+  session alone, so nothing moved 72 of them after the hours were set.
+- **PL-hours-settings** (holds) Under the study time in Settings one line counts the sessions outside the hours as they
+  are edited; kept hours offer to show them moved in (`?intoHours`), hours not saved yet say to save first.
+  Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const TheHoursSayWhatStandsOutside: Story"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const SessionsIntoTheHoursFromSettingsOnAPhone: Story"
+
 ## Starting again
 
 - **PL-again-stretch** (holds) A missed stretch is three or more sessions missed, by the look's one test (LOOK-one-missed),
