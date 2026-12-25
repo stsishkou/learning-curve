@@ -11,34 +11,6 @@ then goes into its row of [coverage.md](coverage.md).
 
 ## Ranked
 
-- **Ports and use cases** (area: Service layer)
-  Chapter 25, `service-layer`. Commits: `d36a31e`, `18eea25`, `9ea411c`, `4e78c55`.
-  Visual: the map gains `plan-service` and `plan-content`; a sequence of one edit from a route through a use case to a port.
-- **A contract suite per port** (area: Service layer)
-  Chapter 26, `contract-suites`. Commits: `3c5c673`, `5c35247`, `b56da6e`, `e83923d`.
-  Visual: a sequence of two writers and a conflict; a topology of one suite and two adapters.
-- **The planner in a container** (area: Container and environment)
-  Chapter 27, `container`. Commits: `31397e8`, `12fc6ad`, `db94db3`.
-  Visual: a topology of proxy, planner and volume; a terminal.
-- **One stopwatch on the server** (area: Shared stopwatch)
-  Chapter 28, `shared-stopwatch`. Commits: `b64dda3`, `116499e`, `8a30eb8`; a planner opened while a timer listens
-  starts the stopwatch (`FocusService.arrive`, the stream's `?as=timer`, 17 Dec 2026).
-  Visual: a sequence of a press in one screen reaching another; the stories of `Planner/Page/FocusPage`.
-- **The same protocol in Swift** (area: Mac app)
-  Chapter 29, `protocol-in-swift`. Commits: `a89f0a8`, `2018ac5`, `d4e2d19`, `982e527` (a field added on both sides).
-  Visual: a topology of one protocol and two clients; the map gains `apps/apple`.
-- **The Mac menu-bar app** (area: Mac app)
-  Chapter 30, `mac-app`. Commits: `271e0f7`, `6256706`, `ea786e9`, `0657b92`, `2899e0c`, `31a42c3`, `0b73bf6`;
-  the reminder mark: `eec879a`, `210ee42`, `fa9638f`, `5da557a`; its Later, the stopwatch's `postpone` command that
-  moves a session in the plan (`382938b`); Shift later, the same press with `push`, and the mark for any event with
-  a reminder (`ed7960e`, `bc076a0`, `1e3ba93`, `8d541f3`); the short card and the full one, whose head stays over
-  the mark, and controls lit by a pointer the controller hands in (`7b43070`, `9fe5b79`); v2's W4: the note panel's
-  link line, which reads the front browser tab through Apple Events after asking macOS without prompting, and falls
-  back to the clipboard without a paste alert (`4825297`, `93b71924`, `3730a1fe`), off the main actor with a
-  deadline and the app in front at launch known (`960eac02`, `2f121fb8`), the timed row's time as the timer's
-  (`50ecc92`), and staying awake on mains power with an IOKit assertion (`d428c835`).
-  Visual: pictures of the menu (Plan, Today, day done), the timer's faces, the mark's looks, the note panel's link
-  line and Settings; a sequence of launch, snapshot and event stream.
 - **Plans in a database** (area: Database store)
   Blocked: the migration has no design and no code yet. Written in the change that lands the store.
   Visual: a topology of the ports with two stores behind them.
@@ -53,6 +25,24 @@ then goes into its row of [coverage.md](coverage.md).
 
 Features built after the guide's pinned commit that no chapter tells.
 
+- **The owner's courses leave the domain** (area: The owner's courses)
+  Source: commit `169291a`. Chapter 25's map shows `plan-content` from that chapter on, but no chapter tells the move.
+- **A posed Settings picture** (area: Mac app)
+  Source: `apps/apple/Mac/Debug/Snapshots.swift`. `settings.png` shows live connection figures and a clock warning,
+  so two runs differ and `apps/apple/scripts/shots.mjs` leaves it out. The snapshot mode needs a posed Settings view
+  before chapter 30 can show it.
+- **The stopwatch and the Mac app since their chapters** (area: Mac app)
+  Chapters 28 to 30 tell them as of 7 Dec. Since then: a planner opened while a timer listens starts the stopwatch
+  (`FocusService.arrive`, the stream's `?as=timer`, 17 Dec 2026); a field added on both sides of the protocol
+  (`982e527`); the reminder mark (`eec879a`, `210ee42`, `fa9638f`, `5da557a`); its Later, the stopwatch's `postpone`
+  command that moves a session in the plan (`382938b`); Shift later, the same press with `push`, and the mark for any
+  event with a reminder (`ed7960e`, `bc076a0`, `1e3ba93`, `8d541f3`); the short card and the full one, whose head
+  stays over the mark, and controls lit by a pointer the controller hands in (`7b43070`, `9fe5b79`); v2's W4: the note
+  panel's link line, which reads the front browser tab through Apple Events after asking macOS without prompting, and
+  falls back to the clipboard without a paste alert (`4825297`, `93b71924`, `3730a1fe`), off the main actor with a
+  deadline and the app in front at launch known (`960eac02`, `2f121fb8`), the timed row's time as the timer's
+  (`50ecc92`), and staying awake on mains power with an IOKit assertion (`d428c835`).
+  Visual: pictures of the mark's looks, the note panel's link line and Settings.
 - **A meeting on a session, healed in one tap** (area: Planning rules)
   Source: `docs/specs/conflicts.md`; `detectConflicts` and `conflictSlots` in `plan-domain/src/insights/conflicts.ts`,
   `ConflictService` and the `ConflictStore` port (`conflicts.json`), the notices' question, and the push with its one-time

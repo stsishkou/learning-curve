@@ -1,0 +1,98 @@
+[
+  {
+    "name": "mac-label",
+    "alt": "The menu-bar item: the stopwatch's small face.",
+    "width": 23,
+    "height": 23,
+    "made": "732852ee08548ed199c8e74f0660afa1c90db11f",
+    "sources": [
+      "apps/apple/Mac",
+      "apps/apple/FocusKit/Sources",
+      "packages/plan-domain/src/focus/fixtures/snapshot-progress.json"
+    ]
+  },
+  {
+    "name": "mac-menu-plan",
+    "alt": "The menu-bar window on its Plan tab: the coming sessions grouped by day, each with a Start button.",
+    "width": 520,
+    "height": 702,
+    "made": "732852ee08548ed199c8e74f0660afa1c90db11f",
+    "sources": [
+      "apps/apple/Mac",
+      "apps/apple/FocusKit/Sources",
+      "packages/plan-domain/src/focus/fixtures/snapshot-progress.json"
+    ]
+  },
+  {
+    "name": "mac-menu-today",
+    "alt": "The menu-bar window on its Today tab: the date, the streak, the day's progress and the session to start now.",
+    "width": 520,
+    "height": 282,
+    "made": "732852ee08548ed199c8e74f0660afa1c90db11f",
+    "sources": [
+      "apps/apple/Mac",
+      "apps/apple/FocusKit/Sources",
+      "packages/plan-domain/src/focus/fixtures/snapshot-progress.json"
+    ]
+  },
+  {
+    "name": "mac-menu-today-done",
+    "alt": "The Today tab once the day's plan is done: the minutes studied, two weeks of bars and tomorrow's sessions to take ahead.",
+    "width": 520,
+    "height": 562,
+    "made": "732852ee08548ed199c8e74f0660afa1c90db11f",
+    "sources": [
+      "apps/apple/Mac",
+      "apps/apple/FocusKit/Sources",
+      "packages/plan-domain/src/focus/fixtures/snapshot-progress.json"
+    ]
+  },
+  {
+    "name": "mac-timer-digits",
+    "alt": "The floating timer wearing the digits face, with its start button, over a grey desktop.",
+    "width": 312,
+    "height": 196,
+    "made": "732852ee08548ed199c8e74f0660afa1c90db11f",
+    "sources": [
+      "apps/apple/Mac",
+      "apps/apple/FocusKit/Sources",
+      "packages/plan-domain/src/focus/fixtures/snapshot-progress.json"
+    ]
+  },
+  {
+    "name": "mac-timer-grid",
+    "alt": "The floating timer wearing the grid face, with its start button, over a grey desktop.",
+    "width": 312,
+    "height": 196,
+    "made": "732852ee08548ed199c8e74f0660afa1c90db11f",
+    "sources": [
+      "apps/apple/Mac",
+      "apps/apple/FocusKit/Sources",
+      "packages/plan-domain/src/focus/fixtures/snapshot-progress.json"
+    ]
+  },
+  {
+    "name": "mac-timer-hourglass",
+    "alt": "The floating timer wearing the hourglass face, with its start button, over a grey desktop.",
+    "width": 312,
+    "height": 196,
+    "made": "732852ee08548ed199c8e74f0660afa1c90db11f",
+    "sources": [
+      "apps/apple/Mac",
+      "apps/apple/FocusKit/Sources",
+      "packages/plan-domain/src/focus/fixtures/snapshot-progress.json"
+    ]
+  },
+  {
+    "name": "mac-timer-ring",
+    "alt": "The floating timer wearing the ring face, with its start button, over a grey desktop.",
+    "width": 312,
+    "height": 196,
+    "made": "732852ee08548ed199c8e74f0660afa1c90db11f",
+    "sources": [
+      "apps/apple/Mac",
+      "apps/apple/FocusKit/Sources",
+      "packages/plan-domain/src/focus/fixtures/snapshot-progress.json"
+    ]
+  }
+]

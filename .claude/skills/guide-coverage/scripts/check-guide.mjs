@@ -6,13 +6,22 @@
 // - a row with no chapter and no story in untold.md;
 // - a pinned commit this clone does not have.
 // It also notes, without failing, the projects no row covers and the commits since the guide's pinned commit, by
-// area: what the guide has not seen yet.
+// area: what the guide has not seen yet; and the pictures whose views changed since they were made, or differ at the
+// pin of the chapter that shows them.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { groupByRow, mapProblems, missingChapters, parseMap, parseUntold, uncovered } from './lib.mjs'
+import {
+  groupByRow,
+  mapProblems,
+  missingChapters,
+  parseMap,
+  parseUntold,
+  stalePictures,
+  uncovered,
+} from './lib.mjs'
 
 const skill = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: skill, encoding: 'utf8' }).trim()
@@ -72,6 +81,28 @@ else if (commits.length > 0) {
     `${commits.length} commit(s) since ${PINNED_COMMIT.slice(0, 7)}; by area:${lines.join('')}\n      ${String(unmapped).padStart(4)}  unmapped`,
   )
 }
+
+const quiet = { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
+const manifest = JSON.parse(readFileSync(join(root, 'apps/docs/src/content/shots/manifest.json'), 'utf8'))
+notes.push(
+  ...stalePictures(manifest, CHAPTERS, {
+    commitsSince(sha, paths) {
+      try {
+        return Number(execFileSync('git', ['rev-list', '--count', `${sha}..HEAD`, '--', ...paths], quiet).trim())
+      } catch {
+        return null
+      }
+    },
+    differs(from, to, paths) {
+      try {
+        execFileSync('git', ['diff', '--quiet', from, to, '--', ...paths], quiet)
+        return false
+      } catch {
+        return true
+      }
+    },
+  }),
+)
 
 for (const note of notes) console.log(`note  ${note}`)
 for (const problem of problems) console.log(`FAIL  ${problem}`)

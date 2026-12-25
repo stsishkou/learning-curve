@@ -8,6 +8,7 @@ import {
   missingChapters,
   parseMap,
   parseUntold,
+  stalePictures,
   touches,
   uncovered,
 } from './lib.mjs'
@@ -125,4 +126,31 @@ test('missingChapters names a chapter that builds a feature under a row which do
     'Planner: does not name planner-grows, which builds planner/pages/focus',
     'Focus: does not name planner-grows, which builds planner/pages/focus',
   ])
+})
+
+test('stalePictures notes a picture whose views changed since it was made, or differ at the pin of its chapter', () => {
+  const manifest = [
+    { name: 'mac-menu', made: 'aaaaaaa1', sources: ['apps/apple/Mac/MenuBar'] },
+    { name: 'mac-timer', made: 'bbbbbbb2', sources: ['apps/apple/Mac/FloatingTimer'] },
+    { name: 'mac-label', made: 'ccccccc3', sources: ['apps/apple/Mac/MenuBar'] },
+  ]
+  const chapters = [
+    { id: 'mac-app', pin: 'ddddddd4', pictures: ['mac-menu', 'mac-timer'] },
+    { id: 'old', pictures: ['mac-label'] },
+  ]
+  const git = {
+    commitsSince: (sha) => ({ aaaaaaa1: 2, bbbbbbb2: 0, ccccccc3: null })[sha],
+    differs: (made, pin) => made === 'bbbbbbb2' && pin === 'ddddddd4',
+  }
+  assert.deepEqual(stalePictures(manifest, chapters, git), [
+    'picture mac-menu: 2 commit(s) since it was made touch what it shows',
+    'picture mac-label: its commit ccccccc is not in this clone',
+    'picture mac-timer was made at bbbbbbb, not at the pin of mac-app, and what it shows differs between the two',
+  ])
+})
+
+test('stalePictures has nothing to say about a picture made from the tree its chapter is pinned to', () => {
+  const manifest = [{ name: 'mac-menu', made: 'aaaaaaa1', sources: ['apps/apple/Mac/MenuBar'] }]
+  const chapters = [{ id: 'mac-app', pin: 'ddddddd4', pictures: ['mac-menu'] }]
+  assert.deepEqual(stalePictures(manifest, chapters, { commitsSince: () => 0, differs: () => false }), [])
 })

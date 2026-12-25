@@ -14,6 +14,11 @@
         "command": "xcodebuild -project LearningCurve.xcodeproj -scheme LearningCurve -configuration Debug -derivedDataPath DerivedData build",
         "cwd": "apps/apple"
       }
+    },
+    "shots": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["xcode-build"],
+      "options": { "command": "node apps/apple/scripts/shots.mjs" }
     }
   }
 }

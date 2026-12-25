@@ -8,7 +8,7 @@
     "dev:remote": "vite build -c vite.remote.config.ts --watch",
     "build": "vite build && vite build -c vite.remote.config.ts && pagefind --site dist/client --output-subdir pagefind",
     "preview": "node scripts/serve.ts 4310",
-    "test": "tsx scripts/check-syllabus.ts",
+    "test": "tsx scripts/check-syllabus.ts && tsx --test scripts/*.test.ts",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint -c ../../.oxlintrc.json",
     "i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide",

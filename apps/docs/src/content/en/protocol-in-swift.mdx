@@ -1,0 +1,231 @@
+### A client that cannot import the types
+
+<ChapterLink id="shared-stopwatch" /> left the stopwatch on the server and gave it a protocol: a snapshot to read, a
+command to send, a stream of snapshots. The Focus page is its first client, and the page has an easy life. It imports
+the types and the parser from `@lc/plan-domain/focus`, so a field renamed on the server stops the page from compiling.
+
+The second client is a Mac app written in Swift. Swift cannot import a TypeScript type, so every shape of the protocol
+is written a second time, by hand, in another language. Two descriptions of one thing drift apart unless something
+runs both against the same facts. This chapter is about that something: the JSON fixtures that already sit beside the
+TypeScript protocol, read by the Swift tests from the very same files. The app drawn on top is left to
+
+<ChapterLink id="mac-app" />, the next chapter.
+
+### A package without npm
+
+The Swift code that knows the protocol lives in `apps/apple/FocusKit`, a Swift package: what a workspace package is in
+pnpm, a folder with a manifest, sources and tests that an app depends on by name. The manifest is `Package.swift`, and
+it is Swift code where `package.json` is data.
+
+```swift file=apps/apple/FocusKit/Package.swift
+
+```
+
+Read it against a `package.json`. `products` is the `exports` field: what an app may link. `targets` are the units
+that compile; by convention the target `FocusKit` is the folder `Sources/FocusKit` and the test target is
+`Tests/FocusKitTests`, so neither path is written down. The first line is a comment the tools read: the least version
+of the Swift tools that may build the package. There is no list of dependencies because there are none. The README
+states it as a rule, "No third-party packages", and as a consequence: "no packages are fetched". Nothing here needs a
+lockfile or an install step. `swiftLanguageModes: [.v6]` turns on the compiler's checks for data races.
+
+### A string union becomes an enum
+
+The smallest type of the protocol shows the method for all of them. In TypeScript the rhythm's mode, `GlassMode`, is a
+union of four strings, and a hand-written guard, `isGlassMode`, tells whether an unknown value is one of them. In
+Swift it is an enum whose cases have raw values:
+
+```swift file=apps/apple/FocusKit/Sources/FocusKit/Protocol/GlassMode.swift
+
+```
+
+`: String` gives each case a string, by default its own name, so `.short` is `"short"` in JSON. `Codable` is the part
+with no TypeScript counterpart. It is a pair of protocols (Swift's word for an interface), `Decodable` and `Encodable`,
+and for a type made of codable parts the compiler writes both conversions. Where the TypeScript side has a type and a
+separate parser that must be kept in step with it, the Swift side has the type, and the parser is derived from it.
+
+### Reading the snapshot
+
+The snapshot is the type both clients read most. This is the TypeScript interface, and below it the same thing in
+Swift with the decoding it needs.
+
+```ts file=packages/plan-domain/src/focus/snapshot.ts lines=57-76
+
+```
+
+<Walkthrough>
+
+```swift file=apps/apple/FocusKit/Sources/FocusKit/Protocol/FocusSnapshot.swift lines=1-33
+
+```
+
+<WalkStep lines="1-2" title="A struct and three promises">
+
+A `struct` is a value: assigning it copies it, as if every object were passed through `structuredClone`. After the
+colon come the protocols it conforms to. `Codable` is the conversion to and from JSON, `Equatable` gives `==` over all
+fields (what `toEqual` does in a test), and `Sendable` says the value may cross from one thread to another. `public`
+is `export`: without it a declaration is visible inside the package only.
+
+</WalkStep>
+
+<WalkStep lines="3-15" title="Types for a number, an array and null">
+
+TypeScript has one `number`. Swift makes the author choose, and `now`, an epoch time in milliseconds, is a `Double`
+like every other time in the protocol; only counters such as a state's `revision` are `Int`. `[FocusSession]` is
+`FocusSession[]`. `string | null` is written `String?`: an optional is a value or `nil`, and the compiler refuses to
+use it as a plain `String` until the code has checked, much as TypeScript narrows a union. The property names are the
+JSON keys.
+
+</WalkStep>
+
+<WalkStep lines="9-10" title="A default for an older planner">
+
+`today` has a default, an empty list, and the comment says for whom: a planner older than the app, which does not send
+the field. `progress` on line 17 is optional for the same reason. The TypeScript interface marks only `progress` as
+possibly absent; its parser refuses a snapshot without `today`.
+
+</WalkStep>
+
+<WalkStep lines="20-22" title="Decoding written by hand">
+
+The compiler's own decoder would throw on a missing `today`, because a default value does not make a key optional to
+it. So `init(from:)`, the decoding initialiser, is written out. A container keyed by `CodingKeys` is the JSON object;
+`CodingKeys` itself is still derived from the property names. `try` marks every call that can throw, and the function
+is marked `throws`: an error is part of a Swift signature, where a TypeScript signature says nothing about it.
+
+</WalkStep>
+
+<WalkStep lines="23-31" title="Keys that must be there, and keys that may be absent">
+
+`decode` throws when the key is missing or holds another type: the work of the checks in `parseFocusSnapshot`, and
+each nested type decodes itself the same way. `decodeIfPresent` answers `nil` for a missing key and for `null`, and
+`?? []` is the operator TypeScript has. A snapshot from a planner that predates `today` decodes to an empty day and the
+app still shows the queue.
+
+</WalkStep>
+
+</Walkthrough>
+
+The Swift reader is the more lenient of the two: the page and the server are built from one commit, an installed app
+and its planner are not.
+
+### A union of objects becomes an enum with payloads
+
+A command is a discriminated union in TypeScript: a head of `revision` and `at`, and one of eight shapes told apart by
+`type`.
+
+```ts file=packages/plan-domain/src/focus/commands.ts lines=13-24
+
+```
+
+Swift has the same idea built into the language. An enum case may carry values, `case start(uid: String)` in
+`FocusPress`, and a `switch` over the enum must cover every case, the check TypeScript reaches with
+`satisfies never`. The JSON, however, is flat: `type`, `uid`, `revision` and `at` are keys of one object. The
+compiler's own coding of an enum with payloads does not produce that shape, so `FocusCommand` reads and writes itself.
+
+```swift file=apps/apple/FocusKit/Sources/FocusKit/Protocol/FocusCommand.swift lines=14-38
+
+```
+
+Here `CodingKeys` is written out, because one key differs from its Swift name: `finishAs` is `"as"` in JSON, and `as`
+is a keyword in Swift. The `switch` on the decoded `type` is the `switch` of `parseFocusCommand`. The Swift type is
+free to differ from the wire as long as the wire is the same: a start with `pull: true` becomes its own case, `.take`,
+though the protocol has no such word. One thing the decoder does not do is check ranges, as the parser does for
+recalled minutes. `Codable` checks shape only, and the server validates what the app sends.
+
+### The nulls the parser wants
+
+Encoding has a trap of its own. For an optional that is `nil`, the encoder the compiler writes leaves the key out. The
+server's parser wants the key, holding `null`: its check for `startedAt` accepts `null` or a number, and a missing key
+is `undefined`, which is neither. So the three types of the state that have a nullable field write their own `encode`.
+The one for the stopwatch says why in a comment, and a test looks for the literal text `"watch":null` in what was
+encoded.
+
+```swift file=apps/apple/FocusKit/Sources/FocusKit/Protocol/FocusWatch.swift lines=17-24
+
+```
+
+### The same files, read from where they lie
+
+The fixtures are plain JSON files in `packages/plan-domain/src/focus/fixtures`: five snapshots, a list of commands, a
+list of transitions. The TypeScript tests import them. The Swift tests get no copy; they find the files on disk:
+
+```swift file=apps/apple/FocusKit/Tests/FocusKitTests/Fixtures.swift
+
+```
+
+`#filePath` is the path of the source file itself, filled in by the compiler, the counterpart of
+`import.meta.filename`. Six components up from `Fixtures.swift` is the repository root, and from there the path goes
+down into the TypeScript package. `decode` is generic: `T: Decodable` is `T extends Decodable`, and the caller picks
+`T` by the type it assigns to.
+
+The first test decodes every snapshot fixture and spot-checks fields that would be wrong if a type were mapped badly:
+
+```swift file=apps/apple/FocusKit/Tests/FocusKitTests/ProtocolTests.swift lines=6-35
+
+```
+
+This is Swift Testing, and it reads like Vitest. `@Suite struct` is `describe`, `@Test func` is `test`, `#expect` is
+`expect`. `@testable import` lets the tests reach declarations that are not `public`. A test function marked `throws`
+fails when a `try` in it throws, so a fixture that does not decode needs no assertion to fail the test. The second
+test is the stricter one: decoding a command proves the app can read it, and the app has to write it.
+
+```swift file=apps/apple/FocusKit/Tests/FocusKitTests/ProtocolTests.swift lines=37-47
+
+```
+
+Every command is decoded, encoded again, and compared with the original as a dictionary. A key the encoder drops, adds
+or renames fails the comparison. The TypeScript suite walks the same file: every command must fit the JSON Schema and
+parse to itself. So one file is held from both sides. Add a command to the protocol and to `commands.json`, and the
+Swift test fails until `FocusCommand` knows it; the count on line 40 fails even sooner. The rule spec gives the reason
+in one line: "the protocol changes on both sides in one change, and drift fails on one side or the other".
+
+### Two rules written twice
+
+The app holds no planning rule, with one stated exception. A start or a pause should show at once, before the server
+answers, so that much of the reducer exists in Swift, in `Stopwatch/Elapsed.swift`. A rule written twice is what the
+design set out to avoid, so this copy is tied down. `transitions.json` lists a state, a command and the state after.
+The TypeScript test runs each through `reduceFocus`. The Swift test, `replaysStartAndPauseTransitions`, runs each
+through `reduce` and expects the same state after for a start or a pause, and `nil` for every other press, which waits
+for the server.
+
+### Sendable and the main actor
+
+Every type above ends its list of protocols with `Sendable`. JavaScript runs your code on one thread, so the question
+never comes up. Swift code runs on several, and in language mode 6 the compiler refuses to pass a value from one to
+another unless its type is `Sendable`. A struct of numbers, strings and other sendable structs qualifies, and saying so
+on a `public` type is a promise to the code that uses the package. The model a screen observes in the next chapter is
+a class marked `@MainActor`: everything in it runs on the main thread, the one that draws, which is the arrangement
+React gives you without asking. Snapshots decoded on a background thread reach it only because they are `Sendable`.
+
+### A project Nx runs and pnpm does not see
+
+The Swift code has to live in the repository, so that a protocol change and its client are one commit. It must not
+disturb the JavaScript workspace. One file does both:
+
+```json file=apps/apple/project.json
+
+```
+
+Nx takes a folder as a project when it has a `package.json` or a `project.json`. pnpm looks only for `package.json`,
+and so does the layer check: `readProject` in `scripts/check-graph.ts` answers `null` for a folder without one. So
+`apps/apple` has a name in Nx, `@lc/apple`, and two targets that run a shell command each, while the lockfile and
+the layer rule do not know it exists. The target names matter for what they are not. `pnpm run build` is
+`nx run-many -t build`, and CI runs `nx affected` over `build` and the checks. A target called `swift-test` or
+`xcode-build` is matched by neither, which is required: the design document notes that CI runs on Linux, "which cannot
+build Swift".
+
+<Terminal commands={['pnpm exec nx run @lc/apple:swift-test', 'pnpm exec nx run @lc/plan-domain:test']} />
+
+The first command is `swift test --package-path FocusKit`: it compiles the package and its tests and runs them, with
+nothing to install first, on a Mac with Xcode 27. The second runs the Vitest half over the same fixtures.
+
+### What the fixtures do not prove
+
+The fixtures prove that both sides agree on the examples in them, not that the examples are complete. A field the
+server adds without a fixture passes on both sides, and the app silently ignores it, because a derived decoder skips
+keys it does not know. The closed enums fail the other way: a planner that sends a mode this app has never heard of
+makes the whole snapshot undecodable. The client turns that into its own error, `unreadable`, kept apart from "the
+server cannot be reached", and a test feeds it a snapshot with `"newer-mode"` to hold the difference.
+
+Nothing runs the Swift half for you: `pnpm run test` and CI never touch it. The agreement holds only if the person
+who changes `plan-domain/src/focus` runs `swift-test` on a Mac before the commit.

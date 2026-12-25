@@ -39,11 +39,12 @@ commands and ports.
 | The "yes" | The update |
 |---|---|
 | 1 | Always, in the same change: the row in [coverage.md](coverage.md) names the new paths, and the story in [untold.md](untold.md) names its commits and loses any "Blocked". The chapter is a piece of work of its own: write it on the same branch when the task asks for it; otherwise the untold story is the update. When the chapter lands, its id replaces `none yet` in the row and the story leaves the list. |
-| 2 to 4, in a chapter numbered 25 or later | Move that chapter's pin to the new commit, fix every line range and diagram label the checker reports, and make its pictures again. |
+| 2 to 4, in a chapter numbered 25 or later | Move that chapter's `pin` in the catalogue to the new commit, run `pnpm --filter @lc/docs test` and fix every line range and diagram label it names, and make its pictures again (`pnpm exec nx run @lc/apple:shots` for the Mac app's). |
 | 2 to 4, in chapters 1 to 24 | Fix only what is broken: what makes `pnpm --filter @lc/docs test` or the story check fail, such as a story id. These chapters describe the tree at the guide's pinned commit, so a command, a port or a decision that was true there stays as written, and what changed since becomes one line in [untold.md](untold.md). |
 
-No chapter has a pin of its own yet: the pin per chapter, diagrams and pictures arrive with stage 2 of
-`docs/superpowers/specs/2026-12-06-guide-extension-design.md`. Until then the second row has nothing to apply to.
+A picture is made from a commit, and the script notes one that fell behind: `picture <name>: N commit(s) since it was
+made touch what it shows`. Make the pictures again in the change that altered the view; the note is gone when the
+manifest names a commit after it.
 
 ## Steps
 
@@ -59,7 +60,7 @@ No chapter has a pin of its own yet: the pin per chapter, diagrams and pictures 
    - Done when every "yes" has its update, or the answer "nothing to do" is in your report with the reason.
 4. **Check.**
    - `node .claude/skills/guide-coverage/scripts/check-guide.mjs` ends with `ok:`.
-   - When a chapter, the catalogue or a title changed: `pnpm --filter @lc/docs test`.
+   - When a chapter, the catalogue, a title, a diagram or a picture changed: `pnpm --filter @lc/docs test`.
    - When a story id changed: build the stand and run the story check, as `apps/docs/README.md` says under
      "Writing a chapter".
 5. **Leave it better.**

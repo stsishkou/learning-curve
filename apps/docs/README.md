@@ -53,7 +53,9 @@ src/
   app/          site shell: header, search, theme, the environment context both modes share
   components/   chapter page, decision cards, code blocks, walkthroughs, the hosting matrix…
   content/
-    syllabus/   the chapters as typed data (part-1.ts … part-5.ts); types.ts is the schema
+    syllabus/   the chapters as typed data (part-1.ts … part-7.ts, one file per batch of chapters); types.ts is the schema
+    diagrams/   diagrams as data: sequences and topologies, by name (types.ts is the schema)
+    shots/      pictures: <name>-light.png and <name>-dark.png, and manifest.json that describes them
     en/ ru/ es/ prose per page as MDX: <chapter id>.mdx, integration.mdx
     titles.ts   chapter and part titles in Russian and Spanish (English is in the contract)
     hosting.ts  the hosting comparison of chapter 22
@@ -72,14 +74,16 @@ code: chapters show it by reading git.
 
 1. **The catalogue** (`packages/docs-contract/src/catalog.ts`): the chapter's id, part, number, title, minutes, the
    commits it covers, the feature slices it built and the stories it cites. Hosts read this, so a new chapter is a
-   minor version of the contract.
+   minor version of the contract. A chapter numbered 25 or later also names its `pin`, the commit it is written
+   against, and the `pictures` it shows; chapters 1 to 24 have neither and read the guide's pinned commit.
 2. **The syllabus** (`src/content/syllabus/part-N.ts`): the spine every chapter page renders in the order of the
    template. Mark a decision `evidenced` only when the repository records the reason (a commit body, a document, a
    comment) and cite it; otherwise `inferred`, and say so in the text. File references take `at` for a commit other
-   than the pinned one, and `at: 'main'` for files that land with the guide.
+   than the chapter's pin, and `at: 'main'` for files that land with the guide. `diagrams` names the diagrams drawn
+   under "At a glance", before the reader reads anything.
 3. **The prose** (`src/content/en/<id>.mdx`, optional): the story around the code, rendered under "The story". Use
    `###` headings. MDX may use, without importing: `Walkthrough` + `WalkStep`, `ChapterLink`, `HostingMatrix`,
-   `ArchitectureMap`, `StoryEmbed` / `StoryList` and `Terminal`.
+   `ArchitectureMap`, `StoryEmbed` / `StoryList`, `Terminal`, `Diagram` and `Shot`.
 4. **Translations**: the title in `titles.ts` (the type requires it), then `ru/<id>.mdx` and `es/<id>.mdx` when they
    exist. Until then the page shows the English prose with a notice.
 5. Run `pnpm --filter @lc/docs test`, `pnpm --filter @lc/docs build` and, if the chapter cites stories, build the
@@ -95,8 +99,9 @@ A fence that names a file is filled from the repository when the site is built:
 ````
 
 - `file` is a path from the repository root; `lines` a range (the whole file when omitted).
-- `at` is a commit; the pinned commit (`PINNED_COMMIT` in the contract) when omitted. `at=main` reads the working
-  tree and links to `main`, for files that land on main with the guide.
+- `at` is a commit; when omitted, the chapter's `pin`, and the guide's pinned commit (`PINNED_COMMIT` in the
+  contract) for a chapter without one. `at=main` reads the working tree and links to `main`, for files that land on
+  main with the guide.
 - The fence must be empty. A missing path or a range past the end of the file fails the build.
 - Every line keeps its real number, and the block links to those lines on GitHub at that commit.
 
@@ -105,6 +110,36 @@ middle of the screen highlights its lines. Excerpts are never translated.
 
 Links between chapters use `<ChapterLink id="…" />`: a router link, so it moves only the drawer when embedded, and an
 unknown id fails the build.
+
+### A diagram is data
+
+`<Diagram name="…">caption</Diagram>` draws an entry of `DIAGRAMS` (`src/content/diagrams/index.ts`): a `sequence`
+(actors and the messages between them, top to bottom) or a `topology` (lanes, the nodes in them and the edges). A
+label is prose, or a name from the code written as `{ text, file }`; the check reads `file` at the chapter's pin and
+fails when `text` is not in it, so a diagram cannot name a function that was renamed. Names from the code are drawn in
+the mono face and never translated; titles, lanes, notes and details are prose in English until the diagrams are
+translated with the chapters.
+
+### A picture is a file
+
+`<Shot name="…">caption</Shot>` shows `shots/<name>-light.png` or `shots/<name>-dark.png`, whichever matches the
+scheme the guide is read in; the pictures a chapter lists in the catalogue are shown under "See the app". The words
+for a reader who does not see it, its size and the commit it was made at are in `shots/manifest.json`. The pictures
+of the Mac app are made by one command and never by hand:
+
+```sh
+pnpm exec nx run @lc/apple:shots
+```
+
+A new source of pictures gets its own command that writes the same two files and a manifest entry per name. A
+picture keeps showing the app as it was: `node .claude/skills/guide-coverage/scripts/check-guide.mjs` notes one whose
+views changed since it was made.
+
+### Moving a chapter to a newer commit
+
+For chapters numbered 25 and later. Change the chapter's `pin` in the catalogue, run `pnpm --filter @lc/docs test`
+and fix what it names (a line range past the end of a file, a diagram label that is gone), then make the chapter's
+pictures again when it has any.
 
 ## Languages
 

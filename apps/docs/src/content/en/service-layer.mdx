@@ -1,0 +1,226 @@
+### Three copies of one operation
+
+Until now an edit took the shortest road. A server function in `apps/web/src/server` imported the read and write
+functions of `@lc/plan-data`, checked that the host could write, changed the files and answered. With one caller and
+one store there was nothing in between to maintain.
+
+Then the callers multiplied. The `/api/plan-update` route stores an update from a chat (<ChapterLink id="language-models" />),
+and so does the MCP server. The design document that opens this part measured the result: the three entry points each
+recombine the same store calls, the read-only check `mustWrite` is copied three times, moving along the history is
+real application logic sitting in a server function, and every function validates its input by hand. "An HTTP API
+would be a fourth copy."
+
+Two more changes are on the way, and both need the same thing. A database should be able to replace the JSON files,
+which cannot happen while callers import the file store by name. And accounts mean every operation has to know who is
+asking. So the operations get a home of their own, between the entry points and the store: a service layer.
+
+### A package with one neighbour
+
+`@lc/plan-service` is a package, not a folder, because its import rule is different: it may import `@lc/plan-domain` and
+nothing else. No React, no `node:*`, no `@lc/plan-data`. The message of the lint rule is the instruction the rest of
+the chapter follows: stores and outside services come in as ports.
+
+```json file=.oxlintrc.json lines=481-509
+
+```
+
+### A failure the compiler can see
+
+A server function used to refuse an edit with `throw new Error('The plan is read-only here')`. A thrown error has two
+problems as an interface. Nothing in the function's type says it can happen, and whoever catches it has only a string to
+decide between 403, 409 and 500.
+
+```ts file=packages/plan-service/src/result.ts lines=1-11
+
+```
+
+`Result` is a discriminated union, the same tool you use for a reducer's actions. Until `ok` has been checked,
+TypeScript does not let you read `value`. The comment draws the line the whole layer follows: a failure the caller is
+expected to handle is a value; a thrown error is a fault, something nobody planned for.
+
+What can go wrong with a plan is a short, closed list:
+
+```ts file=packages/plan-service/src/failure.ts lines=1-15
+
+```
+
+Five kinds, and the comment above them already names the HTTP status each will become. `not-found` covers both "no such
+plan" and "someone else's private plan" on purpose: from outside the two must look the same. Below the type,
+`failureMessage` puts each kind into words with a `switch` whose `default` is `failure satisfies never`, so a sixth kind
+does not compile until it has a message.
+
+### Who is asking
+
+```ts file=packages/plan-service/src/actor.ts lines=3-16
+
+```
+
+An `Actor` is the first argument of every use case. The comment states the security rule before there is anything to
+secure: the server resolves the actor; it is never read from a request body or a URL. This host has no accounts, so
+the actor is always `LOCAL_ACTOR`. The parameter is in place for the day it is not.
+
+One pure function answers "may this actor do that":
+
+```ts file=packages/plan-service/src/access.ts lines=8-27
+
+```
+
+Three lines, read top to bottom: the owner gets `owner`, or `reader` when the host cannot write; anyone gets `reader`
+on the public plan; everyone else gets a failure. Its test is a table of six rows with no setup.
+
+### Ports: the outside world in the service's words
+
+A use case still has to load a plan and save it. It does so through an interface that the service owns and words in
+its own terms:
+
+```ts file=packages/plan-service/src/ports/plans.ts lines=42-66
+
+```
+
+Nothing here mentions a file. `get` answers a `StoredPlan`: the generated base, the edits on top, their history, the
+plan they give, and a `revision`. `save` replaces edits, history and plan together or not at all. The comments are
+part of the interface: they say what every implementation guarantees, which is what lets a second one exist.
+
+`save` takes the revision the caller read, and answers a result. If the plan was written since, nothing is stored and
+the answer is `'conflict'`. The first version of this port returned `Revision | 'conflict'`. A revision is a string, so
+to the compiler that union was just `string`, and a caller could use a conflict as if it were a revision. The second
+commit of the chapter changed the return type so that the new revision sits behind `saved.ok`.
+
+Not every port is a store. `HostRules` says whether this host can be written and which plan is public; `Clock` says
+what time it is. Both are facts from outside, and passing them in is what lets a test run a read-only host at a fixed
+moment. `PlanPorts` (`src/ports/index.ts`) gathers all of them into the one object a use case receives.
+
+### A use case, line by line
+
+`createPlanService(ports, afterSave)` returns the operations on a plan. Here is the one behind every edit, with the
+helpers it stands on:
+
+<Walkthrough>
+
+```ts file=packages/plan-service/src/services/plans.ts lines=120-215
+
+```
+
+<WalkStep lines="120-124" title="Try once more">
+
+A write is a function that reads, changes and saves. When it answers `conflict`, `retried` calls it again, so the second
+attempt starts from a fresh read and keeps what the other writer stored. A second conflict goes back to the caller.
+
+</WalkStep>
+
+<WalkStep lines="140-146" title="The actor's plan, for its owner">
+
+`openPlan` finds the plan from the actor (their first own plan, else the host's public one) and asks `accessOf`.
+`mustOwn` then turns a reader into `forbidden`. The entry points no longer check this themselves, and it runs before
+any port is asked to write.
+
+</WalkStep>
+
+<WalkStep lines="152-165" title="Save through the port">
+
+The trash is purged, the edits are applied to the base, and `ports.plans.save` gets the result with the revision that
+was read. The port's `'conflict'` becomes the service's `{ kind: 'conflict' }`: the port has its own small error type
+and the use case translates it.
+
+</WalkStep>
+
+<WalkStep lines="167-176" title="Tell, without waiting">
+
+After a successful save `afterSave(actor)` is called and not awaited. The plan service does not know what listens. That
+is decided where the services are built.
+
+</WalkStep>
+
+<WalkStep lines="196-215" title="apply">
+
+Every change goes through `applyChange`, the reducer from <ChapterLink id="edits-overlay" />, and is recorded as a step
+of the history (<ChapterLink id="history" />). The domain function throws when a change does not fit; the use case
+catches that at the boundary and answers `invalid` with the index of the change. Nothing has been saved at that point,
+so an update is all or nothing.
+
+</WalkStep>
+
+</Walkthrough>
+
+The rules themselves did not change. The commit that added the use cases says they "move from store.ts, library.ts,
+rebalance.ts and the web server functions". What changed is that they are written once, against interfaces.
+
+### One place where everything is chosen
+
+```ts file=packages/plan-service/src/services/create.ts lines=19-39
+
+```
+
+Two plan services are built over the same ports. The one handed to the calendar sync has a hook that does nothing: a
+sync round stores the edits it takes in from a calendar app, and telling the apps about that save would start another
+round. The other starts `syncAll`, which never rejects. (The focus lines were added after this chapter's commits.)
+
+The real implementations arrive from the other side. The fourth commit turns Google and Outlook into `CalendarConnector`
+adapters, the iCal reader into a `BusyFeedReader` and HiGHS into the `Solve` port, each behind its own entry of
+`@lc/plan-data`. The chapters that built them are <ChapterLink id="calendar-sync" /> and <ChapterLink id="rebalancing" />.
+One function assembles them:
+
+```ts file=packages/plan-data/src/local/index.ts lines=49-77
+
+```
+
+Read the last line of the object: `writable` is `PLAN_READONLY` and the file check from <ChapterLink id="shipping" />,
+now behind `HostRules`. A place that picks implementations and hands them down is called a composition root. The web
+app's is one expression in `apps/web/src/server/services.ts`: `createPlanServices(localPorts(...))`, built once for the
+life of the server.
+
+### What is left of an entry point
+
+With the rules in the service, a server function has three jobs: parse the input, make the call with the actor, map
+the result.
+
+```ts file=apps/web/src/server/plan.ts lines=19-22
+
+```
+
+The mapping lives in one file for the whole app:
+
+```ts file=apps/web/src/server/respond.ts lines=1-30
+
+```
+
+`STATUS` is typed `Record<PlanFailure['kind'], number>`, so a new kind of failure does not compile until it has a
+status. A server function calls `unwrap`, which throws the message for the page to show. A route calls `respond`, which
+answers JSON with the status. The update route shows it in use:
+
+```ts file=apps/web/src/routes/api/plan-update.ts lines=17-43
+
+```
+
+It is thin, not empty. It reads the plan, previews the update and applies it, three calls instead of one, because its
+answer reports what changed against the plan as it was. No rule is decided here: whether the update fits and whether
+the actor may store it are both answered by the service.
+
+The MCP server is the second composition root, now an app of its own: `apps/mcp/src/main.ts` builds the services the
+same way, and its tools make the same calls for `LOCAL_ACTOR`. A failure becomes a thrown message, which the tool
+handler returns to the model as a tool error. The web adapters and the MCP app land in the two commits after the four this chapter follows;
+they are shown here because they are what the layer was built for.
+
+### Proof that the check moved
+
+The claim "the read-only check now lives in the service" has a test. It builds the services over ports whose every
+write member rejects, on a host that is not writable:
+
+```ts file=packages/plan-service/src/services/plans.test.ts lines=246-277
+
+```
+
+Every write answers `forbidden`, compared with `toEqual` because a failure is plain data, and no rejecting member is
+ever reached. The in-memory ports this test uses are the subject of the next chapter.
+
+<Terminal commands={['pnpm exec nx run @lc/plan-service:test', 'pnpm exec nx run @lc/mcp:test', 'pnpm run check']} />
+
+### What it costs
+
+An edit used to be one function that wrote a file. It is now a route or server function, a use case, a port and an
+adapter. For one person on one laptop that is more names than the problem needs, and nothing visible changed: the
+design document lists "Any visible change in phase 1" among its anti-goals.
+
+What the indirection buys comes later. A store is correct when it passes the contract of its port
+(<ChapterLink id="contract-suites" />), so a second one needs no change to a use case. The design plans accounts the
+same way: the actor comes from the session, and the use cases already take one.

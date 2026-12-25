@@ -131,6 +131,18 @@ posed without a browser: `note-looking.png`, `note-tab.png`, `note-ask.png`, `no
 `note-clipboard.png`. Add `-AppleLanguages "(en)"` to
 see another language and `-dark YES` to see them in the dark.
 
+The guide's pictures of the app are made from that mode by one command:
+
+```sh
+pnpm exec nx run @lc/apple:shots
+```
+
+It builds the app, starts `scripts/focus-stub.mjs` (a server that answers the Focus protocol with one fixture, on the
+loopback address), runs the app against it in the light and in the dark with every setting given as a launch argument,
+and files the views the guide shows in `apps/docs/src/content/shots/` with the commit they were made at. The same
+commit gives the same files, byte for byte. It refuses to run over uncommitted changes in `apps/apple`. `settings.png`
+is not among them: it shows live connection figures.
+
 ## Not here yet
 
 The pixel hourglass and the sand strip of the web page; a watch app (a second target over `FocusKit`); signing in. A

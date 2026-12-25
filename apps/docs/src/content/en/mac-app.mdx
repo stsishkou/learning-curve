@@ -1,0 +1,254 @@
+### A second screen with no rule in it
+
+After <ChapterLink id="shared-stopwatch" /> the stopwatch lives on the server, and after
+
+<ChapterLink id="protocol-in-swift" /> a Swift package, `FocusKit`, can decode what the server says. What is missing is
+what a person sees: an item in the Mac's menu bar, a small timer that floats over other windows, a Settings window. This
+chapter builds that app in SwiftUI, with no third-party package.
+
+One sentence of the app's README governs every file below: the app holds no stopwatch of its own, the server does. It
+draws a snapshot, sends presses and decides nothing about the plan. Where a view looks as if it were computing
+something, it is arranging what the snapshot already holds.
+
+### A component is a struct, a store is a class
+
+Two ideas carry most of SwiftUI, and both have a React counterpart. A **view** is a `struct` with a `body`: the
+function component, created again on every render and holding nothing but its inputs. `let model: AppModel` is a
+prop, and `@State private var hovered = false` is `useState`. An **`@Observable` class** is the store. SwiftUI records
+which properties a `body` read and runs it again when one of them changes, so there is no selector to write. The
+app's settings are such a class:
+
+```swift file=apps/apple/Mac/Settings/AppSettings.swift lines=5-11
+
+```
+
+`UserDefaults` is the Mac's `localStorage`: a key-value store per app that survives a restart. Each property writes
+itself there in `didSet`, so a view assigns `settings.face = .grid` and storing is not its business. The comment on
+the first line draws a border this chapter returns to: only what this Mac alone decides is stored here.
+
+### The app model: start, load, follow
+
+The whole app shares one object, and it shows how a SwiftUI app starts work that no view owns.
+
+<Walkthrough>
+
+```swift file=apps/apple/Mac/AppModel.swift lines=6-82
+
+```
+
+<WalkStep lines="6-25" title="One store for the whole app">
+
+`@Observable` makes the class a store; `@MainActor` says its methods run on the main thread, where the UI is drawn.
+`focus` is the `FocusModel` of chapter 29. `tick` is a counter: a view that reads it is drawn again every second,
+which is how a time on the screen moves without a timer in each view. The properties below it are marked
+`@ObservationIgnored`, out of the store's subscriptions: the running tasks and the objects that reach outside SwiftUI.
+
+</WalkStep>
+
+<WalkStep lines="27-34" title="A stopwatch for one address">
+
+`FocusModel` receives its way to the server as a parameter: a `FocusClient` for the address in the settings. The model
+never mentions HTTP, which is why the package's tests drive it with a fake transport.
+
+</WalkStep>
+
+<WalkStep lines="36-62" title="Start once, then three loops that never end">
+
+The app delegate calls `start` when the app has launched. It follows the server and tells the panel, the menu-bar item
+and the hot key to keep themselves in step. A `Task` is a promise that is already running. The first sleeps a second
+and calls `beat`. The other two read system notifications with `for await`, as JavaScript reads an async iterator:
+when the Mac wakes or the app comes forward, the snapshot is asked for again, since the stream may have died.
+
+</WalkStep>
+
+<WalkStep lines="79-82" title="A press is a message">
+
+Every button in the app ends here. The method starts a task and returns: the model sends the press as a command, and
+the answer is a snapshot.
+
+</WalkStep>
+
+</Walkthrough>
+
+Following the server is one line in the app, `model.run()`, and one loop in the package:
+
+```swift file=apps/apple/FocusKit/Sources/FocusKit/Stopwatch/FocusModel.swift lines=69-99
+
+```
+
+In a browser this is an `EventSource` with an `onmessage` handler and an `onerror` that reconnects. Here the stream is
+an async sequence, so the same thing reads top to bottom: `for try await` takes one snapshot per event, a dropped
+connection ends the loop or throws, and the outer `while` waits and opens it again. The first event of a connection
+is the first snapshot, and the model takes no press before it has one.
+
+### The menu-bar item is AppKit's
+
+SwiftUI describes an app as **scenes**: `WindowGroup` for windows, `Settings` for the settings window, `MenuBarExtra`
+for an item in the menu bar. The app's first commit used `MenuBarExtra`. At the pin one scene is left:
+
+```swift file=apps/apple/Mac/LearningCurveApp.swift lines=4-15
+
+```
+
+The item moved to AppKit, the older framework under SwiftUI, because the scene takes a single kind of click and has no
+tooltip. `StatusItemController` owns an `NSStatusItem` and shows the SwiftUI menu in a popover through
+`NSHostingController`, the bridge that puts a SwiftUI view inside an AppKit one:
+
+```swift file=apps/apple/Mac/MenuBar/StatusItemController.swift lines=26-62
+
+```
+
+`follow` is the pattern to remember. An AppKit object is not a view, so nothing re-renders it.
+`withObservationTracking` is the store's `subscribe`: it runs a closure, notes what was read, and calls back once when
+any of it changes. The callback calls `follow`, which subscribes again. The panel and the hot key do the same. What
+is read here is a `StatusLabel`, which returns early with a plain symbol when the stopwatch holds nothing.
+
+<Shot name="mac-label">Nothing is timed, so the item is the plain `timer` symbol with no time beside it.</Shot>
+
+### Two views in one popover
+
+`MenuBarContent` is an ordinary SwiftUI view: a segmented picker bound to `settings.mode`, then one of two children.
+
+```swift file=apps/apple/Mac/MenuBar/MenuBarContent.swift lines=12-48
+
+```
+
+`$settings.mode` is a two-way binding, what `value` plus `onChange` are in React. Because `mode` is a setting, the
+menu opens on the view it was left on. **Today** shows one day: `DayBoard.of(snapshot)` cuts the snapshot down to it,
+`DayStrip` writes the date, the run of study days and the progress, and the day's rows follow.
+
+<Shot name="mac-menu-today">
+  The Today view: the date and the streak from `DayStrip`, one `SessionRow` marked Now, and no grouping picker, which
+  only the Plan view has.
+</Shot>
+
+**Plan** is the list: today as the plan holds it, the open sessions and the days ahead, in groups. A row says what
+became of its session, and only an open one has a button.
+
+<Shot name="mac-menu-plan">
+  The Plan view grouped by day: each group has a header with a count, and the last line says the plan goes on past the
+  list.
+</Shot>
+
+Once nothing of the day is open, `TodayView` adds `DayDoneView`: what the day came to, two weeks as a chart drawn with
+Apple's Charts framework, up to three hints, and a choice between rest and a session of a later day. That is the
+nearest the app comes to a planning rule, and it still holds none. An offered session is drawn with `take: true`, and
+its button sends another press:
+
+```swift file=apps/apple/Mac/Sessions/SessionRow.swift lines=141-154
+
+```
+
+`.take` asks the planner to move the session to now and to move the rest of its course up behind it. The app does not
+know how; it draws the snapshot that comes back.
+
+<Shot name="mac-menu-today-done">
+  The card of a finished day: three kinds of bar, two hints, and tomorrow's sessions to take ahead. The view is posed
+  for the picture, so the row above the card is still open.
+</Shot>
+
+### A window that floats
+
+The floating timer needs a window that stays above other apps, shows on every desktop and never takes the keyboard.
+SwiftUI has no scene for that, so the window is an `NSPanel`:
+
+```swift file=apps/apple/Mac/FloatingTimer/FloatingPanel.swift lines=5-24
+
+```
+
+`.nonactivatingPanel` is the important word: a click on Pause must not pull the person out of the editor they are
+typing in. It has a cost. SwiftUI's `onHover` wants the window to be the active one, and this panel never is, so
+`PanelHover` watches the pointer with an AppKit tracking area that is always active. It is an `@Observable` class too,
+and the view in the panel reads `hover.inside` like any other state. That view picks a body for the face chosen in
+Settings: `RingOrb`, `GridTile`, `HourglassBody` or `DigitsPill`.
+
+Every body receives the same `TimerScene`, a struct with all that is drawn at one moment, so a face is only a shape.
+The hourglass came last: a body here and a drawing in the package. In the four pictures nothing is timed. The readout
+is a `timer` symbol, and the Start button is out without the pointer, because a scene is `open` while nothing is
+timed.
+
+<Shot name="mac-timer-ring">
+  The ring: a disc in the colour of the session's calendar, on a clear panel over a grey stand-in for a desktop.
+</Shot>
+
+<Shot name="mac-timer-grid">The grid: a rounded tile. Its minutes are drawn only while something is timed.</Shot>
+
+<Shot name="mac-timer-hourglass">
+  The hourglass: the readout and the button sit on a belt round the neck of the glass.
+</Shot>
+
+<Shot name="mac-timer-digits">The digits: a pill whose rim is the chart, empty here.</Shot>
+
+### Settings: what this Mac decides, and what it does not
+
+The Settings window is the app's one scene: a `Form` whose toggles and pickers are bound to `AppSettings`. It has no
+picture in this guide, because it shows live figures that cannot be posed yet. Its connection section shows the record
+the model keeps of its talk with the server: whether the stream is open, how long the last answer took, the failures,
+and the latest twelve exchanges in the protocol's own words. Its breaks section looks like a setting and is not one:
+
+```swift file=apps/apple/Mac/Settings/RhythmSettingsView.swift lines=34-40
+
+```
+
+The rhythm of work and breaks is the server's, the same on every screen. So the picker has no state: it reads the
+snapshot, and its setter sends a press. It is a controlled input whose value lives on another machine.
+
+### A key from any app, and an answer from a notification
+
+Two ways to press without opening anything. The first is a global hot key:
+
+```swift file=apps/apple/Mac/Shortcuts/GlobalHotKey.swift lines=4-31
+
+```
+
+Carbon is an API older than AppKit, and it is here for the reason in the comment: its hot keys ask no permission,
+while watching every key would need the person to let the app observe the keyboard. What the key does is not decided
+here: it makes `mainPress`, the press the timer's first button would make.
+
+The second is the notification that a block ended. `BlockAlerts` declares its buttons once, as two categories. A
+pressed button comes back to the delegate as an identifier and becomes a `BlockAnswer`, which `answer` in the app
+model maps to a press. The buttons are the ones the floating timer would offer, and the rules behind them stay where
+they were.
+
+### Three languages in one file
+
+Where the planner has three message files and a key per string, the Mac app has one **String Catalog**,
+`Localizable.xcstrings`, and no keys to invent: the key is the English text.
+
+```json file=apps/apple/Mac/Localizable.xcstrings lines=27-48
+
+```
+
+A SwiftUI `Text` with a literal looks its text up in the catalog by itself, and an interpolated value becomes a
+placeholder: `Text("\(streak) days in a row")` in `DayStrip` finds the entry above. Code outside SwiftUI, a menu item
+or a notification, asks with `String(localized:)`. What comes from the plan, such as a session's title, is passed as
+`Text(verbatim:)` and never looked up.
+
+### The app draws its own pictures
+
+Every picture in this chapter was made by the app. A debug build launched with `-snapshots <folder>` puts its views
+into borderless windows nobody sees and writes them as PNG files every two seconds:
+
+```swift file=apps/apple/Mac/Debug/Snapshots.swift lines=98-107
+
+```
+
+Taking a picture of another app's window needs the screen-recording permission; an app may always draw its own. The
+views help: `wearing`, `posed` and `PanelHover(fixed:)` are parameters that exist to show a state that is hard to
+reach by hand. The guide wraps the mode in one command, `pnpm exec nx run @lc/apple:shots`, which runs the debug build
+against a stub server holding one of the protocol's fixtures, once in the light and once in the dark, and files the
+results with the guide.
+
+### Run it
+
+<Terminal
+  commands={[
+    'pnpm exec nx run @lc/apple:swift-test',
+    'pnpm exec nx run @lc/apple:xcode-build',
+    'pnpm run dev',
+    'open apps/apple/DerivedData/Build/Products/Debug/LearningCurve.app',
+  ]}
+/>
+
+The build needs Xcode 27 and macOS 27 and fetches nothing; neither target runs in `pnpm run test` or CI. With the
+planner running, press Start in the menu and open the Focus page: one stopwatch, because neither screen has one.

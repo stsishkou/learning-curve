@@ -4,14 +4,14 @@
 //   ```ts file=modules/planner/src/index.ts lines=1-12
 //   ```
 //
-// `at=<sha>` reads another commit (the pinned one by default); `at=main` reads the working tree, for files that land
+// `at=<sha>` reads another commit (by default the chapter's own, else the pinned one); `at=main` reads the working tree, for files that land
 // on main with the guide itself, as the syllabus references do. A missing file or a line range past its end fails
 // the build.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { basename, resolve } from 'node:path'
 
-import { PINNED_COMMIT } from '@lc/docs-contract'
+import { chapterPin, isChapterId, PINNED_COMMIT } from '@lc/docs-contract'
 import type { Options as MdxOptions } from '@mdx-js/rollup'
 import rehypeShiki from '@shikijs/rehype'
 import type { Code, Root } from 'mdast'
@@ -26,6 +26,12 @@ export function parseMeta(meta: string | null | undefined): Map<string, string> 
     return key && value ? [[key, value]] : []
   })
   return new Map(entries)
+}
+
+/** The commit the fences of a prose file are read at: its chapter's, when the file is a chapter's. */
+export function pinOfProse(path: string): string {
+  const id = basename(path, '.mdx')
+  return isChapterId(id) ? chapterPin(id) : PINNED_COMMIT
 }
 
 const cache = new Map<string, string>()
@@ -51,18 +57,20 @@ export function lineRange(spec: string | undefined, length: number): readonly [n
 }
 
 function remarkRepoCode() {
-  return (tree: Root) => {
+  return (tree: Root, prose: { path?: string | undefined }) => {
+    const pin = pinOfProse(prose.path ?? '')
     visit(tree, 'code', (node: Code) => {
       const meta = parseMeta(node.meta)
       const file = meta.get('file')
       if (!file) return
       if (node.value.trim())
         throw new Error(`${file}: a fence with file= is filled from the repository; leave it empty`)
-      const at = meta.get('at') ?? PINNED_COMMIT
+      const at = meta.get('at') ?? pin
       const lines = readAt(file, at).replace(/\n$/, '').split('\n')
       const [from, to] = lineRange(meta.get('lines'), lines.length)
       node.value = lines.slice(from - 1, to).join('\n')
-      node.meta = `${node.meta ?? ''} from=${from}`
+      // The highlighter sees only the fence, not the file it is in, so the commit goes into the fence.
+      node.meta = `${node.meta ?? ''} from=${from}${meta.has('at') ? '' : ` at=${at}`}`
     })
   }
 }

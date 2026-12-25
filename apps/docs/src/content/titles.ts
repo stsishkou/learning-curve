@@ -42,6 +42,30 @@ const CHAPTER_TITLES: Record<ChapterId, Translations> = {
     ru: 'Это руководство как remote: контракт, изоляция, деплой',
     es: 'Esta guía como remote: contrato, aislamiento, despliegue',
   },
+  'service-layer': {
+    ru: 'Одно место для каждой операции: слой сервисов',
+    es: 'Un lugar para cada operación: una capa de servicios',
+  },
+  'contract-suites': {
+    ru: 'Контрактные наборы: одни тесты, два адаптера',
+    es: 'Suites de contrato: unas pruebas, dos adaptadores',
+  },
+  'shared-stopwatch': {
+    ru: 'Один секундомер на все экраны: состояние, команды и поток событий',
+    es: 'Un cronómetro para todas las pantallas: estado, comandos y un flujo de eventos',
+  },
+  'protocol-in-swift': {
+    ru: 'Тот же протокол на Swift: пакет, который держат общие фикстуры',
+    es: 'El mismo protocolo en Swift: un paquete sujeto por fixtures compartidas',
+  },
+  'mac-app': {
+    ru: 'Приложение в строке меню Mac: два вида, плавающий таймер и ни одного своего правила',
+    es: 'Una app de la barra de menús del Mac: dos vistas, un temporizador flotante y ninguna regla propia',
+  },
+  container: {
+    ru: 'Планировщик в контейнере: образ, том, начальные данные, прокси',
+    es: 'El planificador en un contenedor: imagen, volumen, datos iniciales, proxy',
+  },
 }
 
 const PART_TITLES: Record<PartId, Translations> = {
@@ -54,6 +78,8 @@ const PART_TITLES: Record<PartId, Translations> = {
   features: { ru: 'Новые возможности', es: 'Más funciones' },
   shipping: { ru: 'Надёжность и выпуск', es: 'Solidez y puesta en marcha' },
   runtime: { ru: 'Микрофронтенды во время выполнения', es: 'Microfrontends en tiempo de ejecución' },
+  seams: { ru: 'Швы: слой сервисов и контейнер', es: 'Costuras: una capa de servicios y un contenedor' },
+  clients: { ru: 'Второй клиент', es: 'Un segundo cliente' },
 }
 
 export function chapterTitle(id: ChapterId, locale: DocsLocale): string {

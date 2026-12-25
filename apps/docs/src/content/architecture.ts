@@ -1,6 +1,8 @@
 // The shape of the repository after each chapter, for the architecture map. A node appears in the chapter whose
 // commit added its folder (see `git log --diff-filter=A -- <path>`) and leaves when a later one replaced it.
-export type Row = 'entry' | 'module' | 'package'
+// `client` (programs that reach an entry point over the network) and `service` (what stands between the entry points
+// and the stores) are drawn from the chapter that first puts something in them.
+export type Row = 'client' | 'entry' | 'module' | 'service' | 'package'
 
 export interface MapNode {
   id: string
@@ -44,6 +46,10 @@ export const NODES: readonly MapNode[] = [
   { id: 'docs', label: 'docs · lc_docs', path: 'apps/docs', row: 'entry', column: 3, since: 23 },
   { id: 'docs-contract', label: 'docs-contract', path: 'packages/docs-contract', row: 'package', column: 4, since: 24 },
   { id: 'harness', label: 'docs-harness', path: 'apps/docs-harness', row: 'entry', column: 4, since: 24 },
+  // Moved out of the domain before chapter 25 by a commit no chapter tells; 25 is the first that can show it.
+  { id: 'plan-content', label: 'plan-content', path: 'packages/plan-content', row: 'service', column: 0, since: 25 },
+  { id: 'apple', label: 'apple · FocusKit', path: 'apps/apple', row: 'client', column: 1, since: 29 },
+  { id: 'plan-service', label: 'plan-service', path: 'packages/plan-service', row: 'service', column: 1, since: 25 },
 ]
 
 export const EDGES: readonly MapEdge[] = [
@@ -69,6 +75,14 @@ export const EDGES: readonly MapEdge[] = [
   { from: 'web', to: 'docs-contract' },
   { from: 'harness', to: 'docs', runtime: true },
   { from: 'harness', to: 'docs-contract' },
+  { from: 'apple', to: 'web', runtime: true },
+  { from: 'web', to: 'plan-service' },
+  { from: 'mcp', to: 'plan-service' },
+  { from: 'mcp', to: 'plan-content' },
+  { from: 'plan-data', to: 'plan-service' },
+  { from: 'plan-data', to: 'plan-content' },
+  { from: 'plan-service', to: 'plan-domain' },
+  { from: 'plan-content', to: 'plan-domain' },
 ]
 
 export const visibleAt = (node: MapNode, chapter: number) =>

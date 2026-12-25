@@ -10,6 +10,7 @@ export const FEATURES = [
   'web/shell',
   'plan-domain',
   'plan-data',
+  'plan-service',
   'i18n',
   'ui',
   'planner/pages/planner',
@@ -64,6 +65,8 @@ export const PARTS = [
   { id: 'features', number: 4, title: 'More features', color: '#7a5ac8' },
   { id: 'shipping', number: 5, title: 'Hardening and shipping', color: '#c2456e' },
   { id: 'runtime', number: 6, title: 'Runtime microfrontends', color: '#7d8796' },
+  { id: 'seams', number: 7, title: 'Seams: a service layer and a container', color: '#3f7d3a' },
+  { id: 'clients', number: 8, title: 'A second client', color: '#b5582a' },
 ] as const
 
 export type PartId = (typeof PARTS)[number]['id']
@@ -81,6 +84,10 @@ export interface ChapterEntry {
   stories: readonly string[]
   /** Reading time, in minutes */
   minutes: number
+  /** The commit the chapter is written against, where it is not the guide's pinned one */
+  pin?: string | undefined
+  /** Names of the pictures that show what the chapter builds */
+  pictures?: readonly string[] | undefined
 }
 
 export const CHAPTERS = [
@@ -386,6 +393,88 @@ export const CHAPTERS = [
     stories: [],
     minutes: 40,
   },
+  {
+    id: 'service-layer',
+    number: 25,
+    part: 'seams',
+    title: 'One place for every operation: a service layer',
+    commits: ['d36a31e', '18eea25', '9ea411c', '4e78c55', 'a616d99', '644261a'],
+    features: ['plan-service', 'plan-data', 'web/shell'],
+    stories: [],
+    minutes: 40,
+    pin: 'ad9538c9f984006f897726ddf7e27fead886ae5d',
+  },
+  {
+    id: 'contract-suites',
+    number: 26,
+    part: 'seams',
+    title: 'Contract suites: one set of tests, two adapters',
+    commits: ['3c5c673', '5c35247', 'b56da6e', 'e83923d'],
+    features: ['plan-service', 'plan-data'],
+    stories: [],
+    minutes: 35,
+    pin: 'ad9538c9f984006f897726ddf7e27fead886ae5d',
+  },
+  {
+    id: 'container',
+    number: 27,
+    part: 'seams',
+    title: 'The planner in a container: image, volume, seed, proxy',
+    commits: ['31397e8', '12fc6ad', 'ea854d5', 'db94db3'],
+    features: ['web/shell'],
+    stories: [],
+    minutes: 35,
+    pin: 'ad9538c9f984006f897726ddf7e27fead886ae5d',
+  },
+  {
+    id: 'shared-stopwatch',
+    number: 28,
+    part: 'clients',
+    title: 'One stopwatch for every screen: state, commands and an event stream',
+    commits: ['b64dda3', '116499e', '49b141d', '8a30eb8'],
+    features: ['plan-domain', 'plan-service', 'plan-data', 'web/shell', 'planner/pages/focus'],
+    stories: [
+      'planner-page-focuspage--shared-stopwatch',
+      'planner-page-focuspage--shared-stopwatch-waits',
+      'planner-page-focuspage--shared-stopwatch-offline',
+      'planner-page-focuspage--shared-stopwatch-sends-a-lost-press-again',
+      'planner-page-focuspage--shared-stopwatch-takes-over-the-browsers',
+    ],
+    minutes: 40,
+    pin: 'ad9538c9f984006f897726ddf7e27fead886ae5d',
+  },
+  {
+    id: 'protocol-in-swift',
+    number: 29,
+    part: 'clients',
+    title: 'The same protocol in Swift: a package held by shared fixtures',
+    commits: ['a89f0a8', 'ea786e9', '4f77d35', '2018ac5', 'd4e2d19'],
+    features: ['plan-domain'],
+    stories: [],
+    minutes: 35,
+    pin: 'ad9538c9f984006f897726ddf7e27fead886ae5d',
+  },
+  {
+    id: 'mac-app',
+    number: 30,
+    part: 'clients',
+    title: 'A Mac menu-bar app: two views, a floating timer and no rule of its own',
+    commits: ['271e0f7', '6256706', 'ea786e9', '87fbe3f', '0657b92', '2899e0c', '31a42c3', '0b73bf6'],
+    features: [],
+    stories: [],
+    minutes: 45,
+    pin: 'ad9538c9f984006f897726ddf7e27fead886ae5d',
+    pictures: [
+      'mac-label',
+      'mac-menu-today',
+      'mac-menu-plan',
+      'mac-menu-today-done',
+      'mac-timer-ring',
+      'mac-timer-grid',
+      'mac-timer-hourglass',
+      'mac-timer-digits',
+    ],
+  },
 ] as const satisfies readonly ChapterEntry[]
 
 export type Chapter = (typeof CHAPTERS)[number]
@@ -401,6 +490,18 @@ export function chapterById(id: ChapterId): Chapter {
   const chapter = CHAPTERS.find((entry) => entry.id === id)
   if (!chapter) throw new Error(`No chapter ${id}`)
   return chapter
+}
+
+// Read through the entry's type: not every chapter names a commit or a picture of its own.
+const entries: readonly ChapterEntry[] = CHAPTERS
+
+/** The commit a chapter's excerpts, links and pictures refer to: its own, else the guide's pinned one. */
+export function chapterPin(id: ChapterId): string {
+  return entries.find((entry) => entry.id === id)?.pin ?? PINNED_COMMIT
+}
+
+export function chapterPictures(id: ChapterId): readonly string[] {
+  return entries.find((entry) => entry.id === id)?.pictures ?? []
 }
 
 /** The chapters that build or change a slice, in reading order. */
