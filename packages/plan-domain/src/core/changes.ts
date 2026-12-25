@@ -50,7 +50,16 @@ import {
 } from './edits'
 import { defaultMargin, keepRecall, marginLeft } from './exam'
 import { weekReview } from './goals'
-import { isKindChoice, isRoutine, isSystemCalendar, PERSONAL_CALENDAR, takesKind, type KindChoice } from './kinds'
+import {
+  canRepeat,
+  isKindChoice,
+  isRoutine,
+  isSessionKind,
+  isSystemCalendar,
+  isTimeAway,
+  PERSONAL_CALENDAR,
+  type KindChoice,
+} from './kinds'
 import { cleanLabel, hasLabel, labelList, sameLabel } from './labels'
 import type { Occurrence } from './occurrences'
 import { placeOnward } from './place-onward'
@@ -133,7 +142,20 @@ export type RepeatFields = Partial<Pick<PlanEvent, (typeof REPEAT_FIELDS)[number
 
 /** What a series may change from one repeat on */
 export const FOLLOWING_FIELDS = ['title', 'description', 'calendar', 'start', 'end', 'rrule'] as const
-export type FollowingPatch = Partial<Pick<PlanEvent, (typeof FOLLOWING_FIELDS)[number]>>
+export type FollowingPatch = Pick<EventPatch, (typeof FOLLOWING_FIELDS)[number]>
+
+/** Why `rrule` cannot start on `start`, or null. */
+function ruleProblem(rrule: string, start: string): string | null {
+  if (!PLAIN_WEEKLY_RULE.test(rrule)) return 'rrule must look like FREQ=WEEKLY;BYDAY=TU,TH'
+  if (!weekdaysOf(rrule).includes(weekday(parseLocal(start)))) {
+    return 'the first repeat must start on one of the days of its rrule'
+  }
+  return repeatEnd(rrule) <= parseLocal(start) ? 'the repeat ends before its first repeat' : null
+}
+
+/** A repeat was never a session of its course, so the one event left of it is not one either. */
+const singleKind = (event: PlanEvent): Pick<EventPatch, 'kind'> =>
+  isSessionKind(event.kind) && !isTimeAway(event) ? { kind: 'personal' } : {}
 
 /** `patch` when it names nothing but `fields`, else null. */
 function only<K extends keyof EventPatch>(patch: EventPatch | null, fields: readonly K[]): Pick<EventPatch, K> | null {
@@ -566,16 +588,10 @@ function parseNewSession(raw: unknown): NewSession {
   }
   if (raw.rrule !== undefined) {
     const { rrule } = raw
-    if (typeof rrule !== 'string' || !PLAIN_WEEKLY_RULE.test(rrule)) {
-      return fail(`"${patch.title}": rrule must look like FREQ=WEEKLY;BYDAY=TU,TH`)
-    }
-    if (!weekdaysOf(rrule).includes(weekday(parseLocal(patch.start)))) {
-      return fail(`"${patch.title}": the first repeat must start on one of the days of its rrule`)
-    }
-    if (repeatEnd(rrule) <= parseLocal(patch.start)) {
-      return fail(`"${patch.title}": the repeat ends before its first repeat`)
-    }
-    event.rrule = rrule
+    const rule = typeof rrule === 'string' ? rrule : ''
+    const problem = ruleProblem(rule, patch.start)
+    if (problem) return fail(`"${patch.title}": ${problem}`)
+    event.rrule = rule
   }
   if (raw.allDay !== undefined && typeof raw.allDay !== 'boolean') {
     return fail(`"${patch.title}": allDay is true or false`)
@@ -1116,6 +1132,12 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
     if (patchProblem(created, {})) fail('The event must end after it starts')
     next.added.push(created)
   }
+  /** A series that ends takes the repeats moved alone from `day` on; a done one happened, so it stays. */
+  const dropMoved = (shown: PlanEvent[], uid: string, day: string) => {
+    for (const moved of shown) {
+      if (moved.series === uid && !moved.done && (moved.seriesDay ?? '') >= day) removed.events[moved.uid] = removedAt
+    }
+  }
   const hide = (ids: string[], hidden: boolean) => {
     const others = (next.hidden ?? []).filter((other) => !ids.includes(other))
     if (hidden && !applyEdits(base, next).plan.calendars.some((c) => !ids.includes(c.id) && !c.hidden)) {
@@ -1156,19 +1178,35 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
 
   switch (change.type) {
     case 'event.patch': {
-      const { uid, patch } = change
+      const { uid } = change
+      let { patch } = change
       if (patch?.calendar && !calendarExists(patch.calendar)) fail(`Unknown calendar "${patch.calendar}"`)
+      if (patch?.rrule !== undefined) {
+        const shown = applyEdits(base, next).plan.events
+        const event = shown.find((e) => e.uid === uid)
+        if (patch.rrule === null && event?.rrule) {
+          patch = { ...singleKind(event), ...patch }
+          dropMoved(shown, uid, event.start.slice(0, 10))
+        } else if (patch.rrule && event && !event.rrule) {
+          if (!canRepeat(event)) {
+            fail(
+              `"${event.title}" cannot repeat: a course session, a deadline and a done event are one dated event each`,
+            )
+          }
+          const problem = ruleProblem(patch.rrule, patch.start ?? event.start)
+          if (problem) fail(`"${event.title}": ${problem}`)
+        }
+      }
       const current = next.added.find((e) => e.uid === uid)
       if (current) {
         if (!patch) return next
-        if (patch.kind !== undefined && (!isKindChoice(patch.kind) || !takesKind(current, patch.kind))) {
-          fail(PATCH_PROBLEMS.kind)
-        }
+        if (patchProblem(current, patch) === 'kind') fail(PATCH_PROBLEMS.kind)
         const { rrule, skip, reminder, goalDraft, ...fields } = patch
-        // Only an event that repeats can change its days or skip one.
-        const repeat = current.rrule ? { ...(rrule ? { rrule } : {}), ...(skip ? { skip } : {}) } : {}
         const kept = fields.actual === undefined ? current : withoutRecord(current)
-        const merged: PlanEvent = { ...kept, ...fields, ...repeat }
+        const merged: PlanEvent = { ...kept, ...fields, ...(rrule ? { rrule } : {}), ...(skip ? { skip } : {}) }
+        if (rrule === null) delete merged.rrule
+        // Only an event that repeats can skip a day.
+        if (!merged.rrule) delete merged.skip
         // The first resize keeps the length the session was planned with.
         if (merged.estimate === undefined && length(merged) !== length(current)) {
           merged.estimate = length(current) / MINUTE
@@ -1209,8 +1247,9 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
       if (merged.skipped) forgetTime(merged)
       else delete merged.skipped
       if (!merged.done === !original.done) delete merged.done
-      if (!merged.skip?.length || !original.rrule) delete merged.skip
-      if (!original.rrule) delete merged.rrule
+      if (merged.rrule === null && !original.rrule) delete merged.rrule
+      const rule = merged.rrule === undefined ? original.rrule : merged.rrule
+      if (!merged.skip?.length || !rule) delete merged.skip
       const problem = patchProblem(original, merged)
       if (problem) fail(PATCH_PROBLEMS[problem])
       if (Object.keys(merged).length) next.events[uid] = merged
@@ -1318,6 +1357,7 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
       }
       // Moved onto an earlier repeat's day, the new series has that day, as it has it in every week after.
       if (startDay < day && repeatsOn(series, startDay)) head.skip = [...new Set([...head.skip, startDay])]
+      if (patch?.rrule === null) dropMoved(shown, uid, day)
       const ended = applyOne(base, next, { type: 'event.patch', uid, patch: head }, now)
       if (!patch) {
         for (const moved of shown) {
@@ -1325,9 +1365,29 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
         }
         return ended
       }
+      if (patch.rrule === null) {
+        const { rrule: _stopped, ...fields } = patch
+        const { done: _done, rrule: _rule, skip: _skip, ...one } = followingOf(series, day)
+        const single: PlanEvent = {
+          ...one,
+          ...singleKind(series),
+          ...fields,
+          uid: `${newId('custom')}@learning-curve`,
+        }
+        if (fields.calendar && !calendarExists(fields.calendar)) fail(`Unknown calendar "${fields.calendar}"`)
+        if (patchProblem(single, {})) fail('The event must end after it starts')
+        ended.added.push(single)
+        return ended
+      }
       if (patch.calendar && !calendarExists(patch.calendar)) fail(`Unknown calendar "${patch.calendar}"`)
       const { done: _done, ...rest } = followingOf(series, day)
-      const moved: PlanEvent = { ...rest, ...patch, uid: `${newId('custom')}@learning-curve` }
+      const { rrule = rest.rrule, ...fields } = patch
+      const moved: PlanEvent = {
+        ...rest,
+        ...fields,
+        ...(rrule ? { rrule } : {}),
+        uid: `${newId('custom')}@learning-curve`,
+      }
       const tail = withoutRepeatsOf(series, moved, day)
       if (patchProblem(tail, {})) fail('The event must end after it starts')
       if (!weekdaysOf(tail.rrule ?? '').includes(weekday(parseLocal(tail.start)))) {

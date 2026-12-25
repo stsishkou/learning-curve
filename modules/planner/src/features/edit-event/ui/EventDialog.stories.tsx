@@ -1376,7 +1376,6 @@ export const ASeriesGetsAnEnd: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.click(await body.findByRole('button', { name: m.edit() }))
     await body.findByRole('group', { name: m.repeat_days() })
-    await expect(body.queryByLabelText(m.field_repeat())).toBeNull()
     await userEvent.selectOptions(body.getByLabelText(m.repeat_ends()), m.repeat_ends_until())
     await typeDateTime(dateTimeField(document.body, m.repeat_until()), '2027-03-01')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
@@ -1409,6 +1408,36 @@ export const AnEditLeavesTheRuleOut: Story = {
     await userEvent.type(await body.findByLabelText(m.field_title()), '!')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(Object.keys(patchOf(args))).not.toContain('rrule')
+  },
+}
+
+/** A dated event that is no session starts to repeat on its own weekday; a course's session is not offered it. */
+export const AnEventStartsToRepeat: Story = {
+  args: { event: { ...upcoming, calendar: 'personal', kind: 'personal', title: 'Стоматолог' } },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.edit() }))
+    await userEvent.selectOptions(await body.findByLabelText(m.field_repeat()), m.repeat_weekly())
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(patchOf(args).rrule).toMatch(/^FREQ=WEEKLY;BYDAY=[A-Z]{2}$/)
+  },
+}
+
+/** A repeat that stops repeating asks nothing: the form says that this one stays and the later ones go. */
+export const ARepeatBecomesOneEvent: Story = {
+  args: { event: gym, day: '2026-12-03' },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.edit() }))
+    await userEvent.selectOptions(await body.findByLabelText(m.field_repeat()), m.repeat_none())
+    await expect(body.queryByRole('group', { name: m.repeat_days() })).toBeNull()
+    await expect(await body.findByRole('status')).toHaveTextContent(
+      asRead(m.repeat_stop_hint({ date: fmtDay(parseLocal('2026-12-03T00:00')) })),
+    )
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await waitFor(() => expect(args.onChange).toHaveBeenCalled())
+    const change = args.onChange.mock.lastCall?.[0]
+    await expect(change).toMatchObject({ type: 'event.following', day: '2026-12-03', patch: { rrule: null } })
   },
 }
 

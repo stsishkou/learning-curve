@@ -260,6 +260,10 @@ test('a day of a whole-day series moved in Google moves in the plan; one put bac
   })
   expect(google.event(instance)?.start).not.toHaveProperty('dateTime')
   await choose('two-way')
+
+  await save([{ type: 'event.patch', uid: added.uid, patch: { rrule: null } }])
+  await sync()
+  expect(google.event(idOf(added))?.recurrence).toEqual([])
 })
 
 test('a change made in the app reaches Google, even after Google expired the sync tokens', async () => {

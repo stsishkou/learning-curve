@@ -736,6 +736,37 @@ describe('repeats', () => {
     expect(find(plan, GYM)?.skip).toEqual(['2026-12-01'])
   })
 
+  test('an event starts to repeat, a session never does, and a repeat becomes one event that stays', () => {
+    const rrule = 'FREQ=WEEKLY;BYDAY=TH'
+    const call = { ...session({ title: 'Созвон', start: '2026-12-03T18:00', end: '2026-12-03T19:00' }) }
+    const one = apply([{ type: 'event.add', event: { ...call, kind: 'personal' } }])
+    const { uid } = added(one)
+    const start = (days: string) => apply([{ type: 'event.patch', uid, patch: { rrule: days } }], one)
+    expect(() => start('FREQ=WEEKLY;BYDAY=MO')).toThrow(/must start on one of the days/)
+    const series = start(rrule)
+    expect(find(planOf(series), uid)?.rrule).toBe(rrule)
+
+    const course = apply([{ type: 'event.add', event: call }])
+    expect(() => apply([{ type: 'event.patch', uid: added(course).uid, patch: { rrule } }], course)).toThrow(
+      /cannot repeat/,
+    )
+
+    const moved = apply(
+      [{ type: 'event.detach', uid, day: '2026-12-17', start: '2026-12-18T18:00', end: '2026-12-18T19:00' }],
+      series,
+    )
+    const stop = parseChange({ type: 'event.following', uid, day: '2026-12-10', patch: { rrule: null } })
+    const calls = planOf(parseEdits(structuredClone(apply([stop], moved)))).events.filter((e) => e.title === 'Созвон')
+    expect(calls.map((e) => [e.start, e.rrule])).toEqual([
+      ['2026-12-03T18:00', `${rrule};UNTIL=20261209T205959Z`],
+      ['2026-12-10T18:00', undefined],
+    ])
+
+    const gym = find(planOf(apply([{ type: 'event.patch', uid: GYM, patch: { rrule: null } }])), GYM)
+    expect(gym).toMatchObject({ start: find(base, GYM)?.start, kind: 'personal' })
+    expect(gym?.rrule).toBeUndefined()
+  })
+
   test('event.following on the first repeat changes the whole series', () => {
     const first = find(base, GYM)?.start.slice(0, 10) ?? ''
     const edits = apply([{ type: 'event.following', uid: GYM, day: first, patch: { title: 'Зал' } }])

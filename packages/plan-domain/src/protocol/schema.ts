@@ -663,9 +663,9 @@ const CHANGES: Schema[] = [
                 'true, with `done: true`, when the person says they will not do the session: it leaves the open work and counts as missed. `done: false` takes it back.',
             },
             rrule: {
-              ...RRULE,
+              anyOf: [RRULE, { type: 'null' }],
               description:
-                'New days for an event that already repeats. An event that does not repeat cannot be turned into a repeat: remove it and add a repeating one.',
+                'New days for a repeating event, or the days on which an event that is not a session starts to repeat: its `start` is the first repeat and falls on one of them. A course session, a deadline and a done event never repeat. null makes a repeating event one dated event, its first repeat; to keep a later one, send `event.following` with `rrule: null`.',
             },
             skip: {
               type: 'array',
@@ -722,7 +722,11 @@ const CHANGES: Schema[] = [
             calendar: { type: 'string' },
             start: LOCAL_TIME,
             end: LOCAL_TIME,
-            rrule: RRULE,
+            rrule: {
+              anyOf: [RRULE, { type: 'null' }],
+              description:
+                'New days for the repeats from `day` on. null keeps the repeat on `day` as one dated event and drops the later ones.',
+            },
           },
         },
         ...FOLLOW,

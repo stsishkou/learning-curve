@@ -62,11 +62,10 @@ Reviewed: 2026-12-15 at ae6cafb8. Source of truth:
 ## Open
 
 1. **The time field.** See [Calendar views](calendar-views.md), Open item 1.
-2. **No way to turn a single event into a repeat, or a repeat back into a single event.** See [Repeats](repeats.md).
-3. **A reminder reaches a phone only through an `.ics` file.** The Google and Outlook push send no reminder, so a synced event rings by that calendar's default; the browser notification needs the planner open in a tab. One repeat cannot have a reminder of its own, a moved repeat does not take its series' reminder along, and New course and quick add set none. Source: 6 Dec. Size M for the push, S each for the rest.
-4. **A catch-up keeps no stated length.** A session catch-up lengthens is `paced` and still measured and forecast by its planned hours; New course's sessions keep `stated` minutes instead (IN-pace-once). Size S.
-5. **A Google Skills path is read as one course with even shares per part.** Reading each part (I8) would give real lengths. Size M.
-6. **The usual lead and the on/off switch live in the browser,** not in the plan: another browser or the Mac app does not know them. Source: 6 Dec. Size S.
+2. **A reminder reaches a phone only through an `.ics` file.** The Google and Outlook push send no reminder, so a synced event rings by that calendar's default; the browser notification needs the planner open in a tab. One repeat cannot have a reminder of its own, a moved repeat does not take its series' reminder along, and New course and quick add set none. Source: 6 Dec. Size M for the push, S each for the rest.
+3. **A catch-up keeps no stated length.** A session catch-up lengthens is `paced` and still measured and forecast by its planned hours; New course's sessions keep `stated` minutes instead (IN-pace-once). Size S.
+4. **A Google Skills path is read as one course with even shares per part.** Reading each part (I8) would give real lengths. Size M.
+5. **The usual lead and the on/off switch live in the browser,** not in the plan: another browser or the Mac app does not know them. Source: 6 Dec. Size S.
 
 ## Trajectory
 

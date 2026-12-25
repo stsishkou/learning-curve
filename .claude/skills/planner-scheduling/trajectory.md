@@ -31,7 +31,7 @@ Inside a rank, take the smaller item first when it unblocks a bigger one.
 - **A deadline that is an exam** is built (B7, 24 Dec, `docs/specs/exam.md`): kind and margin, three recall reviews, every forecast to the material-by day. Left: recall sessions per module group, not three; the New course form with an exam date; a re-balance that moves recall sessions with the material.
 - **Time off A, E and H:** the list of days with kinds, the pro-rata budget, the streak, the Days off dialog, and the menu on day headers.
 - **Re-balance of several courses, finished:** options told which course is late, and the reasons shown on the timeline ([re-balance](features/placement/rebalance.md), Open 2, 4). The program, the dialog with a rhythm per course row and the MCP tool are built (14 Dec).
-- **Monthly repeats,** and turning an event into a repeat and back. Routines (B9, `docs/specs/routines.md`) did not need either; "make this a routine" on the owner's gym (a repeat of kind `personal`) is the natural next use of the second.
+- **Monthly repeats.** Turning an event into a repeat and back is built (25 Dec); "make this a routine" on the owner's gym (a repeat of kind `personal`) is its natural next use.
 - **Questions for the owner:** the time-off questions in [time off](features/time-off.md). Spreading over windows,
   sittings and several courses were answered on 14 Dec and are built.
 

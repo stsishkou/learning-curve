@@ -1,4 +1,4 @@
-import { dowShort, fmtDuration } from '@lc/i18n/format'
+import { dowShort, fmtDay, fmtDuration } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
@@ -36,8 +36,8 @@ export interface EventFormValues {
   availability: 'busy' | 'free'
   /** Present on an event without hours: `end` is 00:00 after its last day */
   allDay?: true
-  /** Present when the event repeats and the person set or changed how */
-  rrule?: string
+  /** Present when the person set or changed how the event repeats; `null` when a repeat is to be one event again */
+  rrule?: string | null
   /** Present when the person changed what the event is: a kind of session, or busy time that is not study */
   kind?: KindChoice
   /** Present when the person changed the event's own reminder; `usual` gives it up for the lead kept in Settings */
@@ -94,6 +94,8 @@ interface Props {
   allDay?: boolean | undefined
   /** The rule of a repeating event: its days and its last day can be changed, and the change covers every repeat */
   rrule?: string | undefined
+  /** The stored event may start or stop repeating */
+  repeatable?: boolean | undefined
   /** A new event chooses what a stored one keeps: all day or hours, a repeat, busy or free */
   isNew?: boolean
   error: string
@@ -102,7 +104,7 @@ interface Props {
   /** What a timed, busy event in this slot would overlap, `YYYY-MM-DDTHH:MM` to the same: shown as a warning */
   overlaps?: ((start: string, end: string) => Overlap[]) | undefined
   /** Called with the fields as they stand after every change, so the page can show the event before it is saved */
-  onValues?: ((values: Omit<EventFormValues, 'reminder'>) => void) | undefined
+  onValues?: ((values: Omit<EventFormValues, 'reminder' | 'rrule'> & { rrule?: string }) => void) | undefined
   /** In the expanded dialog: the description starts with more room */
   expanded?: boolean | undefined
   /**
@@ -132,6 +134,7 @@ export function EventForm({
   calendars,
   allDay = false,
   rrule,
+  repeatable = false,
   isNew = false,
   error,
   onSubmit,
@@ -183,7 +186,8 @@ export function EventForm({
     ...(ends === 'until' && until ? { until } : {}),
     ...(ends === 'count' ? { count } : {}),
   }
-  const rule = repeats && (isNew || ruleChanged) ? weeklyRule([...days, firstWeekday], shape, rrule) : undefined
+  const rule =
+    repeats && (rrule === undefined || ruleChanged) ? weeklyRule([...days, firstWeekday], shape, rrule) : undefined
 
   const values: EventFormValues = {
     title: title.trim(),
@@ -194,6 +198,7 @@ export function EventForm({
     availability: free ? 'free' : 'busy',
     ...(whole ? { allDay: true } : {}),
     ...(rule ? { rrule: rule } : {}),
+    ...(!repeats && rrule !== undefined ? { rrule: null } : {}),
     ...(typed && type !== kind ? { kind: type } : {}),
     ...(!whole && remind !== (reminder ?? 'usual') ? { reminder: remind } : {}),
   }
@@ -416,9 +421,9 @@ export function EventForm({
             </p>
           )}
         </div>
-        {(isNew || rrule !== undefined) && (
+        {(isNew || repeatable || rrule !== undefined) && (
           <>
-            {isNew && (
+            {(isNew || repeatable) && (
               <label className={FIELD}>
                 {m.field_repeat()}
                 <select
@@ -430,6 +435,11 @@ export function EventForm({
                   <option value="weekly">{m.repeat_weekly()}</option>
                 </select>
               </label>
+            )}
+            {!repeats && rrule !== undefined && (
+              <p role="status" className="self-end text-[0.78125rem] text-muted">
+                {m.repeat_stop_hint({ date: fmtDay(parseLocal(start)) })}
+              </p>
             )}
             {repeats && (
               <>
@@ -547,7 +557,7 @@ export function EventForm({
               ))}
           </select>
           <p id={`${ids}-reminder-hint`} className="text-[0.78125rem] text-muted">
-            {rrule !== undefined && !isNew
+            {rrule !== undefined && repeats
               ? m.field_reminder_series()
               : reminders && !reminders.on
                 ? m.field_reminder_off_hint()

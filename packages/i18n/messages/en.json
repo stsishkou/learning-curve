@@ -266,6 +266,7 @@
   "field_ends_next_day": "{length}, ends the next day",
   "field_repeat": "Repeat",
   "repeat_none": "Does not repeat",
+  "repeat_stop_hint": "One event stays, on {date}. The later repeats go, the earlier ones stay.",
   "repeat_weekly": "Every week",
   "repeat_days": "Days of the week",
   "repeat_until": "Last day",

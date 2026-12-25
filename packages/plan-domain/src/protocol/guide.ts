@@ -280,7 +280,7 @@ The changes you can use:
 | \`course.add\` | A new course: a calendar (\`name\`, \`color\`, optional \`labels\` and \`finish\`) and all its \`sessions\`, as one step; without \`finish\` its planned finish is the day of its last session |
 | \`events.add\` | Several \`events\` in calendars that exist, as one step |
 | \`event.add\` | One \`event\` |
-| \`event.patch\` | Changes fields of the event \`uid\`: \`title\`, \`description\`, \`start\`, \`end\`, \`calendar\`, \`done\`, \`actual\`, \`skipped\`, \`rrule\`, \`skip\`, \`reminder\` (minutes before the start, \`"off"\` or \`"usual"\`) |
+| \`event.patch\` | Changes fields of the event \`uid\`: \`title\`, \`description\`, \`start\`, \`end\`, \`calendar\`, \`done\`, \`actual\`, \`skipped\`, \`rrule\` (\`null\` stops the repeats), \`skip\`, \`reminder\` (minutes before the start, \`"off"\` or \`"usual"\`) |
 | \`event.detach\` | Moves one repeat (\`day\`) of a repeating event to \`start\`–\`end\`, with \`fields\` of its own; the series stays |
 | \`event.following\` | Changes a repeating event from the repeat on \`day\` on (\`patch\`), or stops it there (\`patch: null\`) |
 | \`event.split\` | Splits the session \`uid\` into \`parts\` (\`start\`, \`end\`) that add up to its length; the first part keeps the uid |
@@ -379,7 +379,9 @@ ${code(habit)}
 - This and the following ones: \`event.following\` with the \`day\` of the first repeat that changes. The repeats
   before it stay as they were. "No gym from March": \`event.following\` with \`patch: null\`.
 - All: \`event.patch\` with the new fields or a new \`rrule\`. To remove a series: \`event.remove\`.
-- An event that does not repeat cannot be turned into a repeat: remove it and add a repeating one.
+- An event that is not a session starts to repeat: \`event.patch\` with an \`rrule\` that names the day of its \`start\`.
+- A repeat becomes one dated event: \`event.following\` with \`"patch": { "rrule": null }\` on the \`day\` of the repeat that
+  stays. The repeats before it stay, the later ones go.
 
 ## Routines
 

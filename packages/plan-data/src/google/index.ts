@@ -41,7 +41,9 @@ function googleAdapter(api: GoogleCalendarApi, timeZone: string): CalendarAdapte
       return { id: body.id, etag: event.etag ?? '' }
     },
     patchEvent: async (uid, row, written) => {
-      const patched = await api.patchEvent(row.calendar, row.id, googleBody(uid, written, timeZone), row.etag)
+      // A patch leaves out what it does not name: an event that stopped repeating must say so.
+      const body = { recurrence: [], ...googleBody(uid, written, timeZone) }
+      const patched = await api.patchEvent(row.calendar, row.id, body, row.etag)
       return typeof patched === 'string' ? patched : { id: row.id, etag: patched.etag ?? '' }
     },
     moveEvent: async (_uid, row, to) => {

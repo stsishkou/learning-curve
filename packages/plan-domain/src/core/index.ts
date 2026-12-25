@@ -299,6 +299,7 @@ export {
 export {
   PERSONAL_CALENDAR,
   SESSION_KINDS,
+  canRepeat,
   isCheckpoint,
   isKindChoice,
   isSessionKind,

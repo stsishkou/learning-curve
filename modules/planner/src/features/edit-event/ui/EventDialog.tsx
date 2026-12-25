@@ -4,6 +4,7 @@ import {
   HOUR,
   DAY,
   bookRest,
+  canRepeat,
   groupBar,
   groupKey,
   groupOf,
@@ -293,6 +294,13 @@ export function EventDialog({
       rest.calendar === series.calendar &&
       rest.start === shown.start &&
       rest.end === shown.end
+    if (rest.rrule === null) {
+      const change = scopedSave(series, on, rest, 'following')
+      if (reminder === undefined || (await run({ type: 'event.patch', uid: series.uid, patch: { reminder } }))) {
+        await run(change, 'close')
+      }
+      return
+    }
     if (reminder === undefined) ask({ what: 'change', values: rest })
     else if ((await run({ type: 'event.patch', uid: series.uid, patch: { reminder } })) && !same) {
       ask({ what: 'change', values: rest })
@@ -674,11 +682,15 @@ export function EventDialog({
               onTimeOff(away)
             })
           }
-          onSubmit={({ reminder, ...values }) =>
+          onSubmit={({ reminder, rrule, ...values }) =>
             void run(
               {
                 type: 'event.add',
-                event: { ...values, ...(reminder === undefined || reminder === 'usual' ? {} : { reminder }) },
+                event: {
+                  ...values,
+                  ...(rrule ? { rrule } : {}),
+                  ...(reminder === undefined || reminder === 'usual' ? {} : { reminder }),
+                },
                 // One change, so one press of Undo takes back the day and what it moved together.
                 ...(busyDay ? dayOff.follow : {}),
               },
@@ -703,6 +715,7 @@ export function EventDialog({
           calendars={offered}
           allDay={event.allDay}
           rrule={event.rrule}
+          repeatable={event.rrule ? !event.away : canRepeat(event)}
           // A repeat is a habit, never a course session or time away to turn into one.
           kind={isKindChoice(event.kind) && !event.rrule ? event.kind : undefined}
           overlaps={event.availability === 'free' ? undefined : overlaps}

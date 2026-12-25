@@ -47,6 +47,13 @@ export const isCountedRoutine = (e: Pick<PlanEvent, 'kind' | 'allDay' | 'availab
   isRoutine(e) && e.counts === true && !e.allDay && e.availability !== 'free'
 
 /**
+ * Whether a single event may start repeating. A repeat is a habit: a course's session, a deadline, a done event and a
+ * repeat moved out of its series are each one dated thing, and a day set apart repeats through its own entry.
+ */
+export const canRepeat = (e: PlanEvent): boolean =>
+  !e.rrule && !isStudy(e) && e.kind !== 'milestone' && !e.done && !e.series && !e.away
+
+/**
  * Study: one dated, busy block with hours that is neither a repeat nor time away. Every count of study reads this
  * one rule: the week's hours, the budget and the day limit, the Progress table, the forecast, the streak and the
  * Focus queue.

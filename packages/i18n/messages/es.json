@@ -266,6 +266,7 @@
   "field_ends_next_day": "{length}, termina al día siguiente",
   "field_repeat": "Repetición",
   "repeat_none": "No se repite",
+  "repeat_stop_hint": "Queda un solo evento, el {date}. Las repeticiones siguientes se quitan, las anteriores se quedan.",
   "repeat_weekly": "Cada semana",
   "repeat_days": "Días de la semana",
   "repeat_until": "Último día",

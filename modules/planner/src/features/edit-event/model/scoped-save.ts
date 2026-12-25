@@ -7,7 +7,8 @@ export interface RepeatValues {
   calendar: string
   start: string
   end: string
-  rrule?: string | undefined
+  /** `null` stops the repeats: only the one the form was opened on stays */
+  rrule?: string | null | undefined
 }
 
 /** The repeat of `event` on `day` (`YYYY-MM-DD`), at the hours of its series. */
@@ -23,7 +24,7 @@ export function repeatOn(event: PlanEvent, day: string): { start: string; end: s
 export function scopedSave(event: PlanEvent, day: string, values: RepeatValues, scope: RepeatScope): PlanChange {
   const { title, description, calendar, start, end, rrule } = values
   const fields = { title, description, calendar }
-  const rule = rrule ? { rrule } : {}
+  const rule = rrule === undefined ? {} : { rrule }
   if (scope === 'this') return { type: 'event.detach', uid: event.uid, day, start, end, fields }
   if (scope === 'following') {
     return { type: 'event.following', uid: event.uid, day, patch: { ...fields, start, end, ...rule } }

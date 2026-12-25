@@ -77,6 +77,9 @@ app) is in `calendar-sync-from.md`.
 - **SYNC-whole-day-repeat** (holds) One day of a whole-day series moved in the app becomes an event of its own in the
   plan, and one put back in the app stays a whole day.
   Pin: `packages/plan-data/src/google/google.test.ts` "a day of a whole-day series moved in Google moves in the plan; one put back there stays a whole day"
+- **SYNC-repeat-stopped** (holds) A series that stops repeating in the plan stops in the app too: the event there loses
+  its rule.
+  Pin: `packages/plan-data/src/google/google.test.ts` "a day of a whole-day series moved in Google moves in the plan; one put back there stays a whole day"
 
 ## Connections
 

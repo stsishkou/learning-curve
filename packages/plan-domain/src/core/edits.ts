@@ -53,13 +53,14 @@ export type EventPatch = Partial<
     | 'seriesDay'
     | 'pulled'
     | 'paced'
-    | 'rrule'
     | 'skip'
     | 'kind'
     | 'dayOff'
     | 'study'
   >
 > & {
+  /** How the event repeats; `null` makes it one dated event again */
+  rrule?: string | null
   /** The event's own reminder; `usual` takes it back to the lead kept for every event */
   reminder?: Reminder | 'usual'
   /** A goal drafted for the session; `null` takes it off */
@@ -302,10 +303,11 @@ export function parsePatch(value: unknown): EventPatch | null {
     patch.pulled = value.pulled
   }
   if (value.rrule !== undefined) {
-    if (typeof value.rrule !== 'string' || !WEEKLY_RULE.test(value.rrule) || !value.rrule.includes('BYDAY=')) {
+    const rule = value.rrule
+    if (rule !== null && (typeof rule !== 'string' || !WEEKLY_RULE.test(rule) || !rule.includes('BYDAY='))) {
       return null
     }
-    patch.rrule = value.rrule
+    patch.rrule = rule
   }
   if (value.reminder !== undefined) {
     if (value.reminder !== 'usual' && !isReminder(value.reminder)) return null
@@ -591,7 +593,9 @@ function parseWeekNote(raw: unknown): WeekNote | null {
 
 /** Why a patched event cannot be saved, or null when it is fine. */
 export function patchProblem(event: PlanEvent, patch: EventPatch): 'order' | 'kind' | null {
-  if (patch.kind !== undefined && !(isKindChoice(patch.kind) && takesKind(event, patch.kind))) return 'kind'
+  const { rrule: _rule, ...single } = event
+  const shape = patch.rrule === null ? single : event
+  if (patch.kind !== undefined && !(isKindChoice(patch.kind) && takesKind(shape, patch.kind))) return 'kind'
   const merged = { ...event, ...patch }
   const start = parseLocal(merged.start)
   const end = parseLocal(merged.end)
@@ -666,8 +670,12 @@ export function applyEdits(plan: Plan, edits: PlanEdits): { plan: Plan; orphans:
       .map((event) => {
         const patch = edits.events[event.uid]
         if (!patch || patchProblem(event, patch)) return event
-        const { reminder, goalDraft, ...fields } = patch
-        const next = { ...event, ...fields }
+        const { reminder, goalDraft, rrule, ...fields } = patch
+        const next = { ...event, ...fields, ...(rrule ? { rrule } : {}) }
+        if (rrule === null) {
+          delete next.rrule
+          delete next.skip
+        }
         if (reminder === 'usual') delete next.reminder
         else if (reminder !== undefined) next.reminder = reminder
         if (goalDraft === null) delete next.goalDraft

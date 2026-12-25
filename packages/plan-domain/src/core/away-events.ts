@@ -62,7 +62,7 @@ export function patchedEntry(entry: DayEntry, patch: EventPatch): DayEntry | str
   if (other !== undefined || (calendar !== undefined && calendar !== PERSONAL_CALENDAR)) {
     return `"${awayUid(entry.id)}" is a day set apart: it stays in «Личное» with its kind; change it with day.save`
   }
-  if (rrule !== undefined && untilOf(rrule) === null) {
+  if (rrule === null || (rrule !== undefined && untilOf(rrule) === null)) {
     return `"${awayUid(entry.id)}" repeats only up to a last day: change it with day.save`
   }
   const from = start === undefined ? entry.from : start.slice(0, 10)
