@@ -71,6 +71,8 @@ export function newLever(kind: WhatIfLever['kind'], plan: Plan, now: number): Wh
       const due = deadlineOf(plan, course)
       return { kind, calendar: course, day: addDays(due ?? today, 14) }
     }
+    case 'queue':
+      return { kind }
     default:
       return kind satisfies never
   }
@@ -92,6 +94,8 @@ export function leverText(lever: WhatIfLever, plan: Plan): string {
       return m.whatif_name_aside({ name: courseName(plan, lever.calendar) })
     case 'deadline':
       return m.whatif_name_deadline({ name: courseName(plan, lever.calendar), date: day(lever.day) })
+    case 'queue':
+      return m.whatif_name_queue()
     default:
       return lever satisfies never
   }

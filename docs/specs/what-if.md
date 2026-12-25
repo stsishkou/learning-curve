@@ -11,7 +11,7 @@ and then, and either keeping the lot as one step or leaving with nothing changed
 ## Terms
 
 - **lever**: one thing asked about: weekly hours from a day, days off from–to, a lighter stretch at a share, a course
-  set aside, a deadline moved. At most four stack.
+  set aside, a deadline moved, the courses one after another. At most four stack.
 - **scenario**: the changes that would make the levers real, and the plan they give, worked out in memory.
 - **now / then**: a course's finish and chance in the plan as it is, and in the scenario.
 
@@ -20,7 +20,7 @@ and then, and either keeping the lot as one step or leaving with nothing changed
 - **WIF-levers** (holds) Each lever becomes ordinary changes of the plan (`plan.budget`, `week.capacity`, `day.save`,
   `calendar.aside`, a deadline's event) in order, each over the plan the levers before it left, and a session a lower
   week or a day off pushes out goes to the nearest free slot as the free-slot placer finds it, within each week's
-  capacity (CAP-week-hard); no new kind of change and no new placing rule.
+  capacity (CAP-week-hard); no new kind of change.
   Pin: `packages/plan-domain/src/insights/what-if.test.ts` "levers become ordinary changes, finishes and chances move with them, and a lever the plan cannot make is left out (WIF-levers, WIF-chance, WIF-left-out)"
 - **WIF-left-out** (holds) A lever the plan has nothing to make of is left out and named with its reason, and the
   others go on: more hours than the budget (nothing pulls work ahead by itself), days already past, a course that is
@@ -30,6 +30,15 @@ and then, and either keeping the lot as one step or leaving with nothing changed
   day they lower each week from that day's week to twelve weeks past the last open session, at most 52, and never
   raise one.
   Pin: `packages/plan-domain/src/insights/what-if.test.ts` "levers become ordinary changes, finishes and chances move with them, and a lever the plan cannot make is left out (WIF-levers, WIF-chance, WIF-left-out)"
+- **WIF-one-by-one** (holds) The lever "one after another" hands the sessions still to start the places they stand in
+  now, the course with the nearest deadline first, then the order of the queue (SC-queue-default), so no course starts
+  before the one ahead of it has ended and each week keeps its hours. A session with no place of its length left takes
+  the next free slot; reviews and repeats stay where they are; with fewer than two courses to order the lever is left
+  out.
+  Pin: `packages/plan-domain/src/insights/start-check.test.ts` "courses about to start are held against the weeks really done, and each way out keeps the order of a course (WIF-start-check, WIF-one-by-one, WIF-order)"
+- **WIF-order** (holds) What a lever moves out of a week keeps the order of its course: the course's own places are
+  handed out again in order, so no part of a topic stands before the one it follows.
+  Pin: `packages/plan-domain/src/insights/start-check.test.ts` "courses about to start are held against the weeks really done, and each way out keeps the order of a course (WIF-start-check, WIF-one-by-one, WIF-order)"
 - **WIF-busy** (holds) A session a lever moves stands clear of the timed meetings of the person's other calendars, read
   as a re-balance reads them; one the lever leaves where it was stays, meeting or not. A calendar that does not answer
   is left out. Keep reads them again, so a meeting that came in between moves its session on.
@@ -58,6 +67,18 @@ and then, and either keeping the lot as one step or leaving with nothing changed
   column about a deadline.
   Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const WhatIfInQuietModeShowsDatesOnly"
   Why: the forecast card is not drawn in quiet mode (FO-quiet); a chance of missing a date is what it leaves out.
+
+## The check before courses start
+
+- **WIF-start-check** (holds) When a course not yet begun has its first session within the next 14 days, and the four
+  weeks from it ask on average for at least a quarter and an hour more than the last three or four worked weeks got
+  done, Plan says so once for that start: the courses, the day, the hours asked and the least and most done. It offers
+  What if with one lever filled in: the hours really done, from that day, or one course after another. «Оставить как
+  есть» is remembered on the device for that start. In quiet mode nothing is said (FO-quiet).
+  Pin: `packages/plan-domain/src/insights/start-check.test.ts` "courses about to start are held against the weeks really done, and each way out keeps the order of a course (WIF-start-check, WIF-one-by-one, WIF-order)"
+  Pin: `modules/planner/src/pages/planner/ui/PlannerPage.stories.tsx` "export const CoursesAboutToStartAskForMore"
+  Why: `docs/next-features-research.md`, 2026-12-25: three courses start on 4 January at about 12 h a week after weeks
+  that held 4 to 10. Fewer than three worked weeks say too little about the person.
 
 ## Keeping and leaving
 

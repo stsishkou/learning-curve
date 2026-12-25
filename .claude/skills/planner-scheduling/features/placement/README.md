@@ -15,7 +15,7 @@ A **placer** is any code that picks a day or a time for a session. Nine are buil
 
 - **24 Dec, B4 of the product-gaps research (approved by the owner, no words of theirs on it yet):** after a
   missed stretch the planner offers one calm way back, "Start again from today": the catch-up push, shown first, one
-  undo step, the compared options behind it (now PL-back-gentle and the rest of PL-back).
+  undo step, the compared options behind it (now PL-back-gentle, PL-back-where and PL-back-calm).
 
 - **14 Dec, ruling 17:** the one-click move takes the nearest slot within the day limit, even over the week's budget, and says so. **Ruling 18:** the free-slot button stays later-only; Take ahead pulls earlier. **Ruling 19:** after Take ahead, offer a re-balance of the rest of that course, never automatic.
 

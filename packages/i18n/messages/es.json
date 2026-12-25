@@ -3572,6 +3572,14 @@
   "into_hours_go": "Verlas en mis horas",
   "into_hours_keep": "Dejarlas donde están",
   "into_hours_after_save": "Guarda primero las horas: después las sesiones pueden pasar a ellas.",
+  "start_check_title": "Los cursos nuevos empiezan el {date}",
+  "start_check_body": "Las primeras semanas piden unas {asks} por semana. En las últimas {weeks} semanas hiciste {did} por semana.",
+  "start_check_hours": "{hours} por semana",
+  "start_check_hours_why": "Lo que consigues ahora. Los cursos terminan más tarde.",
+  "start_check_queue": "Un curso cada vez",
+  "start_check_queue_why": "Las mismas horas, con un solo curso en marcha en cada momento.",
+  "start_check_unstored": "Primero verás las fechas nuevas. Nada cambia hasta que pulses «Aplicar».",
+  "start_check_keep": "Dejarlo como está",
   "notes_tutor": "Pedir a un tutor",
   "notes_tutor_hint": "Un mensaje para tu propio asistente de chat: el curso, el tema y el objetivo de esta sesión y tu nota. Le pide preguntar y explicar, con una pista primero y la respuesta cuando la pidas. Desde aquí no se envía nada.",
   "notes_tutor_copy": "Copiar el mensaje",
@@ -3659,6 +3667,8 @@
   "whatif_kind_lighter": "Un tramo más ligero",
   "whatif_kind_aside": "Dejar un curso aparte",
   "whatif_kind_deadline": "Mover una fecha límite",
+  "whatif_kind_queue": "Un curso tras otro",
+  "whatif_queue_about": "primero el de la fecha límite más próxima, luego el orden de la cola",
   "whatif_hours": "Horas a la semana",
   "whatif_from": "desde",
   "whatif_to": "hasta",
@@ -3706,6 +3716,7 @@
   "whatif_name_lighter": "{percent}\u00a0% {from}–{to}",
   "whatif_name_aside": "{name} aparte",
   "whatif_name_deadline": "{name} para el {date}",
+  "whatif_name_queue": "un curso tras otro",
   "whatif_moved": [
     {
       "declarations": [

@@ -3648,6 +3648,14 @@
   "into_hours_go": "Показать новые места",
   "into_hours_keep": "Оставить как есть",
   "into_hours_after_save": "Сначала сохраните часы, потом занятия можно будет перенести в них.",
+  "start_check_title": "Новые курсы начинаются {date}",
+  "start_check_body": "Первые недели просят примерно {asks} в неделю. За последние {weeks} недели выходило {did} в неделю.",
+  "start_check_hours": "По {hours} в неделю",
+  "start_check_hours_why": "Столько, сколько у вас получается. Курсы закончатся позже.",
+  "start_check_queue": "По одному курсу",
+  "start_check_queue_why": "Часы те же, но в каждый момент идёт один курс.",
+  "start_check_unstored": "Сначала вы увидите новые даты. Пока вы не нажали «Применить», ничего не меняется.",
+  "start_check_keep": "Оставить как есть",
   "notes_tutor": "Спросить репетитора",
   "notes_tutor_hint": "Подсказка для вашего чат-помощника: курс, тема и цель этого занятия и ваша заметка. Она просит задавать вопросы и объяснять, сначала намёк, ответ — когда попросите. Отсюда ничего не отправляется.",
   "notes_tutor_copy": "Скопировать подсказку",
@@ -3735,6 +3743,8 @@
   "whatif_kind_lighter": "Период полегче",
   "whatif_kind_aside": "Отложить курс",
   "whatif_kind_deadline": "Сдвинуть срок",
+  "whatif_kind_queue": "Курсы по очереди",
+  "whatif_queue_about": "сначала курс с ближайшим сроком, потом по порядку очереди",
   "whatif_hours": "Часов в неделю",
   "whatif_from": "с",
   "whatif_to": "по",
@@ -3782,6 +3792,7 @@
   "whatif_name_lighter": "{percent}\u00a0% {from}–{to}",
   "whatif_name_aside": "«{name}» отложен",
   "whatif_name_deadline": "«{name}» к {date}",
+  "whatif_name_queue": "курсы по очереди",
   "whatif_moved": [
     {
       "declarations": [

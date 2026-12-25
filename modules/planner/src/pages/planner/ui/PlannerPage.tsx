@@ -1,4 +1,4 @@
-import { fmtShort } from '@lc/i18n/format'
+import { fmtDay, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   DAY,
@@ -57,7 +57,9 @@ import {
   reviewOffers,
   wayBack,
   intoHours,
+  leverHandOver,
   outsideHours,
+  startCheck,
 } from '@lc/plan-domain/insights'
 import type { IntakeAnswer } from '@lc/plan-domain/intake'
 import { previewUpdate, type UpdatePreview } from '@lc/plan-domain/protocol'
@@ -143,6 +145,7 @@ import {
   ReturnCard,
   WayBackCard,
   IntoHoursCard,
+  StartCheckCard,
   UndoBar,
 } from '../../../shared/ui'
 import { AgendaList } from '../../../widgets/agenda-list'
@@ -231,6 +234,8 @@ export interface PlannerAbilities {
    * page is to start its stopwatch as it opens, as Continue now does
    */
   focus?: ((uid: string, start?: boolean | 'reopen') => void) | undefined
+  /** Present when the host has the Courses page: opens What if there with the lever this word names (`leverHandOver`) */
+  whatIf?: ((lever: string) => void) | undefined
   /** Present when the host keeps the person's notes on their sessions: the card of a session shows and edits them */
   notes?: NotesSource | undefined
   /**
@@ -312,6 +317,7 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     rebalance,
     focus: onFocus,
     notes: notesSource,
+    whatIf: openWhatIf,
   } = abilities ?? {}
   const { renderActions, renderExport, renderShare, commands, next: nextUp } = slots ?? {}
   const now = useNow()
@@ -726,6 +732,12 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
     [wholePlan, now, noticing, canEdit],
   )
   const [hoursFull, setHoursFull] = useState('')
+  // Courses about to start against the weeks really done: asked once for each start (WIF-start-check).
+  const startAnswered = useAnswered('learning-curve:start-check')
+  const starting = useMemo(
+    () => (now === null || !noticing || !canEdit || !openWhatIf ? null : startCheck(wholePlan, now)),
+    [wholePlan, now, noticing, canEdit, openWhatIf],
+  )
   // Last week, while it had sessions and has no review kept yet.
   const lastMonday = today === null ? null : mondayOf(today) - 7 * DAY
   const lastWeekOpen = useMemo(
@@ -1201,6 +1213,24 @@ export function PlannerPage({ plan: hostPlan, url, abilities, slots }: PlannerPa
                 full={hoursFull === hoursKey}
                 onShow={() => void showInHours()}
                 onKeep={() => hoursAnswered.add(hoursKey)}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(starting && openWhatIf && !startAnswered.has(starting.key)
+      ? [
+          {
+            key: 'start-check',
+            title: m.start_check_title({ date: fmtDay(parseLocal(`${starting.from}T00:00`)) }),
+            bar: (
+              <StartCheckCard
+                check={starting}
+                onLook={(lever) => {
+                  const word = leverHandOver(lever)
+                  if (word !== null) openWhatIf(word)
+                }}
+                onKeep={() => startAnswered.add(starting.key)}
               />
             ),
           },

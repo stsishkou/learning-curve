@@ -102,7 +102,7 @@ export interface Fit {
 /**
  * The weeks of `mondays` held to their capacity (`weekBudget`): the sessions each can no longer hold, taken from the
  * courses that can best afford it (no deadline, then the later deadline, then the lower priority; within a course the
- * latest first) and only those still to come, go to the nearest free slots from `now` on, so that no week, these
+ * latest first) and only those still to come, go to the nearest free slots of the weeks after it, so that no week, these
  * included, ends above its capacity and the plan ends later (CAP-week-hard). Other placers that may lay work on a lowered week call
  * it after they move.
  */
@@ -139,7 +139,8 @@ export function fitWeeks(plan: Plan, mondays: readonly number[], now: number, bu
     const placed = placeOnward(
       standing,
       leaving.toSorted((a, b) => a.s - b.s),
-      now,
+      // A later week: an earlier one would pull work the person has not reached yet towards today.
+      Math.max(now, monday + 7 * DAY),
       busy,
     )
     moves.push(...placed.moves)

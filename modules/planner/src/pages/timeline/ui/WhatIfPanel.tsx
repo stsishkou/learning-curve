@@ -41,7 +41,9 @@ interface Props {
   onLeave: () => void
 }
 
-const KINDS: WhatIfLever['kind'][] = ['hours', 'off', 'lighter', 'aside', 'deadline']
+const KINDS: WhatIfLever['kind'][] = ['hours', 'off', 'lighter', 'queue', 'aside', 'deadline']
+/** What says the same thing twice when stacked twice */
+const ONCE: ReadonlySet<WhatIfLever['kind']> = new Set(['hours', 'queue'])
 const SHARES = [0.25, 0.5, 0.75]
 const NONE: ReadonlySet<string> = new Set()
 
@@ -60,6 +62,8 @@ const kindName = (kind: WhatIfLever['kind']): string => {
       return m.whatif_kind_aside()
     case 'deadline':
       return m.whatif_kind_deadline()
+    case 'queue':
+      return m.whatif_kind_queue()
     default:
       return kind satisfies never
   }
@@ -190,7 +194,7 @@ export function WhatIfPanel({ plan, now, source, initial, onLevers, autoShow, on
           >
             <option value="">{m.whatif_add_pick()}</option>
             {KINDS.map((kind) => (
-              <option key={kind} value={kind} disabled={kind === 'hours' && levers.some((l) => l.kind === 'hours')}>
+              <option key={kind} value={kind} disabled={ONCE.has(kind) && levers.some((l) => l.kind === kind)}>
                 {kindName(kind)}
               </option>
             ))}
@@ -327,6 +331,8 @@ function LeverFields(props: {
           {date(m.whatif_to(), lever.day, (day) => onChange({ ...lever, day }))}
         </>
       )
+    case 'queue':
+      return <span className="text-muted">{m.whatif_queue_about()}</span>
     default:
       return lever satisfies never
   }

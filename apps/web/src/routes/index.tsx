@@ -240,6 +240,7 @@ function PlannerRoute() {
               },
             }
           }),
+        whatIf: (lever) => void router.navigate({ to: '/timeline', search: { whatIf: lever } }),
         focus: (session, ask) =>
           void router.navigate({
             to: '/focus',

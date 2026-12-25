@@ -41,7 +41,7 @@ in [rebalance-room.md](rebalance-room.md).
   its capacity; moving them is a choice kept on by default, and what no slot within 120 days takes stays. The
   sessions that leave are taken from the courses that can best afford it: a course with no deadline before one with a
   deadline, a later deadline before a nearer one, then the lower priority (`queueOrder`); within one course the latest
-  first, so the parts of a topic keep their order. A course with the nearest deadline gives up sessions only when no
+  first, so the parts of a topic keep their order. None goes to an earlier week than the one it leaves. A course with the nearest deadline gives up sessions only when no
   other course has any left.
   Pin: `packages/plan-domain/src/insights/capacity.test.ts` "a week over its capacity gives up the sessions of a course with no deadline before one with a deadline (CAP-week-moves)"
   Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const AWeekAtAFractionIsSetAndCleared"

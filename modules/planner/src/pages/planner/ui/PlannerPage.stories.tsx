@@ -49,7 +49,15 @@ import {
   weekday,
   ymd,
 } from '@lc/plan-domain'
-import { fixtureEdited, fixtureNow, fixturePlan, fixtureWeek, itemAt } from '@lc/plan-domain/fixtures'
+import {
+  fixtureEdited,
+  fixtureNow,
+  fixturePlan,
+  fixtureWeek,
+  fixtureWorked,
+  fixtureWorkedNow,
+  itemAt,
+} from '@lc/plan-domain/fixtures'
 import { pullStep } from '@lc/plan-domain/focus'
 import { conflictOffers, restRatio } from '@lc/plan-domain/insights'
 import type { SessionNote } from '@lc/plan-domain/notes'
@@ -2220,6 +2228,42 @@ export const SessionsIntoTheHoursFromSettingsOnAPhone: Story = {
     await waitFor(() => expect(canvasElement.querySelector('[data-preview="sheet"]')).toBeVisible())
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
     await waitFor(() => expect(args.url.onSearchChange).toHaveBeenCalledWith({ intoHours: undefined }))
+  },
+}
+
+/** Courses that start soon and ask for more than the last weeks held: What if opens with a way out, or the card goes. */
+export const CoursesAboutToStartAskForMore: Story = {
+  globals: PHONE,
+  beforeEach: () => {
+    const restore = clockAt(fixtureWorkedNow + 2 * DAY)()
+    localStorage.removeItem('learning-curve:start-check')
+    return restore
+  },
+  args: {
+    plan: {
+      view: { ...viewOf('owner', []), plan: fixtureWorked(0.4) },
+      change: fn(async () => {}),
+      changeAll: fn(async () => {}),
+      travel: fn(async () => 'stored' as const),
+      ...historyCalls(),
+    },
+    abilities: { whatIf: fn() },
+  },
+  play: async ({ canvasElement, args }) => {
+    const notices = region(canvasElement, 'notices')
+    if (!notices) throw new Error('no notices')
+    const card = await waitFor(async () => {
+      const folded = within(notices).queryByRole('button', { expanded: false })
+      if (folded) await userEvent.click(folded)
+      const found = notices.querySelector<HTMLElement>('[data-start-check]')
+      if (!found) throw new Error('no card')
+      return found
+    })
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth)
+    await userEvent.click(within(card).getByRole('button', { name: m.start_check_queue() }))
+    await expect(args.abilities?.whatIf).toHaveBeenCalledWith('queue')
+    await userEvent.click(within(card).getByRole('button', { name: m.start_check_keep() }))
+    await waitFor(() => expect(notices.querySelector('[data-start-check]')).toBeNull())
   },
 }
 

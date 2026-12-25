@@ -13,6 +13,7 @@ import { weekBudget, weeklyHours } from '../core/weekly-hours'
 import { fitWeeks } from './capacity'
 import { calendarLanes, type CalendarLane } from './lanes'
 import { finishOdds } from './odds'
+import { comingSessions, lengthOf, oneByOne, onMeeting } from './one-by-one'
 import { courseTarget, gapTo } from './schedule'
 
 /**
@@ -30,6 +31,8 @@ export type WhatIfLever =
   | { kind: 'aside'; calendar: string }
   /** The deadline of the course `calendar` on the day `day` */
   | { kind: 'deadline'; calendar: string; day: string }
+  /** The courses one after another instead of side by side */
+  | { kind: 'queue' }
 
 /** The most levers one scenario stacks */
 export const WHAT_IF_LEVERS_MOST = 4
@@ -103,8 +106,10 @@ export function parseLevers(input: unknown): WhatIfLever[] {
         return { kind, calendar: course() }
       case 'deadline':
         return { kind, calendar: course(), day: day('day') }
+      case 'queue':
+        return { kind }
       default:
-        throw new Error(`${where}: kind is hours, off, lighter, aside or deadline`)
+        throw new Error(`${where}: kind is hours, off, lighter, aside, deadline or queue`)
     }
   })
 }
@@ -142,8 +147,33 @@ function settle(before: Plan, after: Plan, busy: BusyBlock[], now: number): Plan
     return hours > room + 1e-9 && worse ? [monday] : []
   })
   if (!weeks.length) return []
-  const { sessionMoves } = fitWeeks(after, weeks, now, busy)
-  return sessionMoves.length ? [{ type: 'events.move', moves: sessionMoves }] : []
+  const moves = inCourseOrder(after, fitWeeks(after, weeks, now, busy).sessionMoves, now, busy)
+  return moves.length ? [{ type: 'events.move', moves }] : []
+}
+
+/**
+ * The same places, handed out so that each course that gave up sessions keeps its order (WIF-order): what leaves a
+ * week lands past the sessions that follow it in the course, which then move up a place each.
+ */
+function inCourseOrder(plan: Plan, moves: readonly SessionMove[], now: number, busy: BusyBlock[]): SessionMove[] {
+  const to = new Map(moves.filter((move) => move.day === undefined).map((move) => [move.uid, move]))
+  const out = moves.filter((move) => move.day !== undefined)
+  const courses = new Set(plan.events.filter((e) => to.has(e.uid)).map((e) => e.calendar))
+  for (const calendar of courses) {
+    // A session left standing on a meeting keeps that place: it is not one to hand to another (WIF-busy).
+    const sessions = comingSessions(plan, calendar, now).filter((e) => to.has(e.uid) || !onMeeting(e, busy))
+    const places = sessions
+      .map((e) => to.get(e.uid) ?? { uid: e.uid, start: e.start, end: e.end })
+      .toSorted((a, b) => a.start.localeCompare(b.start))
+    for (const event of sessions) {
+      const at = places.findIndex((place) => lengthOf(place) === lengthOf(event))
+      const [place] = at === -1 ? [] : places.splice(at, 1)
+      if (place && place.start !== event.start) out.push({ uid: event.uid, start: place.start, end: place.end })
+      to.delete(event.uid)
+    }
+  }
+  // A review keeps the place it was given: it follows days, not parts.
+  return [...out, ...to.values()]
 }
 
 /**
@@ -181,7 +211,12 @@ function clearMeetings(before: Plan, after: Plan, busy: BusyBlock[]): PlanChange
  * off, a course set aside, a deadline, and the free-slot placer for the sessions a lower week or a day off pushes
  * out. A lever it cannot make says why in `left`.
  */
-function leverChanges(plan: Plan, lever: WhatIfLever, now: number): PlanChange[] | LeftOut['reason'] {
+function leverChanges(
+  plan: Plan,
+  lever: WhatIfLever,
+  now: number,
+  busy: BusyBlock[],
+): PlanChange[] | LeftOut['reason'] {
   const today = ymd(now)
   switch (lever.kind) {
     case 'hours': {
@@ -228,6 +263,10 @@ function leverChanges(plan: Plan, lever: WhatIfLever, now: number): PlanChange[]
       const change = deadlineChange(plan, lever.calendar, lever.day)
       return change ? [change] : 'no-change'
     }
+    case 'queue': {
+      const moves = oneByOne(plan, now, busy)
+      return moves.length ? [{ type: 'events.move', moves }] : 'no-change'
+    }
     default:
       return lever satisfies never
   }
@@ -252,7 +291,7 @@ export function whatIfScenario(
   const changes: PlanChange[] = []
   const left: LeftOut[] = []
   for (const [index, lever] of levers.entries()) {
-    const made = leverChanges(standing, lever, now)
+    const made = leverChanges(standing, lever, now, from?.busy ?? [])
     if (typeof made === 'string') {
       left.push({ index, reason: made })
       continue
@@ -371,20 +410,40 @@ export function whatIfReport(plan: Plan, after: Plan, levers: readonly WhatIfLev
 }
 
 /**
- * A lever as the one word a link carries to open the sandbox with it filled in (`?whatIf=`): only the two the forecast's
- * advice makes, a later date and a course set aside (WIF-advice).
+ * A lever as the one word a link carries to open the sandbox with it filled in (`?whatIf=`): the two the forecast's
+ * advice makes, a later date and a course set aside (WIF-advice), and the two of the check before courses start, fewer
+ * hours from a day and one course after another (WIF-start-check).
  */
 export function leverHandOver(lever: WhatIfLever): string | null {
-  if (lever.kind === 'aside') return `aside:${lever.calendar}`
-  return lever.kind === 'deadline' ? `deadline:${lever.calendar}:${lever.day}` : null
+  switch (lever.kind) {
+    case 'aside':
+      return `aside:${lever.calendar}`
+    case 'deadline':
+      return `deadline:${lever.calendar}:${lever.day}`
+    case 'hours':
+      return lever.from === undefined ? null : `hours:${lever.perWeek}:${lever.from}`
+    case 'queue':
+      return 'queue'
+    case 'off':
+    case 'lighter':
+      return null
+    default:
+      return lever satisfies never
+  }
 }
 
 /** The lever a hand-over names; null for any other text, which a link must not be able to make into more. */
 export function leverOfHandOver(text: string): WhatIfLever | null {
-  const deadline = /^deadline:(.+):(\d{4}-\d{2}-\d{2})$/.exec(text)
-  if (deadline?.[1] !== undefined && deadline[2] !== undefined && isDay(deadline[2])) {
-    return { kind: 'deadline', calendar: deadline[1], day: deadline[2] }
+  if (text === 'queue') return { kind: 'queue' }
+  const [kind = '', ...rest] = text.split(':')
+  const day = rest.at(-1)
+  const about = rest.slice(0, -1).join(':')
+  try {
+    if (kind === 'aside' && rest.length) return { kind, calendar: rest.join(':') }
+    if (kind === 'hours') return parseLevers([{ kind, perWeek: Number(about), from: day }])[0] ?? null
+    if (kind === 'deadline') return parseLevers([{ kind, calendar: about, day }])[0] ?? null
+  } catch {
+    return null
   }
-  const aside = /^aside:(.+)$/.exec(text)
-  return aside?.[1] === undefined ? null : { kind: 'aside', calendar: aside[1] }
+  return null
 }

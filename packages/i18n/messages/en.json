@@ -3502,6 +3502,14 @@
   "into_hours_go": "See them in my hours",
   "into_hours_keep": "Leave them where they are",
   "into_hours_after_save": "Save the hours first: then they can move in.",
+  "start_check_title": "New courses start on {date}",
+  "start_check_body": "The first weeks ask for about {asks} a week. Over the last {weeks} weeks you did {did} a week.",
+  "start_check_hours": "{hours} a week",
+  "start_check_hours_why": "What you manage now. The courses finish later.",
+  "start_check_queue": "One course at a time",
+  "start_check_queue_why": "The same hours, with one course running at any moment.",
+  "start_check_unstored": "You see the new dates first. Nothing changes until you press Apply.",
+  "start_check_keep": "Leave it as it is",
   "notes_tutor": "Ask a tutor",
   "notes_tutor_hint": "A prompt for your own chat assistant: this session’s course, topic, goal and your note. It asks to quiz and explain, with a hint first and the answer when you ask. Nothing is sent from here.",
   "notes_tutor_copy": "Copy the prompt",
@@ -3589,6 +3597,8 @@
   "whatif_kind_lighter": "A lighter stretch",
   "whatif_kind_aside": "Set a course aside",
   "whatif_kind_deadline": "Move a deadline",
+  "whatif_kind_queue": "One course after another",
+  "whatif_queue_about": "the nearest deadline first, then the order of the queue",
   "whatif_hours": "Hours a week",
   "whatif_from": "from",
   "whatif_to": "to",
@@ -3636,6 +3646,7 @@
   "whatif_name_lighter": "{percent}\u00a0% {from}–{to}",
   "whatif_name_aside": "{name} aside",
   "whatif_name_deadline": "{name} by {date}",
+  "whatif_name_queue": "one course after another",
   "whatif_moved": [
     {
       "declarations": [

@@ -116,7 +116,10 @@ export function TimelinePage(props: Props) {
     const saved = savedLevers() ?? []
     const handed = props.whatIfHandOver
     if (handed) {
-      setLevers([...saved, handed].slice(-WHAT_IF_LEVERS_MOST))
+      // Hours and the order of the courses are said once: the link's word stands in for the one kept.
+      const once = handed.kind === 'hours' || handed.kind === 'queue'
+      const kept = once ? saved.filter((lever) => lever.kind !== handed.kind) : saved
+      setLevers([...kept, handed].slice(-WHAT_IF_LEVERS_MOST))
       setAutoShow(true)
       props.onWhatIfHandOverTaken?.()
     } else if (saved.length) setLevers(saved)
