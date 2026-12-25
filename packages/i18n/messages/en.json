@@ -2526,6 +2526,7 @@
   "push_hint": "A notification on this device before a session starts, even when the planner is not open. On an iPhone, first add the planner to the Home Screen (Share, then Add to Home Screen) and open it from there.",
   "push_turn_on": "Notify this device",
   "push_turn_off": "Stop notifying this device",
+  "push_working": "Connecting this device. The first time can take up to a minute.",
   "push_on": "This device gets a reminder before each start.",
   "push_denied": "The browser does not allow notifications for this site. Allow them in the site settings, then try again.",
   "push_unsupported": "This browser cannot receive them. On an iPhone, add the planner to the Home Screen first and open it from there.",

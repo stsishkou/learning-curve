@@ -135,6 +135,8 @@ stopwatch's rules are in the tests of `packages/plan-domain/src/focus/`.
   Pin: `apps/web/src/routes/settings.tsx` "owner ? pushReminders : undefined"
 - **PH-push-press** (holds) **Notify this device** asks the browser's permission and registers the worker on that press
   and not before; pressed again as **Stop notifying this device** it removes the device and its subscription.
+  While the browser waits for its push service the button is off and a line says so.
+  Pin: `apps/web/src/shell/PushReminders.tsx` "setPhase('working')"
   Pin: `apps/web/src/shell/PushReminders.tsx` "await Notification.requestPermission()"
   Pin: `modules/planner/src/pages/settings/ui/SettingsPage.stories.tsx` "export const DeviceRemindersSitBesideTheLead: Story"
   Why: an iPhone delivers Web Push only to an app on the Home Screen, and only after a permission asked from a press.

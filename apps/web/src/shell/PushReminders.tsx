@@ -7,7 +7,7 @@ import { getPushStatus, removePush, savePush } from '#/server/push'
 
 import { applicationServerKey, browserCanPush, WORKER_URL } from './push-subscription'
 
-type Phase = 'checking' | 'absent' | 'unsupported' | 'off' | 'on' | 'denied' | 'failed'
+type Phase = 'checking' | 'absent' | 'unsupported' | 'off' | 'working' | 'on' | 'denied' | 'failed'
 
 /**
  * Reminders that reach this device with the app closed: shown only where the host has VAPID keys and the person may
@@ -62,6 +62,8 @@ export function PushReminders({ lead }: { lead: number }) {
   }, [phase, lead, locale])
 
   async function turnOn() {
+    // A browser's first subscription waits for its push service: 25 seconds in a new Chrome profile.
+    setPhase('working')
     try {
       if ((await Notification.requestPermission()) !== 'granted') {
         setPhase('denied')
@@ -110,13 +112,15 @@ export function PushReminders({ lead }: { lead: number }) {
   const say =
     phase === 'on'
       ? m.push_on()
-      : phase === 'denied'
-        ? m.push_denied()
-        : phase === 'unsupported'
-          ? m.push_unsupported()
-          : phase === 'failed'
-            ? m.push_failed()
-            : ''
+      : phase === 'working'
+        ? m.push_working()
+        : phase === 'denied'
+          ? m.push_denied()
+          : phase === 'unsupported'
+            ? m.push_unsupported()
+            : phase === 'failed'
+              ? m.push_failed()
+              : ''
   return (
     <section aria-labelledby="push-title" className="grid gap-2 text-[0.84375rem]">
       <h4 id="push-title" className="font-medium">
@@ -125,12 +129,19 @@ export function PushReminders({ lead }: { lead: number }) {
       <p className="text-[0.78125rem] text-pretty text-muted">{m.push_hint()}</p>
       {phase !== 'unsupported' && (
         <div>
-          <Button type="button" onClick={() => void (phase === 'on' ? turnOff() : turnOn())}>
+          <Button
+            type="button"
+            disabled={phase === 'working'}
+            onClick={() => void (phase === 'on' ? turnOff() : turnOn())}
+          >
             {phase === 'on' ? m.push_turn_off() : m.push_turn_on()}
           </Button>
         </div>
       )}
-      <p role="status" className={phase === 'on' ? 'text-done-ink' : 'text-today-ink'}>
+      <p
+        role="status"
+        className={phase === 'on' ? 'text-done-ink' : phase === 'working' ? 'text-muted' : 'text-today-ink'}
+      >
         {say}
       </p>
     </section>

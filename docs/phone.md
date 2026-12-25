@@ -75,6 +75,9 @@ closed"); without them Settings shows nothing about it.
 3. **Android and desktop Chrome, Edge, Firefox:** press the button in a tab or in the installed app; nothing else is
    needed. The desktop window (`apps/desktop`) shows no button where its webview has no push, and is not changed.
 
+Tried for real on 26 Dec 2026 with a throwaway key pair and a demo plan: Chrome and Edge on a Mac got the reminder within ten
+seconds of the switch going on. A new browser profile took 25 seconds to turn it on the first time. An iPhone is not tried yet.
+
 Which lead a device uses is the **Remind before a start** choice of that browser, kept with the device when it is set
 (and an event's own reminder wins, as in the tab). The notification's language is the page's at that time. If the tab is
 open as well, the tab's notification and the pushed one share a tag, so the device shows one. A press on it opens the
