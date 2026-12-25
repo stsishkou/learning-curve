@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Hint,
-  Kbd,
   Menu,
   MoveHorizontal,
   PanelRight,
@@ -201,19 +200,17 @@ export function PlannerToolbar({
           )}
         </div>
         {/* As tall with New event as without it, so the calendar stays put while a change is shown. */}
-        <div data-row="actions" className="ml-auto flex min-h-10 items-center gap-1.5 md:flex-[1_1_auto]">
-          {/* The search takes what the actions leave of their line, as a field; short of room it is its icon. */}
-          <div className="@container mr-auto hidden max-w-[420px] min-w-10 flex-[1_1_40px] md:block">
-            <Button
-              className="flex w-full items-center gap-2 px-3! text-muted @max-[6rem]:[&>.lc-label]:sr-only [&>kbd]:ml-auto @max-[9.5rem]:[&>kbd]:hidden"
-              icon={<Search size={15} aria-hidden className="flex-none" />}
-              label={m.search()}
-              data-tip={`${m.palette_title()} · ${mod} K`}
-              onClick={onSearch}
-            >
-              <Kbd>{mod} K</Kbd>
-            </Button>
-          </div>
+        <div data-row="actions" className="ml-auto flex min-h-10 items-center gap-1.5">
+          {/* A button, not a field: the search is typed in the panel it opens. */}
+          <button
+            type="button"
+            className={`${STEP} max-md:hidden`}
+            aria-label={m.search()}
+            data-tip={`${m.palette_title()} · ${mod} K`}
+            onClick={onSearch}
+          >
+            <Search size={17} aria-hidden />
+          </button>
           <Hint title={m.help_event_title()} text={m.help_event()} />
           {history && (
             <div role="group" aria-label={m.history()} className="hidden gap-1.5 md:flex">
