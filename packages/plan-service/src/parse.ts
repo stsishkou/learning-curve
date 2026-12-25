@@ -1,11 +1,14 @@
 import {
   DAY,
+  HISTORY_LIMIT,
   feedAddress,
   isCalendarProvider,
   isConnectionId,
   isPlan,
   parseChange,
+  parseLocal,
   TIDY_RECIPES,
+  ymd,
   type CalendarProvider,
   type Plan,
   type PlanChange,
@@ -13,7 +16,8 @@ import {
 } from '@lc/plan-domain'
 import { isShareLevel } from '@lc/plan-domain/ics'
 import { parseLevers, type WhatIfLever } from '@lc/plan-domain/insights'
-import { parseRebalanceRequest, type RebalanceRequest } from '@lc/plan-domain/rebalance'
+import type { FreeTimeQuery, HistoryQuery } from '@lc/plan-domain/protocol'
+import { defaultStudyHours, parseRebalanceRequest, type RebalanceRequest } from '@lc/plan-domain/rebalance'
 import type { CalendarChoice } from '@lc/plan-domain/sync'
 
 import type { PlanFileSave } from './services/library'
@@ -64,6 +68,87 @@ export function parseChangesOver(input: unknown): { changes: PlanChange[]; over:
 export function parseCursor(input: unknown): number {
   if (typeof input !== 'number' || !Number.isInteger(input) || input < 0) throw new Error('A step is required')
   return input
+}
+
+/** A whole number from `min` to `max`, given as a number or as the text of a query parameter; none when left out */
+function whole(value: unknown, name: string, min: number, max: number): number | undefined {
+  if (value === undefined || value === '') return undefined
+  const n = typeof value === 'string' ? Number(value) : value
+  if (typeof n !== 'number' || !Number.isInteger(n) || n < min || n > max) {
+    throw new Error(`${name} must be a whole number from ${min} to ${max}`)
+  }
+  return n
+}
+
+/** A count from 1 to the history's length */
+const stepCount = (value: unknown, name: string) => whole(value, name, 1, HISTORY_LIMIT)
+
+/** A day, YYYY-MM-DD, that the calendar has; none when left out */
+function calendarDay(value: unknown, name: string): string | undefined {
+  if (value === undefined || value === '') return undefined
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || ymd(parseLocal(`${value}T00:00`)) !== value) {
+    throw new Error(`${name} must be a day, YYYY-MM-DD`)
+  }
+  return value
+}
+
+/** What a history report lists, from a tool's arguments or a route's query: after `since`, the newest `last`. */
+export function parseHistoryQuery(input: unknown): HistoryQuery {
+  const { since, last, changes } = fields(input)
+  if (since !== undefined && typeof since !== 'string') throw new Error('since must be an ISO date and time')
+  return {
+    since: optional(since),
+    last: stepCount(last, 'last'),
+    changes: changes === true || changes === '1' || changes === 'true',
+  }
+}
+
+/** An undo or a redo: the revision the history was read at, and how many steps, one when not given. */
+export function parseHistoryStep(input: unknown): { over: string; steps: number } {
+  const { revision: over, steps } = fields(input)
+  return { over: text(over, 'The revision'), steps: stepCount(steps, 'steps') ?? 1 }
+}
+
+/** A move along the history over HTTP: the step to go to, and the revision the history was read at. */
+export function parseHistoryTravel(input: unknown): { to: number; over: string } {
+  const { to, revision: over } = fields(input)
+  return { to: parseCursor(to), over: text(over, 'The revision') }
+}
+
+/**
+ * What free time to look for, from a tool's arguments or a route's query: a length of 5 minutes to 12 hours, or an
+ * event to find a new time for, over 1 to 90 days, at most 10 offers.
+ */
+export function parseFreeTimeQuery(input: unknown): FreeTimeQuery {
+  const { minutes, uid, from, days, count, hour } = fields(input)
+  if (uid !== undefined && typeof uid !== 'string') throw new Error('uid must be the uid of an event')
+  const query: FreeTimeQuery = {
+    minutes: whole(minutes, 'minutes', 5, 720),
+    uid: optional(uid),
+    from: calendarDay(from, 'from'),
+    days: whole(days, 'days', 1, 90),
+    count: whole(count, 'count', 1, 10),
+    hour: whole(hour, 'hour', 0, 23),
+  }
+  if (query.minutes === undefined && query.uid === undefined) throw new Error('minutes or uid is required')
+  return query
+}
+
+/** The longest line a quick add reads */
+const QUICK_MAX = 500
+
+/**
+ * The line of a quick add and the calendar it may name, from a request body: JSON `{ "text", "calendar" }` when its
+ * type says so, else the whole body as the line.
+ */
+export function parseQuickLine(body: string, type: string | null): { text: string; calendar: string | undefined } {
+  const json = type?.includes('json') === true
+  const value: unknown = json ? JSON.parse(body) : { text: body }
+  const { text: line, calendar } = fields(value)
+  if (typeof line !== 'string' || !line.trim()) throw new Error('text is required: a title and a time')
+  if (line.length > QUICK_MAX) throw new Error(`text must be at most ${QUICK_MAX} characters`)
+  if (calendar !== undefined && typeof calendar !== 'string') throw new Error('calendar must be the id of a calendar')
+  return { text: line.trim(), calendar: optional(calendar) }
 }
 
 /**
@@ -171,6 +256,51 @@ export function parseRebalanceInput(input: unknown): { plan: Plan; request: Reba
   const request = 'request' in input ? input.request : undefined
   const options = 'options' in input && input.options === true
   return { plan: input.plan, request: parseRebalanceRequest(request, input.plan), options }
+}
+
+/** A further course of `also` in the request's own words; anything else is left for the request to refuse. */
+const courseFromTool = (course: unknown): unknown => {
+  if (typeof course !== 'object' || course === null) return course
+  const field = (name: string): unknown => (name in course ? Reflect.get(course, name) : undefined)
+  return {
+    calendar: field('calendar'),
+    deadline: field('deadline'),
+    target: { mode: field('mode'), perDay: field('perDay') },
+  }
+}
+
+/**
+ * A re-balance asked for by a tool or a route, checked against the plan as the dialog's request is: `calendar` and
+ * `from`; `mode` with `perDay` or `deadline`; `overBudget`; the room as `hoursFrom`, `hoursTo` (the plan's usual hours
+ * fill the one left out) and `days`. Named hours or days take the sessions outside them in, unless `keepOutside`.
+ */
+export function parseRebalanceArgs(input: unknown, plan: Plan): RebalanceRequest {
+  const { calendar, from, mode, perDay, deadline, overBudget, hoursFrom, hoursTo, days, keepOutside, also, freeze } =
+    fields(input)
+  const { repair } = fields(input)
+  const usual = defaultStudyHours(plan)
+  const hours =
+    hoursFrom === undefined && hoursTo === undefined
+      ? undefined
+      : { from: hoursFrom ?? usual.from, to: hoursTo ?? usual.to }
+  // Left out, the plan decides: its own study time, or hours and days named here, take the sessions in.
+  const intoHours = keepOutside === true ? false : undefined
+  return parseRebalanceRequest(
+    {
+      calendar,
+      from,
+      deadline,
+      overBudget,
+      target: { mode, perDay },
+      hours,
+      days,
+      intoHours,
+      freeze,
+      repair,
+      also: Array.isArray(also) ? also.map(courseFromTool) : also,
+    },
+    plan,
+  )
 }
 
 /** A calendar app the plan can be kept in, named in a route or a request. */

@@ -89,8 +89,19 @@ function takenOn(plan: Plan, day: number, spans: readonly WindowSpan[], busy: Bu
   ]
 }
 
-/** `freeSlots`; with `alone`, a study day past the limit is taken when the session is the day's only study. */
-function search(plan: Plan, options: FreeSlotOptions, alone: boolean): FreeSlots {
+/** The first free slot of one study day, and what it does to the week. */
+export interface DaySlot extends FreeSlot {
+  /** Study hours of the slot's week with the slot in it */
+  weekHours: number
+  /** The week stays inside its budget, or gains nothing from the slot */
+  fits: boolean
+}
+
+/**
+ * The first free slot of each day, day by day, with the rules of `freeSlots`; with `alone`, a study day past the
+ * limit is taken when the session is the day's only study.
+ */
+export function* daySlots(plan: Plan, options: FreeSlotOptions, alone = false): Generator<DaySlot> {
   const { from, length, except, busy = [], days = FREE_SLOT_DAYS, hours } = options
   const windows = plan.meta.studyTime ? windowsByDay(plan.meta.studyTime) : null
   const byDay = windowsByDay(plan.meta.studyTime ?? [])
@@ -99,7 +110,6 @@ function search(plan: Plan, options: FreeSlotOptions, alone: boolean): FreeSlots
   const after = except ? Math.max(from, except.s + 1) : from
   const first = Math.ceil(after / STEP) * STEP
   const preferred = options.preferHour
-  let sooner: FreeSlots['sooner'] = null
   const blocked = blockedDays(plan, options.calendar)
   for (let day = startOfDay(after); day < startOfDay(after) + days * DAY; day += DAY) {
     const spans = spansOn(windows, day)
@@ -117,7 +127,6 @@ function search(plan: Plan, options: FreeSlotOptions, alone: boolean): FreeSlots
     const weekHours = before - own + length / HOUR
     // A week over the budget still takes what adds nothing to it: a session moved inside its own week.
     const fits = weekHours <= Math.max(weekBudget(plan, week), before)
-    if (!fits && sooner) continue
     const taken = takenOn(plan, day, spans, busy, except?.uid)
     const starts = spans.flatMap(({ open, close }) =>
       Array.from(
@@ -134,11 +143,21 @@ function search(plan: Plan, options: FreeSlotOptions, alone: boolean): FreeSlots
       starts.sort((a, b) => score(b) - score(a))
     }
     const s = starts.find((start) => start >= first && !taken.some((t) => t.s < start + length && start < t.e))
-    if (s === undefined) continue
+    if (s !== undefined) yield { s, e: s + length, weekHours, fits }
+  }
+}
+
+/** `freeSlots`; with `alone`, a study day past the limit is taken when the session is the day's only study. */
+function search(plan: Plan, options: FreeSlotOptions, alone: boolean): FreeSlots {
+  let sooner: FreeSlots['sooner'] = null
+  for (const { fits, ...slot } of daySlots(plan, options, alone)) {
     if (fits) {
-      return { inside: { s, e: s + length }, sooner: sooner && mondayOf(sooner.s) < week ? sooner : null }
+      return {
+        inside: { s: slot.s, e: slot.e },
+        sooner: sooner && mondayOf(sooner.s) < mondayOf(slot.s) ? sooner : null,
+      }
     }
-    sooner = { s, e: s + length, weekHours }
+    sooner ??= slot
   }
   return { inside: null, sooner }
 }

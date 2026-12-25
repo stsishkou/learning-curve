@@ -753,6 +753,7 @@
   "history_week_dates": "{from} – {to}",
   "history_week_note": "«{note}»",
   "history_tag_detour": "петля",
+  "history_by_assistant": "Сделано ИИ-ассистентом",
   "history_tag_detour_hint": "План вернулся к тому, с чего начинали: эти изменения гасят друг друга",
   "history_auto_replan": "Перед перепланированием",
   "history_auto_update": "Перед обновлением",

@@ -36,7 +36,7 @@ Reviewed: 2026-12-15 at ae6cafb8. Source of truth:
   An end time before the start moves the end date to the next day and says so with the length; a new start keeps the length (`moveFrom` and `moveTo` in `EventForm.tsx`). Move to and the time arrows step over midnight too.
 - **An event's own reminder** (6 Dec): the form of a timed event has a Reminder field: as usual, none, at the start, or 5 min to a day before. It is `PlanEvent.reminder` (minutes or `off`; absent takes the usual lead), set by `event.add` and `event.patch` (`"usual"` gives it up) and in the update protocol. `reminderLead` in `core/reminder.ts` is the one reader: the browser notifications (`useReminders`) and the `.ics` alarm, which goes out for an event with its own reminder whatever the export's tick says. On a repeat it holds for the whole series and is stored without the this-or-all question. Settings switches the notifications on and sets the usual lead; both stay per browser.
 - **Drag on empty time** in the week grid to draw a new event.
-- **Quick add** reads a typed phrase (`parseQuickEvent`).
+- **Quick add** reads a typed phrase (`parseQuickEvent`). In the palette it opens the event form; `POST /api/plan-quick` (`quickUpdate` in `packages/plan-domain/src/protocol/quick.ts`) adds it at once, into the `personal` calendar unless the body names one, as the person's own step.
 - **New course** is opened from the ⋮ menu, the command search or the Calendars dialog.
   - It takes a pasted Google Skills path, or one module per line (`Title — 2h 30m`). Buttons mark lines as Lab, Quiz or Exam.
   - A preview shows the rules each session breaks before anything is added.

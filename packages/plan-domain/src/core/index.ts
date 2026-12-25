@@ -47,11 +47,13 @@ export {
 } from './course-life'
 export {
   FREE_SLOT_DAYS,
+  daySlots,
   freeSlots,
   nearestFreeSlot,
   nextFreeSlot,
   openWindows,
   slotIn,
+  type DaySlot,
   type FreeSlot,
   type FreeSlotOptions,
   type FreeSlots,
@@ -95,7 +97,9 @@ export {
 export { changedFields, diffPlans, type ChangedField, type PlanDiff } from './diff'
 export {
   FIDGET_MINUTES,
+  ASSISTANT_SOURCE,
   HISTORY_KEEP_DAYS,
+  HISTORY_LIMIT,
   KEPT_LIMIT,
   afterPurge,
   emptyHistory,
@@ -103,6 +107,7 @@ export {
   historyView,
   inSync,
   isKept,
+  isStepSource,
   parseHistory,
   recordChange,
   sessionMoves,

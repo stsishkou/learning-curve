@@ -7,7 +7,7 @@ import { isSession } from '../core/progress'
 import { weekBudget, weeklyHours } from '../core/weekly-hours'
 import { fixtureBase, fixtureNow, fixturePlan, itemAt } from '../fixtures'
 import { previewUpdate } from '../protocol/update'
-import { catchUpScenarios, planOutlook, startAgainOffer } from './replan'
+import { catchUpOptions, catchUpScenarios, planOutlook, startAgainOffer } from './replan'
 import { scheduleStatus } from './schedule'
 
 const plan = fixtureBase
@@ -33,6 +33,17 @@ test('the deadline margin is план к цели of its course', () => {
   const margin = planOutlook(fixturePlan, fixtureNow).deadlineMargin
   expect(margin).not.toBeNull()
   expect(margin).toBe(scheduleStatus(fixturePlan, fixtureNow, next.calendar).planGap)
+})
+
+test('the catch-up options are the plan as it stands and each scenario, with what each would promise', () => {
+  const { asIs, scenarios } = catchUpOptions(plan, fixtureNow)
+  expect(asIs).toEqual(planOutlook(plan, fixtureNow))
+  expect(asIs.missed).toBeGreaterThan(0)
+  expect(scenarios.map((s) => s.id)).toEqual(catchUpScenarios(plan, fixtureNow).map((s) => s.id))
+  const squeeze = scenarios.find((s) => s.id === 'squeeze')
+  expect(squeeze?.outlook.missed).toBe(0)
+  expect(squeeze?.outlook.finish).toBe(asIs.finish)
+  expect(catchUpOptions(fixturePlan, fixtureNow).scenarios).toEqual([])
 })
 
 test('catch-up leaves a session that waits for its mark, and takes it up once its study day is over', () => {

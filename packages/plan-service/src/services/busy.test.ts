@@ -1,3 +1,4 @@
+import { fixtureNow } from '@lc/plan-domain/fixtures'
 import { expect, test, vi } from 'vitest'
 
 import { LOCAL_ACTOR, LOCAL_OWNER } from '../actor'
@@ -58,4 +59,24 @@ test('an address that gives no calendar is not kept', async () => {
   read.mockRejectedValueOnce(new Error('The address did not return a calendar file'))
   await expect(busy.setFeed(LOCAL_ACTOR, ADDRESS)).rejects.toThrow('The address did not return a calendar file')
   expect(await ports.settings.busyFeed(LOCAL_OWNER)).toEqual({ url: null, fixed: false })
+})
+
+test('free time keeps clear of the busy calendar it reads, and says so when the calendar does not answer', async () => {
+  const { busy, read } = busyOf({ now: fixtureNow, busyFeed: { url: ADDRESS, fixed: false } })
+  const found = await busy.freeTime(LOCAL_ACTOR, { minutes: 60 })
+  expect(found.ok && found.value.busy).toBe('read')
+  expect(read).toHaveBeenCalledWith(ADDRESS, fixtureNow, expect.any(Number))
+
+  read.mockRejectedValueOnce(new Error('The address did not answer'))
+  const unread = await busy.freeTime(LOCAL_ACTOR, { minutes: 60 })
+  expect(unread.ok && unread.value.busy).toBe('unreadable')
+  expect(unread.ok && unread.value.slots.length).toBeGreaterThan(0)
+})
+
+test('free time for an event the plan does not hold is invalid, and names the uid', async () => {
+  const { busy, read } = busyOf({ now: fixtureNow })
+  expect(await busy.freeTime(LOCAL_ACTOR, { uid: 'gone' })).toEqual(
+    fail({ kind: 'invalid', index: 0, message: 'No event has the uid "gone"' }),
+  )
+  expect(read).not.toHaveBeenCalled()
 })

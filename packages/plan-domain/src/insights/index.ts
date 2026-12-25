@@ -88,10 +88,12 @@ export {
 } from './odds'
 export { MIN_WEEKS, forecastShare, workedWeeks, type WeekShare, type WorkedWeek } from './weeks'
 export {
+  catchUpOptions,
   catchUpScenarios,
   planOutlook,
   startAgainOffer,
   withMoves,
+  type CatchUpOption,
   type CatchUpScenario,
   type PlanOutlook,
   type StartAgainOffer,
@@ -112,6 +114,7 @@ export {
 } from './what-if'
 export { courseTarget, forecastGap, gapTo, scheduleStatus, type ScheduleStatus, type Target } from './schedule'
 export { PROGRESS_DAYS, studyProgress } from './progress'
+export { sessionLog, sessionLogCsv, type SessionLogRow, type SessionStatus } from './session-log'
 export { planStats, type PlanStats, type WeekStats } from './stats'
 export {
   BEST_HOURS_AT,

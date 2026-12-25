@@ -2,7 +2,7 @@
 
 Reviewed: 2026-12-24 at c713d545. Source of truth:
 
-- `packages/plan-domain/src/core/free-slot.ts` (`freeSlots`, `nextFreeSlot`, `nearestFreeSlot`, `openWindows`, `slotIn`) and its tests;
+- `packages/plan-domain/src/core/free-slot.ts` (`daySlots`, each day's first free slot, which `freeSlots` and `nearestFreeSlot` choose from; `nextFreeSlot`, `openWindows`, `slotIn`) and its tests;
 - `modules/planner/src/features/edit-event/ui/EventMoveTo.tsx`;
 - the one-click move: `move` in `modules/planner/src/pages/planner/ui/PlannerPage.tsx` and `shared/ui/MoveResult.tsx`;
 - rules: `docs/specs/placement.md` (PL) and `docs/specs/good-hours.md` (GH);
@@ -40,6 +40,8 @@ Reviewed: 2026-12-24 at c713d545. Source of truth:
   side column while a session is held; `WeekGrid` asks the page through `onAim` where a held event lands
   (`pages/planner/model/use-free-windows.ts`). A missed session or a rest, carried by the browser's own drag, drops on
   the Week tab's list.
+
+- **Agents read it too.** `find_free_time` (MCP) and `GET /api/plan-free-time` list each day's first free time from `daySlots` (`packages/plan-domain/src/protocol/free-time.ts`), clear of the busy calendar, each with its `events.move` when asked for an event.
 
 ## Rules that hold
 

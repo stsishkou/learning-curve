@@ -719,6 +719,7 @@
   "history_week_dates": "{from} – {to}",
   "history_week_note": "“{note}”",
   "history_tag_detour": "detour",
+  "history_by_assistant": "Made by an AI assistant",
   "history_tag_detour_hint": "The plan ended where it began: these changes cancel out",
   "history_auto_replan": "Before rescheduling",
   "history_auto_update": "Before an update",

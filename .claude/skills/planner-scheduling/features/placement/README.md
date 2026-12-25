@@ -35,7 +35,7 @@ Which rules each placer reads. "No" means a session can land where the room forb
 | Placer | Code | Used by | Study windows | Blocked days | Day limit | Weekly budget | Course order |
 |---|---|---|---|---|---|---|---|
 | Re-balance | `packages/plan-domain/src/rebalance/` | Reschedule → Re-balance, MCP `rebalance_calendar` | yes, one window each first | yes, per course | yes | yes | yes, and courses in priority: the nearest deadline, then the queue order (SC-queue-reads) |
-| Free slot | `packages/plan-domain/src/core/free-slot.ts` | the event card's Move, the Today card, the week review | yes | yes | yes | yes, with an over-budget offer; one click takes it | **no** (and, only when switched on, the owner's good hours order a day's starts: GH-tie) |
+| Free slot | `packages/plan-domain/src/core/free-slot.ts` | the event card's Move, the Today card, the week review, MCP `find_free_time` and `GET /api/plan-free-time` | yes | yes | yes | yes, with an over-budget offer; one click takes it | **no** (and, only when switched on, the owner's good hours order a day's starts: GH-tie) |
 | New course | `packages/plan-domain/src/core/course-plan.ts` (`planCourse`) | the New course dialog | **no**: days and a start time from the dialog | yes | yes | yes | yes, in list order |
 | Catch-up | `packages/plan-domain/src/insights/replan.ts` (`catchUpScenarios`) | the Catch up dialog | **no**: a weekday pattern | yes | **no** | reports it | yes |
 | Start again | `startAgainOffer` in `packages/plan-domain/src/insights/replan.ts`, the `push` scenario as one `events.move` | the card in the Plan page's notices and above Today's day | as catch-up | as catch-up | as catch-up | as catch-up | as catch-up |

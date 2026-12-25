@@ -11,10 +11,15 @@ import {
   parseChanges,
   parseChangesOver,
   parseCursor,
+  parseHistoryQuery,
+  parseHistoryStep,
+  parseHistoryTravel,
   parseFileRef,
   parseFileRename,
   parseFileSave,
+  parseFreeTimeQuery,
   parseProposalIds,
+  parseQuickLine,
   parseProvider,
   parseRebalanceInput,
 } from './parse'
@@ -240,5 +245,75 @@ describe('the calendar app parsers', () => {
       id: ' a ',
       secret: 's ',
     })
+  })
+})
+
+describe('the history asked for by a tool or a route', () => {
+  test('a query reads since, last as a number or as text, and changes', () => {
+    expect(parseHistoryQuery({})).toEqual({ since: undefined, last: undefined, changes: false })
+    expect(parseHistoryQuery({ since: '2026-12-06T09:00:00Z', last: '5', changes: '1' })).toEqual({
+      since: '2026-12-06T09:00:00Z',
+      last: 5,
+      changes: true,
+    })
+    expect(() => parseHistoryQuery({ last: 0 })).toThrow('last must be a whole number from 1 to 100')
+    expect(() => parseHistoryQuery({ since: 5 })).toThrow('since must be an ISO date and time')
+  })
+
+  test('an undo or a redo needs the revision read, and takes one step unless told more', () => {
+    expect(parseHistoryStep({ revision: 'r3' })).toEqual({ over: 'r3', steps: 1 })
+    expect(parseHistoryStep({ revision: 'r3', steps: 2 })).toEqual({ over: 'r3', steps: 2 })
+    expect(() => parseHistoryStep({ steps: 2 })).toThrow('The revision is required')
+    expect(() => parseHistoryStep({ revision: 'r3', steps: 1.5 })).toThrow('steps must be a whole number')
+  })
+
+  test('a move over HTTP needs the step to go to and the revision read', () => {
+    expect(parseHistoryTravel({ to: 0, revision: 'r2' })).toEqual({ to: 0, over: 'r2' })
+    expect(() => parseHistoryTravel({ to: -1, revision: 'r2' })).toThrow('A step is required')
+  })
+})
+
+describe('the free time asked for by a tool or a route', () => {
+  test('a query reads a length or an event, and the window, as numbers or as text', () => {
+    expect(parseFreeTimeQuery({ minutes: 60 })).toEqual({
+      minutes: 60,
+      uid: undefined,
+      from: undefined,
+      days: undefined,
+      count: undefined,
+      hour: undefined,
+    })
+    expect(parseFreeTimeQuery({ uid: 'a', from: '2026-12-07', days: '14', count: '3', hour: '9' })).toMatchObject({
+      uid: 'a',
+      from: '2026-12-07',
+      days: 14,
+      count: 3,
+      hour: 9,
+    })
+  })
+
+  test('a query with neither, or a value out of range, is refused with what is wrong', () => {
+    expect(() => parseFreeTimeQuery({})).toThrow('minutes or uid is required')
+    expect(() => parseFreeTimeQuery({ minutes: 2 })).toThrow('minutes must be a whole number from 5 to 720')
+    expect(() => parseFreeTimeQuery({ minutes: 60, from: '2026-02-30' })).toThrow('from must be a day, YYYY-MM-DD')
+    expect(() => parseFreeTimeQuery({ minutes: 60, count: 11 })).toThrow('count must be a whole number from 1 to 10')
+    expect(() => parseFreeTimeQuery({ uid: 7 })).toThrow('uid must be the uid of an event')
+  })
+})
+
+describe('the line of a quick add', () => {
+  test('is read from JSON with its calendar, or from a plain body as it is', () => {
+    expect(parseQuickLine('{"text":" Dentist 14:00 ","calendar":"personal"}', 'application/json')).toEqual({
+      text: 'Dentist 14:00',
+      calendar: 'personal',
+    })
+    expect(parseQuickLine('Dentist 14:00', 'text/plain')).toEqual({ text: 'Dentist 14:00', calendar: undefined })
+    expect(parseQuickLine('Dentist 14:00', null)).toEqual({ text: 'Dentist 14:00', calendar: undefined })
+  })
+
+  test('is refused when it is empty, too long, or names a calendar that is not text', () => {
+    expect(() => parseQuickLine('  ', null)).toThrow('text is required')
+    expect(() => parseQuickLine('x'.repeat(501), null)).toThrow('at most 500 characters')
+    expect(() => parseQuickLine('{"text":"A 9:00","calendar":3}', 'application/json')).toThrow('calendar must be')
   })
 })

@@ -7,6 +7,7 @@ export {
   ArrowRight,
   ArrowUp,
   Bell,
+  Bot,
   Briefcase,
   Calendar,
   CalendarClock,

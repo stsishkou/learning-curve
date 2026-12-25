@@ -1,6 +1,7 @@
 import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
+  ASSISTANT_SOURCE,
   hm,
   NAME_MAX,
   providerOfConnection,
@@ -11,7 +12,7 @@ import {
   type StepLine,
   type TidyRecipe,
 } from '@lc/plan-domain'
-import { CalendarSync, Flag } from '@lc/ui'
+import { Bot, CalendarSync, Flag } from '@lc/ui'
 import { useState } from 'react'
 
 import { appTitle } from '../../../shared/lib'
@@ -99,7 +100,8 @@ export function HistoryStepRow({
   const kept = keptName(step)
   const fold = stepSize(step) > 1
   // The connection's app; which of its accounts is told by the notice that took the edit in.
-  const app = step.source ? providerOfConnection(step.source) : null
+  const byAssistant = step.source === ASSISTANT_SOURCE
+  const app = step.source && !byAssistant ? providerOfConnection(step.source) : null
   const struck = tidying ? going !== undefined : state === 'undone'
 
   const store = async (text: string) => {
@@ -189,6 +191,12 @@ export function HistoryStepRow({
             <span className={TAG}>
               <CalendarSync size={12} aria-hidden />
               {appTitle(app)}
+            </span>
+          )}
+          {byAssistant && (
+            <span className={TAG}>
+              <Bot size={12} aria-hidden />
+              {m.history_by_assistant()}
             </span>
           )}
           {detour && !going && (

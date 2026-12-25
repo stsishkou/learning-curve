@@ -355,6 +355,67 @@ test('apply and travel tell afterSave once they saved; a write that fails does n
   expect(afterSave).toHaveBeenCalledTimes(2)
 })
 
+test('apply records an assistant as the source of the steps it stores', async () => {
+  const { plans } = createPlanServices(createMemoryPorts({ now: NOW }))
+  const view = value(await plans.apply(LOCAL_ACTOR, [rename('A'), rename('B')], { source: 'assistant' }))
+  expect(view.history.steps.map((step) => step.source)).toEqual(['assistant', 'assistant'])
+})
+
+test('a preview answers the revision its changes were worked out on, which apply can hold them to', async () => {
+  const { plans } = createPlanServices(createMemoryPorts({ now: NOW }))
+  const { revision } = value(await plans.preview(LOCAL_ACTOR, [rename('A')]))
+  value(await plans.apply(LOCAL_ACTOR, [rename('A')], { source: 'assistant', over: revision }))
+  const late = await plans.apply(LOCAL_ACTOR, [rename('B')], { over: revision })
+  expect(late).toEqual(fail({ kind: 'stale' }))
+})
+
+test('a watch tells of each write saved here at once, with the latest step, and of none after it stops', async () => {
+  const { plans } = createPlanServices(createMemoryPorts({ now: NOW }))
+  const told = vi.fn()
+  const stop = value(await plans.watch(LOCAL_ACTOR, told))
+  value(await plans.apply(LOCAL_ACTOR, [rename('A')], { source: 'assistant' }))
+  await vi.waitFor(() => expect(told).toHaveBeenCalledTimes(1))
+  const { revision } = value(await plans.preview(LOCAL_ACTOR, []))
+  expect(told.mock.lastCall?.[0]).toMatchObject({
+    revision,
+    cursor: 1,
+    total: 1,
+    latest: { kind: 'plan.rename', source: 'assistant' },
+  })
+
+  stop()
+  value(await plans.apply(LOCAL_ACTOR, [rename('B')]))
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  expect(told).toHaveBeenCalledTimes(1)
+})
+
+test('a watch notices a write saved by another process within its poll', async () => {
+  vi.useFakeTimers()
+  try {
+    const ports = createMemoryPorts({ now: NOW })
+    const told = vi.fn()
+    const stop = value(await createPlanServices(ports).plans.watch(LOCAL_ACTOR, told))
+    // Another process: it saves the same store and publishes nothing here.
+    value(await createPlanService(ports, () => undefined).apply(LOCAL_ACTOR, [rename('Elsewhere')]))
+    expect(told).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(told).toHaveBeenCalledTimes(1)
+    expect(told.mock.lastCall?.[0]).toMatchObject({ cursor: 1, latest: { kind: 'plan.rename', subject: 'Elsewhere' } })
+    stop()
+
+    // A caller that read the plan before a write and watched only after it is told of it all the same.
+    const { revision } = value(await createPlanServices(ports).plans.preview(LOCAL_ACTOR, []))
+    value(await createPlanService(ports, () => undefined).apply(LOCAL_ACTOR, [rename('Later')]))
+    const late = vi.fn()
+    const stopLate = value(await createPlanServices(ports).plans.watch(LOCAL_ACTOR, late, revision))
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(late.mock.lastCall?.[0]).toMatchObject({ cursor: 2, latest: { subject: 'Later' } })
+    stopLate()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 test('changes worked out on a view are stored over its revision, and refused as stale once the plan moved on', async () => {
   const ports = createMemoryPorts()
   const { plans } = createPlanServices(ports)

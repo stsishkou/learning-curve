@@ -220,6 +220,9 @@ ${weekLines(plan, now).join('\n')}
    before the date, and three short \`review\` sessions of the course (7, 3 and 1 days before, on its first, middle
    and last module) are placed in those days, move with the date and go when \`exam: null\` makes it plain again.
    Never add or move those reviews yourself.
+   How late a course is comes in its \`status\` from \`get_accuracy\` (or the \`<accuracy>\` part of a brief), in the
+   numbers the planner shows: \`planVsTarget\`, \`forecastVsTarget\` and \`youVsPlan.days\` are whole days, above 0 to
+   spare and below 0 late, against the \`target\` it names. Quote them; do not count the days yourself.
 7. **Lengths from logged time.** Before you resize sessions to a pace or choose the length of a new session, read
    how long sessions really take: the \`get_accuracy\` tool, \`GET /api/plan-accuracy\`, or the \`<accuracy>\` part of
    a brief. Judge a session by its kind in its course; while that has fewer than ${MIN_LOGGED} logged sessions, by its kind in
@@ -262,6 +265,9 @@ ${code(example)}
 - Its preview also lists **warnings**: a session on a holiday or a weekend, at the same time as another busy
   event, or after the deadline of its course, and a finished session changed or removed. Fix them, or keep one
   only when the person asked for it, and say so in \`summary\`.
+- A tool that previews it (\`preview_update\`, or \`/api/plan-update?dry=1\`) answers the plan's \`revision\`. Put it
+  in the update you then apply, beside \`changes\`: it is stored only on the plan that was previewed, and refused
+  when the plan changed meanwhile, so preview it again. A chat that cannot preview leaves \`revision\` out.
 - Point at events by the \`uid\` you read in the plan. Never make a uid up. A new event gets its uid when the
   update is applied, so one update cannot add an event and then change it.
 - Send only what changes. An update that restates the whole plan is wrong.
@@ -433,6 +439,10 @@ ${code({ type: 'session.continue', uid, start: `${thursday}T19:00`, end: `${thur
   session no free stretch before the deadline holds whole comes back in \`splits\` as sittings, and the report says
   why: tell the person before applying it. A session marked done or skipped after the re-balance was worked out
   stops it: work it out again.
+- **One session to another time, or a time for a new one**: the \`find_free_time\` tool (or
+  \`GET /api/plan-free-time\`) answers the first free time of each day inside the study hours, the day limit and the
+  budget, clear of the person's busy calendar; given the session's \`uid\`, each time comes with the
+  \`events.move\` that moves it there.
 - **A course is dropped**: \`event.remove\` for each session that is not done. Removing a calendar is left to the
   person.
 - **Renaming**: \`event.patch\` with \`title\`, keeping the naming pattern.

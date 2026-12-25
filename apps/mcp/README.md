@@ -8,7 +8,6 @@ local owner, and the documents and their rules come from `@lc/plan-domain`.
   `localPorts`) and serves `createMcpServer` on stdio.
 - `src/server.ts`: `createMcpServer(services, actor)`, the handlers of the tools, resources and the prompt.
 - `src/tools.ts`: their definitions.
-- `src/rebalance-args.ts`: the arguments of `rebalance_calendar` as a re-balance request.
 
 Run it from the repository root with `pnpm --silent run mcp` (stdout carries the protocol, so nothing else may print
 there); `.mcp.json` does. `PLAN_DATA_DIR` points it at another data directory and `PLAN_READONLY=1` switches writing

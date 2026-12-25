@@ -327,3 +327,8 @@ Features built after the guide's pinned commit that no chapter tells.
   and the charts read it. Switches on Settings apply at once with Undo (`docs/specs/sections.md`), a tick on Today goes
   through the tick dialog (`LOOP-tick-today`), and a session finished under ten minutes leaves the pace alone
   (`SC-pace-floor`). The chapters on the dashboard and Settings say what they said at their commit.
+- **An API for agents** (area: MCP server)
+  Source: `docs/api-research.md` (A1–A12). Commits: `11b1eee` to `88f5beb` on `feat/api-edge`. Since `language-models`:
+  apply, undo and redo are marked destructive; each tool that answers data declares an `outputSchema`; an update is
+  bound to the `revision` its preview answered; three prompts, not one; routes for the history, catch-up, free time,
+  re-balance, quick add, a CSV log and a stream of plan writes.

@@ -20,6 +20,8 @@ export interface PlanUpdate {
   format: typeof UPDATE_FORMAT
   /** What the update does, in the words of whoever wrote it; empty when they gave none */
   summary: string
+  /** The revision of the plan the update was previewed on, when its writer could preview: it holds only there */
+  revision?: string | undefined
   changes: PlanChange[]
 }
 
@@ -85,7 +87,8 @@ export function parseUpdate(input: unknown, plan?: Plan): PlanUpdate {
   })
   if (plan) refuseGoalChanges(plan, changes)
   const summary = isRecord(value) && typeof value.summary === 'string' ? value.summary.trim() : ''
-  return { format: UPDATE_FORMAT, summary, changes }
+  const revision = isRecord(value) && typeof value.revision === 'string' && value.revision ? value.revision : undefined
+  return { format: UPDATE_FORMAT, summary, ...(revision ? { revision } : {}), changes }
 }
 
 /** The `Done:` lines of each session, by uid. */

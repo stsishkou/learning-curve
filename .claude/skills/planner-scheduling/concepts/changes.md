@@ -9,6 +9,7 @@ This leaf keeps only what scheduling work adds to the repository's rules on edit
 - **Undo works on what the person did.**
   - 24 Nov: "In a history there is no possibility to clear history log (and keep for instance the first one and the last one)". Since 16 Dec the history is tidied instead: by recipe, struck out before anything goes, kept points and the current step staying, and put back within 30 days (`docs/specs/history.md`, HIS-recipes, HIS-put-back).
   - 1 Dec: "history changes overflow bottom events and it is not easy to avoid clicking by history changes instead of continue working with calendar itself". The undo bar now leaves by itself.
+- **An assistant may undo any step, given the revision it read, and its own steps are marked.** 6 Dec: "Follow recommended path", accepting E1 of `docs/api-research.md`.
 
 ## Now
 
@@ -19,6 +20,9 @@ This leaf keeps only what scheduling work adds to the repository's rules on edit
 - **A re-balance is stored as one `events.move` with `reason: 'rebalance'`.** A deadline typed in the dialog is stored as its own step before the moves. Since 14 Dec the move may carry `calendars`, every course of a re-balance of several (history names them all), and `splits`, sessions cut into sittings, applied as `event.split` inside the same step, with `moves` empty when a re-balance only splits: the follow-up rides inside the change, as `day.save` with `slide` does. A stored re-balance is checked against the days its course keeps off, those set apart earlier in the same update too (RB-stays-off-days).
 - **A scoped edit of a repeat** (this one, the following ones, or all) is built by `modules/planner/src/features/edit-event/model/scoped-save.ts` and is still one change.
 - **Chat, MCP and `POST /api/plan-update` send an update,** a list of changes. The guide (`packages/plan-domain/src/protocol/guide.ts`) tells a model which change fits which case: time off, a late start, another time of day, more or fewer sessions a day.
+- **An update carries the `revision` its preview answered** (or `If-Match` over HTTP, the `ETag` of `GET /api/plan`), and is stored only on that plan: `stale`, 412, once it moved.
+- **Each step names its `source`** when the person did not make it in the planner: a calendar connection's id, or `assistant` for MCP and `/api/plan-update`. The History dialog marks an assistant's step; `takenFromApps` counts only the calendar connections. A quick add (`POST /api/plan-quick`) is the person's own step.
+- **Undo and redo over the API move the history on the revision the caller read:** `undo_changes`, `redo_changes`, `POST /api/plan-history`; `stale` when the plan was written since. `GET /api/plan/events` tells each write as it lands.
 
 ## Rules that hold
 

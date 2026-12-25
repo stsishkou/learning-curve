@@ -1,5 +1,14 @@
 import { NOTE_LOCALES, NOTE_SECTIONS } from '@lc/plan-domain/notes'
-import { UPDATE_SCHEMA } from '@lc/plan-domain/protocol'
+import {
+  ACCURACY_RESULT_SCHEMA,
+  CATCH_UP_RESULT_SCHEMA,
+  FREE_TIME_RESULT_SCHEMA,
+  HISTORY_MOVE_SCHEMA,
+  HISTORY_RESULT_SCHEMA,
+  PREVIEW_RESULT_SCHEMA,
+  UPDATE_SCHEMA,
+} from '@lc/plan-domain/protocol'
+import { REBALANCE_REPLY_SCHEMA } from '@lc/plan-domain/rebalance'
 
 const DAY = String.raw`^\d{4}-\d{2}-\d{2}$`
 const HOUR = String.raw`^([01]\d|2[0-3]):(00|30)$`
@@ -18,7 +27,7 @@ export const TOOLS = [
     name: 'get_plan',
     title: 'Read the plan',
     description:
-      'The study plan as JSON (calendars and events with their uids), described by the resource plan://schema/plan. Narrow it with `calendar`, `from` and `to` when you need only a part; ask for `descriptions` only when you need the notes of the events, they make the answer several times longer.',
+      "The study plan as JSON (calendars and events with their uids), described by the resource plan://schema/plan. Without `from` and `to` it holds the events of eight weeks from this week's Monday; give `from` or `to` for other days (`from` alone runs to the end of the plan, `to` alone from its start). Narrow it with `calendar` when you need one course; ask for `descriptions` only when you need the notes of the events, they make the answer several times longer.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -43,7 +52,7 @@ export const TOOLS = [
     name: 'get_accuracy',
     title: 'Read how long sessions really take',
     description:
-      "How the times logged on done sessions compare with their plan. Per course and per kind of session: the done, logged and unlogged counts, the pace (real ÷ planned hours of every logged session; a forecast takes the same ratio over the last 183 days only) and the typical session (geometric mean of real ÷ planned, with its 95% interval), both null below `minLogged` logged sessions. Per course also the hours left and the finish: as planned, at the pace of its forecast, and the range by which half and nine in ten of simulated futures are done. The date and the range take one pace, named by `forecastBasis`: `course` its own logged sessions, `all` every course's while it has fewer than `minLogged` of its own, `plan` ×1 with no range while every course together has fewer; null for a course with nothing left to forecast. Every forecast takes each week ahead to do `week.share` of its work: all of it (`week.basis` `budget`, share 1) until `minWeeks` worked weeks are counted (`week.weeks`: full weeks since the first logged session that asked hours), then the mean share of their planned hours those weeks got done, at most 1 (`worked`); it is a share of the work, not hours worked, and a forecast by plan keeps all of it. `forecastFinish` and `range` are null too when the work does not finish within three years at that share, as at a share of 0, and `range` alone when one simulated future in ten does not. Read it before resizing sessions to a pace or choosing the length of a new session, and quote the number of logged sessions with any ratio.",
+      "How the times logged on done sessions compare with their plan. Per course and per kind of session: the done, logged and unlogged counts, the pace (real ÷ planned hours of every logged session; a forecast takes the same ratio over the last 183 days only) and the typical session (geometric mean of real ÷ planned, with its 95% interval), both null below `minLogged` logged sessions. Per course also the hours left and the finish: as planned, at the pace of its forecast, and the range by which half and nine in ten of simulated futures are done. The date and the range take one pace, named by `forecastBasis`: `course` its own logged sessions, `all` every course's while it has fewer than `minLogged` of its own, `plan` ×1 with no range while every course together has fewer; null for a course with nothing left to forecast. Every forecast takes each week ahead to do `week.share` of its work: all of it (`week.basis` `budget`, share 1) until `minWeeks` worked weeks are counted (`week.weeks`: full weeks since the first logged session that asked hours), then the mean share of their planned hours those weeks got done, at most 1 (`worked`); it is a share of the work, not hours worked, and a forecast by plan keeps all of it. `forecastFinish` and `range` are null too when the work does not finish within three years at that share, as at a share of 0, and `range` alone when one simulated future in ten does not. Each course also has `status`, how late it is in the numbers the planner shows: `youVsPlan` (the work done against the plan, in hours and days), `planVsTarget` and `forecastVsTarget` (the finish of the plan and the forecast finish against the `target`, its deadline or planned finish), whole days, above 0 to spare and below 0 late; `youVsPlan` of the whole plan comes first. Read it before resizing sessions to a pace or choosing the length of a new session, and quote the number of logged sessions with any ratio.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -54,6 +63,7 @@ export const TOOLS = [
         },
       },
     },
+    outputSchema: ACCURACY_RESULT_SCHEMA,
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
@@ -130,6 +140,69 @@ export const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
+    name: 'get_history',
+    title: 'Read the history of changes',
+    description:
+      'The changes stored in the plan, oldest first, `cursor`: how many of them are applied, and the `revision` of the plan it was read at. Each step says when it was made, its kind, what it touched, whether it is undone, and its `source` when the person did not make it in the planner: the id of a calendar connection (`google`, `outlook`) for an edit taken from that calendar app, `assistant` for one an assistant stored, such as you. Read it to answer what changed and when (`since` keeps the steps made after a moment), and before undo_changes or redo_changes. It lists the newest 20 unless `last` says how many; ask for `changes` to get each change in full.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        since: {
+          type: 'string',
+          description: 'Only the steps made after this moment, an ISO date and time such as "2026-12-06T09:00:00Z".',
+        },
+        last: { type: 'integer', minimum: 1, maximum: 100, default: 20, description: 'How many of the newest steps.' },
+        changes: { type: 'boolean', default: false, description: 'Each step with its change in full.' },
+      },
+    },
+    outputSchema: HISTORY_RESULT_SCHEMA,
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: 'get_catch_up',
+    title: 'Work out ways to catch up',
+    description:
+      "Whether the plan is on track, and when it is not, the ways to bring it back in line, each worked out and priced as Catch-up in the planner does. `asIs` is the plan as it stands: missed sessions, the finish, the nearest deadline with the days to spare before it, the heaviest week and the weeks over budget, and `onTrack`. Each option is one of `push` (every open session slides to a later study day: the weekly load stays, the plan ends later), `squeeze` (only the missed sessions move, into the Saturday buffers and an extra hour after the coming days' sessions: the end stays, those weeks get heavier) or `pace` (every session ahead gets the length it really takes at its course's pace so far). It comes with the `update` that does it, ready for preview_update and apply_update, the sessions it found no room for, its outlook, and `buys`: how that outlook differs from the plan as it stands. Nothing is stored. Say the verdict first, then the options with their price, and store one only when the person picks it.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    outputSchema: CATCH_UP_RESULT_SCHEMA,
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: 'find_free_time',
+    title: 'Find free time for a session',
+    description:
+      "Free times for a session, as the planner's Move finds them: the first free time of each day, inside the study hours of the plan, off holidays and days off, clear of its events and of the person's own busy calendar, inside the day limit, and in a week the session keeps inside the weekly budget. `sooner` is an earlier time that would take its week over the budget, for the person to choose. Give `minutes` for a new session, or the `uid` of an event to move: then each time keeps its length and is near its hour, and comes with the `update` that moves it, for preview_update and apply_update; an event still ahead is offered later times only. `busy` says whether the busy calendar was read. Nothing is stored.",
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        minutes: {
+          type: 'integer',
+          minimum: 5,
+          maximum: 720,
+          description: 'How long the session is; the length of the event when `uid` is given and this is left out.',
+        },
+        uid: { type: 'string', description: 'The event to find a new time for, as read in the plan.' },
+        from: {
+          type: 'string',
+          pattern: DAY,
+          description: 'The first day to look on, "YYYY-MM-DD"; today when left out.',
+        },
+        days: { type: 'integer', minimum: 1, maximum: 90, default: 28, description: 'How many days to look at.' },
+        count: { type: 'integer', minimum: 1, maximum: 10, default: 5, description: 'At most this many times.' },
+        hour: {
+          type: 'integer',
+          minimum: 0,
+          maximum: 23,
+          description: 'The hour of the day to try first; the hour of the event when `uid` is given.',
+        },
+      },
+    },
+    outputSchema: FREE_TIME_RESULT_SCHEMA,
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
     name: 'add_to_note',
     title: "Add a line to a session's note",
     description:
@@ -166,23 +239,67 @@ export const TOOLS = [
     name: 'preview_update',
     title: 'Check an update without storing it',
     description:
-      'Works out what an update would do: events added, removed and changed, calendars created, weeks filled past the weekly budget, the first change that does not fit the plan, and warnings for the rules of the plan it breaks (holidays, weekends, overlapping events, course deadlines, finished sessions). Nothing is stored. Call it before apply_update and show the person the result.',
+      'Works out what an update would do: events added, removed and changed, calendars created, weeks filled past the weekly budget, the first change that does not fit the plan, and warnings for the rules of the plan it breaks (holidays, weekends, overlapping events, course deadlines, finished sessions). Nothing is stored. Call it before apply_update and show the person the result. It answers the `revision` of the plan: put it in the update you apply.',
     inputSchema: UPDATE_SCHEMA,
+    outputSchema: PREVIEW_RESULT_SCHEMA,
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
     name: 'apply_update',
     title: 'Apply an update to the plan',
     description:
-      "Stores an update: every change becomes one step of the plan's history, which the person can undo in the viewer. All or nothing: when one change does not fit, nothing is stored and the reason comes back. Call it only after the person agreed to what preview_update showed.",
+      "Stores an update: every change becomes one step of the plan's history, which the person can undo in the viewer. All or nothing: when one change does not fit, nothing is stored and the reason comes back. Call it only after the person agreed to what preview_update showed, with the `revision` it answered: when the plan changed meanwhile, nothing is stored and you preview again.",
     inputSchema: UPDATE_SCHEMA,
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    // Destructive: an update can remove events and calendars. They go to the trash and every step can be undone, but
+    // a client asks the person before a destructive call, and that is the agreement this tool needs.
+    outputSchema: PREVIEW_RESULT_SCHEMA,
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+  },
+  {
+    name: 'undo_changes',
+    title: 'Undo changes',
+    description:
+      "Takes back the newest applied changes, `steps` of them (one when left out), as Undo in the planner does: the plan returns to how it was before them, and they stay in the history to redo. Send the `revision` get_history answered: when the plan changed since, nothing is undone and you are asked to read the history again. Undo only what the person asked for, and name those changes to them first. The answer lists the steps undone and what that did to the plan's events.",
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['revision'],
+      properties: {
+        revision: { type: 'string', description: 'The `revision` get_history answered.' },
+        steps: { type: 'integer', minimum: 1, maximum: 100, default: 1, description: 'How many changes to take back.' },
+      },
+    },
+    outputSchema: HISTORY_MOVE_SCHEMA,
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+  },
+  {
+    name: 'redo_changes',
+    title: 'Redo changes',
+    description:
+      "Brings back undone changes, `steps` of them (one when left out), oldest first, as Redo in the planner does. Send the `revision` get_history answered: when the plan changed since, nothing is redone and you are asked to read the history again. A change stored after an undo drops the undone steps, so they can no longer be redone. The answer lists the steps redone and what that did to the plan's events.",
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['revision'],
+      properties: {
+        revision: { type: 'string', description: 'The `revision` get_history answered.' },
+        steps: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 100,
+          default: 1,
+          description: 'How many changes to bring back.',
+        },
+      },
+    },
+    outputSchema: HISTORY_MOVE_SCHEMA,
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
   },
   {
     name: 'rebalance_calendar',
     title: 'Re-balance a calendar',
     description:
-      "Works out new days and times for the sessions of one calendar from a day on, or of several in one room (`also`), keeping the order of each course: evenly at a rhythm (sessions a study day), or towards a deadline (the calendar's milestone unless one is given), only on the plan's study days and inside their hours, never on a weekend day the person did not make a study day, inside the weekly budget and the day limit, around holidays, days off, other events and the person's busy time. A day's sessions take a study window each before one window takes two. A session no free stretch before the deadline holds whole may be split into sittings, as a last resort; the report says so. Nothing is stored. The answer is an `update` (an events.move with reason \"rebalance\", its `calendars` and any `splits`; null when nothing moves, or while a session finds no room, as the rest would move around it) to check with preview_update and store with apply_update once the person agrees, and a `report`: the finish, the heaviest week and day, weeks over the budget, late and unplaced sessions, the reasons nothing better exists, and in `causes` why each moved session left its slot. With `also`, `report` is the whole and `courses` gives each course's own report. It can take several seconds.",
+      "Works out new days and times for the sessions of one calendar from a day on, or of several in one room (`also`), keeping the order of each course: evenly at a rhythm (sessions a study day), or towards a deadline (the calendar's milestone unless one is given), only on the plan's study days and inside their hours, never on a weekend day the person did not make a study day, inside the weekly budget and the day limit, around holidays, days off, other events and the person's busy time. A day's sessions take a study window each before one window takes two. A session no free stretch before the deadline holds whole may be split into sittings, as a last resort; the report says so. Nothing is stored. The answer is an `update` (an events.move with reason \"rebalance\", its `calendars` and any `splits`; null when nothing moves, or while a session finds no room, as the rest would move around it) to check with preview_update and store with apply_update once the person agrees; `gain`, what it buys against the plan as it stands (`nothing` moves, `none`: sessions would move with nothing better, or a `change`, with the days the finish moves and the hours the heaviest week changes by), to say first; and a `report`: the finish, the heaviest week and day, weeks over the budget, late and unplaced sessions, the reasons nothing better exists, and in `causes` why each moved session left its slot. With `also`, `report` is the whole and `courses` gives each course's own report. It can take several seconds.",
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -279,6 +396,7 @@ export const TOOLS = [
         },
       },
     },
+    outputSchema: REBALANCE_REPLY_SCHEMA,
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
 ]
@@ -310,10 +428,31 @@ export const RESOURCES = [
     description: 'JSON Schema of an update.',
   },
 ]
-/** The one prompt of the server: the guide and the plan in one message. */
-export const PROMPT = {
-  name: 'change_plan',
-  title: 'Change the study plan',
-  description: 'The guide and the plan in one message, with what you want to change.',
-  arguments: [{ name: 'request', description: 'What to change, in your own words', required: false }],
-}
+/** The prompts of the server, as `prompts/list` answers them: each opens a conversation with its data in it. */
+export const PROMPTS = [
+  {
+    name: 'change_plan',
+    title: 'Change the study plan',
+    description: 'The guide and the plan in one message, with what you want to change.',
+    arguments: [{ name: 'request', description: 'What to change, in your own words', required: false }],
+  },
+  {
+    name: 'review_week',
+    title: 'Review a study week',
+    description:
+      'How a week went: hours done and spent, the pace, the goals met and the sessions missed, with a place offered for each missed one.',
+    arguments: [
+      {
+        name: 'week',
+        description: 'Any day of the week, YYYY-MM-DD; the last full week when left out',
+        required: false,
+      },
+    ],
+  },
+  {
+    name: 'catch_up',
+    title: 'Catch up with the plan',
+    description: 'Whether the plan is on track, then the ways back, each with what it buys.',
+    arguments: [],
+  },
+]

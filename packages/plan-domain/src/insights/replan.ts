@@ -255,3 +255,19 @@ export function startAgainOffer(plan: Plan, now: number): StartAgainOffer | null
     finish: planOutlook(withMoves(plan, moves), now).finish,
   }
 }
+
+/** A way to catch up with the outlook of the plan it would give. */
+export interface CatchUpOption extends CatchUpScenario {
+  outlook: PlanOutlook
+}
+
+/** What Catch-up compares: the outlook of the plan as it stands, and each scenario with the outlook it would give. */
+export function catchUpOptions(plan: Plan, now: number): { asIs: PlanOutlook; scenarios: CatchUpOption[] } {
+  return {
+    asIs: planOutlook(plan, now),
+    scenarios: catchUpScenarios(plan, now).map((scenario) => ({
+      ...scenario,
+      outlook: planOutlook(withMoves(plan, scenario.moves), now),
+    })),
+  }
+}

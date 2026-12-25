@@ -23,7 +23,13 @@ import { Route as ApiNotesExportRouteImport } from './routes/api/notes-export'
 import { Route as ApiNotesImportRouteImport } from './routes/api/notes-import'
 import { Route as ApiPlanRouteImport } from './routes/api/plan'
 import { Route as ApiPlanAccuracyRouteImport } from './routes/api/plan-accuracy'
+import { Route as ApiPlanCatchUpRouteImport } from './routes/api/plan-catch-up'
+import { Route as ApiPlanFreeTimeRouteImport } from './routes/api/plan-free-time'
 import { Route as ApiPlanGuideRouteImport } from './routes/api/plan-guide'
+import { Route as ApiPlanHistoryRouteImport } from './routes/api/plan-history'
+import { Route as ApiPlanLogDotcsvRouteImport } from './routes/api/plan-log[.]csv'
+import { Route as ApiPlanQuickRouteImport } from './routes/api/plan-quick'
+import { Route as ApiPlanRebalanceRouteImport } from './routes/api/plan-rebalance'
 import { Route as ApiPlanSchemaRouteImport } from './routes/api/plan-schema'
 import { Route as ApiPlanUpdateRouteImport } from './routes/api/plan-update'
 import { Route as ApiProviderCallbackRouteImport } from './routes/api/$provider.callback'
@@ -32,6 +38,7 @@ import { Route as ApiFocusEventsRouteImport } from './routes/api/focus_.events'
 import { Route as ApiIcsCalendarIdRouteImport } from './routes/api/ics.$calendarId'
 import { Route as ApiNotesAppendRouteImport } from './routes/api/notes_.append'
 import { Route as ApiNotesSessionRouteImport } from './routes/api/notes_.session'
+import { Route as ApiPlanEventsRouteImport } from './routes/api/plan_.events'
 import { Route as ApiSharedKeyRouteImport } from './routes/api/shared.$key'
 
 const IndexRoute = IndexRouteImport.update({
@@ -104,9 +111,39 @@ const ApiPlanAccuracyRoute = ApiPlanAccuracyRouteImport.update({
   path: '/api/plan-accuracy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPlanCatchUpRoute = ApiPlanCatchUpRouteImport.update({
+  id: '/api/plan-catch-up',
+  path: '/api/plan-catch-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPlanFreeTimeRoute = ApiPlanFreeTimeRouteImport.update({
+  id: '/api/plan-free-time',
+  path: '/api/plan-free-time',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPlanGuideRoute = ApiPlanGuideRouteImport.update({
   id: '/api/plan-guide',
   path: '/api/plan-guide',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPlanHistoryRoute = ApiPlanHistoryRouteImport.update({
+  id: '/api/plan-history',
+  path: '/api/plan-history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPlanLogDotcsvRoute = ApiPlanLogDotcsvRouteImport.update({
+  id: '/api/plan-log.csv',
+  path: '/api/plan-log.csv',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPlanQuickRoute = ApiPlanQuickRouteImport.update({
+  id: '/api/plan-quick',
+  path: '/api/plan-quick',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPlanRebalanceRoute = ApiPlanRebalanceRouteImport.update({
+  id: '/api/plan-rebalance',
+  path: '/api/plan-rebalance',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPlanSchemaRoute = ApiPlanSchemaRouteImport.update({
@@ -149,6 +186,11 @@ const ApiNotesSessionRoute = ApiNotesSessionRouteImport.update({
   path: '/api/notes/session',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPlanEventsRoute = ApiPlanEventsRouteImport.update({
+  id: '/api/plan_/events',
+  path: '/api/plan/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSharedKeyRoute = ApiSharedKeyRouteImport.update({
   id: '/api/shared/$key',
   path: '/api/shared/$key',
@@ -170,7 +212,13 @@ export interface FileRoutesByFullPath {
   '/api/notes-import': typeof ApiNotesImportRoute
   '/api/plan': typeof ApiPlanRoute
   '/api/plan-accuracy': typeof ApiPlanAccuracyRoute
+  '/api/plan-catch-up': typeof ApiPlanCatchUpRoute
+  '/api/plan-free-time': typeof ApiPlanFreeTimeRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
+  '/api/plan-history': typeof ApiPlanHistoryRoute
+  '/api/plan-log.csv': typeof ApiPlanLogDotcsvRoute
+  '/api/plan-quick': typeof ApiPlanQuickRoute
+  '/api/plan-rebalance': typeof ApiPlanRebalanceRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
   '/api/plan-update': typeof ApiPlanUpdateRoute
   '/api/$provider/callback': typeof ApiProviderCallbackRoute
@@ -179,6 +227,7 @@ export interface FileRoutesByFullPath {
   '/api/ics/$calendarId': typeof ApiIcsCalendarIdRoute
   '/api/notes/append': typeof ApiNotesAppendRoute
   '/api/notes/session': typeof ApiNotesSessionRoute
+  '/api/plan/events': typeof ApiPlanEventsRoute
   '/api/shared/$key': typeof ApiSharedKeyRoute
 }
 export interface FileRoutesByTo {
@@ -196,7 +245,13 @@ export interface FileRoutesByTo {
   '/api/notes-import': typeof ApiNotesImportRoute
   '/api/plan': typeof ApiPlanRoute
   '/api/plan-accuracy': typeof ApiPlanAccuracyRoute
+  '/api/plan-catch-up': typeof ApiPlanCatchUpRoute
+  '/api/plan-free-time': typeof ApiPlanFreeTimeRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
+  '/api/plan-history': typeof ApiPlanHistoryRoute
+  '/api/plan-log.csv': typeof ApiPlanLogDotcsvRoute
+  '/api/plan-quick': typeof ApiPlanQuickRoute
+  '/api/plan-rebalance': typeof ApiPlanRebalanceRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
   '/api/plan-update': typeof ApiPlanUpdateRoute
   '/api/$provider/callback': typeof ApiProviderCallbackRoute
@@ -205,6 +260,7 @@ export interface FileRoutesByTo {
   '/api/ics/$calendarId': typeof ApiIcsCalendarIdRoute
   '/api/notes/append': typeof ApiNotesAppendRoute
   '/api/notes/session': typeof ApiNotesSessionRoute
+  '/api/plan/events': typeof ApiPlanEventsRoute
   '/api/shared/$key': typeof ApiSharedKeyRoute
 }
 export interface FileRoutesById {
@@ -223,7 +279,13 @@ export interface FileRoutesById {
   '/api/notes-import': typeof ApiNotesImportRoute
   '/api/plan': typeof ApiPlanRoute
   '/api/plan-accuracy': typeof ApiPlanAccuracyRoute
+  '/api/plan-catch-up': typeof ApiPlanCatchUpRoute
+  '/api/plan-free-time': typeof ApiPlanFreeTimeRoute
   '/api/plan-guide': typeof ApiPlanGuideRoute
+  '/api/plan-history': typeof ApiPlanHistoryRoute
+  '/api/plan-log.csv': typeof ApiPlanLogDotcsvRoute
+  '/api/plan-quick': typeof ApiPlanQuickRoute
+  '/api/plan-rebalance': typeof ApiPlanRebalanceRoute
   '/api/plan-schema': typeof ApiPlanSchemaRoute
   '/api/plan-update': typeof ApiPlanUpdateRoute
   '/api/$provider/callback': typeof ApiProviderCallbackRoute
@@ -232,6 +294,7 @@ export interface FileRoutesById {
   '/api/ics/$calendarId': typeof ApiIcsCalendarIdRoute
   '/api/notes_/append': typeof ApiNotesAppendRoute
   '/api/notes_/session': typeof ApiNotesSessionRoute
+  '/api/plan_/events': typeof ApiPlanEventsRoute
   '/api/shared/$key': typeof ApiSharedKeyRoute
 }
 export interface FileRouteTypes {
@@ -251,7 +314,13 @@ export interface FileRouteTypes {
     | '/api/notes-import'
     | '/api/plan'
     | '/api/plan-accuracy'
+    | '/api/plan-catch-up'
+    | '/api/plan-free-time'
     | '/api/plan-guide'
+    | '/api/plan-history'
+    | '/api/plan-log.csv'
+    | '/api/plan-quick'
+    | '/api/plan-rebalance'
     | '/api/plan-schema'
     | '/api/plan-update'
     | '/api/$provider/callback'
@@ -260,6 +329,7 @@ export interface FileRouteTypes {
     | '/api/ics/$calendarId'
     | '/api/notes/append'
     | '/api/notes/session'
+    | '/api/plan/events'
     | '/api/shared/$key'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -277,7 +347,13 @@ export interface FileRouteTypes {
     | '/api/notes-import'
     | '/api/plan'
     | '/api/plan-accuracy'
+    | '/api/plan-catch-up'
+    | '/api/plan-free-time'
     | '/api/plan-guide'
+    | '/api/plan-history'
+    | '/api/plan-log.csv'
+    | '/api/plan-quick'
+    | '/api/plan-rebalance'
     | '/api/plan-schema'
     | '/api/plan-update'
     | '/api/$provider/callback'
@@ -286,6 +362,7 @@ export interface FileRouteTypes {
     | '/api/ics/$calendarId'
     | '/api/notes/append'
     | '/api/notes/session'
+    | '/api/plan/events'
     | '/api/shared/$key'
   id:
     | '__root__'
@@ -303,7 +380,13 @@ export interface FileRouteTypes {
     | '/api/notes-import'
     | '/api/plan'
     | '/api/plan-accuracy'
+    | '/api/plan-catch-up'
+    | '/api/plan-free-time'
     | '/api/plan-guide'
+    | '/api/plan-history'
+    | '/api/plan-log.csv'
+    | '/api/plan-quick'
+    | '/api/plan-rebalance'
     | '/api/plan-schema'
     | '/api/plan-update'
     | '/api/$provider/callback'
@@ -312,6 +395,7 @@ export interface FileRouteTypes {
     | '/api/ics/$calendarId'
     | '/api/notes_/append'
     | '/api/notes_/session'
+    | '/api/plan_/events'
     | '/api/shared/$key'
   fileRoutesById: FileRoutesById
 }
@@ -330,7 +414,13 @@ export interface RootRouteChildren {
   ApiNotesImportRoute: typeof ApiNotesImportRoute
   ApiPlanRoute: typeof ApiPlanRoute
   ApiPlanAccuracyRoute: typeof ApiPlanAccuracyRoute
+  ApiPlanCatchUpRoute: typeof ApiPlanCatchUpRoute
+  ApiPlanFreeTimeRoute: typeof ApiPlanFreeTimeRoute
   ApiPlanGuideRoute: typeof ApiPlanGuideRoute
+  ApiPlanHistoryRoute: typeof ApiPlanHistoryRoute
+  ApiPlanLogDotcsvRoute: typeof ApiPlanLogDotcsvRoute
+  ApiPlanQuickRoute: typeof ApiPlanQuickRoute
+  ApiPlanRebalanceRoute: typeof ApiPlanRebalanceRoute
   ApiPlanSchemaRoute: typeof ApiPlanSchemaRoute
   ApiPlanUpdateRoute: typeof ApiPlanUpdateRoute
   ApiProviderCallbackRoute: typeof ApiProviderCallbackRoute
@@ -339,6 +429,7 @@ export interface RootRouteChildren {
   ApiIcsCalendarIdRoute: typeof ApiIcsCalendarIdRoute
   ApiNotesAppendRoute: typeof ApiNotesAppendRoute
   ApiNotesSessionRoute: typeof ApiNotesSessionRoute
+  ApiPlanEventsRoute: typeof ApiPlanEventsRoute
   ApiSharedKeyRoute: typeof ApiSharedKeyRoute
 }
 
@@ -442,11 +533,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPlanAccuracyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/plan-catch-up': {
+      id: '/api/plan-catch-up'
+      path: '/api/plan-catch-up'
+      fullPath: '/api/plan-catch-up'
+      preLoaderRoute: typeof ApiPlanCatchUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/plan-free-time': {
+      id: '/api/plan-free-time'
+      path: '/api/plan-free-time'
+      fullPath: '/api/plan-free-time'
+      preLoaderRoute: typeof ApiPlanFreeTimeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/plan-guide': {
       id: '/api/plan-guide'
       path: '/api/plan-guide'
       fullPath: '/api/plan-guide'
       preLoaderRoute: typeof ApiPlanGuideRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/plan-history': {
+      id: '/api/plan-history'
+      path: '/api/plan-history'
+      fullPath: '/api/plan-history'
+      preLoaderRoute: typeof ApiPlanHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/plan-log.csv': {
+      id: '/api/plan-log.csv'
+      path: '/api/plan-log.csv'
+      fullPath: '/api/plan-log.csv'
+      preLoaderRoute: typeof ApiPlanLogDotcsvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/plan-quick': {
+      id: '/api/plan-quick'
+      path: '/api/plan-quick'
+      fullPath: '/api/plan-quick'
+      preLoaderRoute: typeof ApiPlanQuickRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/plan-rebalance': {
+      id: '/api/plan-rebalance'
+      path: '/api/plan-rebalance'
+      fullPath: '/api/plan-rebalance'
+      preLoaderRoute: typeof ApiPlanRebalanceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/plan-schema': {
@@ -505,6 +638,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiNotesSessionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/plan_/events': {
+      id: '/api/plan_/events'
+      path: '/api/plan/events'
+      fullPath: '/api/plan/events'
+      preLoaderRoute: typeof ApiPlanEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/shared/$key': {
       id: '/api/shared/$key'
       path: '/api/shared/$key'
@@ -530,7 +670,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiNotesImportRoute: ApiNotesImportRoute,
   ApiPlanRoute: ApiPlanRoute,
   ApiPlanAccuracyRoute: ApiPlanAccuracyRoute,
+  ApiPlanCatchUpRoute: ApiPlanCatchUpRoute,
+  ApiPlanFreeTimeRoute: ApiPlanFreeTimeRoute,
   ApiPlanGuideRoute: ApiPlanGuideRoute,
+  ApiPlanHistoryRoute: ApiPlanHistoryRoute,
+  ApiPlanLogDotcsvRoute: ApiPlanLogDotcsvRoute,
+  ApiPlanQuickRoute: ApiPlanQuickRoute,
+  ApiPlanRebalanceRoute: ApiPlanRebalanceRoute,
   ApiPlanSchemaRoute: ApiPlanSchemaRoute,
   ApiPlanUpdateRoute: ApiPlanUpdateRoute,
   ApiProviderCallbackRoute: ApiProviderCallbackRoute,
@@ -539,6 +685,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiIcsCalendarIdRoute: ApiIcsCalendarIdRoute,
   ApiNotesAppendRoute: ApiNotesAppendRoute,
   ApiNotesSessionRoute: ApiNotesSessionRoute,
+  ApiPlanEventsRoute: ApiPlanEventsRoute,
   ApiSharedKeyRoute: ApiSharedKeyRoute,
 }
 export const routeTree = rootRouteImport

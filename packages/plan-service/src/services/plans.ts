@@ -32,7 +32,13 @@ import {
   type TidyRecipe,
 } from '@lc/plan-domain'
 import { courseFinishes } from '@lc/plan-domain/insights'
-import { previewUpdate, travelOutcome, type UpdatePreview } from '@lc/plan-domain/protocol'
+import {
+  planWritten,
+  previewUpdate,
+  travelOutcome,
+  type PlanWritten,
+  type UpdatePreview,
+} from '@lc/plan-domain/protocol'
 
 import { mustOwn } from '../access'
 import type { Actor } from '../actor'
@@ -60,6 +66,11 @@ export interface ApplyOptions {
   readonly source?: StepSource | undefined
   /** The revision of the view they were worked out on: a plan written since answers `stale`, storing nothing */
   readonly over?: PlanRevision | undefined
+}
+
+/** What an update would do, worked out on the plan at `revision`. */
+export interface PlanPreview extends UpdatePreview {
+  readonly revision: PlanRevision
 }
 
 /** What moving the plan to a point of its history would do, with the revision of the plan it was worked out on. */
@@ -94,8 +105,11 @@ export interface PlanService {
     changes: readonly PlanChange[],
     options?: ApplyOptions,
   ) => Promise<Result<PlanView, PlanFailure>>
-  /** What the changes would do to the plan; nothing is stored, so a reader may ask too. */
-  readonly preview: (actor: Actor, changes: readonly PlanChange[]) => Promise<Result<UpdatePreview, PlanFailure>>
+  /**
+   * What the changes would do to the plan, and the revision of the plan it was worked out on, for `apply` to hold
+   * the changes to. Nothing is stored, so a reader may ask too.
+   */
+  readonly preview: (actor: Actor, changes: readonly PlanChange[]) => Promise<Result<PlanPreview, PlanFailure>>
   /**
    * Moves the plan to a step of its history: 0 is before the first change, the number of steps the latest. With `over`,
    * the revision a preview of the move was worked out on, a plan written since answers `stale`, storing nothing.
@@ -142,7 +156,20 @@ export interface PlanService {
    * a change counts from the first time it is written or served.
    */
   readonly feed: (actor: Actor) => Promise<Result<PlanFeed, PlanFailure>>
+  /**
+   * Calls `listener` with where the plan stands after each write that changed its revision: at once for one saved
+   * here, within a few seconds for one saved by another process (the MCP server, `pnpm run plan`). `since` is the
+   * revision the caller already holds, so a write between its read and the watch is told too. The answer stops it.
+   */
+  readonly watch: (
+    actor: Actor,
+    listener: (written: PlanWritten) => void,
+    since?: PlanRevision | null,
+  ) => Promise<Result<() => void, PlanFailure>>
 }
+
+/** How often a watched plan's revision is read, to notice a write by another process */
+const WATCH_POLL_MS = 3_000
 
 /** The stored history, or an empty one from `edits` when they were changed past it, by hand or by `git pull`. */
 const historyFor = (history: PlanHistory, edits: PlanEdits): PlanHistory =>
@@ -280,6 +307,33 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
       return opened.ok ? ok(opened.value.stored.plan) : opened
     },
 
+    watch: async (actor, listener, since) => {
+      const place = await placeOf(ports, actor)
+      if (!place.ok) return place
+      const revisionNow = async () => (ports.host.writable() ? await ports.plans.revision(place.value.id) : null)
+      let seen = since === undefined ? await revisionNow() : since
+      let live = true
+      const check = async () => {
+        if ((await revisionNow()) === seen) return
+        const opened = await openPlan(ports, actor)
+        if (!opened.ok || !live) return
+        const { stored, access } = opened.value
+        // The revision of what was read, not of the first look: a write between the two is told by the next check.
+        const revision = ports.host.writable() ? stored.revision : null
+        if (revision === seen) return
+        seen = revision
+        listener(planWritten(revision, viewOf(stored, access, ports.clock.now()).history))
+      }
+      // Every save made here publishes on the owner's feed (`createPlanServices`); the poll catches the rest.
+      const unsubscribe = ports.focusFeed.subscribe(place.value.owner, () => void check())
+      const timer = setInterval(() => void check(), WATCH_POLL_MS)
+      return ok(() => {
+        live = false
+        clearInterval(timer)
+        unsubscribe()
+      })
+    },
+
     revision: async (actor) => {
       const place = await placeOf(ports, actor)
       if (!place.ok) return place
@@ -313,10 +367,10 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
     preview: async (actor, changes) => {
       const opened = await openPlan(ports, actor)
       if (!opened.ok) return opened
-      const { plan, base, edits } = opened.value.stored
+      const { plan, base, edits, revision } = opened.value.stored
       // A course picked up gets its sessions back from the edits, which the plan as shown no longer holds.
       const from = changes.some((change) => change.type === 'calendar.aside') ? { base, edits } : undefined
-      return ok(previewUpdate(plan, [...changes], ports.clock.now(), from))
+      return ok({ ...previewUpdate(plan, [...changes], ports.clock.now(), from), revision })
     },
 
     travel: (actor, cursor, over) =>

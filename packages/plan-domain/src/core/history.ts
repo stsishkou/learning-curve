@@ -24,10 +24,15 @@ export const FIDGET_MINUTES = 5
 const MINUTE = 60_000
 
 /**
- * Where a change was made, when not in the planner or by a tool: the calendar connection it was made in
- * (`isConnectionId`), which a step made before connections names by its app, the app's first connection.
+ * Where a change was made, when not by the person in the planner: the calendar connection it was made in
+ * (`isConnectionId`), which a step made before connections names by its app, the app's first connection; or
+ * `assistant`, an AI assistant that stored it through the MCP server or the plan's HTTP API.
  */
 export type StepSource = string
+
+export const ASSISTANT_SOURCE = 'assistant'
+
+export const isStepSource = (value: unknown): value is StepSource => isConnectionId(value) || value === ASSISTANT_SOURCE
 
 /** Why the planner kept a point by itself: before a re-plan, an update of several changes, a calendar app's edit */
 export type AutoPoint = 'replan' | 'update' | 'app'
@@ -278,7 +283,7 @@ const REPLANS: ReadonlySet<PlanChange['type']> = new Set(['events.move', 'events
 /** The automatic point a step leaves before it */
 function pointBefore(step: StepLine): AutoPoint | undefined {
   if (REPLANS.has(step.change.type)) return 'replan'
-  return step.source ? 'app' : undefined
+  return step.source && step.source !== ASSISTANT_SOURCE ? 'app' : undefined
 }
 
 function newRoad(undone: StoredStep[], now: number, roads: HistoryRoad[]): HistoryRoad {
@@ -548,7 +553,7 @@ function parseLine(raw: unknown): StepLine {
     at: raw.at,
     change: parseChange(raw.change),
     subject: typeof raw.subject === 'string' ? raw.subject : '',
-    ...(isConnectionId(raw.source) ? { source: raw.source } : {}),
+    ...(isStepSource(raw.source) ? { source: raw.source } : {}),
     ...(typeof raw.calendar === 'string' ? { calendar: raw.calendar } : {}),
     ...(isRecord(was) && typeof was.start === 'string' && typeof was.end === 'string'
       ? { was: { start: was.start, end: was.end } }

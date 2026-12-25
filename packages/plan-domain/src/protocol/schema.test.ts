@@ -398,6 +398,13 @@ test('the brief carries the guide, the plan and the request', () => {
   expect(brief).toContain('Add a course')
 })
 
+test('an update may carry the revision it was previewed on: the schema takes it and the parser keeps it', () => {
+  const update = { revision: 'r7', changes: [{ type: 'plan.rename', title: 'X' }] }
+  expect(validUpdate(update), JSON.stringify(validUpdate.errors)).toBe(true)
+  expect(parseUpdate(update).revision).toBe('r7')
+  expect(parseUpdate({ changes: update.changes })).not.toHaveProperty('revision')
+})
+
 test('a day off and a busy whole day carry their slide or the moves and sittings of a re-balance, never both', () => {
   const move = { uid: 'certs-001@learning-curve', start: '2026-12-21T19:00', end: '2026-12-21T20:00' }
   const split = {

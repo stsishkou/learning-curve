@@ -15,6 +15,12 @@ export {
   parseFileRef,
   parseFileRename,
   parseFileSave,
+  parseFreeTimeQuery,
+  parseHistoryQuery,
+  parseHistoryStep,
+  parseHistoryTravel,
+  parseQuickLine,
+  parseRebalanceArgs,
   parseIntakeAddress,
   parseOfferId,
   parseProposalIds,
@@ -85,6 +91,6 @@ export type { LibraryService, PlanFileSave } from './services/library'
 export type { AppendOptions, BriefView, NotesService, NotesView } from './services/notes'
 export type { PushInput, PushService, PushStatus } from './services/push'
 export type { OtherCalendars, OtherCalendarsService } from './services/others'
-export type { ApplyOptions, PlanFeed, PlanRebuild, PlanService, TravelPreview } from './services/plans'
+export type { ApplyOptions, PlanFeed, PlanPreview, PlanRebuild, PlanService, TravelPreview } from './services/plans'
 export type { RebalanceService } from './services/rebalance'
 export type { OpenedShare, ShareInput, ShareService } from './services/shares'

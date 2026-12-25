@@ -789,6 +789,7 @@
   "history_week_dates": "{from} – {to}",
   "history_week_note": "«{note}»",
   "history_tag_detour": "rodeo",
+  "history_by_assistant": "Hecho por un asistente de IA",
   "history_tag_detour_hint": "El plan terminó donde empezó: estos cambios se anulan",
   "history_auto_replan": "Antes de reprogramar",
   "history_auto_update": "Antes de una actualización",
