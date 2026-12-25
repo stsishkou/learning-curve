@@ -9,10 +9,10 @@ const dayOf = (ymd: string) => parseLocal(`${ymd}T00:00`)
  * What the re-balance buys against the plan as it stands, the gain first: how the finish moves, how the heaviest
  * week changes and whether anything stops being late; or that nothing is gained, or that nothing needs to change.
  */
-export function gainText(report: RebalanceReport): string {
+export function gainText(report: RebalanceReport, repairing = false): string {
   const gain = gainOf(report)
   if (gain.kind === 'nothing') return m.reschedule_gain_nothing()
-  if (gain.kind === 'none') return m.reschedule_gain_none()
+  if (gain.kind === 'none') return repairing ? m.reschedule_gain_repair() : m.reschedule_gain_none()
   const day = report.finish ? fmtDay(dayOf(report.finish)) : ''
   const ends =
     gain.days === null

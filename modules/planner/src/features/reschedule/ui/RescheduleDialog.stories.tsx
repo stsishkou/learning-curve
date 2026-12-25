@@ -971,8 +971,43 @@ export const ThreePlansToChooseFrom: Story = {
     await waitFor(() => expect(body.getByText(ends('2027-01-20'))).toBeVisible())
     await userEvent.click(await cards.findByRole('button', { name: new RegExp(m.shape_fewest_moves()) }))
     await waitFor(() => expect(body.getByText(ends('2027-02-22'))).toBeVisible())
+    await expect(body.getByText(m.reschedule_gain_repair())).toBeVisible()
     await userEvent.click(body.getByRole('button', { name: m.reschedule_apply() }))
     await expect(args.onApply).toHaveBeenCalledWith([expect.objectContaining({ moves: moves.slice(0, 1) })])
+  },
+}
+
+/** A date no one way meets asks by itself what would: several together, each named, and one press takes them. */
+export const SeveralLimitsGiveWayTogether: Story = {
+  args: {
+    rebalance: fn(async (_plan: Plan, request: RebalanceRequest, options?: boolean) => ({
+      ...result(request.overBudget ? {} : { late: 3 }),
+      ...(options
+        ? {
+            options: [
+              {
+                kind: 'together' as const,
+                ways: ['longer-days' as const, 'over-budget' as const],
+                request: { ...request, overBudget: true },
+                report: report({ finish: '2027-01-29' }),
+              },
+            ],
+          }
+        : {}),
+    })),
+  },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await rebalanceLlm(canvasElement)
+    const ways = [m.reschedule_option_longer_days(), m.reschedule_option_over_budget({ hours: 12 })].join(' + ')
+    // The dialog's own Apply has the same name in Russian, so the option is told by its line.
+    const line = await body.findByText(asRead(m.reschedule_option_together({ ways })))
+    const offered = line.closest('li')
+    if (!offered) throw new Error('No option offered')
+    await userEvent.click(within(offered).getByRole('button', { name: m.reschedule_option_use() }))
+    await waitFor(() =>
+      expect(args.rebalance).toHaveBeenCalledWith(fixturePlan, expect.objectContaining({ overBudget: true })),
+    )
   },
 }
 

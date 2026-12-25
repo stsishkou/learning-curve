@@ -392,7 +392,7 @@ export const TOOLS = [
           type: 'boolean',
           default: false,
           description:
-            'Also work out what would give more: weeks over the budget, Saturday, the whole weekend, an hour more a day. Each comes back in `options` with its own report, best first, only when it finishes sooner or places more sessions. Several times slower.',
+            'Also work out what would give more: weeks over the budget, Saturday, the whole weekend, an hour more a day, and, when no one of them brings everything in before its date, several `together`, the mildest first. Each comes back in `options` with its own report, best first, only when it finishes sooner or places more sessions. Several times slower.',
         },
       },
     },

@@ -34,7 +34,7 @@ export function ShapeCards({ asked, evenly, offers, value, working, onChange }: 
       role="group"
       aria-label={m.shape_title()}
       aria-busy={working}
-      className={`sm:auto-cols-fr sm:grid-flow-col grid gap-2 ${working ? 'opacity-60' : ''}`}
+      className={`grid gap-2 md:auto-cols-fr md:grid-flow-col ${working ? 'opacity-60' : ''}`}
       data-shapes
     >
       {cards.map(({ kind, name, report }) => (

@@ -15,6 +15,8 @@ interface Props {
   steady: ReadonlySet<string>
   /** Apply also keeps the order as the course priority: the summary says so, whatever the moves gain */
   queueSaved?: boolean | undefined
+  /** The answer sets right what is out of place, so the same finish is what was asked of it */
+  repairing: boolean
 }
 
 type Reason = RebalanceReport['reasons'][number]
@@ -26,10 +28,10 @@ const DIM = (working: boolean) => (working ? 'opacity-60' : '')
  * The whole of a re-balance of several courses in a line: how many courses, how many sessions move, the heaviest week;
  * or that nothing would change, or that the moves would gain nothing.
  */
-function wholeText(report: RebalanceReport, courses: number): string {
+function wholeText(report: RebalanceReport, courses: number, repairing: boolean): string {
   const gain = gainOf(report)
   if (gain.kind === 'nothing') return m.reschedule_gain_nothing()
-  if (gain.kind === 'none') return `${m.reschedule_courses({ count: courses })}: ${m.reschedule_gain_none()}`
+  if (gain.kind === 'none') return `${m.reschedule_courses({ count: courses })}: ${gainText(report, repairing)}`
   const peak =
     gain.peak === 0
       ? m.reschedule_gain_peak_same({ hours: fmtHours(report.peakWeek) })
@@ -44,10 +46,11 @@ interface CardProps {
   /** Reasons the whole says once */
   said: ReadonlySet<string>
   working: boolean
+  repairing: boolean
 }
 
 /** What one course gets: its gain, whether it gives way to the courses above, what moves and what finds no room. */
-function CourseCard({ report, yields, said, working }: CardProps) {
+function CourseCard({ report, yields, said, working, repairing }: CardProps) {
   const gain = gainOf(report)
   const parts = [
     m.reschedule_moves({ count: report.moved }),
@@ -58,7 +61,7 @@ function CourseCard({ report, yields, said, working }: CardProps) {
   return (
     <div className={`grid gap-1 ${DIM(working)}`}>
       <p className="text-[0.84375rem]/[1.45] text-ink">
-        {gainText(report)}
+        {gainText(report, repairing)}
         {yields && gain.kind === 'change' && gain.days !== null && gain.days > 0 && ` ${m.reschedule_gives_way()}`}
       </p>
       {gain.kind !== 'nothing' && <p className="text-[0.8125rem] text-muted">{parts.join(' · ')}</p>}
@@ -77,7 +80,7 @@ function CourseCard({ report, yields, said, working }: CardProps) {
  * A re-balance of several courses: the whole in a line, then a card per course in order of priority. While a newer
  * answer is worked out the last one stays, dimmed; with nothing to change there are no cards.
  */
-export function CourseCards({ plan, result, working, error, steady, queueSaved = false }: Props) {
+export function CourseCards({ plan, result, working, error, steady, queueSaved = false, repairing }: Props) {
   if (error) {
     return (
       <p className="text-[0.8125rem] text-today-ink" role="alert">
@@ -107,7 +110,7 @@ export function CourseCards({ plan, result, working, error, steady, queueSaved =
   return (
     <div className="grid gap-2" role="status" aria-busy={working}>
       <p className={`text-[0.90625rem]/[1.45] font-medium text-ink ${DIM(working)}`}>
-        {wholeText(result.report, courses.length)}
+        {wholeText(result.report, courses.length, repairing)}
         {queueSaved && ` ${m.reschedule_queue_saved()}`}
       </p>
       {working && <p className="text-[0.8125rem] text-muted">{m.reschedule_working()}</p>}
@@ -134,7 +137,13 @@ export function CourseCards({ plan, result, working, error, steady, queueSaved =
                   <Dot className="size-2.5" />
                   <span className="truncate">{course?.name ?? calendar}</span>
                 </span>
-                <CourseCard report={report} yields={i > 0 && steady.has(calendar)} said={said} working={working} />
+                <CourseCard
+                  repairing={repairing}
+                  report={report}
+                  yields={i > 0 && steady.has(calendar)}
+                  said={said}
+                  working={working}
+                />
               </li>
             )
           })}

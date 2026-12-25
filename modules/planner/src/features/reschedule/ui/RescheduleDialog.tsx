@@ -508,6 +508,7 @@ function RescheduleForm({
   const gainless =
     rebalancing &&
     result !== null &&
+    taken?.kind !== 'fewest-moves' &&
     !outcome.working &&
     gainOf(result.report).kind === 'none' &&
     hoursStep === null &&
@@ -751,7 +752,7 @@ function RescheduleForm({
               )}
               {room}
               {cards}
-              {request && <Summary {...outcome} result={result} />}
+              {request && <Summary {...outcome} result={result} repairing={taken?.kind === 'fewest-moves'} />}
               {compare}
               {held > 0 && <Held count={held} onMove={() => setFreeze('none')} />}
               {request && result && !taken && !outcome.working && (
@@ -799,7 +800,14 @@ function RescheduleForm({
               {room}
               {cards}
               {request && (
-                <CourseCards plan={plan} {...outcome} result={result} steady={steady} queueSaved={queueStep !== null} />
+                <CourseCards
+                  plan={plan}
+                  {...outcome}
+                  result={result}
+                  repairing={taken?.kind === 'fewest-moves'}
+                  steady={steady}
+                  queueSaved={queueStep !== null}
+                />
               )}
               {compare}
               {held > 0 && <Held count={held} onMove={() => setFreeze('none')} />}
@@ -908,7 +916,18 @@ function Held({ count, onMove }: { count: number; onMove: () => void }) {
   )
 }
 
-function Summary({ result, working, error }: { result: RebalanceAnswer | null; working: boolean; error: string }) {
+function Summary({
+  result,
+  working,
+  error,
+  repairing,
+}: {
+  result: RebalanceAnswer | null
+  working: boolean
+  error: string
+  /** The answer sets right what is out of place, so the same finish is what was asked of it */
+  repairing: boolean
+}) {
   if (error) {
     return (
       <p className="text-[0.8125rem] text-today-ink" role="alert">
@@ -939,7 +958,7 @@ function Summary({ result, working, error }: { result: RebalanceAnswer | null; w
   return (
     <div className="grid gap-1.5" role="status" aria-busy={working}>
       <p className={`text-[0.90625rem]/[1.45] font-medium text-ink ${working ? 'opacity-60' : ''}`}>
-        {gainText(report)}
+        {gainText(report, repairing)}
       </p>
       <p className={`flex flex-wrap gap-x-1.5 text-[0.8125rem] text-muted ${working ? 'opacity-60' : ''}`}>
         {parts.map((part, i) => (
@@ -1003,8 +1022,8 @@ function Options({ answer, working, base, budget, canAsk, onAsk, onUse }: Option
     ) : null
   }
   if (!answer.options.length) return <p className="text-[0.8125rem] text-muted">{m.reschedule_options_none()}</p>
-  const label = (option: RebalanceOption) => {
-    switch (option.kind) {
+  const label = ({ kind, ways = [] }: Pick<RebalanceOption, 'kind' | 'ways'>): string => {
+    switch (kind) {
       case 'over-budget':
         return m.reschedule_option_over_budget({ hours: budget })
       case 'saturday':
@@ -1015,8 +1034,10 @@ function Options({ answer, working, base, budget, canAsk, onAsk, onUse }: Option
         return m.reschedule_option_longer_days()
       case 'unfrozen':
         return m.reschedule_option_unfrozen()
+      case 'together':
+        return m.reschedule_option_together({ ways: ways.map((way) => label({ kind: way })).join(' + ') })
       default:
-        return option.kind satisfies never
+        return kind satisfies never
     }
   }
   return (

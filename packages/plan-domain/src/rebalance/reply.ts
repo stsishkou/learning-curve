@@ -25,7 +25,13 @@ export interface RebalanceReply {
   paces?: RebalancePace[]
   /** The named answers that would do in place of this one: a request with `repair` gives the update of each */
   repairs?: { kind: RebalanceRepair; gain: RebalanceGain; report: RebalanceReport }[]
-  options?: { kind: RebalanceOptionKind; gain: RebalanceGain; report: RebalanceReport; request: RebalanceRequest }[]
+  options?: {
+    kind: RebalanceOptionKind
+    ways?: RebalanceOptionKind[] | undefined
+    gain: RebalanceGain
+    report: RebalanceReport
+    request: RebalanceRequest
+  }[]
 }
 
 export function rebalanceReply(answer: RebalanceAnswer, calendar: string): RebalanceReply {
@@ -158,12 +164,16 @@ export const REBALANCE_REPLY_SCHEMA: Schema = object(
       'The named answers that would do in place of this one; ask again with `repair` for the update of one',
     ),
     options: list(
-      object({
-        kind: { enum: ['over-budget', 'saturday', 'weekend', 'longer-days', 'unfrozen'] },
-        gain: GAIN,
-        report: REPORT,
-        request: { type: 'object', description: 'The re-balance request with that room added' },
-      }),
+      object(
+        {
+          kind: { enum: ['over-budget', 'saturday', 'weekend', 'longer-days', 'unfrozen', 'together'] },
+          ways: list({ type: 'string' }, 'For `together`: what gives way at once, the mildest first'),
+          gain: GAIN,
+          report: REPORT,
+          request: { type: 'object', description: 'The re-balance request with that room added' },
+        },
+        ['ways'],
+      ),
       'Ways to get more from the re-balance, best first; only when `options` was asked for',
     ),
   },

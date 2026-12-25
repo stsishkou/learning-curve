@@ -3,7 +3,7 @@ import { clockMinutes, endClock, parseStudyTime, spanOf } from '../core/study-wi
 import type { Plan, StudyWindow } from '../core/types'
 import type { Solve } from './lp'
 import { searchRebalance } from './plan'
-import type { RebalanceOption, RebalanceOptionKind, RebalanceReport, RebalanceRequest, RebalanceResult } from './types'
+import type { RebalanceOption, RebalanceOptionKind, RebalanceReport, RebalanceRequest } from './types'
 
 const SATURDAY = 6
 const SUNDAY = 0
@@ -77,9 +77,31 @@ const better = (a: RebalanceReport, b: RebalanceReport) => {
   return x[0] !== y[0] ? x[0] < y[0] : x[1] !== y[1] ? x[1] < y[1] : x[2] < y[2]
 }
 
+/** Every session has room and none is after its date. */
+const met = (report: RebalanceReport) => report.unplaced === 0 && report.late === 0
+
+/** What may give way when no one thing is enough, the mildest first (RB-option-together): never the day limit or a day off. */
+const MILDEST_FIRST: readonly RebalanceOptionKind[] = ['longer-days', 'saturday', 'over-budget', 'weekend']
+
+/** The request with two of `MILDEST_FIRST` given up, then three, then all; what it already gives up is left out. */
+function combined(request: RebalanceRequest): Omit<RebalanceOption, 'report'>[] {
+  let wider = request
+  const ways: RebalanceOptionKind[] = []
+  return MILDEST_FIRST.flatMap((kind) => {
+    const next = roomierRequests(wider).find((way) => way.kind === kind)
+    if (!next) return []
+    wider = next.request
+    // The weekend takes the Saturday in.
+    if (kind === 'weekend' && ways.includes('saturday')) ways.splice(ways.indexOf('saturday'), 1)
+    ways.push(kind)
+    return ways.length > 1 ? [{ kind: 'together' as const, ways: [...ways], request: wider }] : []
+  })
+}
+
 /**
  * What the person could change to get more from a re-balance: the same request with more room, one way at a time,
- * each solved, and only the ways that do better than `base` (fewer sessions without room, fewer past the deadline,
+ * each solved, and, when none of them brings every session in before its date, the first few of them that do
+ * together, the mildest first, or else all. Kept are the ways that do better than `base` (fewer sessions without room, fewer past the deadline,
  * an earlier end), best first. Nothing is stored and the plan's own study time stays as it is: an option is one
  * re-balance on other terms, taken by asking its `request`.
  */
@@ -91,16 +113,27 @@ export async function rebalanceOptions(
   busy: BusyBlock[],
   solve: Solve,
 ): Promise<RebalanceOption[]> {
-  const options: RebalanceOption[] = []
-  for (const wider of roomierRequests(request)) {
-    let result: RebalanceResult
+  let options: RebalanceOption[] = []
+  const tried = async (option: Omit<RebalanceOption, 'report'>): Promise<RebalanceReport | null> => {
     try {
-      // oxlint-disable-next-line no-await-in-loop -- one solve at a time: a solve takes the thread
-      result = await searchRebalance(plan, wider.request, now, busy, solve)
+      const { report } = await searchRebalance(plan, option.request, now, busy, solve)
+      if (better(report, base)) options.push({ ...option, report })
+      return report
     } catch {
-      continue
+      return null
     }
-    if (better(result.report, base)) options.push({ ...wider, report: result.report })
+  }
+  for (const wider of roomierRequests(request)) {
+    // oxlint-disable-next-line no-await-in-loop -- one solve at a time: a solve takes the thread
+    await tried(wider)
+  }
+  if (!met(base) && !options.some((option) => met(option.report))) {
+    for (const option of combined(request)) {
+      options = options.filter((o) => o.kind !== 'together')
+      // oxlint-disable-next-line no-await-in-loop -- one solve at a time, and only until one is enough
+      const report = await tried(option)
+      if (report && met(report)) break
+    }
   }
   return options.toSorted((a, b) => (better(a.report, b.report) ? -1 : better(b.report, a.report) ? 1 : 0))
 }

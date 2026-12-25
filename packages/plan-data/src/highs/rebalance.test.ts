@@ -601,6 +601,28 @@ describe('a re-balance never makes up for lost days with a crunch', () => {
     expect(taken?.report).toEqual(first?.report)
   })
 
+  test('when no one option is enough, the mildest few together are offered (RB-option-together)', async () => {
+    // Four hours before next Monday with an hour a week for them: a longer Monday or a Saturday gives two, both four.
+    const plan = planOf(
+      Array.from({ length: 4 }, (_, i) => event('c0', `m${i}`, MONDAY + (i * 7 * 24 + 11) * HOUR, HOUR)),
+    )
+    const request: RebalanceRequest = {
+      ...rhythmRequest('c0', ymd(MONDAY), 1),
+      deadline: ymd(MONDAY + 7 * DAY),
+      target: { mode: 'deadline' },
+      windows: windowsOn([1], { from: '11:00', to: '12:00' }),
+    }
+    const base = await rebalance(plan, request)
+    const [best, ...others] = await rebalanceOptions(plan, request, base.report, BEFORE_IT, [], solveLp)
+    expect(best).toMatchObject({
+      kind: 'together',
+      ways: ['longer-days', 'saturday'],
+      report: { late: 0, unplaced: 0 },
+    })
+    expect(others.map((o) => o.kind)).not.toContain('together')
+    expect(others.every((o) => o.report.late > 0)).toBe(true)
+  }, 30_000)
+
   test('a day of several windows takes a session at the usual start, the next in a later window', async () => {
     const days = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-14']
     const sessions = days.map((day, i) => event('c0', `c0-00${i}`, parseLocal(`${day}T12:30`), HOUR))

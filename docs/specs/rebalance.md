@@ -316,6 +316,13 @@ study time and the room a re-balance places into are in [rebalance-room.md](reba
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "the options are the ways that end a course kept to Mondays sooner, the soonest first"
   Pin: `packages/plan-domain/src/rebalance/options.test.ts` "each wider request adds room in one way, and a weekend day takes the hours most study days keep"
   Pin: `packages/plan-domain/src/rebalance/options.test.ts` "a way the request already uses is not offered again"
+- **RB-option-together** (holds) When sessions are late or without room and no one option mends that, options are
+  combined, one more at a time and the mildest first (an hour longer, Saturday, over the budget, the weekend), until
+  every session is in before its date; what gives way is named. The day limit and a day off never give way.
+  Pin: `packages/plan-data/src/highs/rebalance.test.ts` "when no one option is enough, the mildest few together are offered (RB-option-together)"
+  Pin: `modules/planner/src/features/reschedule/ui/RescheduleDialog.stories.tsx` "export const SeveralLimitsGiveWayTogether:"
+  Why: ruling 2 of the re-balance research and its order, taken as recommended (25 Dec). A row of an answer rather than
+  four ticks: the dialog asks for them by itself when a date is missed, and one press takes them.
 - **RB-option-windows** (holds) A weekend day an option adds takes the set of windows most study days keep. "An hour
   longer" ends only each day's last window an hour later. It ends at 24:00 at the latest, unless that window already
   runs past midnight, and never runs into the next day's window.

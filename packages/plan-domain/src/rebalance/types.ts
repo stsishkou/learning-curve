@@ -193,12 +193,14 @@ export interface RebalancePace {
 
 /**
  * A way to give a course more room than the request has: weeks over the budget, Saturday as a study day, the whole
- * weekend, an hour more on every study day, or nothing held by `freeze`
+ * weekend, an hour more on every study day, nothing held by `freeze`, or several of these at once (`ways`)
  */
-export type RebalanceOptionKind = 'over-budget' | 'saturday' | 'weekend' | 'longer-days' | 'unfrozen'
+export type RebalanceOptionKind = 'over-budget' | 'saturday' | 'weekend' | 'longer-days' | 'unfrozen' | 'together'
 
 export interface RebalanceOption {
   kind: RebalanceOptionKind
+  /** For `together`: what gives way, the mildest first */
+  ways?: RebalanceOptionKind[] | undefined
   /** The request with that room added: asking it gives the moves behind `report` */
   request: RebalanceRequest
   report: RebalanceReport

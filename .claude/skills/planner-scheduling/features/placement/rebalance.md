@@ -135,9 +135,6 @@ K1–K13 are the picks of `docs/rebalance-creative-approaches-research.md`, whic
 - **C. Even days where a date is met.** A date that cannot be met is spread week by week (Now). Not built:
   K4's counting levels. Measured 22 Dec: three courses that meet one date hold 0 or 1 session a day each, already
   even, so the levels wait for a plan that shows uneven days there. Size S–M.
-- **D. The limits as ticks of one request.** The shapes are built (Now). Left: an hour more a day, Saturday, the week's
-  budget and Sunday as ticks in that order, the mildest that suffices used and named, not four what-ifs (N4, ruling 2).
-  Size M.
 - **F. A lock on a session, and a change accepted in part.** The top voted fix among rivals' users (63 votes; 23
   likes). The second half is item 8's "a row cannot be dropped". A frozen near part is the lock without clicks, and
   a hold made by dragging in the preview is the partial accept (K5, K11; ruling 7). Size M.
@@ -179,7 +176,7 @@ brackets is taken as recommended there):
   `Pd`'s place. Closes Open C.
 - **R3, small repairs first:** K5's frozen part (ruling 7: this week), K6's repairs and scope (ruling 8: offered,
   never by itself), and the count of torn topics. None needs the solver. Opens Open G.
-- **R4, shapes to choose:** built 25 Dec but for the limits as ticks (ruling 2, Open D).
+- **R4, shapes to choose:** built 25 Dec, the limits (ruling 2) as one more option that combines them, not ticks (RB-option-together).
 - **R5, the topic and steering by hand:** K10 (ruling 4), K11's drag and hold, the lock (N7). Closes Open F and 13.
 - **R6, slack:** K12 and K13 (ruling 10: not by default; ruling 9: unnamed courses stay).
 
