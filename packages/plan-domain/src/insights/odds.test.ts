@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 
 import { DAY, addDays, parseLocal, ymd } from '../core/dates'
 import { applyEdits, emptyEdits, type EventPatch } from '../core/edits'
@@ -7,6 +7,9 @@ import type { Plan, PlanEvent } from '../core/types'
 import { fixtureBase } from '../fixtures'
 import { weekShare } from './forecast'
 import { ODDS_GOAL, finishOdds } from './odds'
+
+// A chance takes a thousand futures and its advice several thousand: a busy machine needs more than five seconds.
+vi.setConfig({ testTimeout: 30_000 })
 
 const base = fixtureBase
 const monday = parseLocal('2026-12-21T00:00')
