@@ -172,6 +172,10 @@ ruled here). Re-balance and its room are in
   Why: `docs/product-gaps-research.md` (24 Dec 2026), §2 row 20, §4 B4 and journey J5 of P2, P6, P9 and P11: after a
   missed week the red rings, the count and the compared options are a lot for someone already overwhelmed. Three
   sessions over two days is a week's start, not a bad evening; the threshold is a ruling to review with real use.
+- **PL-catch-up-windows** (holds) Catch-up's slide, and Start again with it, moves a session whose hour the windows of its
+  new day do not hold to the nearest free slot from that day on; one that stood outside the windows keeps its hour. The
+  extra hour after a day's sessions is offered only inside a study window and within the day limit.
+  Pin: `packages/plan-domain/src/insights/replan.test.ts` "catch-up keeps to the study windows of the day it lands on, and an extra hour to the day limit (PL-catch-up-windows)"
 - **PL-again-gentle** (holds) Start again from today is the Catch-up scenario that slides every open session to the next
   study days (no session shortened, none stacked onto a buffer or an extra hour): each week keeps its hours and the plan
   ends later, which of the three scenarios asks the least of the person. It is one `events.move`, shown through the

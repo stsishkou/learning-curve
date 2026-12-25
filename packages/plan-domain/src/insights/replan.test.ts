@@ -4,10 +4,12 @@ import { DAY, mondayOf, parseLocal, ymd } from '../core/dates'
 import { nextDeadline } from '../core/deadlines'
 import { isMissed } from '../core/outcome'
 import { isSession } from '../core/progress'
+import { studyHoursOn } from '../core/rules'
+import type { StudyWindow } from '../core/types'
 import { weekBudget, weeklyHours } from '../core/weekly-hours'
 import { fixtureBase, fixtureNow, fixturePlan, itemAt } from '../fixtures'
 import { previewUpdate } from '../protocol/update'
-import { catchUpOptions, catchUpScenarios, planOutlook, startAgainOffer } from './replan'
+import { catchUpOptions, catchUpScenarios, planOutlook, startAgainOffer, withMoves } from './replan'
 import { scheduleStatus } from './schedule'
 
 const plan = fixtureBase
@@ -130,4 +132,30 @@ test('start again and the slide give a week it would overload its excess, which 
     Math.max(...lowered.events.filter((e) => isSession(e) && !e.done).map((e) => parseLocal(e.start))),
   )
   expect(open.some((e) => weekOf(e) > nextWeek)).toBe(true)
+})
+
+test('catch-up keeps to the study windows of the day it lands on, and an extra hour to the day limit (PL-catch-up-windows)', () => {
+  const sessions = plan.events.filter(isSession).toSorted((a, b) => a.start.localeCompare(b.start))
+  const days = [...new Set(sessions.map((e) => e.start.slice(0, 10)))]
+  const now = dayAfter(days[2] ?? '')
+  // Wednesday has another window than the days whose sessions slide onto it.
+  const studyTime = [1, 2, 3, 4, 5, 6].map((day): StudyWindow =>
+    day === 3 ? { day, from: '08:00', to: '11:00' } : { day, from: '11:00', to: '23:00' },
+  )
+  const given = { ...plan, meta: { ...plan.meta, studyTime, dayLimit: 2 } }
+  const inside = (start: string, end: string) => {
+    const window = studyTime.find((w) => w.day === new Date(parseLocal(start)).getUTCDay())
+    return window !== undefined && start.slice(11) >= window.from && end.slice(11) <= window.to
+  }
+  const stood = new Map(given.events.map((e) => [e.uid, inside(e.start, e.end)]))
+  const [push, squeeze] = ['push', 'squeeze'].map((id) => catchUpScenarios(given, now).find((s) => s.id === id))
+  const moved = push?.moves.filter((move) => stood.get(move.uid)) ?? []
+  expect(moved.some((move) => new Date(parseLocal(move.start)).getUTCDay() === 3)).toBe(true)
+  expect(moved.filter((move) => !inside(move.start, move.end))).toEqual([])
+
+  const buffers = new Set(given.events.filter((e) => e.kind === 'buffer').map((e) => e.start.slice(0, 10)))
+  const extra = squeeze?.moves.filter((move) => !buffers.has(move.start.slice(0, 10))) ?? []
+  expect(extra.filter((move) => !inside(move.start, move.end))).toEqual([])
+  const after = withMoves(given, squeeze?.moves ?? [])
+  expect(extra.filter((move) => studyHoursOn(after, move.start.slice(0, 10)) > 2)).toEqual([])
 })

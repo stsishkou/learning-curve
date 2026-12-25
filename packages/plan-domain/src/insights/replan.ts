@@ -3,8 +3,12 @@ import type { PlanChange } from '../core/changes'
 import { DAY, HOUR, mondayOf, parseLocal, startOfDay, toLocalString, weekday, ymd } from '../core/dates'
 import { nextDeadline } from '../core/deadlines'
 import { aimOf } from '../core/exam'
+import { occurrences } from '../core/occurrences'
 import { isMissed } from '../core/outcome'
+import { placeOnward } from '../core/place-onward'
 import { courseProgress, isSession, plannedHours } from '../core/progress'
+import { studyHoursOn } from '../core/rules'
+import { studyDayOf, windowsByDay } from '../core/study-window'
 import type { Plan, PlanEvent, SessionMove } from '../core/types'
 import { weekBudget, weeklyHours } from '../core/weekly-hours'
 import { fitWeeks } from './capacity'
@@ -40,6 +44,7 @@ export interface PlanOutlook {
 
 /** How far ahead `squeeze` looks for room */
 const SQUEEZE_DAYS = 56
+const MINUTE = HOUR / 60
 
 const dayOf = (e: PlanEvent) => e.start.slice(0, 10)
 const openSessions = (plan: Plan) =>
@@ -126,7 +131,35 @@ function push(plan: Plan, now: number): CatchUpScenario {
     const start = parseLocal(e.start)
     moves.push(moveTo(e, parseLocal(`${to}T00:00`) + (start - startOfDay(start))))
   }
-  return fitToCapacity(plan, { id: 'push', moves, unplaced: [] }, now)
+  return fitToCapacity(plan, { id: 'push', moves: intoWindows(plan, moves), unplaced: [] }, now)
+}
+
+/** Whether a stretch lies inside one study window of its study day; any stretch does in a plan that names none. */
+function insideWindows(plan: Plan, s: number, e: number): boolean {
+  if (!plan.meta.studyTime?.length) return true
+  const byDay = windowsByDay(plan.meta.studyTime)
+  const day = studyDayOf(s, byDay)
+  return (byDay.get(weekday(day)) ?? []).some((w) => s >= day + w.open * MINUTE && e <= day + w.close * MINUTE)
+}
+
+/**
+ * The slide keeps each session's hour, which another weekday's windows may not hold: such a session takes the nearest
+ * free slot from that day on (PL-catch-up-windows). One the person had outside the windows already keeps its hour.
+ */
+function intoWindows(plan: Plan, moves: SessionMove[]): SessionMove[] {
+  const events = new Map(plan.events.map((e) => [e.uid, e]))
+  let out = moves
+  for (const move of moves) {
+    const event = events.get(move.uid)
+    const start = parseLocal(move.start)
+    if (!event || insideWindows(plan, start, parseLocal(move.end))) continue
+    if (!insideWindows(plan, parseLocal(event.start), parseLocal(event.end))) continue
+    const slid = withMoves(plan, out)
+    const [session] = occurrences(slid, start, start + 1, new Set()).filter((o) => o.uid === move.uid)
+    const [placed] = session ? placeOnward(slid, [session], startOfDay(start)).sessionMoves : []
+    if (placed) out = out.map((other) => (other.uid === placed.uid ? placed : other))
+  }
+  return out
 }
 
 /**
@@ -150,7 +183,10 @@ function fitToCapacity(plan: Plan, slide: CatchUpScenario, now: number): CatchUp
   return { ...slide, moves: [...merged.values()], unplaced: fit.unplaced.map((o) => o.uid) }
 }
 
-/** The missed sessions go into the free time of the coming days: the Saturday buffers, and one more hour after a day's sessions. */
+/**
+ * The missed sessions go into the free time of the coming days: the Saturday buffers, and one more hour after a day's
+ * sessions where the day's study windows and the day limit still hold it (PL-catch-up-windows).
+ */
 function squeeze(plan: Plan, now: number): CatchUpScenario {
   const missed = openSessions(plan).filter((e) => isMissed(e, now, plan.meta.studyTime))
   const timed = plan.events.filter((e) => !e.rrule && !e.allDay)
@@ -167,7 +203,12 @@ function squeeze(plan: Plan, now: number): CatchUpScenario {
     const windows = buffers.length
       ? buffers.map((e) => ({ from: parseLocal(e.start), to: parseLocal(e.end) }))
       : sessions.length
-        ? [Math.max(...here.map((e) => parseLocal(e.end)))].map((from) => ({ from, to: from + HOUR }))
+        ? [Math.max(...here.map((e) => parseLocal(e.end)))]
+            .map((from) => ({ from, to: from + HOUR }))
+            .filter(
+              ({ from, to }) =>
+                insideWindows(plan, from, to) && studyHoursOn(plan, ymd(day)) + 1 <= (plan.meta.dayLimit ?? Infinity),
+            )
         : []
     for (const window of windows) {
       let at = window.from
