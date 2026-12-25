@@ -154,6 +154,24 @@ export function followingOf(series: PlanEvent, day: string): PlanEvent {
   }
 }
 
+/**
+ * `tail`, the series from `day` on, less the repeats before `day` that `series` still has: a tail moved to an earlier
+ * day of the week would have them a second time. A counted tail keeps as many repeats as it had.
+ */
+export function withoutRepeatsOf(series: PlanEvent, tail: PlanEvent, day: string): PlanEvent {
+  const after = startOfDay(parseLocal(tail.start)) + DAY
+  const twice = repeatDays(tail, after, parseLocal(`${day}T00:00`))
+    .map((d) => ymd(d))
+    .filter((d) => repeatsOn(series, d))
+  if (!twice.length || !tail.rrule) return tail
+  const count = countOf(tail.rrule)
+  return {
+    ...tail,
+    skip: [...twice, ...(tail.skip ?? [])],
+    rrule: count ? weeklyRule(weekdaysOf(tail.rrule), { count: count + twice.length }, tail.rrule) : tail.rrule,
+  }
+}
+
 /** The rule with the weekday `from` replaced by `to` (0 = Sunday); the rest of it stays. */
 export function swapDay(rrule: string, from: number, to: number): string {
   const days = new Set(weekdaysOf(rrule))

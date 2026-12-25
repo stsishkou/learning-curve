@@ -751,6 +751,32 @@ describe('repeats', () => {
     expect(added(edits).rrule).toBe('FREQ=WEEKLY;BYDAY=TU,TH;COUNT=4')
   })
 
+  test('event.following moved to an earlier day of the week has each day once, and a counted series all its repeats', () => {
+    const rrule = 'FREQ=WEEKLY;BYDAY=MO,WE,FR'
+    const three = apply([
+      { type: 'event.patch', uid: GYM, patch: { start: '2026-11-30T08:30', end: '2026-11-30T10:30', rrule } },
+    ])
+    const move = (start: string, days: string): PlanChange => ({
+      type: 'event.following',
+      uid: GYM,
+      day: '2026-12-04',
+      patch: { start: `${start}T18:00`, end: `${start}T20:00`, rrule: `FREQ=WEEKLY;BYDAY=${days};COUNT=4` },
+    })
+    expect(gymDays(planOf(apply([move('2026-12-01', 'MO,TU,WE')], three)))).toEqual([
+      '2026-11-30 08:30',
+      '2026-12-01 18:00',
+      '2026-12-02 08:30',
+      '2026-12-07 18:00',
+      '2026-12-08 18:00',
+      '2026-12-09 18:00',
+    ])
+    expect(gymDays(planOf(apply([move('2026-12-02', 'MO,WE')], three))).slice(0, 3)).toEqual([
+      '2026-11-30 08:30',
+      '2026-12-02 18:00',
+      '2026-12-07 18:00',
+    ])
+  })
+
   test('event.following refuses a day the series has no repeat on, and fields a series does not have', () => {
     expect(() => apply([{ ...EXAMPLES['event.following'], day: '2026-12-04' }])).toThrow(/no repeat on/)
     expect(() => parseChange({ ...EXAMPLES['event.following'], patch: { done: true } })).toThrow(/patch may carry/)

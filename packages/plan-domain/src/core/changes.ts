@@ -60,6 +60,7 @@ import {
   PLAIN_WEEKLY_RULE,
   endedBefore,
   followingOf,
+  withoutRepeatsOf,
   repeatEnd,
   repeatsBefore,
   repeatsOn,
@@ -1310,10 +1311,13 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
       if (repeatsBefore(series, day) === 0) {
         return applyOne(base, next, patch ? { type: 'event.patch', uid, patch } : { type: 'event.remove', uid }, now)
       }
+      const startDay = (patch?.start ?? day).slice(0, 10)
       const head = {
         rrule: endedBefore(series.rrule, day),
         skip: series.skip?.filter((skipped) => skipped < day) ?? [],
       }
+      // Moved onto an earlier repeat's day, the new series has that day, as it has it in every week after.
+      if (startDay < day && repeatsOn(series, startDay)) head.skip = [...new Set([...head.skip, startDay])]
       const ended = applyOne(base, next, { type: 'event.patch', uid, patch: head }, now)
       if (!patch) {
         for (const moved of shown) {
@@ -1323,7 +1327,8 @@ function applyOne(base: Plan, edits: PlanEdits, change: PlanChange, now: number)
       }
       if (patch.calendar && !calendarExists(patch.calendar)) fail(`Unknown calendar "${patch.calendar}"`)
       const { done: _done, ...rest } = followingOf(series, day)
-      const tail: PlanEvent = { ...rest, ...patch, uid: `${newId('custom')}@learning-curve` }
+      const moved: PlanEvent = { ...rest, ...patch, uid: `${newId('custom')}@learning-curve` }
+      const tail = withoutRepeatsOf(series, moved, day)
       if (patchProblem(tail, {})) fail('The event must end after it starts')
       if (!weekdaysOf(tail.rrule ?? '').includes(weekday(parseLocal(tail.start)))) {
         fail(`"${tail.title}": the first repeat must start on one of the days of its rrule`)
