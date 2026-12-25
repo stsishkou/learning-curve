@@ -1,4 +1,5 @@
 import { DAY, parseLocal, weekday, ymd } from './dates'
+import { daysOffFor } from './days'
 import { changedFields, type PlanDiff } from './diff'
 import { countsToBudget, durationHours, occurrences, overlapping } from './occurrences'
 import { isSession } from './progress'
@@ -41,9 +42,15 @@ export function studyHoursOn(plan: Plan, day: string): number {
     .reduce((sum, o) => sum + durationHours(o), 0)
 }
 
-/** The rules `diff` breaks in `after`, the plan it led to. Only what the change touched is checked. */
-export function ruleWarnings(after: Plan, diff: PlanDiff): RuleWarning[] {
+const anyPause = (plan: Plan) => plan.calendars.some((c) => c.pauses?.length)
+
+/**
+ * The rules `diff` breaks in `after`, the plan it led to. Only what the change touched is checked; with `from`,
+ * the plan it started from, that includes the open sessions left on a day the change set apart.
+ */
+export function ruleWarnings(after: Plan, diff: PlanDiff, from?: Plan): RuleWarning[] {
   const holidays = new Set(after.meta.holidays)
+  const paused = (e: PlanEvent, day: string) => daysOffFor(after, e.calendar).includes(day)
   const deadlines = after.events.filter((e) => e.kind === 'milestone')
   const previous = new Map(diff.changed.map((c) => [c.after.uid, c.before]))
   const warnings: RuleWarning[] = []
@@ -59,7 +66,7 @@ export function ruleWarnings(after: Plan, diff: PlanDiff): RuleWarning[] {
     // A rename leaves the slot as it was: whatever it broke there is not news.
     if (!isSession(event) || (was && sameSlot(was, event))) continue
     const day = dayOf(event)
-    if (holidays.has(day)) warnings.push({ rule: 'holiday', event, day })
+    if (holidays.has(day) || paused(event, day)) warnings.push({ rule: 'holiday', event, day })
     if (onWeekend(event) && !(was && onWeekend(was))) warnings.push({ rule: 'weekend', event, day })
     for (const other of overlapping(after, { s: parseLocal(event.start), e: parseLocal(event.end) }, event.uid)) {
       const pair = [event.uid, other.uid].toSorted().join(' ')
@@ -86,6 +93,19 @@ export function ruleWarnings(after: Plan, diff: PlanDiff): RuleWarning[] {
     if (before.done && !timeLogged) warnings.push({ rule: 'done', event, removed: false })
   }
   for (const event of diff.removed) if (event.done) warnings.push({ rule: 'done', event, removed: true })
+  // Pauses are drawn afresh each time, so a plan with any is checked: the days off before are left out below.
+  if (from && (from.meta.days !== after.meta.days || anyPause(from) || anyPause(after))) {
+    const wasOff = new Set(from.meta.holidays)
+    const touched = new Set([...diff.added, ...diff.changed.map((c) => c.after)].map((e) => e.uid))
+    for (const event of after.events) {
+      if (!isSession(event) || event.done || event.rrule || touched.has(event.uid)) continue
+      const day = dayOf(event)
+      const off = holidays.has(day) || paused(event, day)
+      if (off && !wasOff.has(day) && !daysOffFor(from, event.calendar).includes(day)) {
+        warnings.push({ rule: 'holiday', event, day })
+      }
+    }
+  }
   return warnings
 }
 

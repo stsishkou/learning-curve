@@ -40,8 +40,13 @@ struct StatusLines: View {
             case nil: EmptyView()
             }
             if let finished = focus.finished {
-                Text("Logged \(Int(finished.minutes)) min")
-                    .foregroundStyle(Color.done)
+                HStack(spacing: 6) {
+                    Text("Logged \(Int(finished.minutes)) min")
+                        .foregroundStyle(Color.done)
+                    Button("Undo") { model.press(.reopen(uid: finished.uid)) }
+                        .buttonStyle(.link)
+                        .help(Text("Not finished: open the session again with its time on the stopwatch"))
+                }
             }
         }
         .font(.caption)

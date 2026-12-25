@@ -16,6 +16,18 @@ enum Fixtures {
         try JSONDecoder().decode(type, from: data(name))
     }
 
+    /// The notes protocol's fixtures, beside the stopwatch's
+    static let notes = folder.deletingLastPathComponent().deletingLastPathComponent()
+        .appending(path: "notes/fixtures")
+
+    static func noteData(_ name: String) throws -> Data {
+        try Data(contentsOf: notes.appending(path: "\(name).json"))
+    }
+
+    static func decodeNote<T: Decodable>(_ name: String, as type: T.Type = T.self) throws -> T {
+        try JSONDecoder().decode(type, from: noteData(name))
+    }
+
     static func objects(_ name: String) throws -> [NSDictionary] {
         let parsed = try JSONSerialization.jsonObject(with: data(name))
         return parsed as? [NSDictionary] ?? []

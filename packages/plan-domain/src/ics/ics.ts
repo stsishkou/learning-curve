@@ -1,7 +1,10 @@
+import { awayMarkOf } from '../core/away'
 import { titleOutside } from '../core/course-title'
 import { parseLocal, ymd } from '../core/dates'
+import type { AwayDefaults } from '../core/days'
 import { allDaySpan } from '../core/occurrences'
 import { wholeDayRule } from '../core/recurrence'
+import { reminderLead } from '../core/reminder'
 import { hashText, type Revisions } from '../core/revisions'
 import type { Plan, PlanCalendar, PlanEvent } from '../core/types'
 
@@ -70,6 +73,10 @@ export interface IcsOptions {
   source?: string
   /** Versions of the events, written as `SEQUENCE` and `LAST-MODIFIED`: a refreshed feed then says which copy is newer */
   revisions?: Revisions
+  /** The plan's switches of each kind of time away, written beside each item of it */
+  away?: AwayDefaults | undefined
+  /** The id of a calendar whose events go out without a category or the planner's own marks */
+  unmarked?: string | undefined
 }
 
 /**
@@ -138,12 +145,25 @@ export function buildICS(
     const url = e.description.match(/Module: (\S+)/)?.[1]
     if (url && /^https?:/.test(url)) lines.push(`URL:${url}`)
     lines.push(`TRANSP:${e.availability === 'free' || finished ? 'TRANSPARENT' : 'OPAQUE'}`, 'STATUS:CONFIRMED')
-    if (options.alarm && !e.allDay && e.availability !== 'free' && !e.done) {
+    // Time away goes out as busy or free with a category any app shows; the planner's switches ride along as X-
+    // properties other apps keep and ignore, so a file read back here keeps them.
+    const mark = e.calendar === options.unmarked ? null : awayMarkOf(e, options.away)
+    if (mark) {
+      lines.push(
+        `CATEGORIES:${escapeText(mark.category)}`,
+        `X-LC-AWAY:${mark.kind}`,
+        `X-LC-DAY-OFF:${mark.dayOff ? 'TRUE' : 'FALSE'}`,
+        `X-LC-STUDY:${mark.study ? 'TRUE' : 'FALSE'}`,
+      )
+    }
+    // The event's own reminder is the person's word for it: it goes out whatever the export's option says.
+    const lead = e.done ? null : reminderLead(e, e.availability === 'free' ? null : (options.alarm ?? null))
+    if (lead !== null && (lead > 0 || e.reminder === 0)) {
       lines.push(
         'BEGIN:VALARM',
         'ACTION:DISPLAY',
         `DESCRIPTION:${escapeText(e.title)}`,
-        `TRIGGER:-PT${options.alarm}M`,
+        `TRIGGER:${lead ? '-' : ''}PT${lead}M`,
         'END:VALARM',
       )
     }
@@ -159,7 +179,7 @@ export const calendarICS = (plan: Plan, calendar: PlanCalendar, options?: IcsOpt
     calendar,
     plan.events.filter((e) => e.calendar === calendar.id),
     plan.meta.timezone,
-    options,
+    { away: plan.meta.away, ...options },
   )
 
 /** The stand-in calendar for a combined export: every chosen calendar's events in one file. */
@@ -176,7 +196,7 @@ export const combinedICS = (plan: Plan, calendarIds: ReadonlySet<string>, option
     combinedCalendar(plan),
     plan.events.filter((e) => calendarIds.has(e.calendar)),
     plan.meta.timezone,
-    options,
+    { away: plan.meta.away, ...options },
     plan.calendars,
   )
 

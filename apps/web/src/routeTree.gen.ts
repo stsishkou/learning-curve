@@ -12,9 +12,15 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as FocusRouteImport } from './routes/focus'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TimelineRouteImport } from './routes/timeline'
+import { Route as ApiBackupRouteImport } from './routes/api/backup'
+import { Route as ApiConflictAcceptRouteImport } from './routes/api/conflict-accept'
 import { Route as ApiFocusRouteImport } from './routes/api/focus'
 import { Route as ApiIcsZipRouteImport } from './routes/api/ics-zip'
+import { Route as ApiNotesRouteImport } from './routes/api/notes'
+import { Route as ApiNotesExportRouteImport } from './routes/api/notes-export'
+import { Route as ApiNotesImportRouteImport } from './routes/api/notes-import'
 import { Route as ApiPlanRouteImport } from './routes/api/plan'
 import { Route as ApiPlanAccuracyRouteImport } from './routes/api/plan-accuracy'
 import { Route as ApiPlanCatchUpRouteImport } from './routes/api/plan-catch-up'
@@ -30,7 +36,10 @@ import { Route as ApiProviderCallbackRouteImport } from './routes/api/$provider.
 import { Route as ApiProviderConnectRouteImport } from './routes/api/$provider.connect'
 import { Route as ApiFocusEventsRouteImport } from './routes/api/focus_.events'
 import { Route as ApiIcsCalendarIdRouteImport } from './routes/api/ics.$calendarId'
+import { Route as ApiNotesAppendRouteImport } from './routes/api/notes_.append'
+import { Route as ApiNotesSessionRouteImport } from './routes/api/notes_.session'
 import { Route as ApiPlanEventsRouteImport } from './routes/api/plan_.events'
+import { Route as ApiSharedKeyRouteImport } from './routes/api/shared.$key'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -47,9 +56,24 @@ const FocusRoute = FocusRouteImport.update({
   path: '/focus',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TimelineRoute = TimelineRouteImport.update({
   id: '/timeline',
   path: '/timeline',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBackupRoute = ApiBackupRouteImport.update({
+  id: '/api/backup',
+  path: '/api/backup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiConflictAcceptRoute = ApiConflictAcceptRouteImport.update({
+  id: '/api/conflict-accept',
+  path: '/api/conflict-accept',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiFocusRoute = ApiFocusRouteImport.update({
@@ -60,6 +84,21 @@ const ApiFocusRoute = ApiFocusRouteImport.update({
 const ApiIcsZipRoute = ApiIcsZipRouteImport.update({
   id: '/api/ics-zip',
   path: '/api/ics-zip',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNotesRoute = ApiNotesRouteImport.update({
+  id: '/api/notes',
+  path: '/api/notes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNotesExportRoute = ApiNotesExportRouteImport.update({
+  id: '/api/notes-export',
+  path: '/api/notes-export',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNotesImportRoute = ApiNotesImportRouteImport.update({
+  id: '/api/notes-import',
+  path: '/api/notes-import',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPlanRoute = ApiPlanRouteImport.update({
@@ -137,9 +176,24 @@ const ApiIcsCalendarIdRoute = ApiIcsCalendarIdRouteImport.update({
   path: '/api/ics/$calendarId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiNotesAppendRoute = ApiNotesAppendRouteImport.update({
+  id: '/api/notes_/append',
+  path: '/api/notes/append',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNotesSessionRoute = ApiNotesSessionRouteImport.update({
+  id: '/api/notes_/session',
+  path: '/api/notes/session',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPlanEventsRoute = ApiPlanEventsRouteImport.update({
   id: '/api/plan_/events',
   path: '/api/plan/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSharedKeyRoute = ApiSharedKeyRouteImport.update({
+  id: '/api/shared/$key',
+  path: '/api/shared/$key',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -147,9 +201,15 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/focus': typeof FocusRoute
+  '/settings': typeof SettingsRoute
   '/timeline': typeof TimelineRoute
+  '/api/backup': typeof ApiBackupRoute
+  '/api/conflict-accept': typeof ApiConflictAcceptRoute
   '/api/focus': typeof ApiFocusRoute
   '/api/ics-zip': typeof ApiIcsZipRoute
+  '/api/notes': typeof ApiNotesRoute
+  '/api/notes-export': typeof ApiNotesExportRoute
+  '/api/notes-import': typeof ApiNotesImportRoute
   '/api/plan': typeof ApiPlanRoute
   '/api/plan-accuracy': typeof ApiPlanAccuracyRoute
   '/api/plan-catch-up': typeof ApiPlanCatchUpRoute
@@ -165,15 +225,24 @@ export interface FileRoutesByFullPath {
   '/api/$provider/connect': typeof ApiProviderConnectRoute
   '/api/focus/events': typeof ApiFocusEventsRoute
   '/api/ics/$calendarId': typeof ApiIcsCalendarIdRoute
+  '/api/notes/append': typeof ApiNotesAppendRoute
+  '/api/notes/session': typeof ApiNotesSessionRoute
   '/api/plan/events': typeof ApiPlanEventsRoute
+  '/api/shared/$key': typeof ApiSharedKeyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/focus': typeof FocusRoute
+  '/settings': typeof SettingsRoute
   '/timeline': typeof TimelineRoute
+  '/api/backup': typeof ApiBackupRoute
+  '/api/conflict-accept': typeof ApiConflictAcceptRoute
   '/api/focus': typeof ApiFocusRoute
   '/api/ics-zip': typeof ApiIcsZipRoute
+  '/api/notes': typeof ApiNotesRoute
+  '/api/notes-export': typeof ApiNotesExportRoute
+  '/api/notes-import': typeof ApiNotesImportRoute
   '/api/plan': typeof ApiPlanRoute
   '/api/plan-accuracy': typeof ApiPlanAccuracyRoute
   '/api/plan-catch-up': typeof ApiPlanCatchUpRoute
@@ -189,16 +258,25 @@ export interface FileRoutesByTo {
   '/api/$provider/connect': typeof ApiProviderConnectRoute
   '/api/focus/events': typeof ApiFocusEventsRoute
   '/api/ics/$calendarId': typeof ApiIcsCalendarIdRoute
+  '/api/notes/append': typeof ApiNotesAppendRoute
+  '/api/notes/session': typeof ApiNotesSessionRoute
   '/api/plan/events': typeof ApiPlanEventsRoute
+  '/api/shared/$key': typeof ApiSharedKeyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/focus': typeof FocusRoute
+  '/settings': typeof SettingsRoute
   '/timeline': typeof TimelineRoute
+  '/api/backup': typeof ApiBackupRoute
+  '/api/conflict-accept': typeof ApiConflictAcceptRoute
   '/api/focus': typeof ApiFocusRoute
   '/api/ics-zip': typeof ApiIcsZipRoute
+  '/api/notes': typeof ApiNotesRoute
+  '/api/notes-export': typeof ApiNotesExportRoute
+  '/api/notes-import': typeof ApiNotesImportRoute
   '/api/plan': typeof ApiPlanRoute
   '/api/plan-accuracy': typeof ApiPlanAccuracyRoute
   '/api/plan-catch-up': typeof ApiPlanCatchUpRoute
@@ -214,7 +292,10 @@ export interface FileRoutesById {
   '/api/$provider/connect': typeof ApiProviderConnectRoute
   '/api/focus_/events': typeof ApiFocusEventsRoute
   '/api/ics/$calendarId': typeof ApiIcsCalendarIdRoute
+  '/api/notes_/append': typeof ApiNotesAppendRoute
+  '/api/notes_/session': typeof ApiNotesSessionRoute
   '/api/plan_/events': typeof ApiPlanEventsRoute
+  '/api/shared/$key': typeof ApiSharedKeyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -222,9 +303,15 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/focus'
+    | '/settings'
     | '/timeline'
+    | '/api/backup'
+    | '/api/conflict-accept'
     | '/api/focus'
     | '/api/ics-zip'
+    | '/api/notes'
+    | '/api/notes-export'
+    | '/api/notes-import'
     | '/api/plan'
     | '/api/plan-accuracy'
     | '/api/plan-catch-up'
@@ -240,15 +327,24 @@ export interface FileRouteTypes {
     | '/api/$provider/connect'
     | '/api/focus/events'
     | '/api/ics/$calendarId'
+    | '/api/notes/append'
+    | '/api/notes/session'
     | '/api/plan/events'
+    | '/api/shared/$key'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/dashboard'
     | '/focus'
+    | '/settings'
     | '/timeline'
+    | '/api/backup'
+    | '/api/conflict-accept'
     | '/api/focus'
     | '/api/ics-zip'
+    | '/api/notes'
+    | '/api/notes-export'
+    | '/api/notes-import'
     | '/api/plan'
     | '/api/plan-accuracy'
     | '/api/plan-catch-up'
@@ -264,15 +360,24 @@ export interface FileRouteTypes {
     | '/api/$provider/connect'
     | '/api/focus/events'
     | '/api/ics/$calendarId'
+    | '/api/notes/append'
+    | '/api/notes/session'
     | '/api/plan/events'
+    | '/api/shared/$key'
   id:
     | '__root__'
     | '/'
     | '/dashboard'
     | '/focus'
+    | '/settings'
     | '/timeline'
+    | '/api/backup'
+    | '/api/conflict-accept'
     | '/api/focus'
     | '/api/ics-zip'
+    | '/api/notes'
+    | '/api/notes-export'
+    | '/api/notes-import'
     | '/api/plan'
     | '/api/plan-accuracy'
     | '/api/plan-catch-up'
@@ -288,16 +393,25 @@ export interface FileRouteTypes {
     | '/api/$provider/connect'
     | '/api/focus_/events'
     | '/api/ics/$calendarId'
+    | '/api/notes_/append'
+    | '/api/notes_/session'
     | '/api/plan_/events'
+    | '/api/shared/$key'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRoute
   FocusRoute: typeof FocusRoute
+  SettingsRoute: typeof SettingsRoute
   TimelineRoute: typeof TimelineRoute
+  ApiBackupRoute: typeof ApiBackupRoute
+  ApiConflictAcceptRoute: typeof ApiConflictAcceptRoute
   ApiFocusRoute: typeof ApiFocusRoute
   ApiIcsZipRoute: typeof ApiIcsZipRoute
+  ApiNotesRoute: typeof ApiNotesRoute
+  ApiNotesExportRoute: typeof ApiNotesExportRoute
+  ApiNotesImportRoute: typeof ApiNotesImportRoute
   ApiPlanRoute: typeof ApiPlanRoute
   ApiPlanAccuracyRoute: typeof ApiPlanAccuracyRoute
   ApiPlanCatchUpRoute: typeof ApiPlanCatchUpRoute
@@ -313,7 +427,10 @@ export interface RootRouteChildren {
   ApiProviderConnectRoute: typeof ApiProviderConnectRoute
   ApiFocusEventsRoute: typeof ApiFocusEventsRoute
   ApiIcsCalendarIdRoute: typeof ApiIcsCalendarIdRoute
+  ApiNotesAppendRoute: typeof ApiNotesAppendRoute
+  ApiNotesSessionRoute: typeof ApiNotesSessionRoute
   ApiPlanEventsRoute: typeof ApiPlanEventsRoute
+  ApiSharedKeyRoute: typeof ApiSharedKeyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -339,11 +456,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FocusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/timeline': {
       id: '/timeline'
       path: '/timeline'
       fullPath: '/timeline'
       preLoaderRoute: typeof TimelineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/backup': {
+      id: '/api/backup'
+      path: '/api/backup'
+      fullPath: '/api/backup'
+      preLoaderRoute: typeof ApiBackupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/conflict-accept': {
+      id: '/api/conflict-accept'
+      path: '/api/conflict-accept'
+      fullPath: '/api/conflict-accept'
+      preLoaderRoute: typeof ApiConflictAcceptRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/focus': {
@@ -358,6 +496,27 @@ declare module '@tanstack/react-router' {
       path: '/api/ics-zip'
       fullPath: '/api/ics-zip'
       preLoaderRoute: typeof ApiIcsZipRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notes': {
+      id: '/api/notes'
+      path: '/api/notes'
+      fullPath: '/api/notes'
+      preLoaderRoute: typeof ApiNotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notes-export': {
+      id: '/api/notes-export'
+      path: '/api/notes-export'
+      fullPath: '/api/notes-export'
+      preLoaderRoute: typeof ApiNotesExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notes-import': {
+      id: '/api/notes-import'
+      path: '/api/notes-import'
+      fullPath: '/api/notes-import'
+      preLoaderRoute: typeof ApiNotesImportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/plan': {
@@ -465,11 +624,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiIcsCalendarIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/notes_/append': {
+      id: '/api/notes_/append'
+      path: '/api/notes/append'
+      fullPath: '/api/notes/append'
+      preLoaderRoute: typeof ApiNotesAppendRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/notes_/session': {
+      id: '/api/notes_/session'
+      path: '/api/notes/session'
+      fullPath: '/api/notes/session'
+      preLoaderRoute: typeof ApiNotesSessionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/plan_/events': {
       id: '/api/plan_/events'
       path: '/api/plan/events'
       fullPath: '/api/plan/events'
       preLoaderRoute: typeof ApiPlanEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/shared/$key': {
+      id: '/api/shared/$key'
+      path: '/api/shared/$key'
+      fullPath: '/api/shared/$key'
+      preLoaderRoute: typeof ApiSharedKeyRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -479,9 +659,15 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRoute,
   FocusRoute: FocusRoute,
+  SettingsRoute: SettingsRoute,
   TimelineRoute: TimelineRoute,
+  ApiBackupRoute: ApiBackupRoute,
+  ApiConflictAcceptRoute: ApiConflictAcceptRoute,
   ApiFocusRoute: ApiFocusRoute,
   ApiIcsZipRoute: ApiIcsZipRoute,
+  ApiNotesRoute: ApiNotesRoute,
+  ApiNotesExportRoute: ApiNotesExportRoute,
+  ApiNotesImportRoute: ApiNotesImportRoute,
   ApiPlanRoute: ApiPlanRoute,
   ApiPlanAccuracyRoute: ApiPlanAccuracyRoute,
   ApiPlanCatchUpRoute: ApiPlanCatchUpRoute,
@@ -497,7 +683,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProviderConnectRoute: ApiProviderConnectRoute,
   ApiFocusEventsRoute: ApiFocusEventsRoute,
   ApiIcsCalendarIdRoute: ApiIcsCalendarIdRoute,
+  ApiNotesAppendRoute: ApiNotesAppendRoute,
+  ApiNotesSessionRoute: ApiNotesSessionRoute,
   ApiPlanEventsRoute: ApiPlanEventsRoute,
+  ApiSharedKeyRoute: ApiSharedKeyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

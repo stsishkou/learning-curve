@@ -47,3 +47,25 @@ test('an all-day repeat names its skipped days and its last day as dates', () =>
   expect(out).not.toContain('T205959Z')
   expect(out).toContain('EXDATE;VALUE=DATE:20261214')
 })
+
+const timed = (fields: Partial<PlanEvent> = {}): PlanEvent => {
+  const { allDay: _whole, ...event } = allDay('2026-12-01T19:00', '2026-12-01T20:00')
+  return { ...event, kind: 'study', ...fields }
+}
+const trigger = (event: PlanEvent, alarm?: number) =>
+  buildICS(CALENDAR, [event], 'Europe/Minsk', { alarm }).match(/TRIGGER:(\S+)/)?.[1] ?? null
+
+test('an event with its own reminder goes out with it, whatever the export asks for', () => {
+  expect(trigger(timed({ reminder: 30 }))).toBe('-PT30M')
+  expect(trigger(timed({ reminder: 30 }), 10)).toBe('-PT30M')
+  expect(trigger(timed({ reminder: 0 }), 10)).toBe('PT0M')
+  expect(trigger(timed({ reminder: 45, availability: 'free' }))).toBe('-PT45M')
+})
+
+test('an event with its reminder off has none, and one without a choice takes the alarm of the export', () => {
+  expect(trigger(timed({ reminder: 'off' }), 10)).toBeNull()
+  expect(trigger(timed(), 10)).toBe('-PT10M')
+  expect(trigger(timed())).toBeNull()
+  expect(trigger(timed({ availability: 'free' }), 10)).toBeNull()
+  expect(trigger(timed({ reminder: 30, done: true }), 10)).toBeNull()
+})

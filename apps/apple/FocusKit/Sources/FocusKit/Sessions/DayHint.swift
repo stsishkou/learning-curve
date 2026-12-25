@@ -9,9 +9,12 @@ public enum DayHint: Hashable, Sendable {
     /// Sessions take this share of their planned time, in percent
     case quicker(percent: Int)
     case slower(percent: Int)
-    /// At this pace the work runs out so many days before the plan ends, or after it
-    case early(days: Int)
-    case late(days: Int)
+    /// At this pace the work runs out so many days before the plan ends, or after it; with the share of its work each
+    /// week ahead does, in percent, once it comes from the worked weeks
+    case early(days: Int, share: Int? = nil)
+    case late(days: Int, share: Int? = nil)
+    /// Too little is logged for a pace: the plan at ×1 runs over by the missed sessions carried on
+    case lateAsPlanned(days: Int)
 
     /// The few hints worth a line, the most pressing first
     public static func of(_ progress: StudyProgress) -> [DayHint] {
@@ -30,8 +33,14 @@ public enum DayHint: Hashable, Sendable {
             if percent >= 115 { hints.append(.slower(percent: percent)) }
         }
         if let planned = progress.planned.flatMap(MinskDay.number), let finish = progress.finish.flatMap(MinskDay.number) {
-            if finish < planned { hints.append(.early(days: planned - finish)) }
-            if finish > planned { hints.append(.late(days: finish - planned)) }
+            let share = progress.weekShare.map { Int(($0 * 100).rounded()) }
+            if finish < planned { hints.append(.early(days: planned - finish, share: share)) }
+            if finish > planned {
+                hints.append(
+                    progress.pace == nil
+                        ? .lateAsPlanned(days: finish - planned) : .late(days: finish - planned, share: share)
+                )
+            }
         }
         return Array(hints.prefix(3))
     }

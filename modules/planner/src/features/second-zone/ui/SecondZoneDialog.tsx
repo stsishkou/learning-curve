@@ -90,24 +90,26 @@ export function SecondZoneDialog({ open, zone, now, onChoose, onClose }: Props) 
       {now !== null && (
         <dl className="mt-3.5 grid grid-cols-2 gap-2">
           <div className="rounded-xl bg-surface-2 px-3 py-2.5">
-            <dt className="text-[12px] text-muted">{m.zone_plan_clock({ city: m.plan_zone() })}</dt>
-            <dd className="font-display text-[22px]/[1.3] font-semibold tabular-nums">{hm(now)}</dd>
+            <dt className="text-[0.75rem] text-muted">{m.zone_plan_clock({ city: m.plan_zone() })}</dt>
+            <dd className="font-display text-[1.375rem]/[1.3] font-semibold tabular-nums">{hm(now)}</dd>
           </div>
           <div className="rounded-xl bg-surface-2 px-3 py-2.5">
-            <dt className="truncate text-[12px] text-muted">
+            <dt className="truncate text-[0.75rem] text-muted">
               {zone ? m.zone_second_clock({ city: cityOf(zone) }) : m.zone_second_none()}
             </dt>
-            <dd className="font-display text-[22px]/[1.3] font-semibold tabular-nums">
+            <dd className="font-display text-[1.375rem]/[1.3] font-semibold tabular-nums">
               {chosenShift === null ? '—' : hm(now + chosenShift)}
               {chosenShift !== null && (
-                <small className="ml-2 font-sans text-[12.5px] font-normal text-muted">{shiftWords(chosenShift)}</small>
+                <small className="ml-2 font-sans text-[0.78125rem] font-normal text-muted">
+                  {shiftWords(chosenShift)}
+                </small>
               )}
             </dd>
           </div>
         </dl>
       )}
       {now !== null && chosenShift !== null && zone && (
-        <p className="mt-2 text-[13px] text-muted">
+        <p className="mt-2 text-[0.8125rem] text-muted">
           {m.zone_example({ plan: '12:00', there: hm(12 * 3_600_000 + chosenShift), city: cityOf(zone) })}
         </p>
       )}
@@ -148,7 +150,7 @@ export function SecondZoneDialog({ open, zone, now, onChoose, onClose }: Props) 
                 role="option"
                 tabIndex={-1}
                 aria-selected={i === current}
-                className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-[7px] text-[14px] aria-selected:bg-surface-2"
+                className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-[7px] text-[0.875rem] aria-selected:bg-surface-2"
                 onPointerMove={() => setActive(i)}
                 onClick={() => onChoose(option.id)}
               >
@@ -159,22 +161,24 @@ export function SecondZoneDialog({ open, zone, now, onChoose, onClose }: Props) 
                 />
                 <span className="min-w-0 flex-1 truncate">
                   <b className="font-medium">{option.city}</b>
-                  <span className="ml-2 text-[12.5px] text-muted">
+                  <span className="ml-2 text-[0.78125rem] text-muted">
                     {option.id === here() ? `${m.zone_mine()} · ` : ''}
                     {fmtZoneRegion(option.id) || option.id}
                   </span>
                 </span>
                 {now !== null && (
-                  <em className="flex-none text-[13px] not-italic tabular-nums">
+                  <em className="flex-none text-[0.8125rem] not-italic tabular-nums">
                     {hm(now + option.shift)}
-                    <span className="ml-2 inline-block w-[52px] text-right text-[12.5px] text-muted">
+                    <span className="ml-2 inline-block w-[52px] text-right text-[0.78125rem] text-muted">
                       {fmtShift(option.shift) || '='}
                     </span>
                   </em>
                 )}
               </div>
             ))}
-            {!found.length && <p className="px-2 py-6 text-center text-[13.5px] text-muted">{m.zone_not_found()}</p>}
+            {!found.length && (
+              <p className="px-2 py-6 text-center text-[0.84375rem] text-muted">{m.zone_not_found()}</p>
+            )}
           </div>
         </>
       )}

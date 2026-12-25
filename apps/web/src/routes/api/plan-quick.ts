@@ -35,7 +35,7 @@ export const Route = createFileRoute('/api/plan-quick')({
         if (!report.ok) return Response.json(report, { status: 422 })
         if (dry) return Response.json(report)
         // The person typed the line, so the step is theirs, held to the plan the preview read.
-        return respond(await services.plans.apply(actor, changes, { revision: preview.value.revision }), (view) =>
+        return respond(await services.plans.apply(actor, changes, { over: preview.value.revision }), (view) =>
           Response.json({ ...reportPreview(updateOutcome(before.value, view.plan)), applied: 1, event }),
         )
       },

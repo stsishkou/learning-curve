@@ -15,11 +15,12 @@ export const ENTRA_PAGES = {
  */
 export function OutlookSetup({ callback, id, secret, onClient }: SetupProps) {
   return (
-    <ol className="mt-4 grid gap-3.5 text-[13.5px]/[1.45]">
+    <ol className="mt-4 grid gap-3.5 text-[0.84375rem]/[1.45]">
       <Step n={1} text={m.outlook_step_register()}>
         <span>
           <PageLink href={ENTRA_PAGES.register}>{m.outlook_link_register()}</PageLink>
         </span>
+        <p className="text-[0.78125rem] text-muted">{m.outlook_step_register_fix()}</p>
       </Step>
       <Step n={2} text={m.outlook_step_redirect()}>
         {callback && <CopyValue value={callback} />}
@@ -37,7 +38,7 @@ export function OutlookSetup({ callback, id, secret, onClient }: SetupProps) {
           onId={(value) => onClient(value, secret)}
           onSecret={(value) => onClient(id, value)}
         />
-        <p className="text-[12.5px] text-muted">{m.outlook_work_note()}</p>
+        <p className="text-[0.78125rem] text-muted">{m.outlook_work_note()}</p>
       </Step>
     </ol>
   )

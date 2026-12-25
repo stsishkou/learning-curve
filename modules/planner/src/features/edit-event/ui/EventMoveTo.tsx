@@ -12,8 +12,9 @@ import {
 import { Button } from '@lc/ui'
 import { useState } from 'react'
 
+import { DateField, TimeField } from '../../../shared/ui'
+
 const FIELD = 'flex items-center gap-1.5'
-const INPUT = 'h-8 rounded-lg border border-line bg-surface px-2 text-[13px] text-ink disabled:opacity-40'
 
 interface Props {
   event: PlanEvent
@@ -53,7 +54,7 @@ export function EventMoveTo({ event, day, disabled, onMove }: Props) {
 
   return (
     <form
-      className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-muted"
+      className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.78125rem] text-muted"
       onSubmit={(e) => {
         e.preventDefault()
         move()
@@ -61,29 +62,24 @@ export function EventMoveTo({ event, day, disabled, onMove }: Props) {
     >
       {/* A series has no date of its own: its arrows change the weekday it repeats on. */}
       {!event.rrule && (
-        <label className={FIELD}>
-          {m.field_date()}
-          <input
-            className={INPUT}
-            type="date"
-            value={typed.date}
-            disabled={disabled}
-            onChange={(e) => setTyped({ ...typed, date: e.target.value })}
-          />
-        </label>
+        <DateField
+          className={FIELD}
+          label={m.field_date()}
+          compact
+          value={typed.date}
+          disabled={disabled}
+          onChange={(date) => setTyped({ ...typed, date })}
+        />
       )}
       {!event.allDay && (
-        <label className={FIELD}>
-          {m.field_start()}
-          <input
-            className={INPUT}
-            type="time"
-            step={900}
-            value={typed.time}
-            disabled={disabled}
-            onChange={(e) => setTyped({ ...typed, time: e.target.value })}
-          />
-        </label>
+        <TimeField
+          className={FIELD}
+          label={m.field_start()}
+          compact
+          value={typed.time}
+          disabled={disabled}
+          onChange={(time) => setTyped({ ...typed, time })}
+        />
       )}
       {changed && (
         <Button type="submit" disabled={disabled}>

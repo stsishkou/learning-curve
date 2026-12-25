@@ -110,8 +110,16 @@ and the rest are in [rebalance.md](rebalance.md), which holds the terms used her
 - **RB-day-limit** (holds) No day holds more study across calendars than the plan's day limit.
   Pin: `packages/plan-data/src/highs/rebalance.test.ts` "under a day limit no day holds more than the limit"
   Pin: `packages/plan-domain/src/rebalance/room.test.ts` "under a day limit a day holds what the limit leaves after the other study of that day"
-- **RB-budget** (holds) No week goes over the weekly budget unless the request allows it.
+- **RB-budget** (holds) No week goes over its budget unless the request allows it. A week's budget is the weekly
+  budget less a fifth for each of its Monday-to-Friday days that counts as a day off, down to the half hour. A day
+  counts as a day off when time away on it says so (TA-switch-defaults: a holiday, a day off, sick leave and a vacation
+  do, a label and a busy all-day event do not, unless Settings or the item says otherwise). A day off at the weekend
+  and one course's pause do not lower it.
+  Pin: `packages/plan-domain/src/core/weekly-hours.test.ts` "a week holds a fifth less of the budget for each of its weekdays off, down to the half hour"
+  Pin: `packages/plan-domain/src/core/weekly-hours.test.ts` "a day off at the weekend or in another week leaves the budget whole"
+  Pin: `packages/plan-domain/src/core/weekly-hours.test.ts` "a busy whole day switched to a day off lowers the budget"
   Pin: `packages/plan-domain/src/rebalance/model.test.ts` "holds the weeks to their room unless going over the budget is allowed"
+  Pin: `modules/planner/src/widgets/timeline-lanes/ui/TimelineChart.stories.tsx` "export const AHolidayWeekHasItsOwnBudget: Story"
   Pin: `packages/plan-domain/src/rebalance/room.test.ts` "a week's room is the budget less everything else that counts, never below zero"
 - **RB-course-start** (holds) A re-balance never moves a course before its first open session. It changes the course's
   rhythm and its end, not its start.

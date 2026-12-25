@@ -10,6 +10,7 @@ import {
   ymd,
   type Plan,
 } from '@lc/plan-domain'
+import { useEffect, useState } from 'react'
 
 import type { PlannerSearch, PlannerView, PlannerZoom } from './search'
 import { slideTo, type SlideHint } from './slide'
@@ -27,6 +28,9 @@ const yearOf = (t: number) => new Date(t).getUTCFullYear()
 const ZOOM: (PlannerZoom | undefined)[] = ['compact', undefined, 'large']
 const HOUR_HEIGHT = { compact: 40, normal: 56, large: 84 }
 
+/** `on` while the week grid shows all 24 hours; absent while it shows the hours around the events */
+export const FULL_DAY_KEY = 'learning-curve:full-day'
+
 /** What the URL says is on screen, as dates, and the ways to move it. */
 export function usePlannerView(
   plan: Plan,
@@ -35,7 +39,17 @@ export function usePlannerView(
 ) {
   const view: PlannerView = search.view ?? 'week'
   const expanded = search.expanded === true
-  const fullDay = search.fullDay === true
+  // All 24 hours is remembered per browser, read after mount so the first render matches the server's HTML; a link
+  // may still ask for it.
+  const [keptFullDay, setKeptFullDay] = useState(false)
+  useEffect(() => {
+    try {
+      setKeptFullDay(localStorage.getItem(FULL_DAY_KEY) === 'on')
+    } catch {
+      // storage unavailable: the URL alone says
+    }
+  }, [])
+  const fullDay = search.fullDay === true || keptFullDay
   const workWeek = search.workWeek === true
   const weekStart = search.week ? mondayOf(parseLocal(search.week)) : defaultWeek(plan)
   // The month and the year a week belongs to are those of its Thursday, so a week that straddles two is not lost.
@@ -135,7 +149,17 @@ export function usePlannerView(
     showDay: (day: number) => onSearchChange({ view: 'day', day: ymd(day), week: ymd(mondayOf(day)) }),
     /** Opens the week that holds `day` */
     showWeek: (day: number) => onSearchChange({ view: 'week', week: ymd(mondayOf(day)), day: undefined }),
-    toggleFullDay: () => onSearchChange({ fullDay: fullDay ? undefined : true }),
+    toggleFullDay: () => {
+      const next = !fullDay
+      setKeptFullDay(next)
+      try {
+        if (next) localStorage.setItem(FULL_DAY_KEY, 'on')
+        else localStorage.removeItem(FULL_DAY_KEY)
+      } catch {
+        // ignore: the choice then lasts as long as the URL does
+      }
+      onSearchChange({ fullDay: next ? true : undefined })
+    },
     toggleExpanded: () => onSearchChange({ expanded: expanded ? undefined : true }),
     hideDone: search.hideDone === true,
     toggleHideDone: () => onSearchChange({ hideDone: search.hideDone ? undefined : true }),

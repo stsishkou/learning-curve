@@ -16,13 +16,18 @@ import { setTimeout as later } from 'node:timers/promises'
 
 import { emptyEdits, parsePlanId, parseUserId } from '@lc/plan-domain'
 import { EMPTY_FOCUS } from '@lc/plan-domain/focus'
-import { parseCalendarSync } from '@lc/plan-domain/sync'
+import { parseAccountRead, parseCalendarSync } from '@lc/plan-domain/sync'
 import { CalendarAuthError, DEFAULT_PLAN, LOCAL_OWNER } from '@lc/plan-service'
 import {
+  describeBackupStore,
   describeFocusStore,
+  describeNotesStore,
+  describeConflictStore,
   describePlanLibrary,
   describePlanRepository,
   describePrivateSettings,
+  describePushStore,
+  describeShareStore,
   describeSyncStateStore,
 } from '@lc/plan-service/testing'
 import { expect, test, vi } from 'vitest'
@@ -60,6 +65,13 @@ describePlanLibrary('fs library of another owner', () =>
   Promise.resolve({ library: seededPorts().library, owner: parseUserId('someone') }),
 )
 describeSyncStateStore('fs sync state', () => Promise.resolve({ store: seededPorts().syncState, plan: DEFAULT_PLAN }))
+describeBackupStore('fs backup', () => Promise.resolve({ store: portsIn(freshDir()).backup, owner: LOCAL_OWNER }))
+describeBackupStore('fs backup of another owner', () =>
+  Promise.resolve({ store: portsIn(freshDir()).backup, owner: parseUserId('someone') }),
+)
+describeShareStore('fs shares', () => Promise.resolve({ store: seededPorts().shares, owner: LOCAL_OWNER }))
+describePushStore('fs push', () => Promise.resolve({ store: seededPorts().push, owner: LOCAL_OWNER }))
+describeConflictStore('fs conflicts', () => Promise.resolve({ store: seededPorts().conflicts, owner: LOCAL_OWNER }))
 describePrivateSettings('fs settings', () => Promise.resolve({ settings: seededPorts().settings, owner: LOCAL_OWNER }))
 describeFocusStore('fs focus', () => Promise.resolve({ store: seededPorts().focus, owner: LOCAL_OWNER }))
 
@@ -83,6 +95,107 @@ test('another person’s focus state is kept in their own folder', async () => {
   await portsIn(dir).focus.write(someone, { ...EMPTY_FOCUS, revision: 1 }, 0)
   expect(existsSync(join(dir, 'people', 'someone', 'focus.json'))).toBe(true)
   expect(existsSync(join(dir, 'focus.json'))).toBe(false)
+})
+
+describeNotesStore('fs notes', () => Promise.resolve({ store: seededPorts().notes, owner: LOCAL_OWNER }))
+
+test.each([
+  ['an empty file', ''],
+  ['broken JSON', '{"notes": ['],
+  ['notes that cannot be read', '{"version":1,"notes":[{"key":3}]}'],
+])('notes.json holding %s reads as no notes, and the next write replaces it', async (_name, text) => {
+  const dir = seededDir()
+  writeFileSync(join(dir, 'notes.json'), text)
+  const { notes } = portsIn(dir)
+  expect(await notes.read(LOCAL_OWNER)).toEqual([])
+  const note = {
+    key: 'a',
+    markdown: 'x',
+    created: '2026-12-09T15:00:00Z',
+    updated: '2026-12-09T15:00:00Z',
+    revision: 1,
+  }
+  expect(await notes.write(LOCAL_OWNER, note, 0)).toEqual({ ok: true, value: undefined })
+  expect(await portsIn(dir).notes.read(LOCAL_OWNER)).toEqual([note])
+  expect(JSON.parse(readFileSync(join(dir, 'notes.json'), 'utf8'))).toEqual({ version: 1, notes: [note] })
+})
+
+test('versions live in a file of their own, a broken one reads as none, and no lock is left', async () => {
+  const dir = seededDir()
+  writeFileSync(join(dir, 'note-versions.json'), '{"versions": [')
+  const { notes } = portsIn(dir)
+  expect(await notes.versions(LOCAL_OWNER)).toEqual([])
+  const version = {
+    key: 'a',
+    markdown: 'x',
+    created: '2026-12-09T15:00:00Z',
+    updated: '2026-12-09T15:00:00Z',
+    revision: 1,
+    kept: '2026-12-09T15:10:00.000Z',
+  }
+  await notes.changeVersions(LOCAL_OWNER, () => [version])
+  expect(JSON.parse(readFileSync(join(dir, 'note-versions.json'), 'utf8'))).toEqual({ version: 1, versions: [version] })
+  expect(await portsIn(dir).notes.read(LOCAL_OWNER)).toEqual([])
+  expect(existsSync(join(dir, 'notes.lock'))).toBe(false)
+})
+
+test('a broken file of notes or versions is kept aside as .corrupt before a write replaces it', async () => {
+  const dir = seededDir()
+  writeFileSync(join(dir, 'notes.json'), '{"notes": [')
+  writeFileSync(join(dir, 'note-versions.json'), 'not json')
+  const { notes } = portsIn(dir)
+  const note = {
+    key: 'a',
+    markdown: 'x',
+    created: '2026-12-09T15:00:00Z',
+    updated: '2026-12-09T15:00:00Z',
+    revision: 1,
+  }
+  await notes.write(LOCAL_OWNER, note, 0)
+  await notes.changeVersions(LOCAL_OWNER, () => [{ ...note, kept: '2026-12-09T15:10:00.000Z' }])
+  expect(readFileSync(join(dir, 'notes.json.corrupt'), 'utf8')).toBe('{"notes": [')
+  expect(readFileSync(join(dir, 'note-versions.json.corrupt'), 'utf8')).toBe('not json')
+  expect(await notes.read(LOCAL_OWNER)).toEqual([note])
+})
+
+test('a change of the versions that keeps nothing writes no file', async () => {
+  const dir = seededDir()
+  await portsIn(dir).notes.changeVersions(LOCAL_OWNER, () => null)
+  expect(existsSync(join(dir, 'note-versions.json'))).toBe(false)
+})
+
+test('a write of the notes waits while another process holds their lock', async () => {
+  const dir = seededDir()
+  const { notes } = portsIn(dir)
+  writeFileSync(join(dir, 'notes.lock'), JSON.stringify({ pid: process.ppid, time: Date.now(), id: 'other' }))
+  const note = {
+    key: 'a',
+    markdown: 'x',
+    created: '2026-12-09T15:00:00Z',
+    updated: '2026-12-09T15:00:00Z',
+    revision: 1,
+  }
+  const writing = notes.write(LOCAL_OWNER, note, 0)
+  await later(400)
+  expect(await portsIn(dir).notes.read(LOCAL_OWNER)).toEqual([])
+  rmSync(join(dir, 'notes.lock'))
+  expect(await writing).toEqual({ ok: true, value: undefined })
+  expect(await notes.read(LOCAL_OWNER)).toEqual([note])
+})
+
+test('another person’s notes are kept in their own folder', async () => {
+  const dir = seededDir()
+  const someone = parseUserId('someone')
+  const note = {
+    key: 'a',
+    markdown: 'x',
+    created: '2026-12-09T15:00:00Z',
+    updated: '2026-12-09T15:00:00Z',
+    revision: 1,
+  }
+  await portsIn(dir).notes.write(someone, note, 0)
+  expect(existsSync(join(dir, 'people', 'someone', 'notes.json'))).toBe(true)
+  expect(existsSync(join(dir, 'notes.json'))).toBe(false)
 })
 
 test('a directory with no plan.json reads as the bundled plan and cannot be written', async () => {
@@ -177,6 +290,27 @@ test('local.json is readable by its owner only, also when it was not before', as
   expect(statSync(join(dir, 'local.json')).mode & 0o777).toBe(0o600)
 })
 
+test('what the account calendars held is readable by its owner only, also for another plan, and leaves no part once forgotten', async () => {
+  const dir = seededDir()
+  const { syncState } = portsIn(dir)
+  const other = parsePlanId('other')
+  const read = { ...parseAccountRead(null), readAt: 5 }
+  await syncState.saveAccountRead(DEFAULT_PLAN, 'outlook', read)
+  await syncState.saveAccountRead(other, 'google', read)
+  const file = join(dir, 'account-calendars.json')
+  const otherFile = join(dir, 'plans', 'other', 'account-calendars.json')
+  expect(statSync(file).mode & 0o777).toBe(0o600)
+  expect(statSync(otherFile).mode & 0o777).toBe(0o600)
+  chmodSync(file, 0o644)
+  await syncState.saveAccountRead(DEFAULT_PLAN, 'google', read)
+  expect(statSync(file).mode & 0o777).toBe(0o600)
+  await syncState.forgetAccountRead(DEFAULT_PLAN, 'outlook')
+  const left = readFileSync(file, 'utf8')
+  expect(left).toContain('"google"')
+  expect(left).not.toContain('"outlook"')
+  expect(statSync(file).mode & 0o777).toBe(0o600)
+})
+
 test('an address set by the host wins and is fixed', async () => {
   const { settings } = seededPorts({ busyFeedFromHost: 'https://x/a.ics' })
   await settings.setBusyFeed(LOCAL_OWNER, 'https://y/b.ics')
@@ -252,10 +386,11 @@ test('a client saved for a calendar app is kept trimmed beside the other setting
   const dir = seededDir()
   writeFileSync(join(dir, 'local.json'), JSON.stringify({ busyFeed: 'https://x/a.ics' }))
   const { calendarSignIn } = portsIn(dir)
-  expect(await calendarSignIn.status('google')).toEqual({ configured: false, connectedAt: null })
+  expect(await calendarSignIn.configured('google')).toBe(false)
   await calendarSignIn.saveClient('google', ' id ', ' secret ')
-  expect(await calendarSignIn.status('google')).toEqual({ configured: true, connectedAt: null })
-  expect(await calendarSignIn.status('outlook')).toEqual({ configured: false, connectedAt: null })
+  expect(await calendarSignIn.configured('google')).toBe(true)
+  expect(await calendarSignIn.configured('outlook')).toBe(false)
+  expect(await calendarSignIn.connections()).toEqual([])
   expect(JSON.parse(readFileSync(join(dir, 'local.json'), 'utf8'))).toEqual({
     busyFeed: 'https://x/a.ics',
     google: { clientId: 'id', clientSecret: 'secret' },
@@ -267,15 +402,15 @@ test('a client the host sets wins over a saved one; a part it leaves empty is th
   const dir = seededDir()
   await portsIn(dir).calendarSignIn.saveClient('google', 'saved-id', 'saved-secret')
   const hosted = portsIn(dir, { clientsFromHost: { google: { id: 'host-id', secret: '' } } })
-  const address = new URL(await hosted.calendarSignIn.connectAddress('google', 'http://localhost/cb'))
+  const address = new URL(await hosted.calendarSignIn.connectAddress('google', 'http://localhost/cb', null, false))
   expect(address.searchParams.get('client_id')).toBe('host-id')
   const fresh = portsIn(seededDir(), { clientsFromHost: { outlook: { id: 'host-id', secret: 'host-secret' } } })
-  expect(await fresh.calendarSignIn.status('outlook')).toEqual({ configured: true, connectedAt: null })
+  expect(await fresh.calendarSignIn.configured('outlook')).toBe(true)
 })
 
 test('a sign-in needs a client and its own state, and a token needs a connected account', async () => {
   const { calendarSignIn, calendarTokens } = seededPorts()
-  const noClient = calendarSignIn.connectAddress('google', 'http://localhost/cb')
+  const noClient = calendarSignIn.connectAddress('google', 'http://localhost/cb', null, false)
   await expect(noClient).rejects.toBeInstanceOf(CalendarAuthError)
   await expect(noClient).rejects.toMatchObject({ reason: 'client' })
   await expect(calendarSignIn.finishConnect('google', 'code', 'unknown')).rejects.toMatchObject({ reason: 'state' })

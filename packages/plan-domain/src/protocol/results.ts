@@ -75,6 +75,12 @@ const GAP = (description: string): Schema => nullable({ type: 'integer', descrip
 export const ACCURACY_RESULT_SCHEMA: Schema = object({
   today: DAY,
   minLogged: count('Logged sessions a group needs before it has a pace'),
+  minWeeks: count('Worked weeks the forecasts need before a week ahead does the share of its work they did'),
+  week: object({
+    basis: { enum: ['budget', 'worked'], description: 'All of the work (`budget`), or the share worked weeks did' },
+    weeks: count('Worked weeks counted so far'),
+    share: { type: 'number', description: 'The share of its work each week ahead does in every forecast' },
+  }),
   youVsPlan: YOU_VS_PLAN,
   courses: list(
     object({
@@ -85,6 +91,10 @@ export const ACCURACY_RESULT_SCHEMA: Schema = object({
       hoursLeft: hours('Planned hours of the sessions not done'),
       plannedFinish: nullable(DAY),
       forecastFinish: nullable(DAY),
+      forecastBasis: nullable({
+        enum: ['course', 'all', 'plan'],
+        description: "Whose logged sessions the forecast's pace came from; `plan` is ×1",
+      }),
       range: nullable(
         object({
           likely: DAY,

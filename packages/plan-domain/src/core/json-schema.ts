@@ -42,8 +42,13 @@ export const MOVES_UPDATE: Schema = object({
         paced: { type: 'boolean', description: 'The moves set real lengths, so the pace is not applied to them twice' },
         reason: { const: 'rebalance' },
         calendar: { type: 'string' },
+        calendars: list({ type: 'string' }, 'Every calendar re-balanced together, in order of priority'),
+        splits: list(
+          object({ uid: { type: 'string' }, parts: list(object({ start: MOMENT, end: MOMENT })) }),
+          'Sessions put in sittings, in the same step',
+        ),
       },
-      ['paced', 'reason', 'calendar'],
+      ['paced', 'reason', 'calendar', 'calendars', 'splits'],
     ),
   },
 })

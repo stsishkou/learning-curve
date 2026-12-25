@@ -14,10 +14,7 @@ struct ResetButton: View {
     var plain = false
     var reset: @MainActor () -> Void
     @State private var armed = false
-    @State private var left = 1.0
     @State private var turn = 0.0
-
-    private static let patience = 3.0
 
     var body: some View {
         let hot = armed || posed
@@ -31,32 +28,13 @@ struct ResetButton: View {
                 : RoundButtonStyle(fill: hot ? .white : Color(white: 0.24), ink: hot ? .red : .white, size: 20)
         )
         .rotationEffect(.degrees(calm ? 0 : turn))
-        .overlay {
-            Circle()
-                .trim(from: 0, to: posed ? 0.65 : left)
-                .stroke(plain ? Color.white : .red, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .padding(1.75)
-                .opacity(hot ? 1 : 0)
-                .allowsHitTesting(false)
-        }
+        .modifier(ArmedRing(armed: $armed, color: plain ? .white : .red, posed: posed))
         .scaleEffect(hot && !calm ? 1.25 : 1)
         .help(hot ? Text("Press again to reset") : Text("Reset the stopwatch"))
         .disabled(locked)
         .animation(.spring(response: 0.3, dampingFraction: 0.55), value: armed)
-        .onChange(of: armed) { _, now in
+        .onChange(of: armed) {
             withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { turn -= 360 }
-            if now {
-                left = 1
-                withAnimation(.linear(duration: Self.patience)) { left = 0 }
-            } else {
-                withAnimation(.easeOut(duration: 0.15)) { left = 1 }
-            }
-        }
-        .task(id: armed) {
-            guard armed else { return }
-            try? await Task.sleep(for: .seconds(Self.patience))
-            if !Task.isCancelled { armed = false }
         }
     }
 }

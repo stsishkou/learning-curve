@@ -1,9 +1,10 @@
 # Repeats
 
-Reviewed: 2026-12-03 at 100d2ee. Source of truth:
+Reviewed: 2026-12-24 at 667ed288. Source of truth:
 
 - `packages/plan-domain/src/core/recurrence.ts` and `packages/plan-domain/src/core/occurrence-changes.ts`;
 - `modules/planner/src/features/edit-event/model/scoped-save.ts`;
+- `docs/specs/event-selection.md` (SEL) for a repeat in a group move, and `docs/specs/calendar-sync.md` (SYNC) for a series sent to an app;
 - `docs/superpowers/specs/2026-11-29-time-off-design.md`, stage C.
 
 ## Intent
@@ -15,11 +16,13 @@ Reviewed: 2026-12-03 at 100d2ee. Source of truth:
 
 ## Now
 
+- **Routines** (24 Dec, B9): a repeat of kind `routine` in «Личное» with a `counts` switch, made from `⋮` → New routine, marked done per occurrence and listed with a count on the Week tab; the rules are `docs/specs/routines.md` (RTN). They needed neither monthly repeats nor turning an event into a repeat, so both stay open below.
 - **The rule:** weekly on chosen days, every N weeks, ending on a day, after N times, or never. The dialog describes the rule in words.
 - **Which repeats a change is for.** Dragging, saving or deleting a repeat asks: this one, this one and the following, or all. A new rule is offered only for the following ones or all.
   - Skipping one repeat is Delete → "This one".
 - **A moved repeat stays tied to its series.** Its dialog names the series and the day it came from, and it goes to the trash with the series.
 - **An all-day repeat writes its skipped days and its last day as dates** (360e6dc).
+- **A repeat in a group move** (9 Dec) moves only that day's occurrence, without the question (SEL-repeat-alone); several occurrences moved by one shift are one change (`occurrence-changes.ts`, 81c9bb7d), and a Mac shift is one step too (MAC-mark-shift-step).
 
 ## Rules that hold
 
@@ -34,7 +37,7 @@ From the 489f4c9b report, most valuable first:
 3. **A drag with "this and the following" to an earlier day in the same week can double up** with a repeat the old series still has that week. This is a bug. Size S.
 4. **No "put back into the series" for a moved repeat.** Size S.
 5. **Export and sync send a moved repeat as a separate event plus a skipped day,** instead of an override of that one repeat (a `RECURRENCE-ID`). See [Sync and export](sync-export.md).
-6. **The guide in `apps/docs` does not describe repeats.**
+6. **The guide in `apps/docs` tells only how a drag of one repeat becomes `event.detach`** (part 2), not the rule, its words, or the question of this one, the following or all.
 
 ## Trajectory
 

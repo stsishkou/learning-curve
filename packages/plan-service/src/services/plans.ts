@@ -1,17 +1,25 @@
 import {
+  KEPT_LIMIT,
+  afterPurge,
   applyChange,
   applyEdits,
   editedUids,
   emptyHistory,
+  foldTo,
+  forgetRoad,
   historyEdits,
   historyView,
   inSync,
+  nameStep,
+  purgeHistory,
   purgeTrash,
+  putBack,
   recordChange,
   reviseEvents,
+  tidy,
   trashOf,
   travel,
-  trimHistory,
+  withKeys,
   type Plan,
   type PlanAccess,
   type PlanChange,
@@ -21,8 +29,16 @@ import {
   type PlanView,
   type Revisions,
   type StepSource,
+  type TidyRecipe,
 } from '@lc/plan-domain'
-import { planWritten, previewUpdate, type PlanWritten, type UpdatePreview } from '@lc/plan-domain/protocol'
+import { courseFinishes } from '@lc/plan-domain/insights'
+import {
+  planWritten,
+  previewUpdate,
+  travelOutcome,
+  type PlanWritten,
+  type UpdatePreview,
+} from '@lc/plan-domain/protocol'
 
 import { mustOwn } from '../access'
 import type { Actor } from '../actor'
@@ -38,14 +54,18 @@ export interface PlanRebuild {
   readonly orphans: readonly string[]
 }
 
+/** The plan as its calendar feeds serve it, with the version of each of its events. */
+export interface PlanFeed {
+  readonly plan: Plan
+  readonly revisions: Revisions
+}
+
+/** How changes are stored: from which calendar app, and over which revision of the plan they were worked out on. */
 export interface ApplyOptions {
-  /** Where the changes were made, when not by the person here: a calendar app, or an assistant */
+  /** The calendar app they were made in, when not here */
   readonly source?: StepSource | undefined
-  /**
-   * The revision the changes were previewed on: they are refused with `stale` when the plan has moved on since, so
-   * what is stored is what was shown
-   */
-  readonly revision?: PlanRevision | undefined
+  /** The revision of the view they were worked out on: a plan written since answers `stale`, storing nothing */
+  readonly over?: PlanRevision | undefined
 }
 
 /** What an update would do, worked out on the plan at `revision`. */
@@ -53,10 +73,11 @@ export interface PlanPreview extends UpdatePreview {
   readonly revision: PlanRevision
 }
 
-/** The plan as its calendar feeds serve it, with the version of each of its events. */
-export interface PlanFeed {
-  readonly plan: Plan
-  readonly revisions: Revisions
+/** What moving the plan to a point of its history would do, with the revision of the plan it was worked out on. */
+export interface TravelPreview {
+  readonly preview: UpdatePreview
+  /** For `travel` to be made over: a plan written since answers `stale` */
+  readonly over: PlanRevision
 }
 
 /**
@@ -90,13 +111,41 @@ export interface PlanService {
    */
   readonly preview: (actor: Actor, changes: readonly PlanChange[]) => Promise<Result<PlanPreview, PlanFailure>>
   /**
-   * Moves the plan to a step of its history: 0 is before the first change, the number of steps the latest. A caller
-   * that names the cursor it `expected` the history at, as an assistant does, is refused with `stale` when it moved
-   * since, and with `invalid` for a step the history does not hold; without it the step is brought into the history.
+   * Moves the plan to a step of its history: 0 is before the first change, the number of steps the latest. With `over`,
+   * the revision a preview of the move was worked out on, a plan written since answers `stale`, storing nothing.
    */
-  readonly travel: (actor: Actor, cursor: number, expected?: number) => Promise<Result<PlanView, PlanFailure>>
-  /** Keeps the ends of the history, the first change and the current one; the plan stays as it is. */
-  readonly trimHistory: (actor: Actor) => Promise<Result<PlanView, PlanFailure>>
+  readonly travel: (actor: Actor, cursor: number, over?: PlanRevision) => Promise<Result<PlanView, PlanFailure>>
+  /**
+   * What moving the plan to `cursor` would do, as `preview` answers it: the plan there and how it differs from the plan
+   * now, with the revision it was worked out on. Nothing is stored, so a reader may ask too.
+   */
+  readonly historyPreview: (actor: Actor, cursor: number) => Promise<Result<TravelPreview, PlanFailure>>
+  /**
+   * Tidies the history by `recipes`, with the courses the plan has finished; what goes can be put back. The history
+   * operations below change the history and never the plan. With `over`, the revision of the view the operation was
+   * picked on, a plan written since answers `stale`, storing nothing, as `travel` does.
+   */
+  readonly tidyHistory: (
+    actor: Actor,
+    recipes: readonly TidyRecipe[],
+    over?: PlanRevision,
+  ) => Promise<Result<PlanView, PlanFailure>>
+  /** Puts the steps of the last tidy back under the ones recorded since: `invalid` when there is nothing to put back. */
+  readonly putBackHistory: (actor: Actor) => Promise<Result<PlanView, PlanFailure>>
+  /**
+   * Names the step at `index` a kept point; an empty name takes the name off. `invalid` for no such step, or when every
+   * kept point already has a name.
+   */
+  readonly nameHistoryStep: (
+    actor: Actor,
+    index: number,
+    name: string,
+    over?: PlanRevision,
+  ) => Promise<Result<PlanView, PlanFailure>>
+  /** Folds the applied steps after `cursor` into the current one, so that undoing it goes back to `cursor`. */
+  readonly foldHistory: (actor: Actor, cursor: number, over?: PlanRevision) => Promise<Result<PlanView, PlanFailure>>
+  /** Forgets a road not taken. */
+  readonly forgetRoad: (actor: Actor, id: string) => Promise<Result<PlanView, PlanFailure>>
   /**
    * Regenerates the plan from its stored base and edits, purges what has outstayed the trash and keeps the history:
    * what `pnpm run plan` runs. `orphans` are the edited events the schedule no longer has.
@@ -133,7 +182,7 @@ function dated(plan: Plan, stored: Plan): Plan {
 }
 
 const viewOf = (
-  plan: Pick<StoredPlan, 'id' | 'base' | 'edits' | 'history' | 'plan'>,
+  plan: Pick<StoredPlan, 'id' | 'base' | 'edits' | 'history' | 'plan' | 'revision'>,
   access: PlanAccess,
   now: number,
 ): PlanView => ({
@@ -142,31 +191,18 @@ const viewOf = (
   access,
   edited: editedUids(plan.edits),
   trash: trashOf(plan.base, plan.edits, now),
-  history: historyView(historyFor(plan.history, plan.edits)),
+  history: historyView(purgeHistory(historyFor(plan.history, plan.edits), now)),
+  revision: plan.revision,
 })
+
+/** The history as it is stored: without what has outstayed the 30 days, and with every step's key. */
+const toStore = (history: PlanHistory, now: number): PlanHistory => withKeys(purgeHistory(history, now))
 
 const invalid = (index: number, err: unknown): PlanFailure => ({
   kind: 'invalid',
   index,
   message: err instanceof Error ? err.message : String(err),
 })
-
-/** Why moving `history` to `cursor` is refused to a caller who read it at `expected`; null when it is not. */
-function travelRefused(history: PlanHistory, cursor: number, expected: number): PlanFailure | null {
-  const latest = history.steps.length
-  if (history.cursor !== expected) {
-    return {
-      kind: 'stale',
-      message: `The history moved since it was read: the plan is at step ${history.cursor}, not ${expected}. Read the history again.`,
-    }
-  }
-  if (cursor < 0)
-    return { kind: 'invalid', index: 0, message: 'Nothing to undo: the plan is at the start of its history' }
-  if (cursor > latest) {
-    return { kind: 'invalid', index: 0, message: `Nothing to redo past step ${latest}, the latest change` }
-  }
-  return null
-}
 
 /** A write run once more, on a fresh read, when another writer saved the plan meanwhile. */
 async function retried<T>(write: () => Promise<Result<T, PlanFailure>>): Promise<Result<T, PlanFailure>> {
@@ -209,10 +245,14 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
     const kept = purgeTrash(stored.base, edits, now)
     const result = applyEdits(stored.base, kept)
     const plan = dated(result.plan, stored.plan)
-    const saved = await ports.plans.save(stored.id, { edits: kept, history, plan }, stored.revision)
+    // A move along the history lands on a snapshot taken before the purge: kept as it was, the history would no
+    // longer describe the edits saved, and the next read would start it again.
+    const next = toStore(afterPurge(history, edits, kept), now)
+    const saved = await ports.plans.save(stored.id, { edits: kept, history: next, plan }, stored.revision)
     if (!saved.ok) return fail({ kind: 'conflict' })
     await revised(stored.id, plan)
-    return ok({ view: viewOf({ ...stored, edits: kept, history, plan }, 'owner', now), orphans: result.orphans })
+    const view = viewOf({ ...stored, edits: kept, history: next, plan, revision: saved.value }, 'owner', now)
+    return ok({ view, orphans: result.orphans })
   }
 
   /** A write that answers the plan, followed by `afterSave` once it was saved. */
@@ -224,6 +264,35 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
     if (!result.ok) return result
     afterSave(actor)
     return ok(result.value.view)
+  }
+
+  /**
+   * Stores the history `change` answers in place of the stored one, beside the same edits and plan. The plan does not
+   * move, so connected calendar apps have nothing to be sent. With `over`, a plan written since answers `stale`.
+   */
+  function changeHistory(
+    actor: Actor,
+    change: (history: PlanHistory, plan: Plan, now: number) => Result<PlanHistory, PlanFailure>,
+    over?: PlanRevision,
+  ): Promise<Result<PlanView, PlanFailure>> {
+    return retried(async () => {
+      const stored = await owned(actor)
+      if (!stored.ok) return stored
+      // A step's index or a tidy's preview means other steps once the history moved: the operation would not be the
+      // one picked.
+      if (over !== undefined && stored.value.revision !== over) return fail({ kind: 'stale' })
+      const { edits, plan, revision } = stored.value
+      const now = ports.clock.now()
+      const changed = change(purgeHistory(historyFor(stored.value.history, edits), now), plan, now)
+      if (!changed.ok) return changed
+      // Steps put back from a tidy hold snapshots taken before a later purge of the trash: the point the history lands
+      // on takes the edits stored, or the next read would start the history again.
+      const history = toStore(afterPurge(changed.value, historyEdits(changed.value), edits), now)
+      if (history === stored.value.history) return ok(viewOf(stored.value, 'owner', now))
+      const saved = await ports.plans.save(stored.value.id, { edits, history, plan }, revision)
+      if (!saved.ok) return fail({ kind: 'conflict' })
+      return ok(viewOf({ ...stored.value, history, revision: saved.value }, 'owner', now))
+    })
   }
 
   return {
@@ -271,16 +340,11 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
       return ok(ports.host.writable() ? await ports.plans.revision(place.value.id) : null)
     },
 
-    apply: (actor, changes, { source, revision } = {}) =>
+    apply: (actor, changes, { source, over } = {}) =>
       writeAndTell(actor, async () => {
         const stored = await owned(actor)
         if (!stored.ok) return stored
-        if (revision !== undefined && revision !== stored.value.revision) {
-          return fail({
-            kind: 'stale',
-            message: 'The plan changed since the revision this update names, so it was not stored. Preview it again.',
-          })
-        }
+        if (over !== undefined && stored.value.revision !== over) return fail({ kind: 'stale' })
         const { base } = stored.value
         const now = ports.clock.now()
         let history = historyFor(stored.value.history, stored.value.edits)
@@ -293,7 +357,9 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
           } catch (err) {
             return fail(invalid(index, err))
           }
-          history = recordChange(history, before, change, edits, source, now)
+          // A calendar app's round is not marked: its own point stands before a run of its edits, not before each round.
+          const mark = index === 0 && changes.length > 1 && source === undefined ? 'update' : undefined
+          history = recordChange(history, before, change, edits, source, now, mark)
         }
         return store(stored.value, edits, history)
       }),
@@ -301,33 +367,65 @@ export function createPlanService(ports: PlanPorts, afterSave: (actor: Actor) =>
     preview: async (actor, changes) => {
       const opened = await openPlan(ports, actor)
       if (!opened.ok) return opened
-      const { plan, revision } = opened.value.stored
-      return ok({ ...previewUpdate(plan, [...changes], ports.clock.now()), revision })
+      const { plan, base, edits, revision } = opened.value.stored
+      // A course picked up gets its sessions back from the edits, which the plan as shown no longer holds.
+      const from = changes.some((change) => change.type === 'calendar.aside') ? { base, edits } : undefined
+      return ok({ ...previewUpdate(plan, [...changes], ports.clock.now(), from), revision })
     },
 
-    travel: (actor, cursor, expected) =>
+    travel: (actor, cursor, over) =>
       writeAndTell(actor, async () => {
         const stored = await owned(actor)
         if (!stored.ok) return stored
-        const current = historyFor(stored.value.history, stored.value.edits)
-        if (expected !== undefined) {
-          const refused = travelRefused(current, cursor, expected)
-          if (refused) return fail(refused)
-        }
-        const history = travel(current, cursor)
+        // A step's place means another step once the history moved: the move would not be the one previewed.
+        if (over !== undefined && stored.value.revision !== over) return fail({ kind: 'stale' })
+        const history = travel(historyFor(stored.value.history, stored.value.edits), cursor)
         return store(stored.value, historyEdits(history), history)
       }),
 
-    trimHistory: (actor) =>
-      retried(async () => {
-        const stored = await owned(actor)
-        if (!stored.ok) return stored
-        const { edits, plan, revision } = stored.value
-        const history = trimHistory(historyFor(stored.value.history, edits))
-        const saved = await ports.plans.save(stored.value.id, { edits, history, plan }, revision)
-        if (!saved.ok) return fail({ kind: 'conflict' })
-        return ok(viewOf({ ...stored.value, history }, 'owner', ports.clock.now()))
+    historyPreview: async (actor, cursor) => {
+      const opened = await openPlan(ports, actor)
+      if (!opened.ok) return opened
+      const { base, edits, history, plan, revision } = opened.value.stored
+      const now = ports.clock.now()
+      const moved = travel(historyFor(history, edits), cursor)
+      // Purged as `travel` stores it, so the preview is the plan the move would give.
+      const there = applyEdits(base, purgeTrash(base, historyEdits(moved), now)).plan
+      return ok({ preview: travelOutcome(plan, there), over: revision })
+    },
+
+    tidyHistory: (actor, recipes, over) =>
+      changeHistory(
+        actor,
+        (history, plan, now) => {
+          const finished = courseFinishes(plan).map((finish) => finish.calendar)
+          return ok(tidy(history, recipes, finished, now))
+        },
+        over,
+      ),
+
+    putBackHistory: (actor) =>
+      changeHistory(actor, (history, _plan, now) => {
+        const back = putBack(history, now)
+        return back ? ok(back) : fail(invalid(0, 'Nothing to put back'))
       }),
+
+    nameHistoryStep: (actor, index, name, over) =>
+      changeHistory(
+        actor,
+        (history) => {
+          const named = nameStep(history, index, name)
+          if (named) return ok(named)
+          return fail(
+            invalid(0, history.steps[index] ? `All ${KEPT_LIMIT} kept points have names already` : 'No such step'),
+          )
+        },
+        over,
+      ),
+
+    foldHistory: (actor, cursor, over) => changeHistory(actor, (history) => ok(foldTo(history, cursor)), over),
+
+    forgetRoad: (actor, id) => changeHistory(actor, (history) => ok(forgetRoad(history, id))),
 
     rebuild: (actor) =>
       retried(async () => {

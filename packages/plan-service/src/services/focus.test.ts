@@ -1,4 +1,4 @@
-import { isSession, parseLocal, parseUserId, toMinsk, type PlanEvent } from '@lc/plan-domain'
+import { isSession, parseLocal, parseUserId, toLocalString, toMinsk, type PlanEvent } from '@lc/plan-domain'
 import { itemAt } from '@lc/plan-domain/fixtures'
 import { EMPTY_FOCUS, type FocusCommand, type FocusSnapshot } from '@lc/plan-domain/focus'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -131,6 +131,23 @@ test('a long run logs all of it when told to, or the recalled minutes as a patch
   expect(patched?.began).toBeUndefined()
 })
 
+test('a session finished by mistake opens again with its logged time on the stopwatch, stopped', async () => {
+  const { services, send, time, ports } = setup()
+  const { uid } = await hourLong(ports)
+  value(await send({ type: 'start', uid }))
+  time.now = NOW + 50 * MINUTE
+  value(await send({ type: 'finish', revision: 1 }))
+  time.now = NOW + 55 * MINUTE
+  const reply = value(await send({ type: 'reopen', uid, revision: 2 }))
+  expect(reply.snapshot.state).toMatchObject({
+    revision: 3,
+    watch: { uid, startedAt: null, banked: 50 * MINUTE, began: NOW },
+  })
+  const plan = value(await services.plans.read(LOCAL_ACTOR))
+  expect(plan.events.find((e) => e.uid === uid)?.done).not.toBe(true)
+  expect(await send({ type: 'reopen', uid, revision: 3 })).toMatchObject({ ok: false, error: { kind: 'invalid' } })
+})
+
 test('finish of a session that is no longer open stores nothing and keeps the stopwatch', async () => {
   const { services, send, ports } = setup()
   const { uid } = itemAt(await openSessions(ports))
@@ -178,6 +195,33 @@ test('a watcher is given a fresh snapshot after a command and after a change of 
   value(await send({ type: 'pause', revision: 1 }))
   await new Promise((done) => setTimeout(done, 20))
   expect(seen).toHaveLength(2)
+})
+
+const unheard = () => undefined
+
+test('opening the planner starts the stopwatch only when it stands still and a timer watches or soon comes', async () => {
+  const { services, send } = setup()
+  const arrive = async () => value(await services.focus.arrive(LOCAL_ACTOR)).state
+  const stopPage = value(await services.focus.watch(LOCAL_ACTOR, unheard))
+  expect(await arrive()).toMatchObject({ revision: 0, watch: null })
+  const stopTimer = value(await services.focus.watch(LOCAL_ACTOR, unheard, { timer: true }))
+  const { current } = value(await services.focus.view(LOCAL_ACTOR))
+  expect(await arrive()).toMatchObject({ revision: 1, watch: { uid: current, startedAt: NOW } })
+  // It runs already: a second window leaves it alone.
+  expect(await arrive()).toMatchObject({ revision: 1 })
+  value(await send({ type: 'pause', revision: 1 }))
+  expect(await arrive()).toMatchObject({ revision: 3, watch: { uid: current, startedAt: NOW } })
+  value(await send({ type: 'rhythm', rhythm: { mode: 'short', work: 25, rest: 5 }, revision: 3 }))
+  value(await send({ type: 'break', revision: 4 }))
+  expect(await arrive()).toMatchObject({ revision: 5, watch: { startedAt: null } })
+  value(await send({ type: 'skip', revision: 5 }))
+  stopTimer()
+  expect(await arrive()).toMatchObject({ revision: 6, watch: { startedAt: null } })
+  // The planner was opened first: a timer that comes within 10 s still starts it.
+  const stopLate = value(await services.focus.watch(LOCAL_ACTOR, unheard, { timer: true }))
+  expect(value(await services.focus.view(LOCAL_ACTOR)).state).toMatchObject({ revision: 7, watch: { startedAt: NOW } })
+  stopLate()
+  stopPage()
 })
 
 test('a watcher hears of a plan written by another process within a few seconds, and the timer ends with it', async () => {
@@ -241,4 +285,96 @@ test('a start of something that is not an open session is refused and nothing is
   value(await services.plans.apply(LOCAL_ACTOR, [{ type: 'event.patch', uid, patch: { done: true } }]))
   expect(await send({ type: 'start', uid })).toMatchObject({ ok: false, error: { kind: 'invalid' } })
   expect(value(await services.focus.view(LOCAL_ACTOR)).state).toEqual(EMPTY_FOCUS)
+})
+
+test('a session put off moves in the plan and the stopwatch stays as it was', async () => {
+  const { send, ports } = setup()
+  const session = await hourLong(ports)
+  const reply = value(await send({ type: 'postpone', uid: session.uid, minutes: 10 }))
+  expect(reply.snapshot.state.watch).toBeNull()
+  const after = await openSessions(ports)
+  const moved = after.find((e) => e.uid === session.uid)
+  const from = Math.max(parseLocal(session.start), toMinsk(NOW))
+  expect(parseLocal(moved?.start ?? '') - from).toBe(10 * MINUTE)
+  expect(parseLocal(moved?.end ?? '') - parseLocal(moved?.start ?? '')).toBe(60 * MINUTE)
+})
+
+test('a shift moves the session and the event after it, and one undo puts both back', async () => {
+  const { services, send, ports } = setup()
+  const session = await hourLong(ports)
+  const added = value(
+    await services.plans.apply(LOCAL_ACTOR, [
+      {
+        type: 'event.add',
+        event: {
+          calendar: session.calendar,
+          title: 'Right after',
+          start: session.end,
+          end: toLocalString(parseLocal(session.end) + 30 * MINUTE),
+          description: '',
+          availability: 'busy',
+        },
+      },
+    ]),
+  )
+  const steps = added.history.steps.length
+  const after = added.plan.events.find((e) => e.title === 'Right after')
+  if (!after) throw new Error('no event after the session')
+
+  value(await send({ type: 'postpone', uid: session.uid, minutes: 10, push: true }))
+  expect(value(await services.plans.view(LOCAL_ACTOR)).history.steps).toHaveLength(steps + 1)
+  const shifted = value(await services.plans.read(LOCAL_ACTOR))
+  const from = Math.max(parseLocal(session.start), toMinsk(NOW))
+  const moved = shifted.events.find((e) => e.uid === session.uid)
+  expect(parseLocal(moved?.start ?? '') - from).toBe(10 * MINUTE)
+  expect(shifted.events.find((e) => e.uid === after.uid)).toMatchObject({
+    start: moved?.end,
+    end: toLocalString(parseLocal(moved?.end ?? '') + 30 * MINUTE),
+  })
+
+  const undone = value(await services.plans.travel(LOCAL_ACTOR, steps))
+  expect(undone.plan.events.find((e) => e.uid === session.uid)).toMatchObject({ start: session.start })
+  expect(undone.plan.events.find((e) => e.uid === after.uid)).toMatchObject({ start: session.end })
+})
+
+test('an event that is no session is put off too', async () => {
+  const { services, send, ports } = setup()
+  const { calendar } = await hourLong(ports)
+  const start = toLocalString(toMinsk(NOW) + 60 * MINUTE)
+  const plan = value(
+    await services.plans.apply(LOCAL_ACTOR, [
+      {
+        type: 'event.add',
+        event: {
+          calendar,
+          title: 'Dentist',
+          start,
+          end: toLocalString(toMinsk(NOW) + 120 * MINUTE),
+          description: '',
+          availability: 'free',
+        },
+      },
+    ]),
+  )
+  const dentist = plan.plan.events.find((e) => e.title === 'Dentist')
+  if (!dentist) throw new Error('no dentist')
+  expect(isSession(dentist)).toBe(false)
+  value(await send({ type: 'postpone', uid: dentist.uid, minutes: 10 }))
+  const moved = value(await services.plans.read(LOCAL_ACTOR)).events.find((e) => e.uid === dentist.uid)
+  expect(parseLocal(moved?.start ?? '') - parseLocal(start)).toBe(10 * MINUTE)
+})
+
+test('a session on the stopwatch, or one that is not open, is not put off', async () => {
+  const { send, ports } = setup()
+  const session = await hourLong(ports)
+  expect(await send({ type: 'postpone', uid: 'no-such-session', minutes: 10 })).toMatchObject({
+    ok: false,
+    error: { kind: 'invalid' },
+  })
+  const started = value(await send({ type: 'start', uid: session.uid }))
+  expect(
+    await send({ type: 'postpone', uid: session.uid, minutes: 10, revision: started.snapshot.state.revision }),
+  ).toMatchObject({ ok: false, error: { kind: 'invalid' } })
+  const after = await openSessions(ports)
+  expect(after.find((e) => e.uid === session.uid)).toEqual(session)
 })

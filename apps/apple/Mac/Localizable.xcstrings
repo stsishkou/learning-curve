@@ -24,6 +24,28 @@
         }
       }
     },
+    "%@ · in %lld min": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · через %2$lld мин"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · in %2$lld min"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · en %2$lld min"
+          }
+        }
+      }
+    },
     "%lld days in a row": {
       "localizations": {
         "ru": {
@@ -42,6 +64,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld días seguidos"
+          }
+        }
+      }
+    },
+    "%lld weeks in a row": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld нед. подряд"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld weeks in a row"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld semanas seguidas"
           }
         }
       }
@@ -310,6 +354,28 @@
         }
       }
     },
+    "A bit later": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чуть позже"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A bit later"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En un rato"
+          }
+        }
+      }
+    },
     "A break always counts down. Past the end of a block the time passed is shown.": {
       "localizations": {
         "ru": {
@@ -328,6 +394,204 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un descanso siempre cuenta hacia atrás. Pasado el final de un bloque se muestra el tiempo transcurrido."
+          }
+        }
+      }
+    },
+    "A button on the card that hides the mark for this long. The event stays where it is in the plan.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кнопка на карточке, которая прячет метку на это время. Событие остаётся в плане на своём месте."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A button on the card that hides the mark for this long. The event stays where it is in the plan."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un botón en la tarjeta que oculta la marca durante este tiempo. El evento no se mueve en el plan."
+          }
+        }
+      }
+    },
+    "A button on the card that moves the event itself about this much later in the plan, to the nearest five minutes.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кнопка на карточке, которая переносит само событие в плане примерно на столько позже, до ближайших пяти минут."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A button on the card that moves the event itself about this much later in the plan, to the nearest five minutes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un botón en la tarjeta que mueve el propio evento en el plan más o menos este tiempo, al múltiplo de cinco minutos más cercano."
+          }
+        }
+      }
+    },
+    "A label of the day": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Метка дня"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A label of the day"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una etiqueta del día"
+          }
+        }
+      }
+    },
+    "A line for the note": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Строка в заметку"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A line for the note"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una línea para la nota"
+          }
+        }
+      }
+    },
+    "A line for the note of the session timed or due now, from any app.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Строка в заметку занятия, которое идёт или наступило, из любого приложения."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A line for the note of the session timed or due now, from any app."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una línea para la nota de la sesión en curso o la que toca ahora, desde cualquier app."
+          }
+        }
+      }
+    },
+    "A link is on the clipboard": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В буфере обмена есть ссылка"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A link is on the clipboard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay un enlace en el portapapeles"
+          }
+        }
+      }
+    },
+    "A second button that also moves the events the move would overlap, each to the end of the one before it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вторая кнопка, которая сдвигает и события, на которые наложится перенос: каждое к концу предыдущего."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A second button that also moves the events the move would overlap, each to the end of the one before it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un segundo botón que también mueve los eventos sobre los que caería el cambio, cada uno al final del anterior."
+          }
+        }
+      }
+    },
+    "A session with a reminder of its own keeps it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Занятие со своим напоминанием остаётся при нём."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A session with a reminder of its own keeps it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una sesión con su propio aviso lo conserva."
+          }
+        }
+      }
+    },
+    "A small breathing point on the desktop that grows as the time runs out. The pointer on it says what it is for, and a click does it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Маленькая дышащая точка на рабочем столе, которая растёт, пока уходит время. Наведите указатель, чтобы узнать, о чём она, и нажмите, чтобы это сделать."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A small breathing point on the desktop that grows as the time runs out. The pointer on it says what it is for, and a click does it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un punto pequeño que respira en el escritorio y crece a medida que se acaba el tiempo. El puntero sobre él dice para qué es, y un clic lo hace."
           }
         }
       }
@@ -354,6 +618,248 @@
         }
       }
     },
+    "Add": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir"
+          }
+        }
+      }
+    },
+    "Add a link to the session's note": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить ссылку в заметку занятия"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a link to the session's note"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir un enlace a la nota de la sesión"
+          }
+        }
+      }
+    },
+    "Add to Resources": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить в Ресурсы"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Resources"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir a Recursos"
+          }
+        }
+      }
+    },
+    "Add to the note": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить в заметку"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to the note"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir a la nota"
+          }
+        }
+      }
+    },
+    "Add to the note with ⌃⌥N": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить в заметку по ⌃⌥N"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to the note with ⌃⌥N"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir a la nota con ⌃⌥N"
+          }
+        }
+      }
+    },
+    "Add to the note…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить в заметку…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to the note…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir a la nota…"
+          }
+        }
+      }
+    },
+    "Add to the session's note": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить в заметку занятия"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to the session's note"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir a la nota de la sesión"
+          }
+        }
+      }
+    },
+    "Added to Resources": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавлено в Ресурсы"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added to Resources"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadido a Recursos"
+          }
+        }
+      }
+    },
+    "Added to the note of %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавлено в заметку «%@»"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added to the note of %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadido a la nota de «%@»"
+          }
+        }
+      }
+    },
+    "Adds a line to the note of the session timed now, or of the one due now.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавляет строку в заметку занятия, которое идёт, или того, что наступило сейчас."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds a line to the note of the session timed now, or of the one due now."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade una línea a la nota de la sesión en curso o de la que toca ahora."
+          }
+        }
+      }
+    },
+    "Adds a web address under Resources in the note of the session timed or due now: the one given, else the front tab of Safari or a Chromium browser, else the one on the clipboard.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавляет адрес в раздел «Ресурсы» заметки занятия, которое идёт или наступило: данный, иначе открытую вкладку Safari или браузера на Chromium, иначе из буфера обмена."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds a web address under Resources in the note of the session timed or due now: the one given, else the front tab of Safari or a Chromium browser, else the one on the clipboard."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade una dirección web en Recursos de la nota de la sesión en curso o la que toca ahora: la indicada, si no la pestaña abierta de Safari o de un navegador Chromium, si no la del portapapeles."
+          }
+        }
+      }
+    },
     "All day": {
       "localizations": {
         "ru": {
@@ -372,6 +878,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Todo el día"
+          }
+        }
+      }
+    },
+    "Always": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всегда"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siempre"
           }
         }
       }
@@ -464,6 +992,72 @@
         }
       }
     },
+    "At random, every 30–60 s": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Случайно, раз в 30–60 с"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At random, every 30–60 s"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al azar, cada 30–60 s"
+          }
+        }
+      }
+    },
+    "At this pace, with each week doing %lld%% of its plan, the work runs out before the plan ends. Days to spare: %lld": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При таком темпе, если неделя успевает %lld%% своего плана, работа закончится раньше конца плана. Дней в запасе: %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At this pace, with each week doing %lld%% of its plan, the work runs out before the plan ends. Days to spare: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A este ritmo, si cada semana cumple el %lld%% de su plan, el trabajo se acaba antes que el plan. Días de margen: %lld"
+          }
+        }
+      }
+    },
+    "At this pace, with each week doing %lld%% of its plan, the work runs past the plan's end. Days over: %lld": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При таком темпе, если неделя успевает %lld%% своего плана, работа выйдет за конец плана. Дней сверх плана: %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At this pace, with each week doing %lld%% of its plan, the work runs past the plan's end. Days over: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A este ritmo, si cada semana cumple el %lld%% de su plan, el trabajo pasa del final del plan. Días de más: %lld"
+          }
+        }
+      }
+    },
     "At this pace the work runs out before the plan ends. Days to spare: %lld": {
       "localizations": {
         "ru": {
@@ -526,6 +1120,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Volver al trabajo"
+          }
+        }
+      }
+    },
+    "Before a session starts": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перед началом занятия"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before a session starts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de que empiece una sesión"
+          }
+        }
+      }
+    },
+    "Behaviour": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поведение"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behaviour"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comportamiento"
           }
         }
       }
@@ -640,6 +1278,28 @@
         }
       }
     },
+    "Busy all day": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Занят весь день"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busy all day"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocupado todo el día"
+          }
+        }
+      }
+    },
     "By calendar": {
       "localizations": {
         "ru": {
@@ -706,6 +1366,72 @@
         }
       }
     },
+    "Can be dragged": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Можно перетаскивать"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can be dragged"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se puede arrastrar"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отмена"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar"
+          }
+        }
+      }
+    },
+    "Candle": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свеча"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Candle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vela"
+          }
+        }
+      }
+    },
     "Cannot reach the planner at %@": {
       "localizations": {
         "ru": {
@@ -733,19 +1459,19 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Наверстать пропущенную сессию"
+            "value": "Наверстать не отмеченную сессию"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Catch up on a missed session"
+            "value": "Catch up on a session not marked"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recuperar una sesión perdida"
+            "value": "Recuperar una sesión sin marcar"
           }
         }
       }
@@ -812,6 +1538,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sonido al acabar un bloque"
+          }
+        }
+      }
+    },
+    "Click to go back to work": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите, чтобы вернуться к работе"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to go back to work"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic para volver al trabajo"
+          }
+        }
+      }
+    },
+    "Click to put the mark away until the event is over": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите, чтобы убрать метку до конца события"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to put the mark away until the event is over"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic para quitar la marca hasta que acabe el evento"
+          }
+        }
+      }
+    },
+    "Click to start it": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите, чтобы начать"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to start it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic para empezar"
+          }
+        }
+      }
+    },
+    "Click to take a break": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите, чтобы сделать перерыв"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to take a break"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz clic para tomar un descanso"
           }
         }
       }
@@ -992,6 +1806,28 @@
         }
       }
     },
+    "Cracked glass": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Треснувшее стекло"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cracked glass"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cristal roto"
+          }
+        }
+      }
+    },
     "Day": {
       "localizations": {
         "ru": {
@@ -1010,6 +1846,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Día"
+          }
+        }
+      }
+    },
+    "Day off": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выходной"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día libre"
           }
         }
       }
@@ -1102,6 +1960,94 @@
         }
       }
     },
+    "Ends soon.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скоро закончится."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ends soon."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acaba pronto."
+          }
+        }
+      }
+    },
+    "Ends soon. A break is next.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скоро перерыв."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ends soon. A break is next."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pronto, un descanso."
+          }
+        }
+      }
+    },
+    "Every %lld min": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раз в %lld мин"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every %lld min"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada %lld min"
+          }
+        }
+      }
+    },
+    "Every %lld s": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раз в %lld с"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every %lld s"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada %lld s"
+          }
+        }
+      }
+    },
     "Face": {
       "localizations": {
         "ru": {
@@ -1120,6 +2066,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esfera"
+          }
+        }
+      }
+    },
+    "Fidget": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Непоседа"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fidget"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inquieta"
           }
         }
       }
@@ -1212,6 +2180,138 @@
         }
       }
     },
+    "Fly": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Муха"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fly"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mosca"
+          }
+        }
+      }
+    },
+    "From the front tab of %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Из открытой вкладки %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the front tab of %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De la pestaña abierta de %@"
+          }
+        }
+      }
+    },
+    "Fruit fly": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плодовая мушка"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fruit fly"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mosca de la fruta"
+          }
+        }
+      }
+    },
+    "Fuse": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фитиль"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuse"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mecha"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Основные"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General"
+          }
+        }
+      }
+    },
+    "Glass bead": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стеклянная капля"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glass bead"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gota de cristal"
+          }
+        }
+      }
+    },
     "Grid": {
       "localizations": {
         "ru": {
@@ -1256,6 +2356,28 @@
         }
       }
     },
+    "Hide the mark for %lld min. The plan stays as it is.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрыть метку на %lld мин. План не меняется."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide the mark for %lld min. The plan stays as it is."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar la marca %lld min. El plan no cambia."
+          }
+        }
+      }
+    },
     "Hide the timer": {
       "localizations": {
         "ru": {
@@ -1274,6 +2396,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ocultar el temporizador"
+          }
+        }
+      }
+    },
+    "Holiday": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Праздник"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Holiday"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Festivo"
           }
         }
       }
@@ -1322,6 +2466,72 @@
         }
       }
     },
+    "How long before": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За сколько"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How long before"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con cuánta antelación"
+          }
+        }
+      }
+    },
+    "How often it hops": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Как часто прыгает"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How often it hops"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada cuánto salta"
+          }
+        }
+      }
+    },
+    "In the last 2 minutes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В последние 2 минуты"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the last 2 minutes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En los últimos 2 minutos"
+          }
+        }
+      }
+    },
     "Indigo": {
       "localizations": {
         "ru": {
@@ -1340,6 +2550,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Índigo"
+          }
+        }
+      }
+    },
+    "Is over. Back to work.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закончился. Пора за работу."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Is over. Back to work."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ha terminado. A trabajar."
+          }
+        }
+      }
+    },
+    "Is over. Take a break.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закончился. Пора отдохнуть."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Is over. Take a break."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ha terminado. Tómate un descanso."
           }
         }
       }
@@ -1388,6 +2642,28 @@
         }
       }
     },
+    "Key notes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Главное"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key notes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ideas clave"
+          }
+        }
+      }
+    },
     "Kind": {
       "localizations": {
         "ru": {
@@ -1406,6 +2682,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tipo"
+          }
+        }
+      }
+    },
+    "Label": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Метка"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Label"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etiqueta"
           }
         }
       }
@@ -1498,6 +2796,28 @@
         }
       }
     },
+    "Link": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ссылка"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enlace"
+          }
+        }
+      }
+    },
     "Live updates": {
       "localizations": {
         "ru": {
@@ -1586,6 +2906,50 @@
         }
       }
     },
+    "Look": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вид"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aspecto"
+          }
+        }
+      }
+    },
+    "Looking for the tab…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ищу вкладку…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for the tab…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando la pestaña…"
+          }
+        }
+      }
+    },
     "Magic clinger": {
       "localizations": {
         "ru": {
@@ -1657,19 +3021,19 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пропущено"
+            "value": "Не отмечено"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Missed"
+            "value": "Not marked"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atrasadas"
+            "value": "Sin marcar"
           }
         }
       }
@@ -1679,19 +3043,63 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пропущено в прошлые дни: %lld"
+            "value": "Не отмечено в прошлые дни: %lld"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Missed on earlier days: %lld"
+            "value": "Not marked on earlier days: %lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pendientes de días anteriores: %lld"
+            "value": "Sin marcar de días anteriores: %lld"
+          }
+        }
+      }
+    },
+    "Move it about %lld min later": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перенести примерно на %lld мин позже"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move it about %lld min later"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover unos %lld min más tarde"
+          }
+        }
+      }
+    },
+    "Move it about %lld min later, and what follows out of its way": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перенести примерно на %lld мин позже и сдвинуть то, что идёт следом"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move it about %lld min later, and what follows out of its way"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover unos %lld min más tarde y desplazar lo que viene después"
           }
         }
       }
@@ -1714,6 +3122,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "El mío"
+          }
+        }
+      }
+    },
+    "Neither the front tab nor the clipboard holds a web address.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ни в открытой вкладке, ни в буфере обмена нет веб-адреса."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neither the front tab nor the clipboard holds a web address."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ni la pestaña abierta ni el portapapeles contienen una dirección web."
+          }
+        }
+      }
+    },
+    "Never": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Никогда"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nunca"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дальше"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siguiente"
+          }
+        }
+      }
+    },
+    "No access to the tabs of %@. To allow it: System Settings → Privacy & Security → Automation → Learning Curve.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет доступа к вкладкам %@. Разрешите: Системные настройки → Конфиденциальность и безопасность → Автоматизация → Learning Curve."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No access to the tabs of %@. To allow it: System Settings → Privacy & Security → Automation → Learning Curve."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin acceso a las pestañas de %@. Para permitirlo: Ajustes del Sistema → Privacidad y seguridad → Automatización → Learning Curve."
           }
         }
       }
@@ -1824,6 +3320,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "No hay sesiones abiertas."
+          }
+        }
+      }
+    },
+    "No session is timed or due now.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас нет ни идущего, ни наступившего занятия."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No session is timed or due now."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora no hay ninguna sesión en curso ni pendiente."
+          }
+        }
+      }
+    },
+    "No study planned today": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сегодня учёба не планируется"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No study planned today"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy no se planea estudiar"
+          }
+        }
+      }
+    },
+    "Not added: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не добавлено: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not added: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se añadió: %@"
           }
         }
       }
@@ -1982,6 +3544,72 @@
         }
       }
     },
+    "Now and then the mark hops somewhere else and draws its path on the way.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Время от времени метка перепрыгивает в другое место и рисует свой путь."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now and then the mark hops somewhere else and draws its path on the way."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De vez en cuando la marca salta a otro sitio y dibuja su camino."
+          }
+        }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выкл."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No"
+          }
+        }
+      }
+    },
+    "On mains power the Mac does not fall asleep by itself, so the phone reaches the planner over Tailscale; the display may still sleep.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "От сети Mac не уснёт сам, и телефон достанет планировщик через Tailscale; экран может гаснуть."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On mains power the Mac does not fall asleep by itself, so the phone reaches the planner over Tailscale; the display may still sleep."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado a la corriente, el Mac no se duerme solo y el teléfono llega al planificador por Tailscale; la pantalla puede apagarse."
+          }
+        }
+      }
+    },
     "Open at login": {
       "localizations": {
         "ru": {
@@ -2022,6 +3650,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir en el planificador"
+          }
+        }
+      }
+    },
+    "Open settings": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть настройки"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open settings"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir ajustes"
           }
         }
       }
@@ -2070,6 +3720,28 @@
         }
       }
     },
+    "Past its zero the mark drifts slowly around its place, wider the longer it waits.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда время вышло, метка медленно плавает вокруг своего места, тем шире, чем дольше ждёт."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Past its zero the mark drifts slowly around its place, wider the longer it waits."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasado su momento, la marca deambula despacio alrededor de su sitio, más lejos cuanto más espera."
+          }
+        }
+      }
+    },
     "Pause": {
       "localizations": {
         "ru": {
@@ -2088,6 +3760,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pausa"
+          }
+        }
+      }
+    },
+    "Peeper": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Глазок"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peeper"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mirón"
           }
         }
       }
@@ -2158,6 +3852,116 @@
         }
       }
     },
+    "Continue": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar"
+          }
+        }
+      }
+    },
+    "Show the next start in the menu bar": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать в строке меню, когда следующее занятие"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the next start in the menu bar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar la próxima sesión en la barra de menús"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отменить"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshacer"
+          }
+        }
+      }
+    },
+    "Not finished: open the session again with its time on the stopwatch": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не закончено: снова открыть сессию, её время вернётся на секундомер"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not finished: open the session again with its time on the stopwatch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin terminar: abre la sesión otra vez con su tiempo en el cronómetro"
+          }
+        }
+      }
+    },
+    "Press again to finish": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите ещё раз, чтобы завершить"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press again to finish"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsa otra vez para terminar"
+          }
+        }
+      }
+    },
     "Press again to reset": {
       "localizations": {
         "ru": {
@@ -2202,6 +4006,50 @@
         }
       }
     },
+    "Put it away": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убрать"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put it away"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar"
+          }
+        }
+      }
+    },
+    "Questions": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вопросы"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preguntas"
+          }
+        }
+      }
+    },
     "Quit": {
       "localizations": {
         "ru": {
@@ -2220,6 +4068,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Salir"
+          }
+        }
+      }
+    },
+    "Read-only: a click starts nothing": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только чтение: нажатие ничего не начнёт"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read-only: a click starts nothing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo lectura: un clic no empieza nada"
           }
         }
       }
@@ -2268,6 +4138,28 @@
         }
       }
     },
+    "Reminder mark": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Метка-напоминание"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminder mark"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marca de aviso"
+          }
+        }
+      }
+    },
     "Requests": {
       "localizations": {
         "ru": {
@@ -2308,6 +4200,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reiniciar el cronómetro"
+          }
+        }
+      }
+    },
+    "Resources": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ресурсы"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resources"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recursos"
           }
         }
       }
@@ -2417,7 +4331,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ritmo"
+            "value": "Cadencia"
           }
         }
       }
@@ -2440,6 +4354,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anillo"
+          }
+        }
+      }
+    },
+    "Section": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раздел"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Section"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sección"
           }
         }
       }
@@ -2554,6 +4490,116 @@
         }
       }
     },
+    "Shift later": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сдвинуть позже"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shift later"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desplazar"
+          }
+        }
+      }
+    },
+    "Shortcut": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сочетание клавиш"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atajo"
+          }
+        }
+      }
+    },
+    "Should have started at %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начало было в %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Should have started at %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Debía empezar a las %@"
+          }
+        }
+      }
+    },
+    "Show less": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свернуть"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show less"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver menos"
+          }
+        }
+      }
+    },
+    "Show more": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подробнее"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show more"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver más"
+          }
+        }
+      }
+    },
     "Show the floating timer": {
       "localizations": {
         "ru": {
@@ -2572,6 +4618,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar el temporizador flotante"
+          }
+        }
+      }
+    },
+    "Show the reminder mark": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать метку-напоминание"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the reminder mark"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar la marca de aviso"
           }
         }
       }
@@ -2620,12 +4688,34 @@
         }
       }
     },
+    "Sick leave": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Больничный"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sick leave"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baja por enfermedad"
+          }
+        }
+      }
+    },
     "Skipped": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пропущена"
+            "value": "Пропущено"
           }
         },
         "en": {
@@ -2638,6 +4728,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "Omitida"
+          }
+        }
+      }
+    },
+    "Sleep": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сон"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reposo"
+          }
+        }
+      }
+    },
+    "Smudge": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пятно"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smudge"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mancha"
+          }
+        }
+      }
+    },
+    "Sonar": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сонар"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sónar"
+          }
+        }
+      }
+    },
+    "Sparkler": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Искра"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sparkler"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chispa"
           }
         }
       }
@@ -2660,6 +4838,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Empezar"
+          }
+        }
+      }
+    },
+    "Start and login": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запуск"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start and login"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicio"
           }
         }
       }
@@ -2708,6 +4908,28 @@
         }
       }
     },
+    "Starts at %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начало в %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts at %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empieza a las %@"
+          }
+        }
+      }
+    },
     "Status": {
       "localizations": {
         "ru": {
@@ -2730,6 +4952,28 @@
         }
       }
     },
+    "Stay awake on power": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не засыпать на зарядке"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stay awake on power"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No dormir con el cargador"
+          }
+        }
+      }
+    },
     "Study hours of the last two weeks": {
       "localizations": {
         "ru": {
@@ -2748,6 +4992,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Horas de estudio de las dos últimas semanas"
+          }
+        }
+      }
+    },
+    "Sundown": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закат"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sundown"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocaso"
           }
         }
       }
@@ -2796,6 +5062,28 @@
         }
       }
     },
+    "Take the link": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Взять ссылку"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take the link"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomar el enlace"
+          }
+        }
+      }
+    },
     "Taken ahead": {
       "localizations": {
         "ru": {
@@ -2836,6 +5124,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verde azulado"
+          }
+        }
+      }
+    },
+    "Text": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текст"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto"
           }
         }
       }
@@ -2906,6 +5216,28 @@
         }
       }
     },
+    "The clipboard holds no web address.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В буфере обмена нет веб-адреса."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clipboard holds no web address."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El portapapeles no contiene ninguna dirección web."
+          }
+        }
+      }
+    },
     "The first one is the colour of the session's calendar. A break is green and a block that ran out is orange, whatever is chosen.": {
       "localizations": {
         "ru": {
@@ -2924,6 +5256,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "El primero es el color del calendario de la sesión. Un descanso es verde y un bloque agotado es naranja, se elija lo que se elija."
+          }
+        }
+      }
+    },
+    "The link of the open tab in %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ссылка из открытой вкладки %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The link of the open tab in %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El enlace de la pestaña abierta de %@"
           }
         }
       }
@@ -3170,6 +5524,28 @@
         }
       }
     },
+    "Tide": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прилив"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tide"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marea"
+          }
+        }
+      }
+    },
     "Time for a break": {
       "localizations": {
         "ru": {
@@ -3368,6 +5744,50 @@
         }
       }
     },
+    "Tiny countdown under the mark": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Крошечный отсчёт под меткой"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiny countdown under the mark"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta atrás diminuta bajo la marca"
+          }
+        }
+      }
+    },
+    "Title": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Название"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Título"
+          }
+        }
+      }
+    },
     "Today": {
       "localizations": {
         "ru": {
@@ -3522,6 +5942,28 @@
         }
       }
     },
+    "Vacation": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отпуск"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vacation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vacaciones"
+          }
+        }
+      }
+    },
     "View": {
       "localizations": {
         "ru": {
@@ -3566,6 +6008,72 @@
         }
       }
     },
+    "Wander when the time is over": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Блуждать, когда время вышло"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wander when the time is over"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vagar cuando se acaba el tiempo"
+          }
+        }
+      }
+    },
+    "What it reminds of": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "О чём напоминает"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What it reminds of"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De qué avisa"
+          }
+        }
+      }
+    },
+    "When a work block or a break ends": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда кончается рабочий блок или перерыв"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When a work block or a break ends"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando acaba un bloque de trabajo o un descanso"
+          }
+        }
+      }
+    },
     "Whole session": {
       "localizations": {
         "ru": {
@@ -3584,6 +6092,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toda la sesión"
+          }
+        }
+      }
+    },
+    "With the missed sessions moved on, the plan runs past its end. Days over: %lld": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С перенесёнными не отмеченными занятиями план выйдет за свой конец. Дней сверх плана: %lld"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With the sessions not marked moved on, the plan runs past its end. Days over: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con las sesiones sin marcar movidas, el plan pasa de su final. Días de más: %lld"
+          }
+        }
+      }
+    },
+    "Work block": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рабочий блок"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work block"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloque de trabajo"
           }
         }
       }
@@ -3672,6 +6224,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adelantaste trabajo en %lld de los últimos %lld días. Los días admiten más."
+          }
+        }
+      }
+    },
+    "macOS asks for permission once.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS спросит разрешение один раз."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS asks for permission once."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS pedirá permiso una vez."
           }
         }
       }

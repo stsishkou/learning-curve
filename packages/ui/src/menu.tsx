@@ -1,6 +1,8 @@
 import { EllipsisVertical } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
+import { keyHint, useLetterKeys } from './shortcuts'
+
 export interface MenuItem {
   /** React key of the row */
   id: string
@@ -13,18 +15,22 @@ export interface MenuItem {
   badge?: ReactNode
   /** Makes the item a switch: it shows a check mark and the menu stays open when it is toggled */
   checked?: boolean | undefined
+  /** Keeps the menu open after a press, for an action pressed several times in a row, such as a zoom step */
+  stays?: boolean | undefined
+  /** Starts a new group: a line stands above the row */
+  divided?: boolean | undefined
   /** Dims the row; focus and the arrow keys skip it */
   disabled?: boolean | undefined
   /** Extra classes for the row, e.g. to show it only on a narrow screen */
   className?: string | undefined
-  /** Called on a click or Enter; the menu then closes unless the item is a switch */
+  /** Called on a click or Enter; the menu then closes unless the item is a switch or `stays` */
   run: () => void
 }
 
 interface Props {
   /** Accessible name of the trigger and the menu */
   label: string
-  /** The rows, top to bottom: `{ id, label, run }` plus the optional `icon`, `keys`, `badge`, `checked`, `disabled`, `className` */
+  /** The rows, top to bottom: `{ id, label, run }` plus the optional `icon`, `keys`, `badge`, `checked`, `stays`, `divided`, `disabled`, `className` */
   items: MenuItem[]
   /** The trigger's icon, for a menu of its own in a toolbar; the `⋮` when absent */
   icon?: ReactNode
@@ -35,9 +41,12 @@ interface Props {
 }
 
 const TRIGGER =
-  'grid size-9 place-items-center rounded-[10px] border border-line bg-surface text-[18px]/[1] shadow-card transition-[background-color,transform] duration-150 hover:bg-surface-2 motion-safe:active:scale-[0.96]'
+  'hit grid size-9 place-items-center rounded-[10px] border border-line bg-surface text-[1.125rem]/[1] shadow-card transition-[background-color,transform] duration-150 hover:bg-surface-2 motion-safe:active:scale-[0.96]'
 const ROW =
-  'flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-[13.5px] whitespace-nowrap hover:bg-surface-2 focus-visible:bg-surface-2 disabled:opacity-40'
+  'flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-[0.84375rem] whitespace-nowrap hover:bg-surface-2 focus-visible:bg-surface-2 disabled:opacity-40'
+// The line is drawn by the row, not by an element between rows: it hides with the row on a width that hides it.
+const DIVIDED =
+  'relative mt-[9px] before:pointer-events-none before:absolute before:inset-x-0 before:-top-[5px] before:border-t before:border-line-soft'
 
 const anchored = () => typeof CSS !== 'undefined' && CSS.supports('position-area: block-end')
 const nativeArrows = () => 'focusGroup' in HTMLElement.prototype
@@ -54,6 +63,7 @@ const rowsOf = (menu: HTMLElement) =>
  */
 export function Menu({ label, items, icon, className = '', dot = false }: Props) {
   const id = useId()
+  const [letters] = useLetterKeys()
   const anchor = `--menu-${id.replaceAll(/[^a-z0-9]/gi, '')}`
   const trigger = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
@@ -66,6 +76,11 @@ export function Menu({ label, items, icon, className = '', dot = false }: Props)
       const shown = 'newState' in e && e.newState === 'open'
       setOpen(shown)
       if (!shown) return
+      // A list longer than the room on the roomier side scrolls inside the menu instead of running off the screen.
+      if (trigger.current) {
+        const box = trigger.current.getBoundingClientRect()
+        element.style.setProperty('--room', `${Math.max(window.innerHeight - box.bottom, box.top) - 14}px`)
+      }
       // Without anchor positioning the menu is placed by hand, under the trigger and inside the window.
       if (!anchored() && trigger.current) {
         const box = trigger.current.getBoundingClientRect()
@@ -118,7 +133,7 @@ export function Menu({ label, items, icon, className = '', dot = false }: Props)
         ref={panel}
         id={id}
         popover="auto"
-        className="lc-layer m-0 min-w-[220px] rounded-xl border border-line bg-surface p-1.5 text-ink shadow-[0_16px_40px_rgb(10_16_30/0.25)]"
+        className="lc-layer m-0 max-h-(--room) min-w-[220px] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface p-1.5 text-ink shadow-[0_16px_40px_rgb(10_16_30/0.25)] max-md:ml-2"
         style={{
           positionAnchor: anchor,
           inset: 'auto',
@@ -137,10 +152,10 @@ export function Menu({ label, items, icon, className = '', dot = false }: Props)
               aria-checked={item.checked}
               tabIndex={-1}
               disabled={item.disabled}
-              className={`${ROW} ${item.className ?? ''}`}
+              className={`${ROW} ${item.divided ? DIVIDED : ''} ${item.className ?? ''}`}
               onClick={() => {
                 item.run()
-                if (item.checked === undefined) panel.current?.hidePopover()
+                if (item.checked === undefined && item.stays !== true) panel.current?.hidePopover()
               }}
             >
               <span aria-hidden className={`grid w-4 place-items-center ${item.checked ? 'text-focus' : 'text-muted'}`}>
@@ -148,10 +163,10 @@ export function Menu({ label, items, icon, className = '', dot = false }: Props)
               </span>
               <span className="min-w-0 flex-1">{item.label}</span>
               {item.badge !== undefined && (
-                <em className="text-[12.5px] text-muted not-italic tabular-nums">{item.badge}</em>
+                <em className="text-[0.78125rem] text-muted not-italic tabular-nums">{item.badge}</em>
               )}
-              {item.keys && (
-                <kbd className="rounded-md border border-line px-1.5 font-sans text-[11.5px] text-muted">
+              {keyHint(item.keys, letters) && (
+                <kbd className="rounded-md border border-line px-1.5 font-sans text-[0.75rem] text-muted">
                   {item.keys}
                 </kbd>
               )}

@@ -36,7 +36,7 @@ export function MiniMonth({ plan, hidden, now, shown, onPickDay, onPickWeek }: P
   return (
     <div>
       <div className="mb-2 flex items-center gap-1">
-        <b className="mr-auto text-[13.5px] font-semibold">{fmtMonth(month)}</b>
+        <b className="mr-auto text-[0.84375rem] font-semibold">{fmtMonth(month)}</b>
         <button type="button" className={ARROW} aria-label={m.previous_period()} onClick={() => setPaged(paged - 1)}>
           <ChevronLeft size={16} aria-hidden />
         </button>
@@ -44,12 +44,12 @@ export function MiniMonth({ plan, hidden, now, shown, onPickDay, onPickWeek }: P
           <ChevronRight size={16} aria-hidden />
         </button>
       </div>
-      <div className="grid grid-cols-[auto_repeat(7,1fr)] gap-y-0.5 text-center text-[12px] tabular-nums">
-        <span className="pr-1.5 text-[10.5px] text-muted" data-tip={m.week_number()}>
+      <div className="grid grid-cols-[auto_repeat(7,1fr)] gap-y-0.5 text-center text-[0.75rem] tabular-nums">
+        <span className="pr-1.5 text-[0.75rem] text-muted" data-tip={m.week_number()}>
           {m.week_short()}
         </span>
         {Array.from({ length: 7 }, (_, i) => (
-          <span key={i} aria-hidden className="text-[10.5px] text-muted">
+          <span key={i} aria-hidden className="text-[0.75rem] text-muted">
             {dowShort(first + i * DAY).slice(0, 2)}
           </span>
         ))}
@@ -57,7 +57,7 @@ export function MiniMonth({ plan, hidden, now, shown, onPickDay, onPickWeek }: P
           <div key={monday} className="col-span-full grid grid-cols-subgrid">
             <button
               type="button"
-              className="rounded-md pr-1.5 text-[10.5px] text-muted hover:text-ink"
+              className="rounded-md pr-1.5 text-[0.75rem] text-muted hover:text-ink"
               aria-label={m.week_of_year({ number: isoWeek(monday) })}
               onClick={() => onPickWeek(monday)}
             >
@@ -69,13 +69,19 @@ export function MiniMonth({ plan, hidden, now, shown, onPickDay, onPickWeek }: P
                 <button
                   key={d}
                   type="button"
-                  className={`relative grid h-7 place-items-center hover:bg-surface-2 ${marked ? 'bg-surface-2' : 'rounded-md'} ${marked && d === shown.start ? 'rounded-l-md' : ''} ${marked && d === shown.start + (shown.days - 1) * DAY ? 'rounded-r-md' : ''} ${d === today ? 'font-bold text-today-ink' : startOfMonth(d) === month ? '' : 'text-muted'}`}
+                  className={`relative grid h-7 place-items-center hover:bg-surface-2 ${marked ? 'bg-surface-2' : 'rounded-md'} ${marked && d === shown.start ? 'rounded-l-md' : ''} ${marked && d === shown.start + (shown.days - 1) * DAY ? 'rounded-r-md' : ''} ${d === today ? 'font-bold' : startOfMonth(d) === month ? '' : 'text-muted'}`}
                   aria-label={fmtDay(d)}
                   aria-current={d === today ? 'date' : undefined}
                   onClick={() => onPickDay(d)}
                 >
-                  {new Date(d).getUTCDate()}
-                  {busy.has(d) && <i aria-hidden className="absolute bottom-[2px] size-1 rounded-full bg-focus" />}
+                  {d === today ? (
+                    <span className="grid size-5 place-items-center rounded-full bg-ink text-surface">
+                      {new Date(d).getUTCDate()}
+                    </span>
+                  ) : (
+                    new Date(d).getUTCDate()
+                  )}
+                  {busy.has(d) && <i aria-hidden className="absolute bottom-px size-1 rounded-full bg-focus" />}
                 </button>
               )
             })}

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 import { addDays, isSession, type PlanChange, type PlanEvent } from '@lc/plan-domain'
 import { itemAt } from '@lc/plan-domain/fixtures'
-import { GOOGLE_SCOPE, googleEventId } from '@lc/plan-domain/sync'
+import { GOOGLE_SCOPE, GOOGLE_SIGN_IN_SCOPE, googleEventId } from '@lc/plan-domain/sync'
 import { DEFAULT_PLAN, LOCAL_ACTOR, createPlanServices, type Result } from '@lc/plan-service'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 
@@ -58,25 +58,35 @@ const day = (event: PlanEvent) => event.start.slice(0, 10)
 
 test('connecting keeps a refresh token that only the owner can read', async () => {
   expect(await status()).toMatchObject({ configured: false, connectedAt: null })
-  await expect(calendars.connectAddress(actor, 'google', CALLBACK)).rejects.toThrow()
+  await expect(calendars.connectAddress(actor, 'google', CALLBACK, null)).rejects.toThrow()
   value(await calendars.saveClient(actor, 'google', ' client.apps.googleusercontent.com ', 'secret '))
-  const address = new URL(value(await calendars.connectAddress(actor, 'google', CALLBACK)))
-  expect(address.searchParams.get('scope')).toBe(GOOGLE_SCOPE)
+  const address = new URL(value(await calendars.connectAddress(actor, 'google', CALLBACK, null)))
+  expect(address.searchParams.get('scope')).toBe(GOOGLE_SIGN_IN_SCOPE)
   expect(address.searchParams.get('client_id')).toBe('client.apps.googleusercontent.com')
   const state = address.searchParams.get('state') ?? ''
-  expect(await calendars.finishConnect(actor, 'google', 'code', 'another')).toEqual({ ok: false, error: 'failed' })
+  expect(
+    await calendars.finishConnect(actor, 'google', { code: 'code', state: 'another', error: null, description: null }),
+  ).toEqual({ ok: false, error: { failure: 'failed', connection: 'google' } })
 
-  value(await calendars.finishConnect(actor, 'google', 'code', state))
+  value(await calendars.finishConnect(actor, 'google', { code: 'code', state, error: null, description: null }))
   const verifier = google.exchanged.code_verifier ?? ''
   expect(createHash('sha256').update(verifier).digest('base64url')).toBe(address.searchParams.get('code_challenge'))
   expect(google.exchanged).toMatchObject({ redirect_uri: CALLBACK, code: 'code' })
   const local = join(dir, 'local.json')
-  expect(JSON.parse(readFileSync(local, 'utf8'))).toMatchObject({ google: { refreshToken: 'refresh' } })
+  expect(JSON.parse(readFileSync(local, 'utf8'))).toMatchObject({
+    connections: { google: { provider: 'google', account: 'me@gmail.example', refreshToken: 'refresh' } },
+  })
   expect(statSync(local).mode & 0o777).toBe(0o600)
   const connected = await status()
   expect(connected.configured).toBe(true)
   expect(connected.connectedAt).toBeTypeOf('number')
-  expect(await calendars.finishConnect(actor, 'google', 'code', state)).toEqual({ ok: false, error: 'failed' })
+  // The account is named by the address the sign-in told, and nothing is written to it before the choice is saved.
+  expect(connected).toMatchObject({ connection: 'google', account: 'me@gmail.example', choosing: true })
+  expect(google.writes).toBe(0)
+  value(await calendars.saveChoices(actor, 'google', { calendars: {}, sendNew: true, shown: [] }))
+  expect(
+    await calendars.finishConnect(actor, 'google', { code: 'code', state, error: null, description: null }),
+  ).toEqual({ ok: false, error: { failure: 'failed', connection: 'google' } })
 })
 
 test('the first round makes a calendar for each plan calendar and writes every event; the next writes nothing', async () => {
@@ -131,6 +141,18 @@ test('a move and a new title made in Google go into the plan, and Undo writes th
   await sync()
   expect(google.event(idOf(moved))?.start).toEqual({ dateTime: `${moved.start}:00`, timeZone: 'Europe/Minsk' })
   expect(google.event(idOf(renamed))?.summary).toBe(renamed.title)
+})
+
+test('a session made a whole day in Google stays as long as it was, and Google gets its hours back', async () => {
+  const session = itemAt(await sessions(), 3)
+  google.edit(idOf(session), { start: { date: day(session) }, end: { date: addDays(day(session), 1) } })
+  expect(await sync()).toMatchObject({ inbox: [], error: null })
+  expect(await planEvent(session.uid)).toMatchObject({ start: session.start, end: session.end })
+  expect(google.event(idOf(session))).toMatchObject({
+    start: { dateTime: `${session.start}:00`, timeZone: 'Europe/Minsk' },
+    end: { dateTime: `${session.end}:00`, timeZone: 'Europe/Minsk' },
+  })
+  expect(google.event(idOf(session))?.start).not.toHaveProperty('date')
 })
 
 test('an edit to what the planner changed too waits, and is left alone in Google until decided', async () => {
@@ -225,9 +247,16 @@ test('a sign-in Google no longer takes asks to connect again', async () => {
 
 test('a sign-in without access to the calendars does not count as connected', async () => {
   google.granted = 'openid'
-  const address = value(await calendars.connectAddress(actor, 'google', CALLBACK))
+  const address = value(await calendars.connectAddress(actor, 'google', CALLBACK, null))
   const state = new URL(address).searchParams.get('state')
-  expect(await calendars.finishConnect(actor, 'google', 'code', state ?? '')).toEqual({ ok: false, error: 'scope' })
+  expect(
+    await calendars.finishConnect(actor, 'google', {
+      code: 'code',
+      state: state ?? '',
+      error: null,
+      description: null,
+    }),
+  ).toEqual({ ok: false, error: { failure: 'scope', connection: 'google' } })
   expect(await status()).toMatchObject({ connectedAt: null })
   google.granted = GOOGLE_SCOPE
 })

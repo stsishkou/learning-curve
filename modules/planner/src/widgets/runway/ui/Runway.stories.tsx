@@ -2,6 +2,7 @@ import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, deadlineOf, isSession, parseLocal, type EventKind, type Plan, type PlanEvent, ymd } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -47,7 +48,8 @@ export const NamesItsCourseAndDay: Story = {
   args: { onConfigure: fn() },
   play: async ({ args, canvasElement }) => {
     const bar = within(within(canvasElement).getByRole('region', { name: m.runway_label({ name: 'Gemini Certs' }) }))
-    await expect(bar.getByText(`Gemini Certs · ${fmtDay(parseLocal(`${certsDay}T00:00`))}`)).toBeVisible()
+    await expect(bar.getByText('Gemini Certs')).toBeVisible()
+    await expect(bar.getByText(`· ${fmtDay(parseLocal(`${certsDay}T00:00`))}`)).toBeVisible()
     await userEvent.click(bar.getByRole('button', { name: m.countdown_edit() }))
     await expect(args.onConfigure).toHaveBeenCalled()
   },
@@ -138,7 +140,7 @@ export const SessionsOnTheDeadlineDay: Story = {
     ).length
     await expect(late).toBeGreaterThan(0)
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(m.runway_plan_late({ days: 1 }))).toBeVisible()
+    await expect(canvas.getByText(asRead(m.runway_plan_late({ days: 1 })))).toBeVisible()
     await expect(canvas.getByText(m.runway_late({ count: late }))).toBeVisible()
   },
 }
@@ -175,33 +177,55 @@ export const NoDeadlineToCountTo: Story = {
   },
 }
 
-const reserveInside = async (canvasElement: HTMLElement) => {
-  const strip = within(canvasElement).getByRole('region')
-  const inner = strip.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(strip).paddingRight)
-  const reserve = within(strip).getByText(m.reserve())
-  await expect(reserve.getBoundingClientRect().right).toBeLessThanOrEqual(inner)
+/** The last session of the certificates' course ends `days` days before the last day it may stand on. */
+const withSpare = (days: number): Plan => {
+  const last = fixturePlan.events
+    .filter((e) => e.calendar === 'certs' && isSession(e))
+    .map((e) => e.start.slice(0, 10))
+    .toSorted()
+    .at(-1)
+  const day = `${ymd(parseLocal(`${last ?? ''}T00:00`) + (days + 1) * DAY)}T00:00`
+  return {
+    ...fixturePlan,
+    events: fixturePlan.events.map((e) =>
+      e.calendar === 'certs' && e.kind === 'milestone' ? { ...e, start: day, end: day } : e,
+    ),
+  }
+}
+const deadlineLine = (plan: Plan, spare: string) =>
+  asRead(`${m.deadline_on({ date: fmtDay(parseLocal(`${deadlineOf(plan, 'certs') ?? ''}T00:00`)) })} · ${spare}`)
+
+const spareInside = async (canvasElement: HTMLElement) => {
+  const card = within(canvasElement).getByRole('region')
+  const inner = card.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(card).paddingRight)
+  const line = within(card).getByText(deadlineLine(withSpare(3), m.timeline_spare({ days: 3 })))
+  await expect(line.getBoundingClientRect().right).toBeLessThanOrEqual(inner + 1)
+  await expect(card.querySelector('[data-spare]')).not.toBeNull()
+  await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
 }
 
-// Three spare days after the last session, as in a plan with little room left.
-const shortReserve: Plan = {
-  ...fixturePlan,
-  events: fixturePlan.events.map((e) =>
-    e.uid === 'certs-041@learning-curve' ? { ...e, start: '2026-12-26T00:00', end: '2026-12-26T00:00' } : e,
-  ),
-}
-
-/** A short reserve sits at the very end of the strip: its label, dates and all, stays inside the card. */
-export const ShortReserveStaysInside: Story = {
+/** The days to spare stand in the deadline's line, which ends with the strip (RWY-spare-line). */
+export const SpareInTheDeadlineLine: Story = {
   globals: { viewport: { value: 'desktop', isRotated: false } },
-  args: { plan: shortReserve },
-  play: async ({ canvasElement }) => reserveInside(canvasElement),
+  args: { plan: withSpare(3) },
+  play: async ({ canvasElement }) => spareInside(canvasElement),
 }
 
-/** On a phone too, where the strip is short and the reserve a sliver at its end. */
-export const ShortReserveStaysInsideOnAPhone: Story = {
+/** On a phone too, where the strip is short. */
+export const SpareInTheDeadlineLineOnAPhone: Story = {
   globals: { viewport: { value: 'mobile2', isRotated: false } },
-  args: { plan: shortReserve },
-  play: async ({ canvasElement }) => reserveInside(canvasElement),
+  args: { plan: withSpare(3) },
+  play: async ({ canvasElement }) => spareInside(canvasElement),
+}
+
+/** The last session on the last day it may stand on: nothing is hatched, and the line says there is no spare. */
+export const NoSpareDays: Story = {
+  args: { plan: withSpare(0) },
+  play: async ({ args, canvasElement }) => {
+    const card = within(canvasElement).getByRole('region')
+    await expect(within(card).getByText(deadlineLine(args.plan, m.runway_no_spare()))).toBeVisible()
+    await expect(card.querySelector('[data-spare]')).toBeNull()
+  },
 }
 
 const certsName = fixturePlan.calendars.find((c) => c.id === 'certs')?.name ?? ''
@@ -214,7 +238,7 @@ export const Line: Story = {
   play: async ({ args, canvasElement }) => {
     const line = runwayOf(canvasElement)
     await expect(line.getBoundingClientRect().height).toBeLessThanOrEqual(48)
-    await expect(within(line).queryByText(m.reserve())).toBeNull()
+    await expect(within(line).queryByText(new RegExp(m.deadline_on({ date: '' }).trim()))).toBeNull()
     await expect(within(line).queryByRole('button', { name: m.countdown_edit() })).toBeNull()
     const more = within(line).getByRole('button', { name: m.runway_expand() })
     await expect(more).toHaveAttribute('aria-expanded', 'false')
@@ -342,5 +366,221 @@ export const LineBehindOnTheNarrowestPhone: Story = {
     await expect(lines(late)).toBe(1)
     await expect(lines(fix)).toBe(1)
     await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth)
+  },
+}
+
+/** The stages of the certificates' course in the order they start. */
+const certsSessions = fixturePlan.events
+  .filter((e) => e.calendar === 'certs' && isSession(e))
+  .toSorted((a, b) => a.start.localeCompare(b.start))
+const stageOf = (e: PlanEvent) => e.title.slice(0, Math.max(0, e.title.indexOf(' — '))) || certsName
+const stages = [...new Set(certsSessions.map(stageOf))]
+/** What a stage's name opens in `plan`: its first open session, else its first */
+const nextOfStage = (plan: Plan, stage: string) => {
+  const own = plan.events
+    .filter((e) => e.calendar === 'certs' && isSession(e) && stageOf(e) === stage)
+    .toSorted((a, b) => a.start.localeCompare(b.start))
+  return own.find((e) => !e.done) ?? own[0]
+}
+/** The button whose description is `text`: the stage names and the other deadlines are named by what they show. */
+const described = (root: HTMLElement, text: string) =>
+  [...root.querySelectorAll<HTMLButtonElement>('button[aria-description]')].find(
+    (b) => b.getAttribute('aria-description') === text,
+  ) ?? null
+const stageOpen = (e: PlanEvent) => m.runway_stage_open({ title: e.title, date: fmtDay(parseLocal(e.start)) })
+const lastStage = stages.at(-1) ?? ''
+const lastStageSessions = certsSessions.filter((e) => stageOf(e) === lastStage)
+/** The last stage with its first session done, and with all of them done */
+const withDone = (count: number): Plan => {
+  const done = new Set(lastStageSessions.slice(0, count).map((e) => e.uid))
+  return { ...fixturePlan, events: fixturePlan.events.map((e) => (done.has(e.uid) ? { ...e, done: true } : e)) }
+}
+const opensFrom = async (canvasElement: HTMLElement, plan: Plan, onSelect: unknown) => {
+  const next = nextOfStage(plan, lastStage)
+  if (!next) throw new Error('no stage in the fixture')
+  const button = described(runwayOf(canvasElement), stageOpen(next))
+  if (!button) throw new Error('no button on the stage name')
+  await expect(button).toHaveTextContent(lastStage)
+  await userEvent.click(button)
+  await expect(onSelect).toHaveBeenCalledWith(next)
+  return next
+}
+
+/**
+ * A stage's name opens the stage's next open session, as a checkpoint's mark opens its event: with its first one
+ * done, the second (RWY-stage-opens).
+ */
+export const StageNameOpensItsNextSession: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  args: { plan: withDone(1) },
+  play: async ({ args, canvasElement }) => {
+    const next = await opensFrom(canvasElement, args.plan, args.onSelect)
+    await expect(next.uid).toBe(lastStageSessions[1]?.uid)
+  },
+}
+
+/** A stage whose sessions are all done opens its first one. */
+export const StageNameOfADoneStageOpensItsFirst: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  args: { plan: withDone(lastStageSessions.length) },
+  play: async ({ args, canvasElement }) => {
+    const next = await opensFrom(canvasElement, args.plan, args.onSelect)
+    await expect(next.uid).toBe(lastStageSessions[0]?.uid)
+  },
+}
+
+/**
+ * Nothing drawn over the strip takes the pointer: at the middle of every stage name and every mark, the element
+ * under it is that button or inside it (RWY-layers-pass).
+ */
+export const LabelsUnderLayersTakeClicks: Story = {
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const card = runwayOf(canvasElement)
+    const names = stages.flatMap((stage) => {
+      const next = nextOfStage(fixturePlan, stage)
+      return next ? [stageOpen(next)] : []
+    })
+    const shown = [...card.querySelectorAll('button[aria-description]')].map((b) => b.getAttribute('aria-description'))
+    await expect(shown).toEqual(names)
+    for (const button of card.querySelectorAll<HTMLElement>('button[data-kind], button[aria-description]')) {
+      const { left, top, width, height } = button.getBoundingClientRect()
+      const hit = canvasElement.ownerDocument.elementFromPoint(left + Math.min(width / 2, 6), top + height / 2)
+      await expect(hit && button.contains(hit)).toBe(true)
+    }
+  },
+}
+
+/**
+ * Another course's deadline under the card makes the line follow that course, where the plan can be changed
+ * (RWY-deadline-follows); read-only, it stays text.
+ */
+export const AnotherDeadlineSwitchesTheLine: Story = {
+  args: { plan: { ...fixturePlan, events: [...fixturePlan.events, hfllmDeadline] }, onFollow: fn() },
+  play: async ({ args, canvasElement }) => {
+    const button = described(runwayOf(canvasElement), m.runway_follow({ name: hfllmName }))
+    if (!button) throw new Error('no button on the other deadline')
+    await userEvent.click(button)
+    await expect(args.onFollow).toHaveBeenCalledWith('hfllm')
+  },
+}
+
+/** Without a way to change the plan the other deadlines are only read. */
+export const OtherDeadlinesReadOnly: Story = {
+  args: { plan: { ...fixturePlan, events: [...fixturePlan.events, hfllmDeadline] } },
+  play: async ({ canvasElement }) => {
+    const card = within(runwayOf(canvasElement))
+    await expect(card.getByText(hfllmName)).toBeVisible()
+    await expect(described(runwayOf(canvasElement), m.runway_follow({ name: hfllmName }))).toBeNull()
+  },
+}
+
+const todayClear = async (canvasElement: HTMLElement) => {
+  const card = within(runwayOf(canvasElement))
+  const today = card.getByText(m.today()).getBoundingClientRect()
+  const dates = card.getByText(new RegExp(m.deadline_on({ date: '' }).trim())).parentElement
+  if (!dates) throw new Error('no dates row')
+  await expect(today.bottom).toBeLessThanOrEqual(dates.getBoundingClientRect().top)
+}
+
+/** Two days after the course starts, at 375 px: «сегодня» stands in a row over the dates (RWY-today-clear). */
+export const TodayClearOfTheStartOnAPhone: Story = {
+  globals: { viewport: { value: 'mobile2', isRotated: false } },
+  args: { now: parseLocal(itemAt(certsSessions, 0).start) + 2 * DAY },
+  play: async ({ canvasElement }) => todayClear(canvasElement),
+}
+
+/** Days before the deadline on a wide screen, where «сегодня» lay on the deadline's date. */
+export const TodayClearOfTheDeadline: Story = {
+  globals: { viewport: { value: 'laptop1024', isRotated: false } },
+  args: { now: parseLocal(`${certsDay}T10:00`) - 3 * DAY },
+  play: async ({ canvasElement }) => todayClear(canvasElement),
+}
+
+const OWNER_NAME = 'Certified Partner Specialist: Gemini Agent Development'
+/** The owner's plan: the certificates' sessions carry no stage name, so the course's long name is the only stage. */
+const oneLongStage: Plan = {
+  ...fixturePlan,
+  calendars: fixturePlan.calendars.map((c) => (c.id === 'certs' ? { ...c, name: OWNER_NAME, short: '' } : c)),
+  events: fixturePlan.events.map((e) =>
+    e.calendar === 'certs' && e.title.includes(' — ') ? { ...e, title: e.title.slice(e.title.indexOf(' — ') + 3) } : e,
+  ),
+}
+
+/** On a phone a long stage name is cut at the end of the strip (RWY-stage-cut). */
+export const ALongStageIsCutAtTheEnd: Story = {
+  globals: { viewport: { value: 'mobile2', isRotated: false } },
+  args: { plan: oneLongStage },
+  decorators: [
+    (Story) => (
+      <div className="md:w-[640px]">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const card = within(canvasElement).getByRole('region', { name: m.runway_label({ name: OWNER_NAME }) })
+    const stage = within(card).getByRole('button', { name: new RegExp(OWNER_NAME.slice(0, 20)) })
+    await expect(stage.getBoundingClientRect().right).toBeLessThanOrEqual(card.getBoundingClientRect().right)
+    await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
+  },
+}
+
+/** The same at 640 px beside the count, where nothing cut the name before. */
+export const ALongStageIsCutBesideTheCount: Story = {
+  ...ALongStageIsCutAtTheEnd,
+  globals: { viewport: { value: 'laptop1024', isRotated: false } },
+}
+
+/**
+ * Beside the page title the closed line may be narrow: the bar steps aside and the course name gives way, so the
+ * count, its words and the deadline's day stay whole inside the line.
+ */
+export const TheLineKeepsItsDayWhenNarrow: Story = {
+  args: { open: false },
+  globals: { viewport: { value: 'laptop1024', isRotated: false } },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 420 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const line = within(canvasElement).getByRole('region', { name: m.runway_label({ name: 'Gemini Certs' }) })
+    const day = within(line).getByText(`· ${fmtDay(parseLocal(`${certsDay}T00:00`))}`)
+    await expect(day.getBoundingClientRect().right).toBeLessThanOrEqual(line.getBoundingClientRect().right)
+    await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth + 1)
+    await expect(line.querySelector('.min-w-\\[120px\\]')).not.toBeVisible()
+  },
+}
+
+/** Wider, a long course name is cut with an ellipsis and the bar keeps its room beside the day. */
+export const ALongNameGivesWayOnTheLine: Story = {
+  args: {
+    open: false,
+    plan: {
+      ...fixturePlan,
+      calendars: fixturePlan.calendars.map((c) =>
+        c.id === 'certs' ? { ...c, name: 'Certified Partner Specialist: Gemini Agent Development' } : c,
+      ),
+    },
+  },
+  globals: { viewport: { value: 'laptop1024', isRotated: false } },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 640 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const line = within(canvasElement).getByRole('region', {
+      name: m.runway_label({ name: 'Certified Partner Specialist: Gemini Agent Development' }),
+    })
+    const bar = line.querySelector<HTMLElement>('.min-w-\\[120px\\]')
+    if (!bar) throw new Error('no bar')
+    await expect(bar.getBoundingClientRect().width).toBeGreaterThanOrEqual(119)
+    await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth + 1)
   },
 }

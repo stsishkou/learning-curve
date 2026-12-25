@@ -1,7 +1,10 @@
 import { fmtDay, fmtDuration, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
+  applyChange,
+  applyEdits,
   DAY,
+  emptyEdits,
   groupOf,
   hm,
   HOUR,
@@ -9,18 +12,31 @@ import {
   mondayOf,
   nowMinsk,
   parseLocal,
+  PERSONAL_CALENDAR,
+  sessionsNewlyBlocked,
+  slideMoves,
   splitInHalves,
   toLocalString,
+  type NewEvent as NewPlanEvent,
   type Plan,
   type PlanChange,
   type PlanEvent,
 } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan, itemAt } from '@lc/plan-domain/fixtures'
+import type { RebalanceAnswer } from '@lc/plan-domain/rebalance'
+import {
+  asRead,
+  dateTimeField,
+  findDateTimeField,
+  modalScroller,
+  queryDateTimeField,
+  typeDateTime,
+} from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 
-import { sittingLabel } from '../../../shared/ui'
+import { sittingLabel, type Rebalance } from '../../../shared/ui'
 import { EVENT_EXPANDED_KEY } from '../model/use-event-expanded'
 import { EventDialog } from './EventDialog'
 
@@ -220,7 +236,7 @@ export const DoneLogged: Story = {
   args: { event: { ...finished, actual: 75 } },
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
-    const logged = await body.findByText(fmtDuration(75 * MINUTE))
+    const logged = await body.findByText(asRead(fmtDuration(75 * MINUTE)))
     await waitFor(() => expect(logged).toBeVisible())
     await userEvent.click(body.getByRole('button', { name: m.spent_more() }))
     await expect(args.onChange).toHaveBeenCalledWith({ type: 'event.patch', uid: finished.uid, patch: { actual: 90 } })
@@ -235,7 +251,7 @@ export const DoneMeasured: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const record = `${m.spent_measured({ time: '14:03' })} · ${m.spent_paused({ time: fmtDuration(8 * MINUTE) })}`
-    await waitFor(() => expect(body.getByText(record)).toBeVisible())
+    await waitFor(() => expect(body.getByText(asRead(record))).toBeVisible())
   },
 }
 
@@ -326,8 +342,8 @@ export const SittingOfThree: Story = {
     const list = body.getByRole('list', { name: m.sitting_list() })
     const rows = within(list).getAllByRole('listitem')
     await expect(rows).toHaveLength(3)
-    await expect(rows[0]).toHaveTextContent(m.sitting_row_done({ minutes: 25 }))
-    await expect(rows[1]).toHaveTextContent(m.sitting_row_done({ minutes: 20 }))
+    await expect(rows[0]).toHaveTextContent(asRead(m.sitting_row_done({ minutes: 25 })))
+    await expect(rows[1]).toHaveTextContent(asRead(m.sitting_row_done({ minutes: 20 })))
     await expect(rows[2]).toHaveTextContent(m.sitting_row_booked())
     const last = rows.at(2)
     if (!last) throw new Error('no third row')
@@ -351,7 +367,7 @@ export const SittingSkipped: Story = {
     const body = within(canvasElement.ownerDocument.body)
     const rows = within(await body.findByRole('list', { name: m.sitting_list() })).getAllByRole('listitem')
     await expect(rows[1]).toHaveTextContent(m.skipped_mark())
-    await expect(rows[1]).not.toHaveTextContent(m.sitting_row_done({ minutes: 20 }))
+    await expect(rows[1]).not.toHaveTextContent(asRead(m.sitting_row_done({ minutes: 20 })))
   },
 }
 
@@ -420,6 +436,29 @@ const fullWeeks = (): Plan => {
 }
 
 /**
+ * A three-hour session under a day limit of two fits no day within the limit: the search says why instead of «no
+ * free time» (PL-next-longer).
+ */
+export const FreeSlotLongerThanTheDayLimit: Story = {
+  render: (args) => {
+    const monday = mondayOf(nowMinsk())
+    const long: PlanEvent = {
+      ...upcoming,
+      start: toLocalString(monday - 7 * DAY + 9 * HOUR),
+      end: toLocalString(monday - 7 * DAY + 12 * HOUR),
+    }
+    const plan: Plan = { ...fixturePlan, meta: { ...fixturePlan.meta, dayLimit: 2 }, events: [long] }
+    return <EventDialog {...args} plan={plan} event={long} />
+  },
+  play: async ({ canvasElement }) => {
+    const dlg = within(dialogOf(canvasElement))
+    await userEvent.click(dlg.getByRole('button', { name: m.free_slot_find() }))
+    await waitFor(() => expect(dlg.getByText(asRead(m.free_slot_longer({ hours: fmtHours(2) })))).toBeVisible())
+    await expect(dlg.queryByText(m.free_slot_none())).toBeNull()
+  },
+}
+
+/**
  * With the nearest weeks over the budget, the search for a missed session names two slots: the first inside the
  * budget, two weeks on, and a sooner one that takes its week over it, with what the week comes to. Either can be
  * taken.
@@ -435,7 +474,7 @@ export const FreeSlotPastFullWeeks: Story = {
     const inside = mondayOf(nowMinsk()) + 14 * DAY + 14 * HOUR
     const text = m.free_slot_inside({ when: `${fmtDay(inside)} ${hm(inside)}–${hm(inside + HOUR)}` })
     await waitFor(() => expect(dlg.getByText(text)).toBeVisible())
-    const sooner = m.free_slot_sooner({ when: '§', hours: fmtHours(16), budget: fmtHours(12) }).split('§')
+    const sooner = asRead(m.free_slot_sooner({ when: '§', hours: fmtHours(16), budget: fmtHours(12) })).split('§')
     await expect(dlg.getByText((line) => sooner.every((part) => line.includes(part)))).toBeVisible()
     const moves = dlg.getAllByRole('button', { name: m.free_slot_move() })
     await expect(moves).toHaveLength(2)
@@ -540,6 +579,34 @@ export const NewQuiz: Story = {
     const change = args.onChange.mock.lastCall?.[0]
     if (change?.type !== 'event.add') throw new Error('not an event.add')
     await expect(change.event).toMatchObject({ title: 'PyPy — Тест: декораторы', kind: 'quiz' })
+  },
+}
+
+/** An appointment in a course's calendar can be busy without being study: it says so, and is sent as time away. */
+export const NewBusyNotStudy: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.type(await body.findByLabelText(m.field_title()), 'Стоматолог')
+    const kind = body.getByLabelText(m.field_kind())
+    await userEvent.selectOptions(kind, m.kind_option_personal())
+    await expect(kind).toHaveAccessibleDescription(m.field_kind_personal_hint())
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    const change = args.onChange.mock.lastCall?.[0]
+    if (change?.type !== 'event.add') throw new Error('not an event.add')
+    await expect(change.event).toMatchObject({ calendar: 'pypy', title: 'Стоматолог', kind: 'personal' })
+  },
+}
+
+/** Nothing in «Личное» is study, so an event there has no type to choose; a course's calendar brings it back. */
+export const PersonalHasNoKind: Story = {
+  args: { event: null, draft: { ...newDraft, calendar: 'personal' } },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await body.findByLabelText(m.field_title())
+    await expect(body.queryByLabelText(m.field_kind())).toBeNull()
+    await userEvent.selectOptions(body.getByLabelText(m.field_calendar()), 'pypy')
+    await expect(body.getByLabelText(m.field_kind())).toHaveValue('study')
   },
 }
 
@@ -771,7 +838,7 @@ export const ExpandedReading: Story = {
     const body = within(canvasElement.ownerDocument.body)
     const heading = await body.findByRole('heading', { name: upcoming.title })
     await expect(getComputedStyle(heading).fontSize).toBe('22px')
-    const description = dialogOf(canvasElement).querySelector('pre')
+    const description = dialogOf(canvasElement).querySelector('[data-description]')
     if (!description) throw new Error('no description')
     await expect(getComputedStyle(description).fontSize).toBe('15.5px')
     await expect(getComputedStyle(description).maxWidth).not.toBe('none')
@@ -795,8 +862,9 @@ export const ExpandedLongDescription: Story = {
     const body = within(canvasElement.ownerDocument.body)
     const heading = await body.findByRole('heading', { name: upcoming.title })
     const dlg = dialogOf(canvasElement)
-    await expect(dlg.scrollHeight).toBeGreaterThan(dlg.clientHeight)
-    dlg.scrollTop = dlg.scrollHeight
+    const scroller = modalScroller(dlg)
+    await expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
+    scroller.scrollTop = scroller.scrollHeight
     await waitFor(async () => {
       const frame = dlg.getBoundingClientRect()
       await expect(heading.getBoundingClientRect().top).toBeGreaterThanOrEqual(frame.top)
@@ -845,7 +913,8 @@ const linkedLines = Array.from({ length: 60 }, (_, i) =>
 export const FocusClearsStickyRows: Story = {
   beforeEach: storeExpanded('1'),
   globals: DESKTOP,
-  args: { event: { ...upcoming, description: linkedLines } },
+  // Not a session: a session's brief would fold the long text under Описание.
+  args: { event: { ...upcoming, kind: 'personal', description: linkedLines } },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     const heading = await body.findByRole('heading', { name: upcoming.title })
@@ -857,12 +926,12 @@ export const FocusClearsStickyRows: Story = {
     const end = body.getByRole('link', { name: 'https://example.com/near-the-end' })
 
     // Each link half under its row: the browser counts it as in view, and without padding would not scroll it.
-    dlg.scrollTop += top.getBoundingClientRect().top - (head.getBoundingClientRect().top + 8)
+    modalScroller(dlg).scrollTop += top.getBoundingClientRect().top - (head.getBoundingClientRect().top + 8)
     top.focus()
     await waitFor(() =>
       expect(top.getBoundingClientRect().top).toBeGreaterThanOrEqual(head.getBoundingClientRect().bottom - 1),
     )
-    dlg.scrollTop += end.getBoundingClientRect().bottom - (foot.getBoundingClientRect().bottom - 8)
+    modalScroller(dlg).scrollTop += end.getBoundingClientRect().bottom - (foot.getBoundingClientRect().bottom - 8)
     end.focus()
     await waitFor(() =>
       expect(end.getBoundingClientRect().bottom).toBeLessThanOrEqual(foot.getBoundingClientRect().top + 1),
@@ -902,10 +971,10 @@ const dateOf = (t: number) => toLocalString(t).slice(0, 10)
 export const MoveToADate: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
-    const date = await body.findByLabelText(m.field_date())
+    const date = await findDateTimeField(document.body, m.field_date())
     await expect(body.queryByRole('button', { name: m.move_to() })).toBeNull()
     const start = parseLocal(upcoming.start) + LATER
-    await fireEvent.change(date, { target: { value: dateOf(start) } })
+    await typeDateTime(date, dateOf(start))
     await expect(args.onChange).not.toHaveBeenCalled()
     await userEvent.click(body.getByRole('button', { name: m.move_to() }))
     await expect(args.onChange).toHaveBeenCalledWith({
@@ -919,11 +988,10 @@ export const MoveToADate: Story = {
 
 /** Enter in the time field moves it as the button does. */
 export const MoveToATime: Story = {
-  play: async ({ args, canvasElement }) => {
-    const body = within(canvasElement.ownerDocument.body)
-    const time = await body.findByLabelText(m.field_start())
-    await fireEvent.change(time, { target: { value: '06:15' } })
-    await userEvent.type(time, '{Enter}')
+  play: async ({ args }) => {
+    const time = await findDateTimeField(document.body, m.field_start())
+    await typeDateTime(time, '06:15')
+    await userEvent.keyboard('{Enter}')
     const start = parseLocal(`${upcoming.start.slice(0, 10)}T06:15`)
     await expect(args.onChange).toHaveBeenCalledWith({
       type: 'event.patch',
@@ -936,18 +1004,58 @@ export const MoveToATime: Story = {
   },
 }
 
+const slotAt = (start: number) => ({
+  start: toLocalString(start),
+  end: toLocalString(start + parseLocal(upcoming.end) - parseLocal(upcoming.start)),
+})
+const aheadSlot = slotAt(mondayOf(nowMinsk()) + 9 * DAY + 10 * HOUR)
+const pastSlot = slotAt(mondayOf(nowMinsk()) - 5 * DAY + 18 * HOUR)
+
+/**
+ * A session moved three times, once back to a slot it had, says so in one line with the two slots it has to go back
+ * to, listed in the order of their dates: where it stands now is not one of them, and a slot already past is listed
+ * without a way back. Back to this slot moves it there as the card's other moves do.
+ */
+export const ASessionGoesBackToAnEarlierSlot: Story = {
+  args: {
+    trail: {
+      moves: 3,
+      stops: [
+        { at: '2026-12-15T09:00:00Z', ...aheadSlot },
+        { at: '2026-12-14T09:00:00Z', start: upcoming.start, end: upcoming.end },
+        { at: '2026-12-10T09:00:00Z', ...pastSlot },
+      ],
+    },
+  },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByText(`${m.trail_moved({ count: 3 })} · ${m.trail_slots({ count: 2 })}`))
+    const trail = dialogOf(canvasElement).querySelector<HTMLElement>('[data-trail]')
+    if (!trail) throw new Error('no trail')
+    const rows = within(trail).getAllByRole('listitem')
+    await expect(rows).toHaveLength(2)
+    const [past, ahead] = rows
+    if (!ahead || !past) throw new Error('no rows')
+    await expect(past).toHaveTextContent(m.trail_past())
+    await expect(within(past).queryByRole('button')).toBeNull()
+    await userEvent.click(within(ahead).getByRole('button', { name: m.trail_back() }))
+    await expect(args.onChange).toHaveBeenCalledWith({ type: 'event.patch', uid: upcoming.uid, patch: aheadSlot })
+    await expect(args.onDayChange).toHaveBeenCalledWith(aheadSlot.start.slice(0, 10))
+  },
+}
+
 /** A start late in the evening carries the end past midnight: the card says so, and the move goes through. */
 export const MovePastMidnightEndsTheNextDay: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
-    const time = await body.findByLabelText(m.field_start())
-    await fireEvent.change(time, { target: { value: '23:45' } })
+    const time = await findDateTimeField(document.body, m.field_start())
+    await typeDateTime(time, '23:45')
     const start = parseLocal(`${upcoming.start.slice(0, 10)}T23:45`)
     const end = start + parseLocal(upcoming.end) - parseLocal(upcoming.start)
     const hint = m.move_ends_next_day({ time: toLocalString(end).slice(11, 16) })
     await waitFor(() => expect(body.getByText(hint)).toBeVisible())
     await expect(body.queryByRole('alert')).toBeNull()
-    await userEvent.type(time, '{Enter}')
+    await userEvent.keyboard('{Enter}')
     await expect(args.onChange).toHaveBeenCalledWith({
       type: 'event.patch',
       uid: upcoming.uid,
@@ -991,12 +1099,12 @@ export const AllDayShowsDates: Story = {
   args: { event: null, draft: newDraft },
   play: async ({ canvasElement }) => {
     const body = await newEventForm(canvasElement)
-    await expect(body.getByLabelText(m.field_start_time())).toHaveValue('15:00')
+    await expect(dateTimeField(document.body, m.field_start_time())).toHaveAttribute('data-value', '15:00')
     await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
-    await expect(body.queryByLabelText(m.field_start_time())).toBeNull()
-    await expect(body.queryByLabelText(m.field_end_time())).toBeNull()
-    await expect(body.getByLabelText(m.field_start_date())).toHaveValue('2026-12-04')
-    await expect(body.getByLabelText(m.field_end_date())).toHaveValue('2026-12-04')
+    await expect(queryDateTimeField(document.body, m.field_start_time())).toBeNull()
+    await expect(queryDateTimeField(document.body, m.field_end_time())).toBeNull()
+    await expect(dateTimeField(document.body, m.field_start_date())).toHaveAttribute('data-value', '2026-12-04')
+    await expect(dateTimeField(document.body, m.field_end_date())).toHaveAttribute('data-value', '2026-12-04')
     await expect(body.getByLabelText(m.field_count_busy())).toBeChecked()
     await expect(body.queryByLabelText(m.field_kind())).toBeNull()
   },
@@ -1009,7 +1117,7 @@ export const AMultiDayEventSaves: Story = {
     const body = await newEventForm(canvasElement)
     await userEvent.type(body.getByLabelText(m.field_title()), 'Поездка')
     await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
-    await setField(body.getByLabelText(m.field_end_date()), '2026-12-06')
+    await typeDateTime(dateTimeField(document.body, m.field_end_date()), '2026-12-06')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(addedEvent(args)).toMatchObject({
       title: 'Поездка',
@@ -1039,9 +1147,9 @@ export const AnOvernightEventSaves: Story = {
   play: async ({ args, canvasElement }) => {
     const body = await newEventForm(canvasElement)
     await userEvent.type(body.getByLabelText(m.field_title()), 'Ночной деплой')
-    await setField(body.getByLabelText(m.field_start_time()), '22:00')
-    await setField(body.getByLabelText(m.field_end_date()), '2026-12-05')
-    await setField(body.getByLabelText(m.field_end_time()), '01:00')
+    await typeDateTime(dateTimeField(document.body, m.field_start_time()), '22:00')
+    await typeDateTime(dateTimeField(document.body, m.field_end_date()), '2026-12-05')
+    await typeDateTime(dateTimeField(document.body, m.field_end_time()), '01:00')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(addedEvent(args)).toMatchObject({ start: '2026-12-04T22:00', end: '2026-12-05T01:00' })
   },
@@ -1053,10 +1161,10 @@ export const AnEndTimeBeforeTheStartEndsTheNextDay: Story = {
   play: async ({ args, canvasElement }) => {
     const body = await newEventForm(canvasElement)
     await userEvent.type(body.getByLabelText(m.field_title()), 'Ночная сессия')
-    await setField(body.getByLabelText(m.field_start_time()), '23:00')
-    await setField(body.getByLabelText(m.field_end_time()), '01:00')
-    await expect(body.getByLabelText(m.field_end_date())).toHaveValue('2026-12-05')
-    await expect(body.getByText(m.field_ends_next_day({ length: fmtDuration(2 * HOUR) }))).toBeVisible()
+    await typeDateTime(dateTimeField(document.body, m.field_start_time()), '23:00')
+    await typeDateTime(dateTimeField(document.body, m.field_end_time()), '01:00')
+    await expect(dateTimeField(document.body, m.field_end_date())).toHaveAttribute('data-value', '2026-12-05')
+    await expect(body.getByText(asRead(m.field_ends_next_day({ length: fmtDuration(2 * HOUR) })))).toBeVisible()
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(addedEvent(args)).toMatchObject({ start: '2026-12-04T23:00', end: '2026-12-05T01:00' })
   },
@@ -1066,11 +1174,11 @@ export const AnEndTimeBeforeTheStartEndsTheNextDay: Story = {
 export const AnEndTimeAfterTheStartIsTheSameDay: Story = {
   args: { event: null, draft: newDraft },
   play: async ({ canvasElement }) => {
-    const body = await newEventForm(canvasElement)
-    await setField(body.getByLabelText(m.field_start_time()), '23:00')
-    await setField(body.getByLabelText(m.field_end_time()), '01:00')
-    await setField(body.getByLabelText(m.field_end_time()), '23:30')
-    await expect(body.getByLabelText(m.field_end_date())).toHaveValue('2026-12-04')
+    await newEventForm(canvasElement)
+    await typeDateTime(dateTimeField(document.body, m.field_start_time()), '23:00')
+    await typeDateTime(dateTimeField(document.body, m.field_end_time()), '01:00')
+    await typeDateTime(dateTimeField(document.body, m.field_end_time()), '23:30')
+    await expect(dateTimeField(document.body, m.field_end_date())).toHaveAttribute('data-value', '2026-12-04')
   },
 }
 
@@ -1078,10 +1186,10 @@ export const AnEndTimeAfterTheStartIsTheSameDay: Story = {
 export const TheEndTimeFollowsTheStartTime: Story = {
   args: { event: null, draft: newDraft },
   play: async ({ canvasElement }) => {
-    const body = await newEventForm(canvasElement)
-    await setField(body.getByLabelText(m.field_start_time()), '23:30')
-    await expect(body.getByLabelText(m.field_end_time())).toHaveValue('00:30')
-    await expect(body.getByLabelText(m.field_end_date())).toHaveValue('2026-12-05')
+    await newEventForm(canvasElement)
+    await typeDateTime(dateTimeField(document.body, m.field_start_time()), '23:30')
+    await expect(dateTimeField(document.body, m.field_end_time())).toHaveAttribute('data-value', '00:30')
+    await expect(dateTimeField(document.body, m.field_end_date())).toHaveAttribute('data-value', '2026-12-05')
   },
 }
 
@@ -1091,8 +1199,8 @@ export const AnEndEqualToTheStartIsRefused: Story = {
   play: async ({ args, canvasElement }) => {
     const body = await newEventForm(canvasElement)
     await userEvent.type(body.getByLabelText(m.field_title()), 'Dentist')
-    await setField(body.getByLabelText(m.field_end_time()), '15:00')
-    await expect(body.getByLabelText(m.field_end_date())).toHaveValue('2026-12-04')
+    await typeDateTime(dateTimeField(document.body, m.field_end_time()), '15:00')
+    await expect(dateTimeField(document.body, m.field_end_date())).toHaveAttribute('data-value', '2026-12-04')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(await body.findByRole('alert')).toHaveTextContent(m.error_time_order())
     await expect(args.onChange).not.toHaveBeenCalled()
@@ -1105,7 +1213,7 @@ export const AnEndBeforeTheStartIsRefused: Story = {
   play: async ({ args, canvasElement }) => {
     const body = await newEventForm(canvasElement)
     await userEvent.type(body.getByLabelText(m.field_title()), 'Dentist')
-    await setField(body.getByLabelText(m.field_end_date()), '2026-12-03')
+    await typeDateTime(dateTimeField(document.body, m.field_end_date()), '2026-12-03')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(await body.findByRole('alert')).toHaveTextContent(m.error_time_order())
     await expect(args.onChange).not.toHaveBeenCalled()
@@ -1116,10 +1224,10 @@ export const AnEndBeforeTheStartIsRefused: Story = {
 export const TheEndDateFollowsTheStart: Story = {
   args: { event: null, draft: newDraft },
   play: async ({ canvasElement }) => {
-    const body = await newEventForm(canvasElement)
-    await setField(body.getByLabelText(m.field_end_date()), '2026-12-05')
-    await setField(body.getByLabelText(m.field_start_date()), '2026-12-07')
-    await expect(body.getByLabelText(m.field_end_date())).toHaveValue('2026-12-08')
+    await newEventForm(canvasElement)
+    await typeDateTime(dateTimeField(document.body, m.field_end_date()), '2026-12-05')
+    await typeDateTime(dateTimeField(document.body, m.field_start_date()), '2026-12-07')
+    await expect(dateTimeField(document.body, m.field_end_date())).toHaveAttribute('data-value', '2026-12-08')
   },
 }
 
@@ -1137,7 +1245,7 @@ export const AWeeklyRepeatWithAnEndSaves: Story = {
     await expect(itemAt(days, 4)).toBeDisabled()
     await userEvent.click(itemAt(days, 1))
     await userEvent.selectOptions(body.getByLabelText(m.repeat_ends()), m.repeat_ends_until())
-    await setField(body.getByLabelText(m.repeat_until()), '2026-12-31')
+    await typeDateTime(dateTimeField(document.body, m.repeat_until()), '2026-12-31')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(addedEvent(args)).toMatchObject({
       start: '2026-12-04T15:00',
@@ -1182,7 +1290,7 @@ export const ARepeatMayNotEndBeforeItStarts: Story = {
     await userEvent.type(body.getByLabelText(m.field_title()), 'Бассейн')
     await userEvent.selectOptions(body.getByLabelText(m.field_repeat()), m.repeat_weekly())
     await userEvent.selectOptions(body.getByLabelText(m.repeat_ends()), m.repeat_ends_until())
-    await setField(body.getByLabelText(m.repeat_until()), '2026-12-01')
+    await typeDateTime(dateTimeField(document.body, m.repeat_until()), '2026-12-01')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(await body.findByRole('alert')).toHaveTextContent(m.error_repeat_until())
     await expect(args.onChange).not.toHaveBeenCalled()
@@ -1235,7 +1343,7 @@ export const SavingARepeatAsksWhichOnes: Story = {
   play: async ({ args, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.click(await body.findByRole('button', { name: m.edit() }))
-    await expect(body.getByLabelText(m.field_start_date())).toHaveValue('2026-12-03')
+    await expect(dateTimeField(document.body, m.field_start_date())).toHaveAttribute('data-value', '2026-12-03')
     await setField(body.getByLabelText(m.field_title()), 'Бассейн')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await userEvent.click(await body.findByRole('button', { name: new RegExp(m.repeat_scope_this()) }))
@@ -1270,7 +1378,7 @@ export const ASeriesGetsAnEnd: Story = {
     await body.findByRole('group', { name: m.repeat_days() })
     await expect(body.queryByLabelText(m.field_repeat())).toBeNull()
     await userEvent.selectOptions(body.getByLabelText(m.repeat_ends()), m.repeat_ends_until())
-    await setField(body.getByLabelText(m.repeat_until()), '2027-03-01')
+    await typeDateTime(dateTimeField(document.body, m.repeat_until()), '2027-03-01')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(patchOf(args).rrule).toBe(`${gym.rrule ?? ''};UNTIL=20270301T205959Z`)
   },
@@ -1283,7 +1391,7 @@ export const ASeriesStartedOnAnotherDayRepeatsOnIt: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.click(await body.findByRole('button', { name: m.edit() }))
     // 2 December 2026 is a Wednesday; the fixture's series is on Tuesdays and Thursdays.
-    await setField(await body.findByLabelText(m.field_start_date()), '2026-12-02')
+    await typeDateTime(await findDateTimeField(document.body, m.field_start_date()), '2026-12-02')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(patchOf(args)).toMatchObject({
       start: `2026-12-02T${gym.start.slice(11)}`,
@@ -1312,14 +1420,241 @@ export const FormTargetsOnAPhone: Story = {
     const body = await newEventForm(canvasElement)
     await userEvent.selectOptions(body.getByLabelText(m.field_repeat()), m.repeat_weekly())
     const targets = [
-      body.getByLabelText(m.field_start_date()),
-      body.getByLabelText(m.field_start_time()),
-      body.getByLabelText(m.field_end_date()),
-      body.getByLabelText(m.field_end_time()),
+      dateTimeField(document.body, m.field_start_date()),
+      dateTimeField(document.body, m.field_start_time()),
+      dateTimeField(document.body, m.field_end_date()),
+      dateTimeField(document.body, m.field_end_time()),
       body.getByLabelText(m.field_repeat()),
       ...within(body.getByRole('group', { name: m.repeat_days() })).getAllByRole('button'),
     ]
     // The layout size: the box on screen is still scaled down while the dialog grows in.
     for (const target of targets) await expect(target.offsetHeight).toBeGreaterThanOrEqual(44)
+  },
+}
+
+/** A new event may ask for its own reminder; one that keeps the usual lead sends none. */
+export const NewEventWithItsOwnReminder: Story = {
+  args: { event: null, draft: newDraft, reminders: { on: true, lead: 10 } },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.type(body.getByLabelText(m.field_title()), 'Созвон')
+    const reminder = body.getByLabelText(m.field_reminder())
+    await expect(reminder).toHaveValue('usual')
+    await expect(within(reminder).getAllByRole('option', { name: /10/ })).toHaveLength(2)
+    await userEvent.selectOptions(reminder, '30')
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await expect(addedEvent(args)).toMatchObject({ title: 'Созвон', reminder: 30 })
+  },
+}
+
+/** An event gives up its reminder or changes it in its form, and the card names the one it has. */
+export const AnEventChangesItsReminder: Story = {
+  args: { event: { ...study, reminder: 60 }, reminders: { on: false, lead: 10 } },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: m.edit() }))
+    const reminder = await body.findByLabelText(m.field_reminder())
+    await expect(reminder).toHaveValue('60')
+    await expect(reminder).toHaveAccessibleDescription(m.field_reminder_off_hint())
+    await userEvent.selectOptions(reminder, 'off')
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    const change = args.onChange.mock.lastCall?.[0]
+    if (change?.type !== 'event.patch') throw new Error('not an event.patch')
+    await expect(change.patch?.reminder).toBe('off')
+  },
+}
+
+/** A day without hours has no start to remind before. */
+export const AllDayHasNoReminder: Story = {
+  args: { event: null, draft: newDraft },
+  play: async ({ canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await expect(body.getByLabelText(m.field_reminder())).toBeInTheDocument()
+    await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
+    await expect(body.queryByLabelText(m.field_reminder())).toBeNull()
+  },
+}
+
+/**
+ * Where the page keeps days off, Vacation, Day off and Sick leave go there with the chosen days: no event is made, so
+ * the time away from study is all in one list.
+ */
+export const TimeAwayGoesToDaysOff: Story = {
+  args: { event: null, draft: newDraft, onTimeOff: fn() },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
+    await typeDateTime(dateTimeField(document.body, m.field_end_date()), '2026-12-06')
+    await expect(body.getByText(m.preset_away_hint())).toBeVisible()
+    await userEvent.click(body.getByRole('button', { name: `${m.preset_vacation()}…` }))
+    await expect(args.onTimeOff).toHaveBeenCalledWith({ kind: 'vacation', from: '2026-12-04', to: '2026-12-06' })
+    await expect(args.onClose).toHaveBeenCalled()
+    await expect(args.onChange).not.toHaveBeenCalled()
+  },
+}
+
+const dacha: PlanEvent = {
+  uid: 'dacha@story',
+  calendar: PERSONAL_CALENDAR,
+  title: 'Дача',
+  start: '2026-12-19T00:00',
+  end: '2026-12-20T00:00',
+  description: '',
+  kind: 'personal',
+  availability: 'busy',
+  allDay: true,
+}
+
+/** A busy whole day of «Личное» shows its two switches; changing one stores it on that day at once. */
+export const TimeAwayHasItsSwitches: Story = {
+  args: { plan: { ...fixturePlan, events: [...fixturePlan.events, dacha] }, event: dacha },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const dayOff = await body.findByRole('checkbox', { name: m.away_day_off() })
+    await expect(dayOff).not.toBeChecked()
+    await userEvent.click(dayOff)
+    await expect(args.onChange).toHaveBeenCalledWith({
+      type: 'event.patch',
+      uid: dacha.uid,
+      patch: { dayOff: true, study: false },
+    })
+  },
+}
+
+const BRIEFED =
+  'Course: https://huggingface.co/learn/llm-course\nModule: https://huggingface.co/learn/llm-course/chapter2/1\nPipeline изнутри: токенизатор, модель, постобработка.\nDone: модель загружена, сохранена и перезагружена с диска.'
+
+/**
+ * A session's brief stands above its description, which folds under Описание while the brief says what the session
+ * is for; the card's button opens the module.
+ */
+export const BriefFoldsTheDescription: Story = {
+  args: { event: { ...upcoming, description: BRIEFED } },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const brief = await body.findByRole('region', { name: m.brief_title() })
+    await expect(within(brief).getByText('модель загружена, сохранена и перезагружена с диска.')).toBeInTheDocument()
+    await expect(body.getByRole('link', { name: m.open_module() })).toHaveAttribute(
+      'href',
+      'https://huggingface.co/learn/llm-course/chapter2/1',
+    )
+    await expect(body.queryByRole('link', { name: m.open_course() })).toBeNull()
+    const folded = body.getByText(m.field_description()).closest('details')
+    await expect(folded).not.toHaveAttribute('open')
+  },
+}
+
+/** A drafted goal is answered in the card: Keep sends one goal.decide with the text as it stands. */
+export const DraftAnsweredInTheCard: Story = {
+  args: { event: { ...upcoming, goalDraft: 'Сертификат открыт, модули сверены' } },
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByText(m.brief_draft_title())).toBeInTheDocument()
+    await userEvent.click(body.getByRole('button', { name: m.brief_keep() }))
+    await expect(args.onChange).toHaveBeenCalledWith({
+      type: 'goal.decide',
+      keep: [{ uid: upcoming.uid, goal: 'Сертификат открыт, модули сверены' }],
+      drop: [],
+    })
+  },
+}
+
+/** A host whose re-balance slides the course's sessions past the days */
+const sliding: Rebalance = (plan, request) => {
+  const moves = slideMoves(plan, { from: request.from, calendars: [request.calendar] })
+  const answer: RebalanceAnswer = {
+    moves,
+    report: {
+      finish: '2027-01-20',
+      finishBefore: '2027-01-19',
+      deadline: null,
+      peakWeek: 11,
+      peakWeekBefore: 11,
+      peakDay: 2,
+      overWeeks: [],
+      moved: moves.length,
+      late: 0,
+      lateBefore: 0,
+      unplaced: 0,
+      provenBest: true,
+      reasons: [],
+      causes: {},
+    },
+  }
+  return Promise.resolve(answer)
+}
+const studyDay = upcoming.start.slice(0, 10)
+const busyDraft: NewPlanEvent = {
+  calendar: PERSONAL_CALENDAR,
+  title: 'Занято',
+  start: `${studyDay}T15:00`,
+  end: `${studyDay}T16:00`,
+  description: '',
+  availability: 'busy',
+}
+const sentWith = (args: { onChange: { mock: { lastCall?: [PlanChange, ...unknown[]] | undefined } } }) => {
+  const change = args.onChange.mock.lastCall?.[0]
+  if (change?.type !== 'event.add') throw new Error('not an event.add')
+  return change
+}
+
+/**
+ * A busy whole day typed by hand over open sessions asks what to do with them, as Days off does: re-balancing their
+ * courses from that day first, with its cost; Save sends the day and the moves as one change.
+ */
+export const ABusyWholeDayAsksFirstToReBalance: Story = {
+  args: { event: null, draft: busyDraft, rebalance: fn(sliding) },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
+    await expect(await body.findByRole('radio', { name: m.day_off_ask_rebalance() })).toBeChecked()
+    await userEvent.click(await body.findByText(m.day_off_ask_what_moves()))
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await waitFor(() => expect(args.onChange).toHaveBeenCalled())
+    const change = sentWith(args)
+    await expect(change.event).toMatchObject({ allDay: true, availability: 'busy', start: `${studyDay}T00:00` })
+    await expect(change.moves?.map((move) => move.uid)).toContain(upcoming.uid)
+  },
+}
+
+/**
+ * A busy whole day that repeats asks about the open sessions on every one of its days, and Save sends the series with
+ * what was chosen for them.
+ */
+export const ARepeatingBusyDayAsksAboutEachOfItsDays: Story = {
+  args: { event: null, draft: busyDraft, rebalance: fn(sliding) },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
+    await userEvent.selectOptions(body.getByLabelText(m.field_repeat()), m.repeat_weekly())
+    await expect(await body.findByRole('radio', { name: m.day_off_ask_rebalance() })).toBeChecked()
+    await waitFor(() => expect(body.getByRole('button', { name: m.save() })).toBeEnabled())
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await waitFor(() => expect(args.onChange).toHaveBeenCalled())
+    const change = sentWith(args)
+    await expect(change.event.rrule).toMatch(/WEEKLY/)
+    const added = applyChange(fixturePlan, emptyEdits(), { type: 'event.add', event: change.event })
+    const under = sessionsNewlyBlocked(fixturePlan, applyEdits(fixturePlan, added).plan)
+    await expect(new Set(under.map((e) => e.start.slice(0, 10))).size).toBeGreaterThan(1)
+    await expect(change.moves?.map((move) => move.uid)).toEqual(
+      expect.arrayContaining(under.filter((e) => e.kind !== 'review').map((e) => e.uid)),
+    )
+  },
+}
+
+/** Unticking "count as busy" makes the day a marker: the ask goes, and Save sends the event alone. */
+export const AFreeWholeDayAsksNothing: Story = {
+  args: { event: null, draft: busyDraft, rebalance: fn(sliding) },
+  play: async ({ args, canvasElement }) => {
+    const body = await newEventForm(canvasElement)
+    await userEvent.click(body.getByRole('switch', { name: m.field_all_day() }))
+    await body.findByRole('radio', { name: m.day_off_ask_rebalance() })
+    await userEvent.click(body.getByLabelText(m.field_count_busy()))
+    await expect(body.queryByRole('radio', { name: m.day_off_ask_rebalance() })).toBeNull()
+    await userEvent.click(body.getByRole('button', { name: m.save() }))
+    await waitFor(() => expect(args.onChange).toHaveBeenCalled())
+    const change = sentWith(args)
+    await expect(change).not.toHaveProperty('moves')
+    await expect(change).not.toHaveProperty('slide')
   },
 }

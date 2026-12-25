@@ -65,3 +65,36 @@ test('takes a feasible start and still proves the best', async () => {
   expect(solution.status).toBe('optimal')
   expect(solution.objective).toBeCloseTo(-1100, 6)
 })
+
+/** Two sums to hit at once with yes-or-no choices: small to write, and no solver settles it without a search. */
+function twoSums(): LpModel {
+  const size = 40
+  const weights = [0, 1].map((row) => Array.from({ length: size }, (_, i) => ((i * 37 + row * 53 + 11) * 7919) % 97))
+  const picks = Array.from({ length: size }, (_, i) => `x${i}`)
+  return {
+    variables: [
+      ...picks.map((name): LpModel['variables'][number] => ({ name, kind: 'binary', lower: 0, upper: 1 })),
+      ...['over0', 'under0', 'over1', 'under1'].map((name): LpModel['variables'][number] => ({
+        name,
+        kind: 'continuous',
+        lower: 0,
+        upper: null,
+      })),
+    ],
+    constraints: weights.map((row, r) => ({
+      name: `sum${r}`,
+      terms: [...row.map((c, i) => term(`x${i}`, c)), term(`over${r}`, -1), term(`under${r}`, 1)],
+      op: '=' as const,
+      rhs: Math.floor(row.reduce((a, b) => a + b, 0) / 2) + 0.5,
+    })),
+    objective: ['over0', 'under0', 'over1', 'under1'].map((name) => term(name, 1)),
+  }
+}
+
+test('a search cut at a count of nodes says so, and gives the same answer twice', async () => {
+  const first = await solveLp(twoSums(), { timeLimit: 30, nodeLimit: 20 })
+  const second = await solveLp(twoSums(), { timeLimit: 30, nodeLimit: 20 })
+  expect(first.status).toBe('work-limit')
+  expect(first.gap).toBeGreaterThan(0)
+  expect(second).toEqual(first)
+})

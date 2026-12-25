@@ -1,8 +1,13 @@
 import { blockedDays } from '../core/blocked-days'
+import type { PlanChange } from '../core/changes'
 import { DAY, HOUR, mondayOf, parseLocal, startOfDay, toLocalString, weekday, ymd } from '../core/dates'
 import { nextDeadline } from '../core/deadlines'
+import { aimOf } from '../core/exam'
+import { isMissed } from '../core/outcome'
 import { courseProgress, isSession, plannedHours } from '../core/progress'
 import type { Plan, PlanEvent, SessionMove } from '../core/types'
+import { weekBudget, weeklyHours } from '../core/weekly-hours'
+import { fitWeeks } from './capacity'
 import { finishOf, gapTo } from './schedule'
 
 export interface CatchUpScenario {
@@ -22,7 +27,7 @@ export interface CatchUpScenario {
 
 /** What a plan promises from `now` on: the numbers the scenarios are compared by. */
 export interface PlanOutlook {
-  /** Open sessions that are already over */
+  /** Open sessions missed (`isMissed`): one that waits for its mark on its study day is not */
   missed: number
   /** Day of the last open session, wall-clock ms; null when nothing is left */
   finish: number | null
@@ -39,7 +44,6 @@ const SQUEEZE_DAYS = 56
 const dayOf = (e: PlanEvent) => e.start.slice(0, 10)
 const openSessions = (plan: Plan) =>
   plan.events.filter((e) => isSession(e) && !e.done).toSorted((a, b) => a.start.localeCompare(b.start))
-const isMissed = (e: PlanEvent, now: number) => parseLocal(e.end) <= now
 
 export function planOutlook(plan: Plan, now: number): PlanOutlook {
   const open = openSessions(plan)
@@ -54,17 +58,21 @@ export function planOutlook(plan: Plan, now: number): PlanOutlook {
     )
   const weeks = new Map<number, number>()
   for (const e of plan.events) {
-    if (!isSession(e) || e.calendar === 'personal') continue
+    if (!isSession(e)) continue
     const monday = mondayOf(parseLocal(e.start))
     if (monday >= mondayOf(now)) weeks.set(monday, (weeks.get(monday) ?? 0) + plannedHours(e))
   }
   const loads = [...weeks.values()]
+  const over = [...weeks].filter(([monday, hours]) => hours > weekBudget(plan, monday) + 1e-9)
   return {
-    missed: open.filter((e) => isMissed(e, now)).length,
+    missed: open.filter((e) => isMissed(e, now, plan.meta.studyTime)).length,
     finish: last ? startOfDay(parseLocal(last.start)) : null,
-    deadlineMargin: deadline && finish ? gapTo({ kind: 'deadline', day: deadline.day }, finish) : null,
+    deadlineMargin:
+      deadline && finish
+        ? gapTo({ kind: 'deadline', day: aimOf(plan, deadline.calendar) ?? deadline.day }, finish)
+        : null,
     peakWeek: Math.max(0, ...loads),
-    overWeeks: loads.filter((hours) => hours > plan.meta.weeklyBudgetHours + 1e-9).length,
+    overWeeks: over.length,
   }
 }
 
@@ -91,9 +99,7 @@ function push(plan: Plan, now: number): CatchUpScenario {
   const today = ymd(now)
   const open = openSessions(plan)
   const days = [...new Set(open.map(dayOf))]
-  const behind = days.filter(
-    (day) => day < today || (day === today && open.some((e) => dayOf(e) === day && isMissed(e, now))),
-  )
+  const behind = days.filter((day) => open.some((e) => dayOf(e) === day && isMissed(e, now, plan.meta.studyTime)))
   const targets = days.filter((day) => day > today)
   const sources = [...behind, ...targets]
 
@@ -120,12 +126,33 @@ function push(plan: Plan, now: number): CatchUpScenario {
     const start = parseLocal(e.start)
     moves.push(moveTo(e, parseLocal(`${to}T00:00`) + (start - startOfDay(start))))
   }
-  return { id: 'push', moves, unplaced: [] }
+  return fitToCapacity(plan, { id: 'push', moves, unplaced: [] }, now)
+}
+
+/**
+ * The slide, with every week it would load past its capacity (a lowered week above all) giving up sessions: the
+ * ones that can best afford it first (CAP-week-moves), each moving on to the nearest free slot of the next week with
+ * room, so the plan ends later and nothing stays on a week it does not fit (CAP-return-catch-up). The result is one list of moves.
+ */
+function fitToCapacity(plan: Plan, slide: CatchUpScenario, now: number): CatchUpScenario {
+  if (!slide.moves.length) return slide
+  const slid = withMoves(plan, slide.moves)
+  const before = weeklyHours(plan)
+  const worse = Object.entries(weeklyHours(slid))
+    .filter(
+      ([week, hours]) => hours > weekBudget(slid, parseLocal(`${week}T00:00`)) + 1e-9 && hours > (before[week] ?? 0),
+    )
+    .map(([week]) => parseLocal(`${week}T00:00`))
+  if (!worse.length) return slide
+  const fit = fitWeeks(slid, worse, now)
+  const merged = new Map(slide.moves.map((move) => [move.uid, move]))
+  for (const move of fit.sessionMoves) merged.set(move.uid, move)
+  return { ...slide, moves: [...merged.values()], unplaced: fit.unplaced.map((o) => o.uid) }
 }
 
 /** The missed sessions go into the free time of the coming days: the Saturday buffers, and one more hour after a day's sessions. */
 function squeeze(plan: Plan, now: number): CatchUpScenario {
-  const missed = openSessions(plan).filter((e) => isMissed(e, now))
+  const missed = openSessions(plan).filter((e) => isMissed(e, now, plan.meta.studyTime))
   const timed = plan.events.filter((e) => !e.rrule && !e.allDay)
   const moves: SessionMove[] = []
   let next = 0
@@ -189,10 +216,44 @@ function atPace(plan: Plan, now: number): CatchUpScenario {
  * that were missed, one for a pace that differs from the plan. Empty when neither is the case.
  */
 export function catchUpScenarios(plan: Plan, now: number): CatchUpScenario[] {
-  const behind = openSessions(plan).some((e) => isMissed(e, now))
+  const behind = openSessions(plan).some((e) => isMissed(e, now, plan.meta.studyTime))
   return [...(behind ? [push(plan, now), squeeze(plan, now)] : []), atPace(plan, now)].filter(
     (scenario) => scenario.moves.length > 0,
   )
+}
+
+/** How many sessions, on how many days, make a stretch (PL-again-stretch) */
+const STRETCH_SESSIONS = 3
+const STRETCH_DAYS = 2
+
+/** The one calm way back after a missed stretch: what it moves and where the plan then ends */
+export interface StartAgainOffer {
+  /** The one change to show and store: every open session slides to the next study days */
+  changes: PlanChange[]
+  /** Missed sessions, and the days they were on */
+  missed: number
+  days: number
+  /** Day of the last open session after the move, wall-clock ms */
+  finish: number | null
+}
+
+/**
+ * Three or more sessions missed on two or more days make a missed stretch: then the plan offers `push`, the
+ * gentlest of the catch-up scenarios, since it keeps each week's hours and shortens no session. A one-off miss
+ * is left to the Catch-up dialog (PL-again-stretch, PL-again-gentle).
+ */
+export function startAgainOffer(plan: Plan, now: number): StartAgainOffer | null {
+  const missed = openSessions(plan).filter((e) => isMissed(e, now, plan.meta.studyTime))
+  const days = new Set(missed.map(dayOf)).size
+  if (missed.length < STRETCH_SESSIONS || days < STRETCH_DAYS) return null
+  const { moves } = push(plan, now)
+  if (!moves.length) return null
+  return {
+    changes: [{ type: 'events.move', moves }],
+    missed: missed.length,
+    days,
+    finish: planOutlook(withMoves(plan, moves), now).finish,
+  }
 }
 
 /** A way to catch up with the outlook of the plan it would give. */

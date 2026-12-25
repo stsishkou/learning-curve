@@ -38,7 +38,7 @@ export function WatchSettings({ settings, onFace, onChoose, onMinutes, onToggleS
   ]
   return (
     <Popover label={m.focus_settings()} icon={<Hourglass size={16} aria-hidden />}>
-      <div className="grid w-[min(300px,calc(100vw-48px))] gap-3 text-left text-[13px]">
+      <div className="grid w-[min(300px,calc(100vw-48px))] gap-3 text-left text-[0.8125rem]">
         <Choices
           label={m.focus_face()}
           value={settings.face}
@@ -79,7 +79,7 @@ interface ChoicesProps<T extends string> {
 function Choices<T extends string>({ label, value, options, onChange, disabled = false }: ChoicesProps<T>) {
   return (
     <div className="grid gap-1.5" role="group" aria-label={label}>
-      <span className="text-[12px] font-semibold tracking-wide text-muted uppercase" aria-hidden>
+      <span className="text-[0.75rem] font-semibold tracking-wide text-muted uppercase" aria-hidden>
         {label}
       </span>
       <div className="grid grid-cols-2 gap-1">
@@ -128,7 +128,7 @@ function CustomMinutes({
   const enter = (e: KeyboardEvent) => {
     if (e.key === 'Enter') store()
   }
-  const field = `${INPUT} w-[4.5rem] py-1 text-center text-[14px] tabular-nums`
+  const field = `${INPUT} w-[4.5rem] py-1 text-center text-[0.875rem] tabular-nums max-md:min-h-11`
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
       <span className="flex items-center gap-1.5">

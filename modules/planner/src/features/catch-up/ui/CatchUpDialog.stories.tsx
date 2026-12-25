@@ -1,6 +1,7 @@
 import { m } from '@lc/i18n/messages'
 import { DAY, startOfDay, parseLocal, type Plan } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -61,7 +62,7 @@ export const PlanEndsAfterTheDeadline: Story = {
     const dialog = within(document.body).getByRole('dialog')
     // The last sessions are on 23 Dec and the deadline is 20 Dec, so 19 Dec is the last allowed day.
     await waitFor(() =>
-      expect(within(dialog).getByText(m.catchup_plan_late({ name: 'Gemini Certs', days: 4 }))).toBeVisible(),
+      expect(within(dialog).getByText(asRead(m.catchup_plan_late({ name: 'Gemini Certs', days: 4 })))).toBeVisible(),
     )
     await userEvent.click(within(dialog).getByRole('button', { name: m.catchup_rebalance() }))
     await expect(args.onRebalance).toHaveBeenCalledWith('certs')

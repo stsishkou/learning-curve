@@ -1,0 +1,11 @@
+[
+  { "uid": "hf-tools-2@learning-curve", "section": "done", "text": "ran the notebook" },
+  {
+    "uid": "hf-tools-2@learning-curve",
+    "section": "resources",
+    "text": "https://huggingface.co/docs/transformers/main_classes/trainer",
+    "title": "Trainer",
+    "locale": "en"
+  },
+  { "uid": "hf-tools-2@learning-curve", "section": "next", "text": "start at §4", "locale": "ru" }
+]

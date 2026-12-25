@@ -61,7 +61,7 @@ function Choice({ event, slot, open, onChange, onClose }: ResizedDone & Omit<Pro
       footer={<Button onClick={onClose}>{m.cancel()}</Button>}
       onClose={onClose}
     >
-      <p className="mt-2 truncate text-[13px] text-muted tabular-nums">
+      <p className="mt-2 truncate text-[0.8125rem] text-muted tabular-nums">
         {event.title} · {m.spent_planned({ time: fmtDuration(event.e - event.s) })} ·{' '}
         {event.actual === undefined ? m.spent_not_logged() : fmtDuration(event.actual * MINUTE)}
       </p>
@@ -81,7 +81,7 @@ function Choice({ event, slot, open, onChange, onClose }: ResizedDone & Omit<Pro
         </Button>
       </div>
       {error && (
-        <p className="mt-2 text-[13px] text-today-ink" role="alert">
+        <p className="mt-2 text-[0.8125rem] text-today-ink" role="alert">
           {error}
         </p>
       )}

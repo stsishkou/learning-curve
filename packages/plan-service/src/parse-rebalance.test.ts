@@ -96,6 +96,24 @@ describe('parseRebalanceArgs', () => {
     expect(parseRebalanceArgs({ ...asked, hoursFrom: '15:00', keepOutside: true }, plan).intoHours).toBeUndefined()
   })
 
+  test('further courses come in `also`, in order of priority, each with its own mode, rhythm and deadline', () => {
+    const plan = planOf(course(5, () => 0.5))
+    const asked = { calendar: 'c0', from: '2027-01-04', mode: 'rhythm', perDay: 1 }
+    const also = [
+      { calendar: 'c1', mode: 'rhythm', perDay: 0.5 },
+      { calendar: 'c2', mode: 'deadline', deadline: '2027-06-01' },
+    ]
+    expect(parseRebalanceArgs({ ...asked, also }, plan).also).toEqual([
+      { calendar: 'c1', target: { mode: 'rhythm', perDay: 0.5 } },
+      { calendar: 'c2', target: { mode: 'deadline' }, deadline: '2027-06-01' },
+    ])
+    expect(parseRebalanceArgs(asked, plan).also).toBeUndefined()
+    expect(() => parseRebalanceArgs({ ...asked, also: [{ calendar: 'c0', mode: 'rhythm', perDay: 1 }] }, plan)).toThrow(
+      'Each course can be named once',
+    )
+    expect(() => parseRebalanceArgs({ ...asked, also: 'c1' }, plan)).toThrow('also must list courses')
+  })
+
   test('the deadline mode without a deadline anywhere is refused', () => {
     const plan = planOf(course(5, () => 0.5))
     expect(() => parseRebalanceArgs({ calendar: 'c0', from: '2026-12-07', mode: 'deadline' }, plan)).toThrow(

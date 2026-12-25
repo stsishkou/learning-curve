@@ -1,7 +1,8 @@
-import type { ProgressDay, StudyProgress } from '../core'
+import { AWAY_KINDS, isReminder, type ProgressDay, type StudyProgress } from '../core'
 import { isGlassMode, type FocusRhythm, type Sitting } from './blocks'
 import type { FinishAs, FocusCommand } from './commands'
-import type { FocusBlock, FocusSession, FocusSnapshot } from './snapshot'
+import { POSTPONE_MINUTES } from './postpone'
+import type { FocusAway, FocusBlock, FocusSession, FocusSnapshot } from './snapshot'
 import { EMPTY_FOCUS, type FocusState, type FocusWatch } from './state'
 
 /** The least and the most minutes a session's time may take, as `loggedMinutes` keeps them */
@@ -64,6 +65,15 @@ export function parseFocusCommand(input: unknown): FocusCommand {
     case 'break':
     case 'skip':
       return { ...head, type }
+    case 'postpone': {
+      const { uid, minutes, push } = input
+      if (typeof uid !== 'string' || uid === '') throw new Error('uid must name an event')
+      if (typeof minutes !== 'number' || !POSTPONE_MINUTES.some((allowed) => allowed === minutes)) {
+        throw new Error(`minutes must be one of ${POSTPONE_MINUTES.join(', ')}`)
+      }
+      if (push !== undefined && push !== true) throw new Error('push must be true or left out')
+      return push ? { ...head, type, uid, minutes, push } : { ...head, type, uid, minutes }
+    }
     case 'finish': {
       const as = finishAs(input['as'])
       return as === undefined ? { ...head, type } : { ...head, type, as }
@@ -73,13 +83,18 @@ export function parseFocusCommand(input: unknown): FocusCommand {
       if (!watch) throw new Error('watch must be a stopwatch: uid, startedAt, banked, began')
       return { ...head, type, watch }
     }
+    case 'reopen': {
+      const { uid } = input
+      if (typeof uid !== 'string' || uid === '') throw new Error('uid must name a session')
+      return { ...head, type, uid }
+    }
     case 'rhythm': {
       const rhythm = rhythmOfFields(input['rhythm'])
       if (!rhythm) throw new Error('rhythm must have a mode (session, short, long, custom), work and rest')
       return { ...head, type, rhythm }
     }
     default:
-      throw new Error('type must be start, pause, reset, finish, restore, rhythm, break or skip')
+      throw new Error('type must be start, pause, reset, finish, restore, reopen, rhythm, break, skip or postpone')
   }
 }
 
@@ -100,7 +115,7 @@ export const parseFocusState = (input: unknown): FocusState => stateOf(input) ??
 
 function sessionOf(value: unknown): FocusSession | null {
   if (!isFields(value)) return null
-  const { uid, title, calendar, calendarName, labels, color, start, end, planned, state, allDay } = value
+  const { uid, title, calendar, calendarName, labels, color, start, end, planned, state, allDay, reminder } = value
   if (typeof uid !== 'string' || uid === '' || typeof title !== 'string' || typeof calendar !== 'string') return null
   if (typeof calendarName !== 'string' || !Array.isArray(labels)) return null
   const named = labels.filter((label) => typeof label === 'string')
@@ -109,7 +124,21 @@ function sessionOf(value: unknown): FocusSession | null {
   if (typeof allDay !== 'boolean') return null
   if (typeof color !== 'string' || typeof start !== 'string' || typeof end !== 'string' || !isCount(planned))
     return null
-  return { uid, title, calendar, calendarName, labels: named, color, start, end, planned, state, allDay }
+  if (reminder !== undefined && !isReminder(reminder)) return null
+  const row: FocusSession = {
+    uid,
+    title,
+    calendar,
+    calendarName,
+    labels: named,
+    color,
+    start,
+    end,
+    planned,
+    state,
+    allDay,
+  }
+  return reminder === undefined ? row : { ...row, reminder }
 }
 
 function blockOfFields(value: unknown): FocusBlock | null {
@@ -124,11 +153,35 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/
 const isDay = (value: unknown): value is string | null =>
   value === null || (typeof value === 'string' && DAY.test(value))
 
+function awayOf(value: unknown): FocusAway[] | null {
+  if (!Array.isArray(value)) return null
+  const rows: FocusAway[] = []
+  for (const row of value) {
+    if (!isFields(row) || typeof row['blocks'] !== 'boolean') return null
+    const { day, name } = row
+    const kind = AWAY_KINDS.find((k) => k === row['kind'])
+    if (typeof day !== 'string' || !isDay(day) || kind === undefined) return null
+    if (name !== undefined && typeof name !== 'string') return null
+    rows.push({ day, kind, ...(typeof name === 'string' ? { name } : {}), blocks: row['blocks'] })
+  }
+  return rows
+}
+
 function progressOf(value: unknown): StudyProgress | null {
   if (!isFields(value)) return null
-  const { today, week, dayLimit, pace, streak, planned, finish, days } = value
+  const { today, week, dayLimit, pace, streak, weeks, planned, finish, weekShare, days } = value
   if (!isFields(today) || !isFields(week) || !Array.isArray(days)) return null
-  if (!isMoment(dayLimit) || !isMoment(pace) || !isCount(streak) || !isDay(planned) || !isDay(finish)) return null
+  if (
+    !isMoment(dayLimit) ||
+    !isMoment(pace) ||
+    !isCount(streak) ||
+    !isCount(weeks) ||
+    !isDay(planned) ||
+    !isDay(finish) ||
+    !isMoment(weekShare) ||
+    (weekShare !== null && weekShare > 1)
+  )
+    return null
   if (!isCount(today['planned']) || !isCount(today['done']) || !isCount(today['spent']) || !isCount(today['pulled']))
     return null
   if (!isCount(week['planned']) || !isCount(week['done']) || !isCount(week['budget'])) return null
@@ -146,8 +199,10 @@ function progressOf(value: unknown): StudyProgress | null {
     dayLimit,
     pace,
     streak,
+    weeks,
     planned,
     finish,
+    weekShare,
     days: rows,
   }
 }
@@ -174,5 +229,18 @@ export function parseFocusSnapshot(input: unknown): FocusSnapshot {
   if (typeof canCommand !== 'boolean') throw new Error('canCommand must be true or false')
   const progress = input['progress'] === undefined ? undefined : progressOf(input['progress'])
   if (progress === null) throw new Error('progress must be the numbers of the day, the week and the last days')
-  return { state, now, queue, more, today, current, block, canCommand, ...(progress ? { progress } : {}) }
+  const away = input['away'] === undefined ? undefined : awayOf(input['away'])
+  if (away === null) throw new Error('away must be the days away, each with its day, kind and whether it blocks')
+  return {
+    state,
+    now,
+    queue,
+    more,
+    today,
+    current,
+    block,
+    canCommand,
+    ...(progress ? { progress } : {}),
+    ...(away ? { away } : {}),
+  }
 }

@@ -19,7 +19,7 @@ the sync), `docs/competitive-landscape-research.md` (5 Dec: rivals, matrix row C
 | A1 | `get_history`, `undo_changes`, `redo_changes`; `GET` and `POST /api/plan-history`; an assistant's steps marked | `7ced5ac` |
 | A2 | `get_catch_up`, `GET /api/plan-catch-up` | `b774c3d` |
 | A3 | `status` per course in `get_accuracy`: you vs plan, plan vs target, forecast vs target | `604357c` |
-| A7 | previews answer `revision`; an apply on a moved plan is `stale`, 409; `ETag`, 304 and `If-Match` over HTTP | `8172573`, `99080d0` |
+| A7 | previews answer `revision`; an apply on a moved plan is `stale`, 412; `ETag`, 304 and `If-Match` over HTTP | `8172573`, `99080d0` |
 | A6 | `find_free_time`, `GET /api/plan-free-time`; the free slot now keeps the day limit | `de7c0f8`, `38e2dda` |
 | A10 | `POST /api/plan-rebalance`; the argument reader moved into `plan-service` | `a275daf` |
 | A9 | `GET /api/plan/events` | `435048e` |
@@ -251,8 +251,8 @@ Each candidate is a route, a tool or a domain function behind them. Every write 
 - Here (c): `services.plans.travel(actor, cursor)` and `PlanView.history`; the planner calls `travelPlanHistory`
   (`apps/web/src/server/plan.ts`).
 - Build: MCP `get_history(since?)` returns steps (`at`, `subject`, `source`, `change`) and the `cursor`. `undo` and
-  `redo` take the cursor the caller saw and refuse when it moved. Over HTTP: `GET /api/plan-history?since=` and
-  `POST /api/plan-history { cursor }`. Files: `apps/mcp/src/tools.ts`, `server.ts`, a new route.
+  `redo` take the `revision` the caller read and refuse when the plan moved. Over HTTP: `GET /api/plan-history?since=` and
+  `POST /api/plan-history { to, revision }`. Files: `apps/mcp/src/tools.ts`, `server.ts`, a new route.
 - Limits: the history keeps 100 steps (`HISTORY_LIMIT`), lives in the untracked `history.json`, and starts over when
   `edits.json` changes outside it (`historyFor`). A `since` older than the first step should say where the history
   starts.
@@ -313,7 +313,7 @@ Each candidate is a route, a tool or a domain function behind them. Every write 
 - Here (c): `apply` re-reads the plan and retries once on a conflict. An update previewed on one revision can therefore
   be applied to a newer one without a word. `save` already takes the expected revision.
 - Build: `preview_update` and `?dry` return `revision`. `apply_update` and `POST /api/plan-update` take it (as
-  `If-Match` over HTTP) and answer 409 when it moved. `GET /api/plan` sends an `ETag` and answers 304. A retried apply
+  `If-Match` over HTTP) and answer 412 when it moved. `GET /api/plan` sends an `ETag` and answers 304. A retried apply
   then fails instead of adding twice, so no separate idempotency key is needed. Files: `plan-service/.../plans.ts` (an
   optional `expected`, with no silent retry when it is given), `protocol/update.ts`, the MCP server, two routes.
 - Effort **S–M**.
@@ -469,7 +469,7 @@ item, gated as Stage 5 says.
 
 | | Decision | Recommended | Gates |
 |---|---|---|---|
-| E1 | May an agent undo? Any step, or only the steps an agent made? | Any step, given the cursor it saw; also mark agent steps in the timeline | A1 |
+| E1 | May an agent undo? Any step, or only the steps an agent made? | Any step, given the revision it read; also mark agent steps in the timeline | A1 |
 | E2 | Mark `apply_update` destructive, so Claude may ask before each apply? | Yes | A5 |
 | E3 | Move a localhost `POST /mcp` ahead of Stage 5? | Yes, after Stage 2 | A13, A14, A15 |
 | E4 | Keep every route on localhost or the tailnet, with no API token, until D1? | Yes; add a token only with a public address | A20, A21 |

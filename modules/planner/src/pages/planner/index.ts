@@ -1,4 +1,4 @@
-export { parsePlannerSearch, type PlannerSearch, type PlannerView } from './model/search'
+export { parsePlannerSearch, type PlannerDialog, type PlannerSearch, type PlannerView } from './model/search'
 export type { PlannerPlan } from './model/use-plan-session'
 export {
   PlannerPage,

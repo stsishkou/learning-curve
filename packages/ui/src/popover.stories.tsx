@@ -12,7 +12,7 @@ function Display() {
   const [size, setSize] = useState<'s' | 'l'>('s')
   const [hints, setHints] = useState(false)
   return (
-    <div className="grid gap-2 text-[13.5px]">
+    <div className="grid gap-2 text-[0.84375rem]">
       <Segmented
         label="Text size"
         value={size}
@@ -98,5 +98,76 @@ export const TabLeaves: Story = {
     await userEvent.tab()
     await userEvent.tab()
     await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'))
+  },
+}
+
+/** With a face the trigger shows its word and is named by what it shows; the label names the panel. */
+export const WithAFace: Story = {
+  args: { icon: undefined, face: <span>Calendars · 3</span> },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const trigger = canvas.getByRole('button', { name: 'Calendars · 3' })
+    await expect(trigger).not.toHaveAttribute('aria-label')
+    await userEvent.click(trigger)
+    const panel = await canvas.findByRole('dialog', { name: 'Display' })
+    await waitFor(() => expect(panel).toBeVisible())
+  },
+}
+
+/** Low on the screen, the panel opens upward rather than running off its bottom. */
+export const LowOnTheScreenItOpensUpward: Story = {
+  render: (args) => (
+    <div className="flex h-[90vh] items-end">
+      <Popover {...args}>
+        <Display />
+      </Popover>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const { canvas, trigger } = parts(canvasElement)
+    await userEvent.click(trigger)
+    const panel = await canvas.findByRole('dialog', { name: 'Display' })
+    await waitFor(() => expect(panel).toBeVisible())
+    await expect(panel.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight)
+    await expect(panel.getBoundingClientRect().bottom).toBeLessThanOrEqual(trigger.getBoundingClientRect().top)
+  },
+}
+
+/** With `align="start"` the panel lines up with the trigger's start, for a trigger at the start of a bar. */
+export const AlignedToTheStart: Story = {
+  args: { align: 'start' },
+  play: async ({ canvasElement }) => {
+    const { canvas, trigger } = parts(canvasElement)
+    await userEvent.click(trigger)
+    const panel = await canvas.findByRole('dialog', { name: 'Display' })
+    // The panel scales in from its centre: its edge is where it stays once the scale is done.
+    await waitFor(() =>
+      expect(Math.abs(panel.getBoundingClientRect().left - trigger.getBoundingClientRect().left)).toBeLessThan(2),
+    )
+  },
+}
+
+/**
+ * In the middle of a short screen, a panel taller than either side's room opens where there is more and scrolls
+ * inside, instead of running off the screen.
+ */
+export const ATallPanelFitsTheScreen: Story = {
+  render: (args) => (
+    <div className="flex h-[100dvh] items-center">
+      <Popover {...args}>
+        <div className="h-[150dvh]">
+          <Display />
+        </div>
+      </Popover>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const { canvas, trigger } = parts(canvasElement)
+    await userEvent.click(trigger)
+    const panel = await canvas.findByRole('dialog', { name: 'Display' })
+    await waitFor(() => expect(panel).toBeVisible())
+    await waitFor(() => expect(panel.getBoundingClientRect().top).toBeGreaterThanOrEqual(0))
+    await expect(panel.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight)
+    await expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight)
   },
 }

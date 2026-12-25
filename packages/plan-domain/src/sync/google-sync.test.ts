@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { isSession } from '../core/progress'
 import { fixturePlan, itemAt } from '../fixtures'
 import { writtenOf } from './calendar-sync'
-import { googleBody, googleEventId, remoteOfGoogle, uidOfGoogleId, wallOf } from './google-sync'
+import { googleBody, googleEventId, googleTime, remoteOfGoogle, uidOfGoogleId, wallOf } from './google-sync'
 
 const TZ = fixturePlan.meta.timezone
 const session = itemAt(fixturePlan.events.filter((e) => isSession(e) && !e.done))
@@ -26,7 +26,8 @@ test('a done session goes to Google as free time, on the plan clock; a repeat sk
     summary: `✓ ${session.title}`,
     transparency: 'transparent',
   })
-  expect(body.start).toEqual({ dateTime: `${session.start}:00`, timeZone: TZ })
+  expect(body.start).toEqual({ dateTime: `${session.start}:00`, timeZone: TZ, date: null })
+  expect(googleTime('2026-12-01', TZ)).toEqual({ date: '2026-12-01', dateTime: null, timeZone: null })
   const skipped = googleBody(repeat.uid, writtenOf({ ...repeat, skip: ['2026-12-08'] }), TZ)
   expect(skipped.recurrence).toEqual([
     `RRULE:${repeat.rrule}`,

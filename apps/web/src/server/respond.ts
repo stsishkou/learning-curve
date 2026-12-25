@@ -5,7 +5,7 @@ const STATUS: Readonly<Record<PlanFailure['kind'], number>> = {
   forbidden: 403,
   'not-found': 404,
   conflict: 409,
-  stale: 409,
+  stale: 412,
   invalid: 422,
 }
 
@@ -27,6 +27,17 @@ export const unreadable = (err: unknown): Response =>
 export function unwrap<T>(result: Result<T, PlanFailure>): T {
   if (!result.ok) throw new Error(failureMessage(result.error))
   return result.value
+}
+
+/**
+ * What a server function answers for a write over the revision of the plan it was worked out on: `stored`, or `stale`
+ * when the plan was written since, which is an answer and not an error; any other failure is thrown as `unwrap` throws
+ * it.
+ */
+export function storedOrStale(result: Result<unknown, PlanFailure>): 'stored' | 'stale' {
+  if (result.ok) return 'stored'
+  if (result.error.kind === 'stale') return 'stale'
+  throw new Error(failureMessage(result.error))
 }
 
 /** What an `/api/*` route answers for a call on the plan: `ok` builds the answer from its value, else `failed`. */

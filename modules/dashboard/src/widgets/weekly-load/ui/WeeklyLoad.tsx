@@ -1,12 +1,12 @@
-import { fmtHours, fmtShort } from '@lc/i18n/format'
+import { fmtCapacity, fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, type Plan, type PlanCalendar } from '@lc/plan-domain'
+import { DAY, weekBudget, weekFigures, type Plan, type PlanCalendar } from '@lc/plan-domain'
 import type { PlanStats } from '@lc/plan-domain/insights'
-import { Hint } from '@lc/ui'
+import { calendarColor, Hint } from '@lc/ui'
 import { useRef, useState } from 'react'
 
-import { niceTicks, useWidth } from '../../../shared/lib'
-import { Card, ChartTip, HOVER_FILL, LegendKey, type Tip } from '../../../shared/ui'
+import { niceTicks, useQuiet, useWidth } from '../../../shared/lib'
+import { Card, ChartTip, HOVER_FILL, LegendKey, type Tip, BAND_FILL } from '../../../shared/ui'
 
 const HEIGHT = 240
 const PAD = { above: 16, right: 16, bottom: 26, left: 40 }
@@ -61,6 +61,7 @@ const hoursOf = (byCalendar: Record<string, number>, ids: string[]) =>
 
 /** Planned hours of every week, split by calendar or by label, against the weekly budget. */
 export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: Props) {
+  const quiet = useQuiet()
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
   const [hover, setHover] = useState<number | null>(null)
@@ -82,7 +83,19 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
   const center = (i: number) => PAD.left + band * (i + 0.5)
   const every = Math.max(1, Math.ceil(weeks.length / Math.max(1, Math.floor(plotW / 64))))
 
-  const over = weeks.filter((week) => week.planned > budget && (now === null || week.monday + 7 * DAY > now))
+  const rooms = weeks.map((week) => weekBudget(plan, week.monday))
+  const budgetLine = rooms
+    .map((room, i) => `${i ? 'V' : `M${PAD.left},`}${y(room)}H${PAD.left + band * (i + 1)}`)
+    .join('')
+
+  const over = weeks.filter(
+    (week) => week.planned > weekBudget(plan, week.monday) && (now === null || week.monday + 7 * DAY > now),
+  )
+
+  const overText = (week: { monday: number; planned: number }) => {
+    const { capacity, reasons } = weekFigures(plan, week.monday)
+    return `${span(week.monday)} · ${m.dash_over_week({ hours: fmtHours(week.planned), capacity: fmtCapacity(capacity, reasons) })}`
+  }
 
   const hovered = hover === null ? null : weeks[hover]
   const tip: Tip | null =
@@ -94,10 +107,14 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
           rows: [
             ...calendars.flatMap((c) => {
               const hours = hoursOf(hovered.byCalendar, c.ids)
-              return hours ? [{ color: c.color, label: c.name, value: fmtHours(hours) }] : []
+              return hours ? [{ color: c.color, course: true, label: c.name, value: fmtHours(hours) }] : []
             }),
             { label: m.dash_planned(), value: fmtHours(hovered.planned) },
             { label: m.dash_done(), value: fmtHours(hovered.done) },
+            {
+              label: m.dash_budget_label(),
+              value: fmtCapacity(weekBudget(plan, hovered.monday), weekFigures(plan, hovered.monday).reasons),
+            },
           ],
         }
 
@@ -109,7 +126,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
       aside={
         <span className="flex min-w-0 flex-wrap gap-x-3.5 gap-y-1">
           {calendars.map((c) => (
-            <LegendKey key={c.key} color={c.color} label={c.name} />
+            <LegendKey key={c.key} color={c.color} course label={c.name} />
           ))}
         </span>
       }
@@ -120,7 +137,12 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
             {ticks.map((tick) => (
               <g key={tick}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} stroke="var(--line-soft)" />
-                <text x={PAD.left - 8} y={y(tick) + 4} textAnchor="end" className="fill-muted text-[11px] tabular-nums">
+                <text
+                  x={PAD.left - 8}
+                  y={y(tick) + 4}
+                  textAnchor="end"
+                  className="fill-muted text-[0.75rem] tabular-nums"
+                >
                   {tick}
                 </text>
               </g>
@@ -135,7 +157,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
               return (
                 <g key={week.monday}>
                   {hover === i && (
-                    <rect x={PAD.left + band * i} y={PAD.above} width={band} height={plotH} fill="var(--surface-2)" />
+                    <rect x={PAD.left + band * i} y={PAD.above} width={band} height={plotH} fill={BAND_FILL} />
                   )}
                   {segments.map(({ calendar: c, hours }, index) => {
                     const bottom = y(from)
@@ -147,7 +169,8 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
                     return (
                       <path
                         key={c.key}
-                        fill={c.color}
+                        className="fill-cal"
+                        style={calendarColor(c.color)}
                         // Rounded at the data end only; the baseline side stays square.
                         d={`M${left},${bottom}V${bottom - height + r}q0,${-r} ${r},${-r}h${bar - 2 * r}q${r},0 ${r},${r}V${bottom}Z`}
                       />
@@ -158,7 +181,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
                       x={center(i)}
                       y={HEIGHT - 6}
                       textAnchor="middle"
-                      className={`text-[11px] ${current ? 'fill-ink font-semibold' : 'fill-muted'}`}
+                      className={`text-[0.75rem] ${current ? 'fill-ink font-semibold' : 'fill-muted'}`}
                     >
                       {fmtShort(week.monday)}
                     </text>
@@ -176,8 +199,9 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
                 </g>
               )
             })}
-            <line x1={PAD.left} x2={width - PAD.right} y1={y(budget)} y2={y(budget)} stroke="var(--today)" />
-            <text x={width - PAD.right} y={y(budget) - 5} textAnchor="end" className="fill-muted text-[11px]">
+            {/* A week with weekdays off holds less, so the line steps down over it (RB-budget). */}
+            <path data-budget d={budgetLine} fill="none" stroke={quiet ? 'var(--muted)' : 'var(--today)'} />
+            <text x={width - PAD.right} y={y(budget) - 5} textAnchor="end" className="fill-muted text-[0.75rem]">
               {m.dash_budget({ hours: fmtHours(budget) })}
             </text>
           </svg>
@@ -185,23 +209,23 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
         <ChartTip tip={tip} width={width} />
       </div>
       {over.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px]">
-          <span className="text-today-ink">{m.dash_over_weeks()}</span>
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[0.8125rem]">
+          <span className={quiet ? 'text-muted' : 'text-today-ink'}>{m.dash_over_weeks()}</span>
           {over.slice(0, NAMED).map((week) =>
             onReschedule ? (
               <button
                 key={week.monday}
                 type="button"
-                className={`rounded-md border border-line px-2 py-0.5 tabular-nums transition-colors duration-100 hover:border-focus ${HOVER_FILL}`}
+                className={`hit rounded-md border border-line px-2 py-0.5 tabular-nums transition-colors duration-100 hover:border-focus ${HOVER_FILL}`}
                 aria-label={m.reschedule_week({ week: span(week.monday) })}
                 data-tip={m.reschedule_week({ week: span(week.monday) })}
                 onClick={() => onReschedule(week.monday)}
               >
-                {span(week.monday)} · {fmtHours(week.planned)}
+                {overText(week)}
               </button>
             ) : (
               <span key={week.monday} className="tabular-nums">
-                {span(week.monday)} · {fmtHours(week.planned)}
+                {overText(week)}
               </span>
             ),
           )}

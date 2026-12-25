@@ -1,4 +1,4 @@
-import { fmtDay } from '@lc/i18n/format'
+import { fmtDay, fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   addDays,
@@ -9,6 +9,8 @@ import {
   deadlineOf,
   emptyHistory,
   emptyTrash,
+  entryOfUid,
+  foldTo,
   historyEdits,
   historyView,
   isSession,
@@ -26,11 +28,21 @@ import {
   type PlanView,
 } from '@lc/plan-domain'
 import { fixturePlan, fixtureWeek } from '@lc/plan-domain/fixtures'
-import { calendarLanes, lanesRange } from '@lc/plan-domain/insights'
+import { calendarLanes, lanesRange, whatIfReport, whatIfScenario, type WhatIfLever } from '@lc/plan-domain/insights'
 import { previewUpdate } from '@lc/plan-domain/protocol'
 import { rebalanceChange, type RebalanceRequest, type RebalanceResult } from '@lc/plan-domain/rebalance'
 import { AppBar } from '@lc/ui'
-import { clearIconsOnly, fakeFullscreen } from '@lc/ui/testing'
+import {
+  asRead,
+  changedInThisTheme,
+  clearIconsOnly,
+  dateTimeField,
+  describeElement,
+  elementsPainting,
+  fakeFullscreen,
+  paintingStored,
+  typeDateTime,
+} from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useMemo, useState, type ComponentProps } from 'react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -46,12 +58,17 @@ const later = (local: string) => toLocalString(parseLocal(local) + weeks * 7 * D
 const plan: Plan = {
   ...fixturePlan,
   meta: { ...fixturePlan.meta, planEnd: addDays(fixturePlan.meta.planEnd, weeks * 7) },
-  events: fixturePlan.events.map((e) => ({
-    ...e,
-    start: later(e.start),
-    end: later(e.end),
-    ...(e.skip ? { skip: e.skip.map((day) => addDays(day, weeks * 7)) } : {}),
-  })),
+  events: fixturePlan.events.map((e) =>
+    // An event that shows a day set apart stays with `meta.days`: moved, every preview would put it back.
+    entryOfUid(e.uid) !== null
+      ? e
+      : {
+          ...e,
+          start: later(e.start),
+          end: later(e.end),
+          ...(e.skip ? { skip: e.skip.map((day) => addDays(day, weeks * 7)) } : {}),
+        },
+  ),
 }
 
 const hiddenCalendar = plan.calendars.find((c) => plan.events.some((e) => e.calendar === c.id))
@@ -149,6 +166,33 @@ function Host(props: ComponentProps<typeof TimelinePage>) {
     <TimelinePage
       {...props}
       view={view}
+      planAt={async (point) => applyEdits(base, historyEdits(travel(history, point))).plan}
+      whatIf={
+        props.whatIf && {
+          explore: async (levers) => {
+            const scenario = whatIfScenario(view.plan, levers, now)
+            return {
+              report: whatIfReport(view.plan, scenario.after, levers, now),
+              left: scenario.left,
+              changes: scenario.changes,
+              after: scenario.after,
+              over: String(history.cursor),
+            }
+          },
+          // As the server keeps one: the changes in order, folded into one step.
+          keep: async (levers, name, over) => {
+            await props.whatIf?.keep(levers, name, over)
+            const { changes } = whatIfScenario(view.plan, levers, now)
+            setHistory((prev) => {
+              const stored = changes.reduce((steps, change) => {
+                const before = historyEdits(steps)
+                return recordChange(steps, applyEdits(base, before).plan, change, applyChange(base, before, change))
+              }, prev)
+              return foldTo(stored, prev.cursor)
+            })
+          },
+        }
+      }
       expanded={expanded}
       onExpandedChange={(next) => {
         props.onExpandedChange?.(next)
@@ -180,11 +224,15 @@ const meta = {
     onChangeAll: fn(async () => {}),
     onTravel: fn(async () => {}),
     onExpandedChange: fn(),
+    whatIf: { explore: fn(), keep: fn() },
     rebalance: fn(async (_plan: Plan, request: RebalanceRequest) => resultFor(request.calendar, 1)),
   },
   argTypes: { view: { control: false } },
   // The zoom is remembered per browser: every story starts from the whole plan.
-  beforeEach: () => localStorage.removeItem('learning-curve:timeline-zoom'),
+  beforeEach: () => {
+    localStorage.removeItem('learning-curve:timeline-zoom')
+    sessionStorage.removeItem('learning-curve:what-if')
+  },
   render: (args) => <Host {...args} />,
 } satisfies Meta<typeof TimelinePage>
 
@@ -277,9 +325,7 @@ export const PlannedFinishFromThePanel: Story = {
   play: async ({ args, canvasElement }) => {
     await select(canvasElement, LLM)
     const day = addDays(today, 120)
-    await fireEvent.change(panel(canvasElement).getByLabelText(m.timeline_row_planned_finish()), {
-      target: { value: day },
-    })
+    await typeDateTime(dateTimeField(document.body, m.timeline_row_planned_finish()), day)
     await expect(
       await panel(canvasElement).findByText(fmtDay(parseLocal(`${day}T00:00`)), { exact: false }),
     ).toBeVisible()
@@ -288,6 +334,25 @@ export const PlannedFinishFromThePanel: Story = {
     await userEvent.click(apply)
     await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledTimes(1))
     await expect(args.onChangeAll).toHaveBeenCalledWith([{ type: 'calendar.finish', id: 'hfllm', day }])
+  },
+}
+
+/**
+ * A deadline is made an exam in the course panel: the draft shows the two dates, the exam as a square on the lane and
+ * the day its material must end before as a tick; Apply stores it as one step.
+ */
+export const DeadlineMadeAnExam: Story = {
+  play: async ({ args, canvasElement }) => {
+    await select(canvasElement, CERTS)
+    await userEvent.selectOptions(panel(canvasElement).getByLabelText(m.exam_kind_label()), 'exam')
+    await expect(await panel(canvasElement).findByText(m.exam_material_row())).toBeVisible()
+    await waitFor(() => expect(canvasElement.querySelector('[data-deadline][data-exam]')).not.toBeNull())
+    await expect(canvasElement.querySelector('[data-material-by]')).not.toBeNull()
+    const apply = await applyButton(canvasElement)
+    await waitFor(() => expect(apply).toBeEnabled())
+    await userEvent.click(apply)
+    await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledTimes(1))
+    await expect(args.onChangeAll).toHaveBeenCalledWith([{ type: 'calendar.exam', id: 'certs', exam: {} }])
   },
 }
 
@@ -349,26 +414,31 @@ export const AFailedRebalanceBlocksApply: Story = {
 
 const slow = heldSolver()
 
+/** The last call the solver got for a finish on `day`: a date typed part by part asks for the dates on the way too */
+const askedFor = (day: string) =>
+  slow.rebalance.mock.calls.findLastIndex(([, request]) => request.deadline === addDays(day, 1))
+
 /** An answer to a finish day that was changed since is dropped: the draft keeps the newer answer. */
 export const StaleAnswerIsDropped: Story = {
   args: { rebalance: slow.rebalance },
   play: async ({ args, canvasElement }) => {
     slow.reset()
     await select(canvasElement, LLM)
-    const finish = panel(canvasElement).getByLabelText(m.reschedule_finish_by())
-    await fireEvent.change(finish, { target: { value: addDays(today, 40) } })
-    await waitFor(() => expect(slow.rebalance).toHaveBeenCalledTimes(1))
-    await fireEvent.change(finish, { target: { value: addDays(today, 50) } })
-    await waitFor(() => expect(slow.rebalance).toHaveBeenCalledTimes(2))
-    const newer = resultFor('hfllm', 2)
-    slow.answer(1, newer)
-    slow.answer(0, resultFor('hfllm', 1))
+    const finish = dateTimeField(document.body, m.reschedule_finish_by())
+    const [older, newer] = [addDays(today, 40), addDays(today, 50)]
+    await typeDateTime(finish, older)
+    await waitFor(() => expect(askedFor(older)).toBeGreaterThanOrEqual(0))
+    await typeDateTime(finish, newer)
+    await waitFor(() => expect(askedFor(newer)).toBeGreaterThan(askedFor(older)))
+    const answer = resultFor('hfllm', 2)
+    slow.answer(askedFor(newer), answer)
+    slow.answer(askedFor(older), resultFor('hfllm', 1))
     await pause(50)
     const apply = await applyButton(canvasElement)
     await waitFor(() => expect(apply).toBeEnabled())
     await userEvent.click(apply)
     await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledTimes(1))
-    await expect(args.onChangeAll).toHaveBeenCalledWith([rebalanceChange(newer, 'hfllm')])
+    await expect(args.onChangeAll).toHaveBeenCalledWith([rebalanceChange(answer, 'hfllm')])
   },
 }
 
@@ -380,9 +450,7 @@ export const TwoCoursesInOrder: Story = {
   play: async ({ args, canvasElement }) => {
     const deadline = addDays(deadlineOf(plan, 'certs') ?? today, 7)
     await select(canvasElement, CERTS)
-    await fireEvent.change(panel(canvasElement).getByLabelText(m.reschedule_deadline()), {
-      target: { value: deadline },
-    })
+    await typeDateTime(dateTimeField(document.body, m.reschedule_deadline()), deadline)
     await select(canvasElement, LLM)
     await laterWeek(canvasElement)
     const moved = deadlineChange(plan, 'certs', deadline)
@@ -398,7 +466,9 @@ export const TwoCoursesInOrder: Story = {
     const review = await within(canvasElement.ownerDocument.body).findByRole('dialog')
     const { diff } = previewUpdate(plan, expected)
     // The dialog grows in: its content is visible once that is over.
-    await waitFor(() => expect(within(review).getByText(m.file_changed({ count: diff.changed.length }))).toBeVisible())
+    await waitFor(() =>
+      expect(within(review).getByText(m.reschedule_list({ count: diff.changed.length }))).toBeVisible(),
+    )
     await userEvent.click(within(review).getByRole('button', { name: m.reschedule_apply() }))
     await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledTimes(1))
     await expect(args.onChangeAll).toHaveBeenCalledWith(expected)
@@ -514,6 +584,45 @@ export const ReadOnly: Story = {
   },
 }
 
+/**
+ * A course over has its place on the page (LIFE-logbook, LIFE-fold): the finished one is written in the logbook with
+ * the time it took against its estimate, a course set aside goes under a disclosure that is shut, and picking it up
+ * puts it back on its lane.
+ */
+export const TheLogbookAndTheSetAside: Story = {
+  args: {
+    view: viewOf(
+      {
+        ...plan,
+        events: plan.events.map((e) =>
+          e.calendar === 'hfagents' && isSession(e)
+            ? { ...e, done: true, actual: (parseLocal(e.end) - parseLocal(e.start)) / 60_000 + 15 }
+            : e,
+        ),
+      },
+      'owner',
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const book = within(await canvas.findByRole('region', { name: m.logbook_title() }))
+    await expect(book.getByText(/AI Agents/)).toBeVisible()
+    await expect(book.queryByText(m.logbook_empty())).toBeNull()
+    await expect(canvas.queryByText(m.aside_note())).toBeNull()
+
+    await select(canvasElement, LLM)
+    await userEvent.click(panel(canvasElement).getByRole('button', { name: m.aside_course() }))
+    const folded = await canvas.findByText(m.aside_title({ count: 1 }))
+    await expect(folded.closest('details')?.open).toBe(false)
+    await userEvent.click(folded)
+    await userEvent.click(
+      canvas.getByRole('button', { name: m.aside_pick_up_for({ name: 'Hugging Face: LLM Course' }) }),
+    )
+    await waitFor(() => expect(canvas.queryByText(m.aside_title({ count: 1 }))).toBeNull())
+    await expect(within(await chart(canvasElement)).getByRole('button', { name: LLM })).toBeVisible()
+  },
+}
+
 /** With nothing ahead in any course the page says so instead of an empty chart. */
 export const NoCourses: Story = {
   args: { view: viewOf({ ...plan, events: [] }, 'owner') },
@@ -578,7 +687,7 @@ export const NoHeaderOfItsOwn: Story = {
     const page = within(canvasElement)
     const region = await chart(canvasElement)
     await expect(page.queryByRole('banner')).toBeNull()
-    await expect(page.getByRole('heading', { level: 1, name: m.timeline() })).toBeInTheDocument()
+    await expect(page.getByRole('heading', { level: 1, name: m.nav_courses() })).toBeInTheDocument()
     await expect(page.queryByRole('button', { name: m.expand() })).toBeNull()
     await expect(page.queryByRole('button', { name: m.fullscreen() })).toBeNull()
     // 1240 px of page, 20 px of it padding, in the middle of the room the page has: the window less its scrollbar's.
@@ -689,10 +798,7 @@ export const ExpandAndFullScreenByKeys: Story = {
 
 /** How the page works is a help mark in the chart's own row, shown with the other marks. */
 export const HowItWorksIsAHelpMark: Story = {
-  beforeEach: () => {
-    localStorage.setItem('lc-help', '1')
-    return () => localStorage.removeItem('lc-help')
-  },
+  parameters: { help: true },
   play: async ({ canvasElement }) => {
     const region = within(await chart(canvasElement))
     await expect(region.getByRole('button', { name: m.help_timeline_title() })).toBeVisible()
@@ -766,7 +872,7 @@ export const RemoveDeadline: Story = {
   play: async ({ args, canvasElement }) => {
     await select(canvasElement, CERTS)
     await userEvent.click(panel(canvasElement).getByRole('button', { name: m.timeline_remove_deadline() }))
-    await waitFor(() => expect(panel(canvasElement).getByLabelText(m.reschedule_deadline())).toHaveValue(''))
+    await waitFor(() => expect(dateTimeField(document.body, m.reschedule_deadline())).toHaveAttribute('data-value', ''))
     await applyDraft(canvasElement)
     await waitFor(() => expect(args.onChangeAll).toHaveBeenCalledWith([{ type: 'event.remove', uid: certsMilestone }]))
   },
@@ -776,11 +882,11 @@ export const RemoveDeadline: Story = {
 export const StartOnADay: Story = {
   play: async ({ args, canvasElement }) => {
     await select(canvasElement, LLM)
-    const field = panel(canvasElement).getByLabelText(m.timeline_start_on())
+    const field = dateTimeField(document.body, m.timeline_start_on())
     const resume = ahead('hfllm').at(0)?.start.slice(0, 10) ?? today
-    await expect(field).toHaveValue(resume)
-    await fireEvent.change(field, { target: { value: addDays(resume, 21) } })
-    await waitFor(() => expect(field).toHaveValue(addDays(resume, 21)))
+    await expect(field).toHaveAttribute('data-value', resume)
+    await typeDateTime(field, addDays(resume, 21))
+    await waitFor(() => expect(field).toHaveAttribute('data-value', addDays(resume, 21)))
     await applyDraft(canvasElement)
     await waitFor(() =>
       expect(args.onChangeAll).toHaveBeenCalledWith([
@@ -860,12 +966,8 @@ export const StartHandleKeepsTheFinish: Story = {
 export const StartAndFinishTogether: Story = {
   play: async ({ args, canvasElement }) => {
     await select(canvasElement, LLM)
-    await fireEvent.change(panel(canvasElement).getByLabelText(m.reschedule_finish_by()), {
-      target: { value: addDays(llmLast, 7) },
-    })
-    await fireEvent.change(panel(canvasElement).getByLabelText(m.timeline_start_on()), {
-      target: { value: addDays(llmResume, 10) },
-    })
+    await typeDateTime(dateTimeField(document.body, m.reschedule_finish_by()), addDays(llmLast, 7))
+    await typeDateTime(dateTimeField(document.body, m.timeline_start_on()), addDays(llmResume, 10))
     await waitFor(() =>
       expect(args.rebalance).toHaveBeenLastCalledWith(
         expect.anything(),
@@ -908,5 +1010,211 @@ export const LoadFollowsTheDraft: Story = {
     await select(canvasElement, CERTS)
     await laterWeek(canvasElement)
     await waitFor(() => expect(row.querySelectorAll('[data-was]').length).toBeGreaterThan(0))
+  },
+}
+
+/** No lane, mark or legend paints a calendar's stored colour as it is, in the theme in use. */
+export const NoMarkPaintsTheStoredColour: Story = {
+  render: (args) => {
+    const color = changedInThisTheme()
+    const recoloured = { ...args.view.plan, calendars: args.view.plan.calendars.map((c) => ({ ...c, color })) }
+    return <Host {...args} view={{ ...args.view, plan: recoloured }} />
+  },
+  play: async ({ canvasElement }) => {
+    await chart(canvasElement)
+    await expect(paintingStored(canvasElement, changedInThisTheme())).toEqual([])
+  },
+}
+
+/** On the timeline too, every element painted red is a mark of now, late or missed (`data-red`). */
+export const RedOnlyForNowLateAndMissed: Story = {
+  play: async ({ canvasElement }) => {
+    await chart(canvasElement)
+    const strays = elementsPainting(canvasElement, ['var(--today)', 'var(--today-ink)']).filter(
+      // An error or a warning is late's: it says something must be done.
+      (el) => !el.closest('[data-red="now"], [data-red="late"], [data-red="missed"], [role="alert"]'),
+    )
+    await expect(strays.map(describeElement)).toEqual([])
+  },
+}
+
+/**
+ * Under the timeline: how many sessions each course with a deadline can still lose, and which course goes first. The
+ * courses are added and set up from here too, until a draft stands over the plan.
+ */
+export const TheCoursesAreSetUpHere: Story = {
+  play: async ({ canvasElement, args }) => {
+    const page = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    const room = await page.findByRole('region', { name: m.cushion_title() })
+    await expect(within(room).getByText(/Gemini Certs/)).toBeVisible()
+    const queue = within(page.getByRole('region', { name: m.queue_title() }))
+    const [down] = queue.getAllByRole('button', { name: /↓|ниже|down|abajo/i })
+    if (!down) throw new Error('The queue has no button')
+    await userEvent.click(down)
+    await waitFor(() =>
+      expect(args.onChangeAll).toHaveBeenLastCalledWith([expect.objectContaining({ type: 'queue.order' })]),
+    )
+    await userEvent.click(page.getByRole('button', { name: m.courses_manage() }))
+    // A dialog grows in: it is visible once that is over.
+    await waitFor(() => expect(body.getByRole('dialog', { name: m.calendars() })).toBeVisible())
+    const [close] = within(body.getByRole('dialog', { name: m.calendars() })).getAllByRole('button', {
+      name: m.close(),
+    })
+    if (!close) throw new Error('The dialog has no way out')
+    await userEvent.click(close)
+    await waitFor(() => expect(body.queryByRole('dialog', { name: m.calendars() })).toBeNull())
+    await userEvent.click(page.getByRole('button', { name: m.new_course() }))
+    await waitFor(() => expect(body.getByRole('dialog', { name: m.new_course() })).toBeVisible())
+  },
+}
+
+const bars = (canvas: HTMLElement) =>
+  [...canvas.querySelectorAll<HTMLElement>('[data-bar]')].map((bar) => bar.style.left).join()
+
+/**
+ * Replay scrubs the plan back through its steps: each point draws the courses as they stood then, nothing is undone
+ * by looking, and leaving returns to the plan as it is (HIS-replay-reads).
+ */
+export const ReplayScrubsThePlanBack: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    for (let step = 0; step < 2; step += 1) {
+      await select(canvasElement, LLM)
+      await laterWeek(canvasElement)
+      const apply = await applyButton(canvasElement)
+      await waitFor(() => expect(apply).toBeEnabled())
+      await userEvent.click(apply)
+      await waitFor(() => expect(draftBar(canvasElement)).toBeNull())
+    }
+    const present = bars(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: m.replay_open() }))
+    const slider = await canvas.findByRole('slider', { name: m.replay_slider() })
+    await expect(slider).toHaveAttribute('max', '2')
+    await fireEvent.change(slider, { target: { value: '0' } })
+    await expect(await canvas.findByText(m.replay_point({ point: 0, count: 2 }), { exact: false })).toBeVisible()
+    await waitFor(() => expect(bars(canvasElement)).not.toBe(present))
+    await fireEvent.change(slider, { target: { value: '2' } })
+    await waitFor(() => expect(bars(canvasElement)).toBe(present))
+    await expect(args.onTravel).not.toHaveBeenCalled()
+    await userEvent.click(canvas.getByRole('button', { name: m.replay_back() }))
+    await expect(canvas.queryByRole('slider', { name: m.replay_slider() })).toBeNull()
+    await expect(bars(canvasElement)).toBe(present)
+  },
+}
+
+/** A history of fewer than two changes says so in one line, with no slider. */
+export const ReplayOfAShortHistory: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: m.replay_open() }))
+    await expect(await canvas.findByText(m.replay_short())).toBeVisible()
+    await expect(canvas.queryByRole('slider')).toBeNull()
+  },
+}
+
+/** A press of the add list puts a lever of that kind in the panel: its default, one line of its own controls. */
+async function addLever(region: HTMLElement, kind: WhatIfLever['kind']) {
+  await userEvent.selectOptions(within(region).getByRole('combobox', { name: m.whatif_add() }), kind)
+}
+
+/**
+ * What if reads every course's finish now and if the levers were kept, on a press of Show and never while typing; Leave
+ * stores nothing, and Keep stores the whole as one step that one Undo takes back (WIF-dates, WIF-cost, WIF-leave,
+ * WIF-keep, WIF-chart).
+ */
+export const WhatIfShowsDatesThenKeepsOneStep: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    const stored = bars(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: m.whatif_open() }))
+    const region = await canvas.findByRole('region', { name: m.whatif_title() })
+    const what = within(region)
+    // The panel opens with one lever; a second is added from the list, and nothing is worked out yet.
+    await addLever(region, 'off')
+    await expect(within(what.getByRole('list', { name: m.whatif_levers() })).getAllByRole('listitem')).toHaveLength(2)
+    // The levers wait in this tab's session storage, and only there (WIF-session).
+    await expect(sessionStorage.getItem('learning-curve:what-if')).toContain('"off"')
+    await expect(what.queryByRole('table')).toBeNull()
+    await expect(args.whatIf?.explore).not.toHaveBeenCalled()
+
+    await userEvent.click(what.getByRole('button', { name: m.whatif_show() }))
+    const table = await what.findByRole('table', { name: m.whatif_table() })
+    const rows = within(table).getAllByRole('row').slice(1)
+    await expect(rows.length).toBeGreaterThan(0)
+    // Some course ends later, and the days between are told in words.
+    await expect(table).toHaveTextContent(/\d/)
+    await expect(what.getByRole('button', { name: m.whatif_keep() })).toBeEnabled()
+    // The chart draws the scenario's plan, and the switch flips it back to the plan as it is, on the same scale.
+    const then = bars(canvasElement)
+    await userEvent.click(what.getByRole('button', { name: m.whatif_flip_now() }))
+    await waitFor(() => expect(bars(canvasElement)).not.toBe(then))
+    await userEvent.click(what.getByRole('button', { name: m.whatif_flip_then() }))
+    await waitFor(() => expect(bars(canvasElement)).toBe(then))
+
+    // Editing a lever marks the table old and holds Keep until the next press of Show.
+    const hours = what.getByRole('spinbutton', { name: m.whatif_hours() })
+    await userEvent.clear(hours)
+    await userEvent.type(hours, '6')
+    await expect(await what.findByText(m.whatif_old())).toBeVisible()
+    await expect(what.getByRole('button', { name: m.whatif_keep() })).toBeDisabled()
+
+    // Leave stores nothing and brings the page back as it was.
+    await userEvent.click(what.getByRole('button', { name: m.whatif_leave() }))
+    await expect(canvas.queryByRole('region', { name: m.whatif_title() })).toBeNull()
+    await expect(sessionStorage.getItem('learning-curve:what-if')).toBeNull()
+    await expect(args.onChangeAll).not.toHaveBeenCalled()
+    await expect(args.whatIf?.keep).not.toHaveBeenCalled()
+    await expect(bars(canvasElement)).toBe(stored)
+
+    // Open again, show, keep: one step, named, and one Undo takes it back.
+    await userEvent.click(canvas.getByRole('button', { name: m.whatif_open() }))
+    const again = within(await canvas.findByRole('region', { name: m.whatif_title() }))
+    // A budget is one number: once there is an hours lever, the list does not offer another, and says what it is read against.
+    await expect(again.getByRole('option', { name: m.whatif_hours() })).toBeDisabled()
+    await expect(
+      again.getByText(asRead(m.whatif_hours_now({ hours: fmtHours(plan.meta.weeklyBudgetHours) }))),
+    ).toBeVisible()
+    await userEvent.click(again.getByRole('button', { name: m.whatif_show() }))
+    await again.findByRole('table', { name: m.whatif_table() })
+    await userEvent.click(again.getByRole('button', { name: m.whatif_keep() }))
+    await waitFor(() => expect(args.whatIf?.keep).toHaveBeenCalledTimes(1))
+    await expect(args.whatIf?.keep).toHaveBeenCalledWith(
+      [expect.objectContaining({ kind: 'hours' })],
+      expect.stringContaining(m.whatif_name({ changes: '' })),
+      expect.any(String),
+    )
+    await expect(canvas.queryByRole('region', { name: m.whatif_title() })).toBeNull()
+    await userEvent.click(await canvas.findByRole('button', { name: m.undo() }))
+    await waitFor(() => expect(args.onTravel).toHaveBeenCalledWith(0))
+  },
+}
+
+/** With quiet mode on the table keeps the finish dates and the days between, and has no column about dates or chances. */
+export const WhatIfInQuietModeShowsDatesOnly: Story = {
+  args: { view: viewOf({ ...plan, meta: { ...plan.meta, quiet: true } }, 'owner') },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: m.whatif_open() }))
+    const region = await canvas.findByRole('region', { name: m.whatif_title() })
+    const what = within(region)
+    await userEvent.click(what.getByRole('button', { name: m.whatif_show() }))
+    const table = await what.findByRole('table', { name: m.whatif_table() })
+    await expect(within(table).getByRole('columnheader', { name: m.whatif_col_shift() })).toBeVisible()
+    await expect(within(table).queryByRole('columnheader', { name: m.whatif_col_date() })).toBeNull()
+    await expect(within(table).queryByRole('columnheader', { name: m.whatif_col_chance() })).toBeNull()
+  },
+}
+
+/** Levers a link hands over (the forecast's advice) open the panel and are worked out at once; a lever kept in the tab comes back after a reload (WIF-advice, WIF-session). */
+export const WhatIfOpensFromAHandOver: Story = {
+  args: { whatIfHandOver: { kind: 'aside', calendar: 'hfllm' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const region = await canvas.findByRole('region', { name: m.whatif_title() })
+    const what = within(region)
+    await expect(what.getByRole('combobox', { name: m.whatif_course() })).toHaveValue('hfllm')
+    const table = await what.findByRole('table', { name: m.whatif_table() })
+    await expect(within(table).getByText(m.whatif_aside_row())).toBeVisible()
   },
 }

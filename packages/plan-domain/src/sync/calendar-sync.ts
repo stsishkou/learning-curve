@@ -2,17 +2,20 @@
 // after a change, and what a person's edit there means for the plan. Each app's own format is in its module
 // (`google-sync.ts`, `outlook-sync.ts`). The plan stays the source of truth: an edit made in a calendar app reaches it
 // as a change, like one made in the planner, and Undo takes it back.
+import { awayMarkOf, type AwayMark } from '../core/away'
 import { parseChange, type PlanChange } from '../core/changes'
 import { titleInside, titleOutside } from '../core/course-title'
 import { parseLocal, toLocalString, ymd } from '../core/dates'
+import type { AwaySwitches } from '../core/days'
 import type { EventPatch } from '../core/edits'
 import { skipDay } from '../core/occurrence-changes'
 import { allDaySpan } from '../core/occurrences'
 import { isDone } from '../core/progress'
 import { hashText } from '../core/revisions'
-import type { Plan, PlanCalendar, PlanEvent } from '../core/types'
+import type { Plan, PlanCalendar, PlanEvent, PlanMeta } from '../core/types'
 import { tookNote } from '../ics/ics'
 import { previewUpdate } from '../protocol/update'
+import { LEGACY_CHOICES, modeOf, parseSyncChoices, type SyncChoices } from './choices'
 
 const DONE = '✓ '
 
@@ -31,10 +34,15 @@ export interface Written {
   free: boolean
   /** For a repeating event: its weekly rule and the days it skips */
   repeat?: { rule: string; skip: string[] } | undefined
+  /** For time away: its category, and the planner's switches that go only into the app's private fields */
+  away?: AwayMark | undefined
 }
 
 /** With the `plan`, a session's summary opens with its course: the other calendar does not show ours beside it. */
-export function writtenOf(event: PlanEvent, plan?: Pick<Plan, 'calendars'>): Written {
+export function writtenOf(
+  event: PlanEvent,
+  plan?: Pick<Plan, 'calendars'> & { meta?: Pick<PlanMeta, 'away'> },
+): Written {
   const done = event.done === true
   const day = event.start.slice(0, 10)
   const title = titleOutside(
@@ -50,6 +58,8 @@ export function writtenOf(event: PlanEvent, plan?: Pick<Plan, 'calendars'>): Wri
     free: done || event.availability === 'free',
   }
   if (event.rrule) written.repeat = { rule: event.rrule, skip: event.skip ?? [] }
+  const away = awayMarkOf(event, plan?.meta?.away)
+  if (away) written.away = away
   return written
 }
 
@@ -111,11 +121,19 @@ export interface PushPlan {
 /**
  * What has to be written to a calendar app for it to show `plan`, worked out from state rather than from the edits
  * that led there: an edit, an undo, `pnpm run plan` and a change made by a model all reach it the same way. Events
- * with an edit waiting for a decision (`frozen`) are left as they are there until the person decides.
+ * with an edit waiting for a decision (`frozen`) are left as they are there until the person decides. Only the plan
+ * calendars `choices` sends are made there; one no longer sent is dropped with its events.
  */
-export function planPush(plan: Plan, state: SyncState, frozen: ReadonlySet<string> = new Set()): PushPlan {
+export function planPush(
+  plan: Plan,
+  state: SyncState,
+  frozen: ReadonlySet<string> = new Set(),
+  choices: SyncChoices = LEGACY_CHOICES,
+): PushPlan {
   const out: PushPlan = { create: [], rename: [], insert: [], move: [], patch: [], remove: [], drop: [] }
+  const sent = new Set(plan.calendars.filter((c) => modeOf(choices, c.id) !== null).map((c) => c.id))
   for (const calendar of plan.calendars) {
+    if (!sent.has(calendar.id)) continue
     const row = state.calendars[calendar.id]
     if (!row) out.create.push(calendar)
     else if (row.summary !== calendar.name) out.rename.push({ id: row.id, summary: calendar.name })
@@ -123,6 +141,8 @@ export function planPush(plan: Plan, state: SyncState, frozen: ReadonlySet<strin
   const kept = new Set<string>()
   for (const event of plan.events) {
     kept.add(event.uid)
+    // A calendar no longer sent is dropped whole below, its events with it.
+    if (!sent.has(event.calendar)) continue
     const calendar = state.calendars[event.calendar]?.id
     if (!calendar || frozen.has(event.uid)) continue
     const written = writtenOf(event, plan)
@@ -137,8 +157,7 @@ export function planPush(plan: Plan, state: SyncState, frozen: ReadonlySet<strin
   for (const [uid, row] of Object.entries(state.events)) {
     if (!kept.has(uid) && !frozen.has(uid)) out.remove.push({ uid, row })
   }
-  const calendars = new Set(plan.calendars.map((c) => c.id))
-  out.drop = Object.keys(state.calendars).filter((id) => !calendars.has(id))
+  out.drop = Object.keys(state.calendars).filter((id) => !sent.has(id))
   return out
 }
 
@@ -157,6 +176,8 @@ export interface RemoteEvent {
   end: string | null
   /** For one repeat of a series: the day it was on before it was changed */
   day?: string | undefined
+  /** The planner's switches of time away as the app keeps them, when it does */
+  switches?: AwaySwitches | undefined
 }
 
 /** An edit made in a calendar app, as a change to the plan. */
@@ -178,7 +199,10 @@ export interface Proposal {
 export type Reading =
   /** Nothing the plan follows changed (the app's own write coming back, a colour, a reminder): note the etag */
   | { kind: 'seen'; uid: string; etag: string }
-  /** Its title was cleared, or a whole series was moved: the plan cannot take that, so its version is written back */
+  /**
+   * Its title was cleared, a whole series was moved, or it changed between timed and whole-day: the plan cannot take
+   * that, so its version is written back
+   */
   | { kind: 'reset'; uid: string; etag: string }
   | { kind: 'proposal'; proposals: Proposal[] }
   /** Nothing to note: not an event the app keeps, or a repeat that matches the plan again */
@@ -190,6 +214,11 @@ const marked = (summary: string) => summary.startsWith('✓')
 
 /** A plan wall-clock moment for a time read back: a whole day starts at midnight. */
 const wallStart = (wall: string) => (wall.length === 10 ? `${wall}T00:00` : wall)
+/**
+ * Whether an event read back changed between timed and whole-day. A patch cannot set `allDay`, so taking its times
+ * would store a bare date as a session's end, read as midnight: a session 24 hours long.
+ */
+const reshapedIn = (event: PlanEvent, start: string) => (start.length === 10) !== (event.allDay === true)
 
 /**
  * What an event read from a calendar app proposes. A ✓ typed before the title marks the session done and taking it
@@ -213,15 +242,16 @@ export function readRemote(item: RemoteEvent, plan: Plan, state: SyncState): Rea
     if (item.cancelled) return event.skip?.includes(day) ? NONE : propose(skipDay(event, day))
     const { start, end } = item
     const slot = `${day}T${event.start.slice(11, 16)}`
-    if (!start || !end || event.allDay || start === slot) return NONE
+    if (!start || !end || event.allDay || start === slot || reshapedIn(event, start)) return NONE
     return propose({ type: 'event.detach', uid, day, start, end })
   }
   if (etag === row.etag) return { kind: 'seen', uid, etag }
 
   if (item.cancelled) return propose(null)
 
-  const changes: PlanChange[] = []
   const { summary, start, end } = item
+  if (start && reshapedIn(event, start)) return { kind: 'reset', uid, etag }
+  const changes: PlanChange[] = []
   if (marked(summary) !== marked(row.summary) && marked(summary) !== (event.done === true)) {
     changes.push({ type: 'events.done', uids: [uid], done: marked(summary) })
   }
@@ -239,6 +269,12 @@ export function readRemote(item: RemoteEvent, plan: Plan, state: SyncState): Rea
     const from = wallStart(start)
     const to = event.allDay ? toLocalString(parseLocal(from) + parseLocal(event.end) - parseLocal(event.start)) : end
     if (from !== event.start || to !== event.end) Object.assign(patch, { start: from, end: to })
+  }
+  // Switches read back as they were written are no edit: only one changed in the app becomes the item's own.
+  const mark = awayMarkOf(event, plan.meta.away)
+  if (mark && item.switches) {
+    if (item.switches.dayOff !== mark.dayOff) patch.dayOff = item.switches.dayOff
+    if (item.switches.study !== mark.study) patch.study = item.switches.study
   }
   if (Object.keys(patch).length) changes.push({ type: 'event.patch', uid, patch })
   if (changes.length) return propose(...changes)
@@ -311,6 +347,10 @@ export interface CalendarSync extends SyncState {
   takenAt?: number | undefined
   /** Why the last round failed: `reconnect` when the app no longer takes the sign-in */
   error?: string | undefined
+  /** The calendar name the app already has, when that stopped the last round (`name-taken`) */
+  errorCalendar?: string | undefined
+  /** What the connection receives; absent in a part written before choices, which receives everything Two-way */
+  choices?: SyncChoices | undefined
 }
 
 /** The inbox with what one event in the app proposes now in place of what it proposed before. */
@@ -375,5 +415,7 @@ export function parseCalendarSync(value: unknown, idOf: (uid: string) => string 
     lastRound: typeof record.lastRound === 'number' ? record.lastRound : undefined,
     takenAt: typeof record.takenAt === 'number' ? record.takenAt : undefined,
     error: typeof record.error === 'string' ? record.error : undefined,
+    errorCalendar: typeof record.errorCalendar === 'string' ? record.errorCalendar : undefined,
+    choices: parseSyncChoices(record.choices),
   }
 }

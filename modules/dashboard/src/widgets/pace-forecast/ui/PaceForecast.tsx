@@ -1,4 +1,4 @@
-import { fmtDay, fmtHours, fmtRatio, fmtShort } from '@lc/i18n/format'
+import { fmtDay, fmtHours, fmtPercent, fmtRatio, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import {
   MIN_LOGGED,
@@ -11,17 +11,28 @@ import {
   type Plan,
 } from '@lc/plan-domain'
 import {
+  MIN_WEEKS,
+  ODDS_GOAL,
+  finishOdds,
   finishRange,
+  forecastAccuracy,
   forecastGap,
+  forecastPools,
   paceForecast,
   scheduleStatus,
+  weekShare,
   type FinishRange,
+  type NoRange,
+  type PaceBasis,
   type ScheduleStatus,
+  type Target,
+  type WeekShare,
 } from '@lc/plan-domain/insights'
 import { calendarColor, Dot, Hint } from '@lc/ui'
 import { useMemo, type MouseEvent } from 'react'
 
-import { Card, DATA_TABLE } from '../../../shared/ui'
+import { forecastNote, gapText, noDateLine, useQuiet } from '../../../shared/lib'
+import { Card, DATA_TABLE, CARD_ID } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -37,26 +48,75 @@ interface Props {
  * Прогноз к цели (`docs/specs/schedule.md`) for a forecast that ends on `finish`, in words: against the course's
  * deadline or planned finish, else against its own plan.
  */
-function Verdict({ gap, target }: { gap: number; target: boolean }) {
+function Verdict({ gap, target, percent }: { gap: number; target: Target | null; percent: number | null }) {
+  const quiet = useQuiet()
+  if (quiet) {
+    const plain = target
+      ? gapText(gap, target, true)
+      : gap === 0
+        ? m.forecast_on_time()
+        : gap < 0
+          ? m.forecast_quiet_after({ count: -gap })
+          : m.forecast_quiet_before({ count: gap })
+    return <span className="text-muted">{plain}</span>
+  }
   if (gap < 0) {
+    return <span className="text-today-ink">▼ {target ? gapText(gap, target) : m.forecast_late({ count: -gap })}</span>
+  }
+  // A tick or a margin is a claim the forecast's own goal must back (FO-on-time): below it the row leads with the chance.
+  if (percent !== null && percent < ODDS_GOAL * 100) {
     return (
-      <span className="text-today-ink">
-        ▼ {target ? m.gap_late({ count: -gap }) : m.forecast_late({ count: -gap })}
+      <span className="text-muted">
+        {m.forecast_chance({ percent })} ·{' '}
+        {gap === 0 ? m.forecast_median_tight() : m.forecast_median_spare({ count: gap })}
       </span>
     )
   }
+  const bare = percent === null
   if (gap > 0) {
     return (
-      <span className="text-done-ink">▲ {target ? m.gap_spare({ count: gap }) : m.forecast_early({ count: gap })}</span>
+      <span className="text-done-ink">
+        ▲ {target ? gapText(gap, target) : m.forecast_early({ count: gap })}
+        {bare && ` · ${m.forecast_by_plan()}`}
+      </span>
     )
   }
-  return <span className="text-muted">✓ {target ? m.gap_on_time() : m.forecast_on_time()}</span>
+  return (
+    <span className="text-muted">
+      ✓ {target ? gapText(0, target) : m.forecast_on_time()}
+      {bare && ` · ${m.forecast_by_plan()}`}
+    </span>
+  )
 }
 
-/** A course's pace with the logged sessions it rests on; no pace until there are enough of them. */
-function Pace({ accuracy }: { accuracy: Accuracy }) {
+/**
+ * The pool a forecast took, under its date and range (SC-forecast-pool-named); nothing for the course's own pace. The
+ * week share is one for every row, so the card says it once, under the table.
+ */
+function Basis({ basis }: { basis: PaceBasis | null }) {
+  const note = forecastNote(basis)
+  if (!note) return null
+  return (
+    <span className="block text-[0.75rem] text-muted" data-basis={basis}>
+      {note}
+    </span>
+  )
+}
+
+/** The share of its plan a week ahead gets done in every forecast of the card, said once under the table (SC-forecast-week-named). */
+function weekLine(week: WeekShare, byPlan: boolean): string {
+  if (week.basis === 'worked') return m.dash_forecast_week_worked({ share: fmtPercent(week.share), count: week.weeks })
+  if (byPlan) return m.dash_forecast_week_plan()
+  return m.dash_forecast_week_budget({ count: week.weeks, needed: MIN_WEEKS })
+}
+
+/**
+ * A course's pace with the logged sessions it rests on; no pace until there are enough of them. Its notes stand under
+ * it in the table's column, and follow it on its line where the row folds it.
+ */
+function Pace({ accuracy, inline = false }: { accuracy: Accuracy; inline?: boolean }) {
   if (!accuracy.done) return '—'
-  const note = 'block text-[12px] text-muted'
+  const note = inline ? 'text-muted before:content-["_·_"]' : 'block text-[0.75rem] text-muted'
   return (
     <>
       {accuracy.pace === null ? '—' : fmtRatio(accuracy.pace)}
@@ -71,6 +131,15 @@ function Pace({ accuracy }: { accuracy: Accuracy }) {
     </>
   )
 }
+
+/** What a pace's hours come to, no finer than its spread allows: a half hour, a whole one from ten (FO-estimate). */
+const roundedNeed = (hours: number): number => {
+  const step = hours >= 10 ? 1 : 0.5
+  return Math.round(hours / step) * step
+}
+
+/** A cell of the columns a table narrower than 560 px folds into the second line of its row (PRG-forecast-phone). */
+const WIDE_ONLY = 'hidden @min-[560px]:table-cell'
 
 /** Runs an action offered inside a help note, and closes the note it was pressed in. */
 const act = (run: () => void) => (e: MouseEvent<HTMLElement>) => {
@@ -94,6 +163,7 @@ interface HelpProps {
  * doing now with its button, so the note answers "what is this and what do I do" without another screen.
  */
 function ForecastHelp({ unlogged, logged, late, onFillTimes, onReschedule }: HelpProps) {
+  const quiet = useQuiet()
   const action = 'mt-1 block font-semibold text-focus hover:underline'
   return (
     <>
@@ -103,6 +173,7 @@ function ForecastHelp({ unlogged, logged, late, onFillTimes, onReschedule }: Hel
         <li>{m.help_forecast_legend_left()}</li>
         <li>{m.help_forecast_legend_dates()}</li>
         <li>{m.help_forecast_legend_range()}</li>
+        <li>{m.help_forecast_legend_week({ count: MIN_WEEKS })}</li>
       </ul>
       <b>{m.help_forecast_expect()}</b>
       <p>{m.help_forecast_expect_text()}</p>
@@ -117,6 +188,8 @@ function ForecastHelp({ unlogged, logged, late, onFillTimes, onReschedule }: Hel
               </button>
             )}
           </>
+        ) : late && quiet ? (
+          m.help_forecast_advice_quiet()
         ) : late ? (
           <>
             {m.help_forecast_advice_late({ name: late.name })}
@@ -141,9 +214,10 @@ function ForecastHelp({ unlogged, logged, late, onFillTimes, onReschedule }: Hel
  * sessions, and the day the rest will be finished at that pace.
  */
 export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
+  const quiet = useQuiet()
   const ranges = useMemo(
     () =>
-      new Map<string, FinishRange | null>(
+      new Map<string, FinishRange | NoRange | null>(
         now === null
           ? []
           : courseProgress(plan).map((c) => [c.calendar.id, finishRange(plan, now, { calendar: c.calendar.id })]),
@@ -152,7 +226,11 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
   )
   if (now === null) return null
   const courses = courseProgress(plan)
-  const rows = courses.map((course) => ({ course, forecast: paceForecast(plan, now, course.calendar.id) }))
+  const rows = courses.map((course) => ({
+    course,
+    forecast: paceForecast(plan, now, course.calendar.id),
+    accuracy: forecastAccuracy(plan, now, course.calendar.id),
+  }))
   const logged = rows.reduce((sum, row) => sum + row.forecast.logged, 0)
   const unlogged = plan.events.filter(doneWithoutTime).length
   const statuses = new Map<string, ScheduleStatus>(
@@ -172,9 +250,26 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
     return statuses.get(course.calendar.id)?.target?.kind === 'deadline' && gap !== null && gap < 0
   })
   const lateCourse = lateRow && { id: lateRow.course.calendar.id, name: lateRow.course.calendar.name }
+  const week = weekShare(plan, now)
+  const chances = new Map(
+    quiet ? [] : finishOdds(plan, now, { advice: false }).map((odds) => [odds.calendar, odds.percent] as const),
+  )
+  // The footer's words are a claim too: the same rule as the row's (FO-on-time).
+  const claimed = (text: string, gap: number, percent: number | null): string => {
+    if (quiet || gap < 0) return text
+    if (percent === null) return `${text} · ${m.forecast_by_plan()}`
+    if (percent >= ODDS_GOAL * 100) return text
+    return `${m.forecast_chance({ percent })} · ${gap === 0 ? m.forecast_median_tight() : m.forecast_median_spare({ count: gap })}`
+  }
+  const open = rows.some((row) => row.forecast.basis !== null)
+  // A course with work left and no date: the reason is the plan's, so the card says it once and the rows a dash.
+  const undated = (forecast: (typeof rows)[number]['forecast']) =>
+    forecast.basis !== null && forecast.planned !== null && forecast.finish === null
+  const towardsNote = towards ? forecastNote(towards.forecast.basis) : ''
 
   return (
     <Card
+      id={CARD_ID.forecast}
       title={m.dash_forecast_title()}
       hint={m.dash_forecast_hint()}
       help={
@@ -189,19 +284,31 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
         </Hint>
       }
     >
-      {!logged && <p className="mb-3 text-[13px] text-muted">{m.dash_forecast_none()}</p>}
+      {!logged && <p className="mb-3 text-[0.8125rem] text-muted">{m.dash_forecast_none()}</p>}
       {unlogged > 0 && (
-        <p className="mb-3 flex flex-wrap items-baseline gap-x-3 text-[13px] text-muted">
+        <p className="mb-3 flex flex-wrap items-baseline gap-x-3 text-[0.8125rem] text-muted">
           <span>{m.unlogged_bar({ count: unlogged })}</span>
           {onFillTimes && (
-            <button type="button" className="font-semibold text-focus hover:underline" onClick={onFillTimes}>
+            <button type="button" className="hit font-semibold text-focus hover:underline" onClick={onFillTimes}>
               {m.unlogged_fill()}
             </button>
           )}
         </p>
       )}
-      <div className="overflow-x-auto">
-        <table className={`${DATA_TABLE} min-w-[560px]`}>
+      {rows.some((row) => undated(row.forecast)) && (
+        <p className="mb-3 text-[0.8125rem] text-muted" data-no-date>
+          {noDateLine(week)}
+        </p>
+      )}
+      {/* Like a missing date, a missing range has the plan's reason: said once, and the rows keep their dates. */}
+      {rows.some((row) => !undated(row.forecast) && ranges.get(row.course.calendar.id)?.beyond) && (
+        <p className="mb-3 text-[0.8125rem] text-muted" data-no-range>
+          {m.dash_forecast_no_range_card()}
+        </p>
+      )}
+      {/* Narrower than 560 px, the pace and what is left fold under each row, so По плану and Прогноз stay in view. */}
+      <div className="@container overflow-x-auto">
+        <table className={`${DATA_TABLE} @min-[560px]:min-w-[560px]`}>
           <thead>
             <tr className="border-b border-line text-left text-muted">
               {[
@@ -211,20 +318,34 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                 m.dash_forecast_plan(),
                 m.dash_forecast_real(),
               ].map((label, i) => (
-                <th key={label} scope="col" className={`py-1.5 font-medium ${i ? 'pl-3' : 'pr-3'}`}>
+                <th
+                  key={label}
+                  scope="col"
+                  className={`py-1.5 font-medium ${i ? 'pl-3' : 'pr-3'} ${i === 1 || i === 2 ? WIDE_ONLY : ''}`}
+                >
                   {label}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody>
-            {rows.map(({ course, forecast }) => {
-              const range = ranges.get(course.calendar.id)
-              const target = statuses.get(course.calendar.id)?.target ?? null
-              const gap = gapOf(course.calendar.id, forecast.finish)
-              const late = target?.kind === 'deadline' && gap !== null && gap < 0
-              return (
-                <tr key={course.calendar.id} className="border-b border-line-soft align-top last:border-b-0">
+          {rows.map(({ course, forecast, accuracy }) => {
+            const range = ranges.get(course.calendar.id)
+            const target = statuses.get(course.calendar.id)?.target ?? null
+            const gap = gapOf(course.calendar.id, forecast.finish)
+            const late = target?.kind === 'deadline' && gap !== null && gap < 0
+            const left =
+              forecast.basis === null
+                ? m.dash_forecast_done()
+                : Math.abs(roundedNeed(forecast.needed) - forecast.remaining) < 0.05
+                  ? fmtHours(forecast.remaining)
+                  : m.dash_forecast_left_value({
+                      planned: fmtHours(forecast.remaining),
+                      needed: fmtHours(roundedNeed(forecast.needed)),
+                    })
+            // A course's two rows are one group; the second shows only where the table folds.
+            return (
+              <tbody key={course.calendar.id} className="border-b border-line-soft last:border-b-0">
+                <tr className="align-top">
                   <th
                     scope="row"
                     className="py-2 pr-3 text-left font-medium"
@@ -235,46 +356,43 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                       {course.calendar.name}
                     </span>
                   </th>
-                  <td className="py-2 pl-3">
-                    <Pace accuracy={course.accuracy} />
+                  <td className={`py-2 pl-3 ${WIDE_ONLY}`}>
+                    <Pace accuracy={accuracy} />
                   </td>
-                  <td className="py-2 pl-3">
-                    {forecast.finish === null
-                      ? m.dash_forecast_done()
-                      : Math.abs(forecast.needed - forecast.remaining) < 0.05
-                        ? fmtHours(forecast.remaining)
-                        : m.dash_forecast_left_value({
-                            planned: fmtHours(forecast.remaining),
-                            needed: fmtHours(forecast.needed),
-                          })}
-                  </td>
+                  <td className={`py-2 pl-3 ${WIDE_ONLY}`}>{left}</td>
                   <td className="py-2 pl-3">{forecast.planned === null ? '—' : fmtShort(forecast.planned)}</td>
                   <td className="py-2 pl-3">
-                    {forecast.finish === null || forecast.planned === null ? (
+                    {forecast.basis === null || forecast.planned === null || forecast.finish === null ? (
                       '—'
                     ) : (
                       <>
                         {fmtShort(forecast.finish)}
                         {gap !== null && (
-                          <span className="block text-[12px]">
-                            <Verdict gap={gap} target={target !== null} />
+                          <span className="block text-[0.75rem]">
+                            <Verdict
+                              gap={gap}
+                              target={target}
+                              percent={target?.kind === 'deadline' ? (chances.get(course.calendar.id) ?? null) : null}
+                            />
                           </span>
                         )}
-                        {range && (
-                          <span className="block text-[12px] text-muted">
-                            {m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) })}
-                            {range.scope === 'all' && ` · ${m.dash_forecast_range_all()}`}
+                        {range && !range.beyond && (
+                          <span className="block text-[0.75rem] text-muted">
+                            {range.likely === range.late
+                              ? m.dash_forecast_range_one({ date: fmtShort(range.likely) })
+                              : m.dash_forecast_range({ likely: fmtShort(range.likely), late: fmtShort(range.late) })}
                           </span>
                         )}
+                        <Basis basis={forecast.basis} />
                         {target && (
-                          <span className="mt-0.5 flex flex-wrap gap-x-2 text-[12px] text-muted">
+                          <span className="mt-0.5 flex flex-wrap gap-x-2 text-[0.75rem] text-muted">
                             {target.kind === 'deadline'
                               ? m.target_deadline({ date: fmtShort(parseLocal(`${target.day}T00:00`)) })
                               : m.target_planned({ date: fmtShort(parseLocal(`${target.day}T00:00`)) })}
                             {late && onReschedule && (
                               <button
                                 type="button"
-                                className="font-semibold text-focus hover:underline"
+                                className="hit font-semibold text-focus hover:underline"
                                 aria-label={m.reschedule_course({ name: course.calendar.name })}
                                 onClick={() => onReschedule(course.calendar.id)}
                               >
@@ -287,23 +405,41 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
                     )}
                   </td>
                 </tr>
-              )
-            })}
-          </tbody>
+                <tr className="@min-[560px]:hidden">
+                  <td colSpan={3} className="pb-2 text-[0.75rem]">
+                    <span className="text-muted">{m.dash_forecast_pace()}</span> <Pace accuracy={accuracy} inline />
+                    <span className="ml-3 inline-block">
+                      <span className="text-muted">{m.dash_forecast_left()}</span> {left}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            )
+          })}
         </table>
       </div>
-      {margin !== null && deadline !== null && (
-        <p className={`mt-3 text-[13px] ${margin < 0 ? 'text-today-ink' : 'text-muted'}`}>
+      {open && (
+        <p className="mt-3 text-[0.8125rem] text-muted" data-week={week.basis}>
+          {weekLine(week, forecastPools(plan, now).basis([]) === 'plan')}
+        </p>
+      )}
+      {deadline !== null && (margin !== null || (towards && undated(towards.forecast))) && (
+        <p
+          className={`mt-3 text-[0.8125rem] ${!quiet && margin !== null && margin < 0 ? 'text-today-ink' : 'text-muted'}`}
+        >
           {m.dash_forecast_deadline({
             name,
             date: fmtDay(deadline),
             verdict:
-              margin < 0
-                ? m.gap_late({ count: -margin })
-                : margin > 0
-                  ? m.gap_spare({ count: margin })
-                  : m.gap_on_time(),
+              margin === null || !towards
+                ? m.gap_unknown()
+                : claimed(
+                    gapText(margin, statuses.get(towards.course.calendar.id)?.target ?? null, quiet),
+                    margin,
+                    chances.get(towards.course.calendar.id) ?? null,
+                  ),
           })}
+          {towardsNote && ` · ${towardsNote}`}
         </p>
       )}
     </Card>

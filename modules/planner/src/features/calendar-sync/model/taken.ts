@@ -1,4 +1,4 @@
-import { isCalendarProvider, type HistoryStep, type HistoryView } from '@lc/plan-domain'
+import { ASSISTANT_SOURCE, type HistoryStep, type HistoryView } from '@lc/plan-domain'
 import { useEffect, useState } from 'react'
 
 const SEEN_KEY = 'learning-curve:sync-seen'
@@ -9,7 +9,7 @@ const SEEN_KEY = 'learning-curve:sync-seen'
  */
 export function takenFromApps({ steps, cursor }: HistoryView): HistoryStep[] {
   const applied = steps.slice(0, cursor)
-  const from = applied.findLastIndex((step) => !isCalendarProvider(step.source)) + 1
+  const from = applied.findLastIndex((step) => step.source === undefined || step.source === ASSISTANT_SOURCE) + 1
   return applied.slice(from)
 }
 

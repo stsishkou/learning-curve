@@ -1,11 +1,15 @@
 import { m } from '@lc/i18n/messages'
+import { HOUR, parseLocal, shownPlan, toLocalString, type Plan, type PlanEvent } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
-import { clearIconsOnly, fakeFullscreen } from '@lc/ui/testing'
+import { studyHoursOffer } from '@lc/plan-domain/insights'
+import { knowledgeMap } from '@lc/plan-domain/notes'
+import { changedInThisTheme, clearIconsOnly, fakeFullscreen, paintingStored } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { planSummary } from '../../../shared/lib'
+import { CARD_ID } from '../../../shared/ui'
 import { DashboardPage } from './DashboardPage'
 
 /** Keeps `expanded` the way the app keeps it in the URL. */
@@ -23,6 +27,22 @@ function Host(props: ComponentProps<typeof DashboardPage>) {
   )
 }
 
+const DETAIL_KEY = 'learning-curve:progress-detail'
+
+/** Keeps Подробно as the story needs it for the story's time, and the browser's own as it was after. */
+const detailIs = (open: boolean) => () => {
+  const was = localStorage.getItem(DETAIL_KEY)
+  if (open) localStorage.setItem(DETAIL_KEY, '1')
+  else localStorage.removeItem(DETAIL_KEY)
+  return () => {
+    if (was === null) localStorage.removeItem(DETAIL_KEY)
+    else localStorage.setItem(DETAIL_KEY, was)
+  }
+}
+
+/** A message told with the count 77 as a pattern for any count. */
+const counted = (phrase: string) => new RegExp(phrase.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('77', '\\d+'))
+
 const meta = {
   title: 'Dashboard/Page/DashboardPage',
   component: DashboardPage,
@@ -30,6 +50,7 @@ const meta = {
   args: { plan: fixturePlan, now: fixtureNow, onExpandedChange: fn() },
   argTypes: { plan: { control: false } },
   render: (args) => <Host {...args} />,
+  beforeEach: detailIs(true),
 } satisfies Meta<typeof DashboardPage>
 
 export default meta
@@ -42,26 +63,144 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 /**
- * From 1500 px the cards between the tiles and the weekly load stand two to a row, each pair one height; the tiles
- * keep the whole width. A narrower window keeps one column.
+ * The page opens on one plain statement of how the week stands with the course's finish, and the charts wait under
+ * Подробно, closed; opening them is remembered by the browser, and a link to a card opens them (PRG-answer, PRG-detail).
+ */
+export const OpensOnTheAnswer: Story = {
+  beforeEach: detailIs(false),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const answer = await page.findByRole('group', { name: m.dash_answer() })
+    await expect(answer).toBeVisible()
+    await expect(answer.querySelectorAll('p').length).toBeGreaterThan(1)
+    // The plan-wide distance is on its tile under Detail, never in the answer.
+    await expect(answer.textContent).not.toMatch(counted(m.gap_late({ count: 77 })))
+    await expect(answer.textContent).not.toContain(m.dash_in_hours({ hours: '' }).trim())
+    const detail = page.getByText(m.dash_detail()).closest('details')
+    await expect(detail).not.toHaveAttribute('open')
+    await expect(page.getByRole('heading', { level: 3, name: m.dash_streak() })).not.toBeVisible()
+    await userEvent.click(page.getByText(m.dash_detail()))
+    await expect(page.getByRole('heading', { level: 3, name: m.dash_streak() })).toBeVisible()
+    await expect(localStorage.getItem(DETAIL_KEY)).toBe('1')
+  },
+}
+
+/**
+ * With quiet mode on nothing on the page reads as a verdict: no lateness word, no ▲ or ▼, no red text, no Catch up, and
+ * the answer states the week's hours alone; the dates behind them stay, said as distances from the target (PRG-quiet).
+ */
+export const Quiet: Story = {
+  args: { plan: { ...fixturePlan, meta: { ...fixturePlan.meta, quiet: true } } },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await expect(await page.findByRole('group', { name: m.dash_answer() })).toHaveTextContent(/\d/)
+    const text = canvasElement.textContent
+    for (const phrase of [m.gap_late({ count: 77 }), m.forecast_late({ count: 77 })]) {
+      await expect(text).not.toMatch(counted(phrase))
+    }
+    await expect(text).not.toMatch(/[▲▼]/)
+    await expect(canvasElement.querySelectorAll('.text-today-ink')).toHaveLength(0)
+    await expect(page.queryByRole('button', { name: m.catchup() })).toBeNull()
+    const distance = [m.gap_quiet_after({ count: 77 }), m.gap_quiet_before({ count: 77 })].map(counted)
+    await expect(distance.some((pattern) => pattern.test(text)) || text.includes(m.gap_quiet_on())).toBe(true)
+  },
+}
+
+/**
+ * With the streak turned off in Settings its card is gone from Habits, the Sessions tile links to the courses instead,
+ * and the weeks card stands alone (REW-streak-off).
+ */
+export const StreakOff: Story = {
+  args: { plan: { ...fixturePlan, meta: { ...fixturePlan.meta, streak: { off: true } } } },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    await expect(await page.findByRole('heading', { level: 3, name: m.dash_outcomes() })).toBeVisible()
+    await expect(page.queryByRole('heading', { level: 3, name: m.dash_streak() })).toBeNull()
+    await expect(canvasElement.querySelector(`a[href="#${CARD_ID.streak}"]`)).toBeNull()
+  },
+}
+
+/**
+ * The weekly numbers as a table: the week on screen today is marked, and a week that has not come shows no "0 h
+ * done".
+ */
+export const DataTableMarksThisWeek: Story = {
+  play: async ({ canvasElement }) => {
+    const summary = await within(canvasElement).findByText(m.dash_table())
+    await userEvent.click(summary)
+    const table = summary.closest('details')?.querySelector('table')
+    const current = table?.querySelectorAll('tr[aria-current="date"]') ?? []
+    await expect(current).toHaveLength(1)
+    await expect(current[0]).toHaveTextContent(m.dash_today())
+    const last = table?.querySelector('tbody tr:last-child td:nth-of-type(3)')
+    await expect(last).toHaveTextContent('—')
+  },
+}
+
+/**
+ * The cards stand under four headings, each a region of its own: **Сейчас**, the tiles; **Темп и сроки**, the
+ * forecast, the burn-up, the courses, the module overruns and the sessions against the plan; **Что я знаю**, the
+ * topics by how solid they stand; **Привычки**, the streak, the weeks, the weekly load, where you study and the table
+ * of weeks. Each card is a heading a level below.
+ */
+export const SectionsUnderHeadings: Story = {
+  args: { knowledge: knowledgeMap(fixturePlan, [], fixtureNow) },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const sections = [m.dash_section_now(), m.dash_section_pace(), m.dash_section_know(), m.dash_section_habits()]
+    const titles = page.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+    await expect(titles).toEqual([fixturePlan.meta.title, ...sections])
+    const region = (name: string) => within(page.getByRole('region', { name }))
+    await expect(region(m.dash_section_now()).getByText(m.dash_progress())).toBeVisible()
+    const cards = {
+      [m.dash_section_pace()]: [
+        m.dash_odds_title(),
+        m.dash_forecast_title(),
+        m.dash_burnup(),
+        m.dash_courses(),
+        m.dash_strip_title(),
+        m.dash_trend_title(),
+      ],
+      [m.dash_section_know()]: [m.know_title()],
+      [m.dash_section_habits()]: [m.dash_streak(), m.dash_outcomes(), m.dash_weekly(), m.dash_hours_title()],
+    }
+    for (const [section, names] of Object.entries(cards)) {
+      for (const name of names) {
+        await expect(region(section).getByRole('heading', { level: 3, name })).toBeInTheDocument()
+      }
+    }
+    await expect(region(m.dash_section_pace()).getByText(m.dash_modules_title())).toBeInTheDocument()
+    await expect(region(m.dash_section_habits()).getByText(m.dash_table())).toBeInTheDocument()
+  },
+}
+
+/**
+ * From 1500 px the cards of a section stand two to a row where they pair, each pair one height; the tiles keep the
+ * whole width. A narrower window keeps one column.
  */
 export const CardsPairUpOnAWideWindow: Story = {
   globals: { viewport: { value: 'desktop', isRotated: false } },
   play: async ({ canvasElement }) => {
     const page = pageOf(canvasElement)
     const card = (title: string) => {
-      const section = within(page).getByRole('heading', { level: 2, name: title }).closest('section')
+      const section = within(page).getByRole('heading', { level: 3, name: title }).closest('section')
       if (!section) throw new Error(`No card is titled ${title}`)
       return section.getBoundingClientRect()
     }
-    const streak = card(m.dash_streak())
-    const outcomes = card(m.dash_outcomes())
-    if (window.innerWidth >= 1500) {
-      await expect(outcomes.top).toBe(streak.top)
-      await expect(outcomes.height).toBe(streak.height)
-      await expect(outcomes.left).toBeGreaterThan(streak.right)
-    } else {
-      await expect(outcomes.top).toBeGreaterThanOrEqual(streak.bottom)
+    const pairs = [
+      [m.dash_forecast_title(), m.dash_burnup()],
+      [m.dash_strip_title(), m.dash_trend_title()],
+      [m.dash_streak(), m.dash_outcomes()],
+    ]
+    for (const [first = '', second = ''] of pairs) {
+      const [left, right] = [card(first), card(second)]
+      if (window.innerWidth >= 1500) {
+        await expect(right.top, second).toBe(left.top)
+        await expect(right.height, second).toBe(left.height)
+        await expect(right.left, second).toBeGreaterThan(left.right)
+      } else {
+        await expect(right.top, second).toBeGreaterThanOrEqual(left.bottom)
+      }
     }
     const tiles = within(page).getAllByText(m.dash_progress()).at(0)?.closest('.grid')
     const padding =
@@ -175,5 +314,64 @@ export const IconsOnly: Story = {
   play: async ({ canvasElement }) => {
     const collapse = within(canvasElement).getByRole('button', { name: m.collapse() })
     await expect(within(collapse).getByText(m.collapse()).getBoundingClientRect().width).toBeLessThanOrEqual(1)
+  },
+}
+
+/** No chart, legend or tip paints a calendar's stored colour as it is, in the theme in use. */
+export const NoMarkPaintsTheStoredColour: Story = {
+  render: (args) => {
+    const color = changedInThisTheme()
+    return <Host {...args} plan={{ ...args.plan, calendars: args.plan.calendars.map((c) => ({ ...c, color })) }} />
+  },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelector('svg')).not.toBeNull())
+    await expect(paintingStored(canvasElement, changedInThisTheme())).toEqual([])
+  },
+}
+
+/** A done session the stopwatch measured from `began` in `calendar`, planned at an hour */
+const measuredIn = (calendar: string, began: string): PlanEvent => ({
+  uid: `measured-${calendar}-${began}@learning-curve`,
+  calendar,
+  title: `Measured ${began.slice(5)}`,
+  start: began,
+  end: toLocalString(parseLocal(began) + HOUR),
+  description: '',
+  kind: 'study',
+  availability: 'busy',
+  done: true,
+  measured: true,
+  began,
+  actual: 50,
+})
+const hiddenMeasured: Plan = {
+  ...fixturePlan,
+  calendars: fixturePlan.calendars.map((c) => (c.id === 'hfllm' ? { ...c, hidden: true } : c)),
+  events: [
+    ...fixturePlan.events,
+    measuredIn('certs', '2026-11-16T09:40'),
+    measuredIn('certs', '2026-11-17T20:30'),
+    measuredIn('hfllm', '2026-11-18T07:10'),
+    measuredIn('hfllm', '2026-11-19T22:00'),
+  ],
+}
+
+/**
+ * Where you study counts a hidden course's measured sessions too, as Settings does: the study windows hold every
+ * course, so the two say the same numbers while the charts leave the hidden course out.
+ */
+export const StudyHoursCountHiddenCourses: Story = {
+  args: { plan: hiddenMeasured },
+  play: async ({ canvasElement }) => {
+    const whole = studyHoursOffer(hiddenMeasured, fixtureNow)
+    await expect(whole.measured).toBeGreaterThan(studyHoursOffer(shownPlan(hiddenMeasured), fixtureNow).measured)
+    const heading = await within(canvasElement).findByRole('heading', { name: m.dash_hours_title() })
+    const card = heading.closest('section')
+    if (!card) throw new Error('No card around the heading')
+    await expect(
+      within(card).getByText(m.study_hours_outside({ outside: whole.outside, measured: whole.measured }), {
+        exact: false,
+      }),
+    ).toBeInTheDocument()
   },
 }

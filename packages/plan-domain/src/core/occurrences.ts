@@ -1,4 +1,5 @@
 import { DAY, HOUR, parseLocal, startOfDay } from './dates'
+import { isCountedRoutine, isStudy } from './kinds'
 import { repeatDays } from './recurrence'
 import type { Plan, PlanEvent } from './types'
 
@@ -51,17 +52,21 @@ const NO_CALENDARS: ReadonlySet<string> = new Set()
 
 /**
  * The busy events that share time with a slot (wall-clock ms), in every calendar: timed ones, and all-day ones on
- * the days they cover. `exceptUid` leaves the event itself out when the slot is its own. Free time blocks nothing.
+ * the days they cover. `exceptUid` leaves the event itself out when the slot is its own. Free time blocks nothing,
+ * and a day set apart is not an overlap: the day itself is away, which the rule of days off says.
  */
 export const overlapping = (plan: Plan, slot: { s: number; e: number }, exceptUid?: string): Occurrence[] =>
   occurrences(plan, slot.s, slot.e, NO_CALENDARS).filter(
-    (o) => o.uid !== exceptUid && o.availability !== 'free' && o.s < slot.e && slot.s < o.e,
+    (o) => o.uid !== exceptUid && o.availability !== 'free' && o.away === undefined && o.s < slot.e && slot.s < o.e,
   )
 
 export const durationHours = (o: Occurrence) => (o.e - o.s) / HOUR
 
-/** Study time that counts toward the weekly budget: busy, timed, not personal. */
-export const countsToBudget = (o: Occurrence) => !o.allDay && o.availability !== 'free' && o.calendar !== 'personal'
+/**
+ * What counts toward the weekly budget and the day limit: study (`isStudy`, which no repeat is) and a routine with
+ * "counts toward my weekly hours" on (`isCountedRoutine`). The one rule every sum of planned hours follows.
+ */
+export const countsToBudget = (o: Occurrence) => isStudy(o) || isCountedRoutine(o)
 
 export const planStart = (plan: Plan) =>
   parseLocal(plan.events.reduce((min, e) => (e.start < min ? e.start : min), '9999-12-31'))

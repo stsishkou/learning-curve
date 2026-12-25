@@ -20,12 +20,18 @@ import {
   MoveHorizontal,
   PanelRight,
   Redo2,
+  Repeat,
   Search,
   Settings,
+  Share2,
   Trash2,
   Type,
   Undo2,
+  Coffee,
   Link2,
+  NotebookPen,
+  ZoomIn,
+  ZoomOut,
 } from '@lc/ui'
 
 import type { PlannerAction } from './planner-actions'
@@ -47,9 +53,14 @@ export type DialogName =
   | 'sync'
   | 'syncReview'
   | 'export'
+  | 'share'
   | 'countdown'
   | 'settings'
+  | 'daysOff'
   | 'course'
+  | 'routine'
+  | 'notes'
+  | 'goalDrafts'
 
 interface Context {
   nav: PlannerViewState
@@ -65,6 +76,8 @@ interface Context {
    * a problem only the person can fix do
    */
   integrations: { waiting: number; attention: boolean }
+  /** The host can give others an address of the calendar */
+  canShare: boolean
   /** Present where the browser can show notifications: `lead` is how many minutes before a start they come */
   reminders?: { on: boolean; lead: number; toggle: () => void } | undefined
   /** Present where the browser can fill the whole screen */
@@ -76,6 +89,8 @@ interface Context {
   /** Buttons with an icon show only the icon */
   iconsOnly: { on: boolean; toggle: () => void }
   trashCount: number
+  /** How many notes the person has; absent where the host keeps no notes */
+  notesCount?: number | undefined
   overdueCount: number
   open: (dialog: DialogName) => void
   newEvent: () => void
@@ -86,14 +101,33 @@ interface Context {
 
 const ICON = { size: 16, 'aria-hidden': true } as const
 
-/** Every action of the planner page, in the order the command search and the `⋮` menu list them. */
+/**
+ * Every action of the planner page, in the order the command search and the menus list them. `⋮` holds what is done
+ * to the plan, the display menu how the calendar looks, and the settings are the app's bar's (docs/specs/toolbar.md).
+ */
 export function buildActions(ctx: Context): PlannerAction[] {
   const { nav, history } = ctx
   const go = m.palette_navigate()
   const view = m.view()
   const plan = m.palette_plan()
   const timeGrid = nav.view === 'week' || nav.view === 'day'
+  // The app's bar holds the settings; where the calendar takes the whole window that bar is gone, and `⋮` has them.
+  const settings = ctx.panels ? ('always' as const) : undefined
 
+  const notes: PlannerAction[] =
+    ctx.notesCount === undefined
+      ? []
+      : [
+          {
+            id: 'notes',
+            group: plan,
+            label: m.notes_dialog_title(),
+            icon: <NotebookPen {...ICON} />,
+            badge: ctx.notesCount || undefined,
+            menu: 'always',
+            run: () => ctx.open('notes'),
+          },
+        ]
   const editing: PlannerAction[] = [
     {
       id: 'undo',
@@ -115,6 +149,48 @@ export function buildActions(ctx: Context): PlannerAction[] {
     },
     { id: 'new-event', group: plan, label: m.new_event(), keys: 'N', run: ctx.newEvent },
     {
+      id: 'shift',
+      group: plan,
+      label: m.reschedule(),
+      icon: <MoveHorizontal {...ICON} />,
+      menu: 'narrow',
+      run: ctx.shift,
+    },
+    {
+      id: 'catch-up',
+      group: plan,
+      label: m.catchup(),
+      icon: <CalendarClock {...ICON} />,
+      badge: ctx.overdueCount || undefined,
+      menu: 'always',
+      run: () => ctx.open('catchUp'),
+    },
+    {
+      id: 'days-off',
+      group: plan,
+      label: m.days_off(),
+      icon: <Coffee {...ICON} />,
+      menu: 'always',
+      run: () => ctx.open('daysOff'),
+    },
+    {
+      id: 'new-course',
+      group: plan,
+      label: m.new_course(),
+      icon: <GraduationCap {...ICON} />,
+      menu: 'always',
+      run: () => ctx.open('course'),
+    },
+    {
+      id: 'new-routine',
+      group: plan,
+      label: m.routine_new(),
+      icon: <Repeat {...ICON} />,
+      menu: 'always',
+      run: () => ctx.open('routine'),
+    },
+    ...notes,
+    {
       id: 'history',
       group: plan,
       label: m.history(),
@@ -134,38 +210,12 @@ export function buildActions(ctx: Context): PlannerAction[] {
       run: () => ctx.open('trash'),
     },
     {
-      id: 'catch-up',
-      group: plan,
-      label: m.catchup(),
-      icon: <CalendarClock {...ICON} />,
-      badge: ctx.overdueCount || undefined,
-      menu: 'always',
-      run: () => ctx.open('catchUp'),
-    },
-    {
-      id: 'shift',
-      group: plan,
-      label: m.reschedule(),
-      icon: <MoveHorizontal {...ICON} />,
-      menu: 'always',
-      run: ctx.shift,
-    },
-    {
       id: 'calendars',
       group: plan,
       label: m.manage_calendars(),
       keys: 'C',
       icon: <Calendar {...ICON} />,
-      menu: 'always',
       run: () => ctx.open('calendars'),
-    },
-    {
-      id: 'new-course',
-      group: plan,
-      label: m.new_course(),
-      icon: <GraduationCap {...ICON} />,
-      menu: 'always',
-      run: () => ctx.open('course'),
     },
   ]
 
@@ -196,6 +246,7 @@ export function buildActions(ctx: Context): PlannerAction[] {
       icon: <Clock {...ICON} />,
       checked: nav.fullDay,
       menu: timeGrid ? 'narrow' : undefined,
+      display: timeGrid,
       run: nav.toggleFullDay,
     },
     {
@@ -207,6 +258,7 @@ export function buildActions(ctx: Context): PlannerAction[] {
       icon: <Briefcase {...ICON} />,
       checked: nav.workWeek,
       menu: nav.view === 'week' ? 'narrow' : undefined,
+      display: nav.view === 'week',
       run: nav.toggleWorkWeek,
     },
     {
@@ -217,7 +269,8 @@ export function buildActions(ctx: Context): PlannerAction[] {
       keys: 'X',
       icon: <EyeOff {...ICON} />,
       checked: nav.hideDone,
-      menu: nav.view === 'list' || nav.view === 'year' ? undefined : 'always',
+      menu: nav.view === 'list' || nav.view === 'year' ? undefined : 'narrow',
+      display: nav.view !== 'list' && nav.view !== 'year',
       run: nav.toggleHideDone,
     },
     {
@@ -229,7 +282,42 @@ export function buildActions(ctx: Context): PlannerAction[] {
       icon: <Link2 {...ICON} />,
       checked: nav.threads,
       menu: timeGrid || nav.view === 'month' ? 'narrow' : undefined,
+      display: timeGrid || nav.view === 'month',
       run: nav.toggleThreads,
+    },
+    {
+      id: 'zoom-in',
+      group: view,
+      label: m.zoom_in(),
+      keys: '+',
+      icon: <ZoomIn {...ICON} />,
+      disabled: !nav.canZoomIn,
+      display: timeGrid,
+      divided: true,
+      stays: true,
+      run: nav.zoomIn,
+    },
+    {
+      id: 'zoom-out',
+      group: view,
+      label: m.zoom_out(),
+      keys: '-',
+      icon: <ZoomOut {...ICON} />,
+      disabled: !nav.canZoomOut,
+      display: timeGrid,
+      stays: true,
+      run: nav.zoomOut,
+    },
+    {
+      id: 'second-zone',
+      group: view,
+      label: m.second_zone(),
+      icon: <Globe {...ICON} />,
+      badge: ctx.secondZone,
+      menu: 'narrow',
+      display: timeGrid,
+      divided: true,
+      run: () => ctx.open('zone'),
     },
     {
       id: 'print',
@@ -237,11 +325,11 @@ export function buildActions(ctx: Context): PlannerAction[] {
       label: m.print_view_hint(),
       menuLabel: m.print_view(),
       icon: <Printer {...ICON} />,
-      menu: 'always',
+      menu: 'narrow',
+      display: true,
+      divided: !timeGrid && nav.view === 'month',
       run: () => window.print(),
     },
-    { id: 'zoom-in', group: view, label: m.zoom_in(), keys: '+', run: nav.zoomIn },
-    { id: 'zoom-out', group: view, label: m.zoom_out(), keys: '-', run: nav.zoomOut },
     {
       id: 'expand',
       group: view,
@@ -293,20 +381,11 @@ export function buildActions(ctx: Context): PlannerAction[] {
         ]
       : []),
     {
-      id: 'second-zone',
-      group: view,
-      label: m.second_zone(),
-      icon: <Globe {...ICON} />,
-      badge: ctx.secondZone,
-      menu: 'always',
-      run: () => ctx.open('zone'),
-    },
-    {
       id: 'plan-file',
       group: plan,
       label: m.open_plan_file(),
       icon: <FileText {...ICON} />,
-      menu: 'always',
+      menu: settings,
       run: () => ctx.open('planFile'),
     },
     {
@@ -317,11 +396,23 @@ export function buildActions(ctx: Context): PlannerAction[] {
       badge: ctx.integrations.waiting ? (
         String(ctx.integrations.waiting)
       ) : ctx.integrations.attention ? (
-        <span aria-hidden className="inline-block size-2 rounded-full bg-today" />
+        <span aria-hidden className="inline-block size-2 rounded-full bg-today" data-red="late" />
       ) : undefined,
-      menu: 'always',
+      menu: ctx.integrations.waiting || ctx.integrations.attention ? ('always' as const) : settings,
       run: () => ctx.open('integrations'),
     },
+    ...(ctx.canShare
+      ? [
+          {
+            id: 'share',
+            group: plan,
+            label: m.share_calendar(),
+            icon: <Share2 {...ICON} />,
+            menu: settings,
+            run: () => ctx.open('share'),
+          },
+        ]
+      : []),
     ...(ctx.reminders
       ? [
           {
@@ -331,7 +422,7 @@ export function buildActions(ctx: Context): PlannerAction[] {
             menuLabel: m.reminders_short(),
             icon: <Bell {...ICON} />,
             checked: ctx.reminders.on,
-            menu: 'always' as const,
+            menu: settings,
             run: ctx.reminders.toggle,
           },
         ]
@@ -344,7 +435,7 @@ export function buildActions(ctx: Context): PlannerAction[] {
       label: m.help_toggle(),
       icon: <CircleHelp {...ICON} />,
       checked: ctx.help.on,
-      menu: 'always',
+      menu: settings,
       run: ctx.help.toggle,
     },
     {
@@ -353,7 +444,7 @@ export function buildActions(ctx: Context): PlannerAction[] {
       label: m.icons_only(),
       icon: <Type {...ICON} />,
       checked: ctx.iconsOnly.on,
-      menu: 'always',
+      menu: settings,
       run: ctx.iconsOnly.toggle,
     },
     {
@@ -361,7 +452,7 @@ export function buildActions(ctx: Context): PlannerAction[] {
       group: plan,
       label: m.settings(),
       icon: <Settings {...ICON} />,
-      menu: 'always',
+      menu: settings,
       run: () => ctx.open('settings'),
     },
     {
@@ -370,7 +461,7 @@ export function buildActions(ctx: Context): PlannerAction[] {
       label: m.shortcuts(),
       keys: '?',
       icon: <Keyboard {...ICON} />,
-      menu: 'always',
+      menu: settings,
       run: () => ctx.open('shortcuts'),
     },
     ...ctx.calendars.map((c) => ({

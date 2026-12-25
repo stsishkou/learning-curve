@@ -45,7 +45,7 @@ export function GoogleSetup({ callback, id, secret, onClient }: SetupProps) {
           : ''
 
   return (
-    <ol className="mt-4 grid gap-3.5 text-[13.5px]/[1.45]">
+    <ol className="mt-4 grid gap-3.5 text-[0.84375rem]/[1.45]">
       <Step n={1} text={m.google_step_api()}>
         <span>
           <PageLink href={CONSOLE_PAGES.api}>{m.google_link_api()}</PageLink>
@@ -58,6 +58,7 @@ export function GoogleSetup({ callback, id, secret, onClient }: SetupProps) {
       </Step>
       <Step n={3} text={m.google_step_scope()}>
         <CopyValue value={GOOGLE_SCOPE} />
+        <span className="text-[0.78125rem] text-muted">{m.google_step_scope_email()}</span>
         <span>
           <PageLink href={CONSOLE_PAGES.scope}>{m.google_link_scope()}</PageLink>
         </span>

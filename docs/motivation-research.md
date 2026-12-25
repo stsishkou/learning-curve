@@ -78,8 +78,8 @@ So five module finishes and a week close to budget have passed with no response 
   marks an event that turned done between two renders, for 1,2 s. `DoneMark.tsx` then plays `lc-done-pop` and the week
   grid plays `lc-done-glow` (`packages/ui/src/theme.css`, both under `prefers-reduced-motion: no-preference`).
 - **Focus already gives informational feedback.** After **Готово, записать**, the status line reads «"…" пройдена,
-  записано 1 ч 13 мин», the ratio to the plan, and «обычно ×1,15 · n 10» (`FocusPage.tsx`, `focus_logged`,
-  `focus_logged_typical`). This is the right kind of reward: a fact about competence.
+  записано 1 ч 13 мин», the ratio to the plan, and «темп курса ×1,15 · n 10» (`FocusPage.tsx`, `focus_logged`,
+  `focus_logged_pace_course`). This is the right kind of reward: a fact about competence.
 - **The only words about a finished module are framed as a question.** `ReviewBar.tsx` says «Модуль «…» пройден.
   Запланировать три коротких повтора…?». It is folded with the overdue and unlogged bars into **Ждут ответа: N**
   (`NoticeFold.tsx`), and its close button means **Не нужно для этого модуля**.

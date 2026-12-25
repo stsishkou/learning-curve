@@ -100,6 +100,7 @@ import Testing
         #expect(revisions == [0, 3])
         let request = try #require(StubProtocol.requests.first)
         #expect(request.url?.path() == "/api/focus/events")
+        #expect(request.url?.query() == "as=timer")
         #expect(request.value(forHTTPHeaderField: "Accept") == "text/event-stream")
     }
 

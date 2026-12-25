@@ -12,7 +12,7 @@ public struct FocusCommand: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case type, revision, at, uid, watch, rhythm, pull
+        case type, revision, at, uid, watch, rhythm, pull, minutes, push
         case finishAs = "as"
     }
 
@@ -29,9 +29,16 @@ public struct FocusCommand: Codable, Equatable, Sendable {
         case "reset": press = .reset
         case "finish": press = .finish(try container.decodeIfPresent(FinishAs.self, forKey: .finishAs))
         case "restore": press = .restore(try container.decode(FocusWatch.self, forKey: .watch))
+        case "reopen": press = .reopen(uid: try container.decode(String.self, forKey: .uid))
         case "rhythm": press = .rhythm(try container.decode(FocusRhythm.self, forKey: .rhythm))
         case "break": press = .takeBreak
         case "skip": press = .skip
+        case "postpone":
+            press = .postpone(
+                uid: try container.decode(String.self, forKey: .uid),
+                minutes: try container.decode(Int.self, forKey: .minutes),
+                push: try container.decodeIfPresent(Bool.self, forKey: .push) == true
+            )
         default:
             throw DecodingError.dataCorruptedError(forKey: .type, in: container, debugDescription: type)
         }
@@ -57,11 +64,19 @@ public struct FocusCommand: Codable, Equatable, Sendable {
         case .restore(let watch):
             try container.encode("restore", forKey: .type)
             try container.encode(watch, forKey: .watch)
+        case .reopen(let uid):
+            try container.encode("reopen", forKey: .type)
+            try container.encode(uid, forKey: .uid)
         case .rhythm(let rhythm):
             try container.encode("rhythm", forKey: .type)
             try container.encode(rhythm, forKey: .rhythm)
         case .takeBreak: try container.encode("break", forKey: .type)
         case .skip: try container.encode("skip", forKey: .type)
+        case .postpone(let uid, let minutes, let push):
+            try container.encode("postpone", forKey: .type)
+            try container.encode(uid, forKey: .uid)
+            try container.encode(minutes, forKey: .minutes)
+            if push { try container.encode(true, forKey: .push) }
         }
     }
 }

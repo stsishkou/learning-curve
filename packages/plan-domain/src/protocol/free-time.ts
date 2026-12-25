@@ -3,6 +3,7 @@ import { PlanChangeError, type PlanChange } from '../core/changes'
 import { DAY as DAY_MS, HOUR, parseLocal, startOfDay, toLocalString, ymd } from '../core/dates'
 import { daySlots, type DaySlot, type FreeSlotOptions } from '../core/free-slot'
 import { DAY, MOMENT, MOVES_UPDATE, count, hours, list, nullable, object, type Schema } from '../core/json-schema'
+import { isStudy } from '../core/kinds'
 import type { Plan } from '../core/types'
 
 const MINUTE = HOUR / 60
@@ -89,13 +90,14 @@ export function freeTimeReport(
     days,
     busy: [...busy.blocks],
     ...(hour === undefined ? {} : { preferHour: hour }),
+    ...(event ? { calendar: event.calendar } : {}),
     ...(event
       ? {
           except: {
             uid: event.uid,
             s,
             e: parseLocal(event.end),
-            study: event.calendar !== 'personal' && event.availability !== 'free',
+            study: isStudy(event),
           },
         }
       : {}),

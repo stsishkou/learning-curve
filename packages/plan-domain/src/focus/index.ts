@@ -13,10 +13,29 @@ export {
   type Sitting,
 } from './blocks'
 export { finishRecord, loggedMinutes, longRun, type FinishRecord, type LongRun } from './finish'
+export { nextUp, type NextUp } from './next-up'
+export { lateDay, POSTPONE_MINUTES, mayBePushed, postponeSteps, type LateDay, type PostponeOptions } from './postpone'
+export { earlyOffer, type EarlyOffer } from './early'
+export { easeDay, type DayEase, type EasedDay } from './light'
 export { pullStep } from './pull'
 export { focusQueue, sessionToTime, type FocusChoice, type FocusQueue } from './queue'
-export { finishStep, reduceFocus, type FinishAs, type FinishStep, type FocusCommand } from './commands'
+export {
+  finishStep,
+  reduceFocus,
+  reopenStep,
+  reopenedWatch,
+  type FinishAs,
+  type FinishStep,
+  type FocusCommand,
+} from './commands'
 export { EMPTY_FOCUS, elapsedAt, stoppedAt, type FocusState, type FocusWatch } from './state'
 export { parseFocusCommand, parseFocusSnapshot, parseFocusState } from './parse'
 export { FOCUS_COMMAND_SCHEMA, FOCUS_SNAPSHOT_SCHEMA } from './schema'
-export { focusSnapshot, type FocusBlock, type FocusSession, type FocusSnapshot } from './snapshot'
+export {
+  AWAY_DAYS,
+  focusSnapshot,
+  type FocusAway,
+  type FocusBlock,
+  type FocusSession,
+  type FocusSnapshot,
+} from './snapshot'

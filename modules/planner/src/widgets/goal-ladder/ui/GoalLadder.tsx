@@ -21,16 +21,16 @@ interface Props {
   onReview: () => void
 }
 
-const HEADING = 'text-[12px] font-semibold tracking-wide text-muted uppercase'
+const HEADING = 'text-[0.75rem] font-semibold tracking-wide text-muted uppercase'
 
-/** One module as a line of a checklist: ticked once every one of its sessions is done. */
+/** One module as a line of a checklist: ticked and faded once every one of its sessions is done (LOOK-goal-quiet). */
 function GoalRow({ plan, goal }: { plan: Plan; goal: ModuleGoal }) {
   const met = goal.done === goal.sessions
   const color = plan.calendars.find((c) => c.id === goal.calendar)?.color
   return (
     <li className="flex items-baseline gap-2" style={calendarColor(color)}>
       <Dot className="size-[9px] -translate-y-px" />
-      <span className={`min-w-0 flex-1 ${met ? 'text-muted line-through decoration-done' : ''}`}>{goal.title}</span>
+      <span className={`min-w-0 flex-1 ${met ? 'text-muted' : ''}`}>{goal.title}</span>
       <em className={`flex-none not-italic tabular-nums ${met ? 'text-done-ink' : 'text-muted'}`}>
         {met ? '✓' : `${goal.done}/${goal.sessions}`}
       </em>
@@ -53,7 +53,7 @@ export function GoalLadder({ plan, weekStart, onReview }: Props) {
   const course = deadline && courseProgress(plan).find((c) => c.calendar.id === deadline.calendar)
 
   return (
-    <div className="grid gap-3.5 text-[13px]/[1.4]">
+    <div className="grid gap-3.5 text-[0.8125rem]/[1.4]">
       <section>
         <h3 className={HEADING}>{m.goals_week()}</h3>
         {week.length ? (
@@ -101,7 +101,7 @@ export function GoalLadder({ plan, weekStart, onReview }: Props) {
       )}
       <button
         type="button"
-        className="flex items-center gap-1 justify-self-start font-semibold text-focus hover:underline"
+        className="hit flex items-center gap-1 justify-self-start font-semibold text-focus hover:underline"
         onClick={onReview}
       >
         {m.review_open()} <ArrowRight size={14} aria-hidden />

@@ -1,11 +1,13 @@
 import { m } from '@lc/i18n/messages'
 import { planLabels, type Plan, type PlanCalendar, type PlanChange } from '@lc/plan-domain'
-import { Button, Eraser, Eye, EyeOff, GraduationCap, GripVertical, INPUT, Modal, Trash2 } from '@lc/ui'
+import { Button, Eraser, Eye, EyeOff, GraduationCap, GripVertical, INPUT, Lock, Modal, Trash2 } from '@lc/ui'
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
 
 import { freeColor } from '../model/palette'
 import { useReorder, type HandleProps } from '../model/use-reorder'
 import { CalendarLabels } from './CalendarLabels'
+import { CoursePauses } from './CoursePauses'
+import { CourseQueue } from './CourseQueue'
 import { LabelsSection } from './LabelsSection'
 
 // One row is a handle, a color, a name, a short name and its actions. The widths are fixed where the captions
@@ -29,9 +31,11 @@ interface Props {
   undo: { label: string; run: () => Promise<void> } | null | false
   /** How many things wait in the trash, and the way to open it */
   trashCount: number
-  onOpenTrash: () => void
+  onOpenTrash?: (() => void) | undefined
   /** Opens the form that adds a whole course with its sessions */
   onNewCourse?: (() => void) | undefined
+  /** `queue` opens the dialog at the course priority, its title focused: Reschedule's link to it */
+  at?: 'queue' | undefined
   onClose: () => void
 }
 
@@ -40,7 +44,17 @@ interface Props {
  * goes to the trash. A hidden calendar stays here, dimmed, to be shown again. Under the calendars, every label with
  * its own rename, remove and hide.
  */
-export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpenTrash, onNewCourse, onClose }: Props) {
+export function CalendarsDialog({
+  plan,
+  open,
+  onChange,
+  undo,
+  trashCount,
+  onOpenTrash,
+  onNewCourse,
+  at,
+  onClose,
+}: Props) {
   const [error, setError] = useState('')
   const [said, setSaid] = useState('')
   const [labelling, setLabelling] = useState<string | null>(null)
@@ -49,17 +63,26 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
   const saying = useRef<ReturnType<typeof setTimeout>>(undefined)
   const counts = new Map<string, number>()
   for (const e of plan.events) counts.set(e.calendar, (counts.get(e.calendar) ?? 0) + 1)
-  const ids = plan.calendars.map((c) => c.id)
+  // «Личное» leads the list and stays out of the order: it is the calendar of time away, never moved, hidden or removed.
+  const system = plan.calendars.filter((c) => c.system)
+  const courses = plan.calendars.filter((c) => !c.system)
+  const ids = courses.map((c) => c.id)
   const shownCount = plan.calendars.filter((c) => !c.hidden).length
   const known = planLabels(plan).map((label) => label.name)
 
-  async function run(change: PlanChange) {
+  async function stored(change: PlanChange): Promise<boolean> {
     try {
       await onChange(change)
       setError('')
+      return true
     } catch (err) {
       setError(m.save_failed({ reason: err instanceof Error ? err.message : String(err) }))
+      return false
     }
+  }
+
+  async function run(change: PlanChange) {
+    await stored(change)
   }
 
   async function takeBack(step: () => Promise<void>) {
@@ -106,18 +129,23 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
       size="wide"
       footer={
         <>
-          <span className="mr-auto flex items-center gap-2.5 text-[12.5px] text-muted">
-            <Button onClick={onOpenTrash}>
-              {m.trash()}
-              {trashCount > 0 && <em className="ml-1.5 text-muted not-italic tabular-nums">{trashCount}</em>}
-            </Button>
+          <span className="mr-auto flex items-center gap-2.5 text-[0.78125rem] text-muted">
+            {onOpenTrash && (
+              <Button onClick={onOpenTrash}>
+                {m.trash()}
+                {trashCount > 0 && <em className="ml-1.5 text-muted not-italic tabular-nums">{trashCount}</em>}
+              </Button>
+            )}
           </span>
           <Button onClick={onClose}>{m.close()}</Button>
         </>
       }
       onClose={onClose}
     >
-      <div className={`mt-3.5 flex gap-2 text-[12px] font-medium text-muted max-md:hidden ${UNDER_NAME}`} aria-hidden>
+      <div
+        className={`mt-3.5 flex gap-2 text-[0.75rem] font-medium text-muted max-md:hidden ${UNDER_NAME}`}
+        aria-hidden
+      >
         <span className="min-w-0 flex-1">{m.field_calendar_name()}</span>
         <span className="w-40 flex-none" data-tip={m.calendar_short_hint()}>
           {m.field_calendar_short()}
@@ -126,7 +154,7 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
       </div>
       <div className="relative mt-1.5 max-md:mt-3.5">
         <ul ref={list} className="relative grid gap-1">
-          {plan.calendars.map((c) => (
+          {courses.map((c) => (
             <li
               key={c.id}
               data-id={c.id}
@@ -140,7 +168,7 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
                 key={`${c.name}|${c.color}|${c.short ?? ''}`}
                 calendar={c}
                 events={counts.get(c.id) ?? 0}
-                handle={plan.calendars.length > 1 ? reorder.handle(c.id) : undefined}
+                handle={courses.length > 1 ? reorder.handle(c.id) : undefined}
                 onSave={(name, color, short) => run({ type: 'calendar.save', id: c.id, name, color, short })}
                 onHide={
                   c.hidden || shownCount > 1
@@ -160,8 +188,9 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
                     onAdding={(adding) => setLabelling(adding ? c.id : null)}
                     onChange={(labels) => run({ type: 'calendar.labels', id: c.id, labels })}
                   />
+                  <CoursePauses calendar={c} onChange={(pauses) => run({ type: 'calendar.pause', id: c.id, pauses })} />
                 </div>
-                <em className="flex-none pt-1 text-[12.5px] whitespace-nowrap text-muted not-italic tabular-nums">
+                <em className="flex-none pt-1 text-[0.78125rem] whitespace-nowrap text-muted not-italic tabular-nums">
                   {c.hidden ? `${m.calendar_hidden()} · ` : ''}
                   {m.events_count({ count: counts.get(c.id) ?? 0 })}
                 </em>
@@ -177,11 +206,34 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
           />
         )}
       </div>
+      <section aria-label={m.calendars_outside()} className="mt-1 border-t border-line-soft pt-3">
+        <h3 className="mb-1.5 text-[0.8125rem] font-semibold text-muted">{m.calendars_outside()}</h3>
+        <ul className="grid gap-1">
+          {system.map((c) => (
+            <li key={c.id}>
+              <CalendarRow
+                key={`${c.name}|${c.color}|${c.short ?? ''}`}
+                calendar={c}
+                events={counts.get(c.id) ?? 0}
+                locked
+                onSave={(name, color, short) => run({ type: 'calendar.save', id: c.id, name, color, short })}
+                onClear={counts.get(c.id) ? () => run({ type: 'calendar.clear', id: c.id }) : undefined}
+              />
+              <div className={`flex items-start gap-3 pt-1 pb-2 ${UNDER_NAME}`}>
+                <p className="min-w-0 flex-1 pt-1 text-[0.78125rem] text-muted">{m.calendar_system_hint()}</p>
+                <em className="flex-none pt-1 text-[0.78125rem] whitespace-nowrap text-muted not-italic tabular-nums">
+                  {m.events_count({ count: counts.get(c.id) ?? 0 })}
+                </em>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
       <p className="sr-only" role="status">
         {said}
       </p>
       <div className="mt-4 mb-1.5 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-[13px] font-semibold text-muted">{m.new_calendar()}</h3>
+        <h3 className="text-[0.8125rem] font-semibold text-muted">{m.new_calendar()}</h3>
         {onNewCourse && (
           <Button
             className="inline-flex items-center gap-1.5"
@@ -197,18 +249,19 @@ export function CalendarsDialog({ plan, open, onChange, undo, trashCount, onOpen
         events={null}
         onSave={(name, color, short) => run({ type: 'calendar.save', name, color, ...(short ? { short } : {}) })}
       />
+      <CourseQueue plan={plan} onChange={stored} focusTitle={at === 'queue'} />
       <LabelsSection plan={plan} onChange={run} />
       {error && (
-        <p className="mt-2 text-[13px] text-today-ink" role="alert">
+        <p className="mt-2 text-[0.8125rem] text-today-ink" role="alert">
           {error}
         </p>
       )}
       {undo && (
-        <p className="mt-3 flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2 text-[13.5px]" role="status">
+        <p className="mt-3 flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2 text-[0.84375rem]" role="status">
           <span className="min-w-0 flex-1 truncate">{undo.label}</span>
           <button
             type="button"
-            className="font-semibold text-focus hover:underline"
+            className="hit font-semibold text-focus hover:underline"
             onClick={() => void takeBack(undo.run)}
           >
             {m.undo()}
@@ -229,11 +282,13 @@ interface RowProps {
   onSave: (name: string, color: string, short: string) => Promise<void>
   /** Hides a shown calendar or shows a hidden one; absent for the last calendar shown */
   onHide?: (() => Promise<void>) | undefined
+  /** The system calendar: a lock in place of hide and remove */
+  locked?: boolean | undefined
   onClear?: (() => Promise<void>) | undefined
   onRemove?: (() => Promise<void>) | undefined
 }
 
-function CalendarRow({ calendar, events, handle, onSave, onHide, onClear, onRemove }: RowProps) {
+function CalendarRow({ calendar, events, handle, onSave, onHide, locked, onClear, onRemove }: RowProps) {
   const [name, setName] = useState(calendar.name)
   const [color, setColor] = useState(calendar.color)
   const [short, setShort] = useState(calendar.short ?? '')
@@ -302,6 +357,16 @@ function CalendarRow({ calendar, events, handle, onSave, onHide, onClear, onRemo
             </Button>
           ) : (
             <>
+              {locked && (
+                <span
+                  className={`${ICON_BUTTON} text-muted`}
+                  role="img"
+                  aria-label={m.calendar_system_locked({ name: calendar.name })}
+                  data-tip={m.calendar_system_locked({ name: calendar.name })}
+                >
+                  <Lock size={15} aria-hidden />
+                </span>
+              )}
               {onHide && (
                 <Button
                   className={ICON_BUTTON}

@@ -23,7 +23,7 @@ export const All: StoryObj = {
       {Object.entries(icons).map(([name, Icon]) => (
         <li
           key={name}
-          className="flex items-center gap-2.5 rounded-[10px] border border-line bg-surface px-3 py-2 text-[12.5px] shadow-card"
+          className="flex items-center gap-2.5 rounded-[10px] border border-line bg-surface px-3 py-2 text-[0.78125rem] shadow-card"
         >
           <Icon size={18} aria-hidden />
           {name}

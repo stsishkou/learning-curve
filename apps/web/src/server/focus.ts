@@ -9,3 +9,8 @@ import { services } from './services'
 export const getFocus = createServerFn({ method: 'GET' }).handler(async (): Promise<FocusSnapshot> =>
   unwrap(await services.focus.view(actorOf())),
 )
+
+/** The planner was opened in a tab or a window: the stopwatch starts while a timer such as the menu-bar app watches. */
+export const arriveAtPlanner = createServerFn({ method: 'POST' }).handler(async (): Promise<void> => {
+  unwrap(await services.focus.arrive(actorOf()))
+})

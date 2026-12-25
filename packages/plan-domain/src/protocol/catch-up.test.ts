@@ -27,7 +27,8 @@ test('behind, the report says so first, then gives each way back with its update
 })
 
 test('on track, the report says so and offers nothing', () => {
-  const report = catchUpReport(fixturePlan, fixtureNow)
+  const roomy = { ...fixturePlan, meta: { ...fixturePlan.meta, weeklyBudgetHours: 40 } }
+  const report = catchUpReport(roomy, fixtureNow)
   expect(valid(report), JSON.stringify(valid.errors)).toBe(true)
   expect(report.asIs).toMatchObject({ onTrack: true, missed: 0 })
   expect(report.options).toEqual([])

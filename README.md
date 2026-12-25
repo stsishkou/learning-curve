@@ -6,14 +6,72 @@ Personal study plan as code: a schedule database (`packages/plan-data/data/plan.
 The repository is an [Nx](https://nx.dev) + pnpm workspace: a thin app in `apps/web`, feature modules in
 `modules/`, shared packages in `packages/`. See [docs/architecture.md](docs/architecture.md).
 
+All apps, how they connect and how to run each: [The apps and how they connect](#the-apps-and-how-they-connect).
+
 ## Quick start
 
+Requires Node 26 or later and pnpm 12. Node 26 ships without corepack, so install pnpm with
+`npm install --global pnpm@12`. Docker, Rust and Xcode are needed only by the scenarios that name them.
+
 ```bash
-pnpm install
-pnpm run dev          # http://localhost:3000
+pnpm install --frozen-lockfile   # exactly what pnpm-lock.yaml names; fails if package.json and the lockfile disagree
+pnpm run dev                     # leave it running; open http://localhost:3000
 ```
 
-Requires Node 26+ and pnpm 12.
+Plain `pnpm install` is for changing a dependency: it rewrites `pnpm-lock.yaml`, and the change is committed with it.
+
+## Local development, step by step
+
+One loop for every change. Steps 1 and 2 are once per machine; the rest repeat.
+
+| # | Step | Command | What to know |
+|---|---|---|---|
+| 1 | Tools | `npm install --global pnpm@12` | Node 26 or later. Rust, Xcode and Docker only for the desktop window, the menu-bar app and the container |
+| 2 | Install | `pnpm install --frozen-lockfile` | also installs the commit hook and compiles the translations |
+| 3 | Start the planner | `pnpm run dev` | http://localhost:3000; leave it running. It hot-reloads every module and package |
+| 4 | Start what the change touches | see the table below | each in its own terminal |
+| 5 | Change the code | | where a file goes: [docs/architecture.md](docs/architecture.md). After changing the courses or the schedule rules: `pnpm run plan` |
+| 6 | Check | `pnpm run fmt && pnpm run check` | formatting, types, lint, layers, translations |
+| 7 | Test | `pnpm run test`, and `pnpm run stand:test` after a UI change | which test covers what: [Testing](#testing) |
+| 8 | Commit | `git commit` | [Conventional Commits](https://www.conventionalcommits.org) (`feat: …`, `fix: …`); a hook refuses anything else |
+| 9 | Push | `git push` | work lands on `develop`, `main` moves by release. GitHub then runs the checks: [What CI runs](#what-ci-runs) |
+
+Step 4, by what you are working on:
+
+| Working on | Start | Opens at |
+|---|---|---|
+| A page of the planner | nothing more | http://localhost:3000 |
+| One component on its own | `pnpm run stand` | http://localhost:6006 |
+| The guide | `pnpm run docs` | http://localhost:3100 |
+| The desktop window | `pnpm exec nx run @lc/desktop:dev` | its own window, over port 3000 |
+| The menu-bar app | `pnpm exec nx run @lc/apple:xcode-build`, then open the built app | the menu bar |
+
+The dev server works on your real plan in `packages/plan-data/data`. To try something without touching it:
+`cp -R packages/plan-data/data /tmp/plan-copy && PLAN_DATA_DIR=/tmp/plan-copy pnpm run dev`.
+
+Setup of each app, and what it needs installed: [Scenarios on this machine](#scenarios-on-this-machine).
+
+## Environments
+
+The planner runs in four ways. Each row is a separate environment, with its own way to start and its own settings.
+
+| Environment | Start | The plan it uses | Settings come from | Use it to |
+|---|---|---|---|---|
+| Development | `pnpm run dev` | `packages/plan-data/data` | variables before the command: `PLAN_READONLY=1 pnpm run dev` | use the planner daily, develop, debug |
+| The build, on this machine | `pnpm run build && pnpm start` | the same folder | the same way: `PLAN_READONLY=1 pnpm start` | check the planner as it ships |
+| Docker, on this machine | `docker compose up -d --build`, then the seed once | its own volume, apart from the folder above | `planner.env`, a copy of `planner.env.example` | test the image |
+| Deployed | [docs/deployment.md](docs/deployment.md) | the server's volume | `planner.env` on your own server, the host's secrets elsewhere | reach the planner from anywhere; not in use yet |
+
+The first three all listen on port 3000, so stop one before starting another. To keep two, move one:
+`PORT=3001 pnpm start` or `PLANNER_PORT=8080 docker compose up -d`. The desktop window and the menu-bar app
+expect port 3000.
+
+- **Start**: [Scenarios on this machine](#scenarios-on-this-machine).
+- **Develop**: [Local development, step by step](#local-development-step-by-step) and [Scripts](#scripts).
+- **Test**: [Testing](#testing).
+- **Debug**: [Debugging](#debugging).
+- **Deploy**: [Deployment](#deployment) and [docs/deployment.md](docs/deployment.md).
+- **Every setting**: [Settings that connect them](#settings-that-connect-them).
 
 Re-balancing a calendar solves an integer program on the server with [HiGHS](https://highs.dev). It comes
 through the `highs` package, which is WebAssembly, so there is nothing else to install, and the browser never
@@ -23,6 +81,166 @@ loads it. The production build copies the package beside the server
 `pnpm run dev` updates live: a change in any module or package hot-reloads in the browser, and editing
 `packages/i18n/messages/*.json` recompiles the translations without a restart. Events edited in the viewer are
 written to `packages/plan-data/data/edits.json` at once.
+
+## The apps and how they connect
+
+The planner (`apps/web`) is the one server: it holds the plan and the stopwatch. Every other app is a client of it or
+stands beside it. Why: [docs/architecture.md](docs/architecture.md), "Clients of one server".
+
+| App | What it is | Connects to |
+|---|---|---|
+| Planner, `apps/web` | the web app and its server | the plan's files in `packages/plan-data/data` |
+| Desktop window, `apps/desktop` | the planner in its own window (Tauri) | the planner, at an address fixed when it is built |
+| Menu-bar app, `apps/apple` | the stopwatch in the Mac menu bar (Swift) | the planner's `/api/focus`, at the address in its Settings |
+| MCP server, `apps/mcp` | the plan's tools for an assistant | the plan's files directly, not the planner |
+| Guide, `apps/docs` | how the app was built | nothing; the planner's docs button loads it |
+| Component stand, `apps/stand` | every UI component on its own | nothing |
+
+- The browser and the desktop window show the same planner, plan and stopwatch.
+- "Open the planner" in the menu-bar app opens the desktop window if that app is running, otherwise the browser.
+- No command starts everything. Start what the scenario needs.
+
+### Scenarios on this machine
+
+**Use the planner in a browser**
+
+```bash
+pnpm install --frozen-lockfile
+pnpm run dev            # leave it running; open http://localhost:3000
+```
+
+Every scenario below needs this running, except the guide, the stand and "Run the planner as it ships", which takes
+its place on the same port.
+
+**Use the planner as a desktop app**
+
+Once on a machine, Rust and Xcode's command-line tools; `pnpm install` brings neither:
+
+```bash
+xcode-select --install
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh     # Rust stable, from https://rustup.rs
+. "$HOME/.cargo/env"                                               # or open a new terminal: puts cargo on the PATH
+```
+
+```bash
+pnpm exec nx run @lc/desktop:install-local     # once, and again after changing apps/desktop
+open "/Applications/Learning Curve Planner.app"
+```
+
+`cargo: command not found` from any `@lc/desktop` target means Rust is missing or this terminal was opened before it
+was installed. The window shows "Can't reach the planner" until `pnpm run dev` is up, then loads by
+itself. More: [apps/desktop/README.md](apps/desktop/README.md).
+
+**Use the menu-bar timer**
+
+```bash
+pnpm exec nx run @lc/apple:xcode-build         # once, and again after changing apps/apple
+open apps/apple/DerivedData/Build/Products/Debug/LearningCurve.app
+```
+
+Needs Xcode 27 and macOS 27. Quit the running app before opening a new build. More:
+[apps/apple/README.md](apps/apple/README.md).
+
+**Let an assistant change the plan**
+
+Nothing to start: the assistant runs `pnpm run mcp` itself through `.mcp.json`. Reload the planner to see its changes.
+
+**Read the guide or the component stand**
+
+```bash
+pnpm run docs           # http://localhost:3100
+pnpm run stand          # http://localhost:6006
+```
+
+**Show the guide inside the planner (the docs button)**
+
+```bash
+pnpm run docs:build
+pnpm --filter @lc/docs preview     # leave it running on port 4310, beside pnpm run dev
+```
+
+**Run the planner as it ships**
+
+Stop `pnpm run dev` first: both ways below use port 3000.
+
+```bash
+pnpm run build && pnpm start                       # production build, http://localhost:3000, the same plan as dev
+```
+
+Or in Docker (Docker Desktop, or Docker Engine with Compose 2.24 or later), with its own data on a volume:
+
+```bash
+cp planner.env.example planner.env                 # optional: the container's settings
+docker compose up -d --build                       # http://localhost:3000
+docker compose --profile seed run --rm seed        # once: copies your plan into the volume
+```
+
+Before the seed the container shows the plan built into the image, without editing controls. More, and how to test the
+image: [docs/deployment.md](docs/deployment.md).
+
+### Scenarios with a deployed planner
+
+Not in use yet: today everything runs locally. `<address>` is the planner's public `https` address. The whole path,
+stage by stage: [Deployment](#deployment).
+
+1. **Deploy the planner**: one container, one volume, HTTPS. Steps: [docs/deployment.md](docs/deployment.md).
+2. **Browser**: open `<address>`.
+3. **Desktop window**: build it for that address and install it in place of the local one.
+
+   ```bash
+   LC_DESKTOP_URL=<address> pnpm exec nx run @lc/desktop:app
+   # the app is in apps/desktop/src-tauri/target/release/bundle/macos/; move it to /Applications
+   ```
+
+4. **Menu-bar app**: Settings → General → **Server address** → `<address>`. Use the same address as the desktop window.
+5. **Guide and stand**: published to GitHub Pages on every push to `main`. For the docs button, set `DOCS_REMOTE_URL`
+   on the planner (`planner.env.example`).
+6. **MCP server**: still edits the local files only, not the deployed planner.
+
+Signing in to a deployed planner from the desktop window or the menu-bar app is not built yet.
+
+### Settings that connect them
+
+All are optional. In development and for `pnpm start`, put a variable before the command
+(`PLAN_READONLY=1 pnpm run dev`). In Docker, set it in `planner.env`. On a hosted service, set it in the service's
+variables or secrets.
+
+| Setting | Where | What it does |
+|---|---|---|
+| `PLAN_DATA_DIR` | planner, MCP server | another folder for the plan's files, as an absolute path (default: `packages/plan-data/data`; `/data` in the container) |
+| `PLAN_READONLY=1` | planner, MCP server | switches writing off |
+| `PORT` | planner, built (`pnpm start`, the container) | the port it listens on (default 3000) |
+| `PLANNER_PORT` | `docker compose` | the port of this machine that reaches the container (default 3000) |
+| `DOCS_REMOTE_URL` | planner | where the docs button finds the guide (default in development: port 4310; no button in a build without it) |
+| `DOCS_SITE_URL` | planner | the guide's own address, when it is not two levels above `DOCS_REMOTE_URL` |
+| `BUSY_ICS_URL` | planner | the secret iCal address of your own calendar, in place of the one saved in the planner |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `OUTLOOK_CLIENT_ID`, `OUTLOOK_CLIENT_SECRET` | planner | the calendar apps' OAuth clients, in place of the ones saved in the planner |
+| `PLANNER_DOMAIN`, `PROXY_USER`, `PROXY_PASSWORD_HASH` | the `proxy` service of `compose.yaml` | HTTPS and a password in front of a deployed planner: [docs/deployment.md](docs/deployment.md) |
+| `LC_DESKTOP_URL` | desktop window, at build time | the planner's address; must be `https` |
+| **Server address** | menu-bar app, Settings → General | the planner's address (default `http://localhost:3000`) |
+
+The guide's own build settings (`DOCS_BASE`, `DOCS_ORIGIN`, `DOCS_STAND_URL`) are in
+[apps/docs/README.md](apps/docs/README.md).
+
+### Clean up
+
+Do only the rows you need. None of them touches the plan in `packages/plan-data/data`, except the one marked.
+
+| To remove | Run |
+|---|---|
+| A running dev server, guide or stand | `Ctrl+C` in its terminal |
+| The desktop app | quit it (⌘Q), then `rm -rf "/Applications/Learning Curve Planner.app"` |
+| The desktop app's window state and web data | `rm -rf ~/Library/{"Application Support",WebKit,Caches}/com.learningcurve.planner` |
+| The menu-bar app | quit it from its menu; it was never installed, it runs from `apps/apple/DerivedData` |
+| The menu-bar app's settings | `defaults delete com.learningcurve.mac` |
+| The planner's container, keeping its data | `docker compose down` |
+| The container **and its data** (the volume's copy of the plan) | `docker compose down -v` |
+| Build output | `rm -rf apps/web/.output apps/*/dist apps/desktop/src-tauri/target apps/apple/DerivedData` |
+| Nx's cache | `pnpm exec nx reset` |
+| Installed packages | `rm -rf node_modules apps/*/node_modules modules/*/node_modules packages/*/node_modules` |
+| Rust, if it was installed only for the desktop app | `rustup self uninstall` |
+
+After removing build output, the desktop and menu-bar apps need their build command again before they open.
 
 ## Scripts
 
@@ -41,8 +259,8 @@ Run from the repository root; Nx runs the task in every project that has it and 
 | `pnpm run plan` | Rebuilds `plan.json` from the course content, schedule rules and manual edits |
 | `pnpm run plan --ics` | Same, plus writes `packages/plan-data/exports/*.ics` and import instructions |
 | `pnpm run test` | Vitest unit tests in every project that has them: the rules, the use cases, the adapters, the modules, the MCP server and the guide's citations. The calendar sync runs against a fake Google and a fake Outlook, never the real ones |
-| `pnpm run check` | Typecheck, lint, Feature-Sliced check, translation check and format check |
-| `pnpm run affected` | The same checks plus build, only for projects changed since `main` |
+| `pnpm run check` | The layer check of the dependencies, typecheck, lint, Feature-Sliced check, translation check and format check |
+| `pnpm run affected` | Typecheck, lint, Feature-Sliced check, translation check and build, only for projects changed since `main` |
 | `pnpm run typecheck` | `tsc --noEmit` (TypeScript 7) in every project |
 | `pnpm run lint` | [Oxlint](https://oxc.rs/docs/guide/usage/linter.html) (type-aware, React, accessibility, workspace boundaries) and [Steiger](https://github.com/feature-sliced/steiger) (layers inside modules) |
 | `pnpm run fmt` / `pnpm run fmt:check` | [Oxfmt](https://oxc.rs/docs/guide/usage/formatter.html): formatting, import order and Tailwind class order |
@@ -56,52 +274,112 @@ a Husky `commit-msg` hook checks them with commitlint.
 
 ## Develop and test
 
-### Running the apps
-
-Each app starts on its own; there is no command that starts them all. Day to day, `pnpm run dev` is enough.
-
-| App | Command | Address |
-|---|---|---|
-| The planner (`apps/web`) | `pnpm run dev` | http://localhost:3000 |
-| The planner, production build | `pnpm run build`, then `pnpm start` | http://localhost:3000 |
-| The planner in Docker | `docker compose up -d --build`, then once `docker compose --profile seed run --rm seed`: see [docs/deployment.md](docs/deployment.md), which also covers servers and hosted services | http://localhost:3000 |
-| The guide (`apps/docs`) | `pnpm run docs` | http://localhost:3100 |
-| The guide inside the planner | `pnpm run docs:build`, then `pnpm --filter @lc/docs preview` | http://localhost:4310 |
-| The guide's test host (`apps/docs-harness`) | `pnpm --filter @lc/docs-harness dev` | http://localhost:4320 |
-| The component stand (`apps/stand`) | `pnpm run stand` | http://localhost:6006 |
-| The MCP server (`apps/mcp`) | `pnpm run mcp`, usually started by the assistant through `.mcp.json` | stdio |
-| The Mac app (`apps/apple`) | `pnpm exec nx run @lc/apple:xcode-build`, then open `apps/apple/DerivedData/Build/Products/Debug/LearningCurve.app`: see [apps/apple/README.md](apps/apple/README.md) | the menu bar |
-
-In development the planner's docs button loads the guide's remote from port 4310 (`DOCS_REMOTE_URL` sets another
-address), so it works only while the guide's preview runs. The planner and the MCP server read and write the same
-files in `packages/plan-data/data`; `PLAN_DATA_DIR` points either at another directory and `PLAN_READONLY=1` switches
-writing off.
-
 ### Testing
 
-| What changed | Where its test goes | Run |
-|---|---|---|
-| A rule in `plan-domain` | a `*.test.ts` beside the file, with the fixtures of `@lc/plan-domain/fixtures` | `pnpm run test` |
-| A use case in `plan-service` | beside the service, over `createMemoryPorts()` from `@lc/plan-service/testing` | `pnpm run test` |
-| An adapter in `plan-data` | the port's contract suite (`describePlanRepository`, `describeSyncStateStore`, …) plus its own cases; Google and Outlook against their fakes | `pnpm run test` |
-| A component, widget or page | a story in the module; the stand turns every story into a test | `pnpm run stand:test` |
-| The guide or its remote | the chapter's citations, and the remote in the test host | `pnpm --filter @lc/docs test`, `pnpm run docs:test` |
-| The Docker image, `compose.yaml` or the `Caddyfile` | a check in `scripts/docker-smoke.sh` | `pnpm run docker:smoke` (`--proxy` for the proxy) |
+No test needs the dev server, and none touches your plan or a real Google or Outlook account.
 
-Before a commit, run `pnpm run check` and `pnpm run test`; format with `pnpm run fmt`. After changing the courses or
-the schedule rules: `pnpm run plan && pnpm run check && pnpm run test && pnpm run build`. CI
-(`.github/workflows/ci.yml`) runs the format check, `pnpm run affected` and the stand's tests on pull requests and on
-pushes to `main` and `develop`; the docs workflow runs the guide's own tests.
+| Kind | What it proves | Command | Takes | In CI |
+|---|---|---|---|---|
+| Static checks | layers, types, lint, translations, formatting | `pnpm run check` | seconds | yes |
+| Unit tests | the plan's rules, the use cases, the adapters (calendar sync against a fake Google and a fake Outlook), the modules' logic, the MCP server, the guide's citations | `pnpm run test` | about 15 s | **no**, except the guide's |
+| Story tests | every story of every component renders, its interactions pass and axe finds no accessibility violation, in the light and the dark theme | `pnpm run stand:test` | about 1 min | yes |
+| Guide tests | the built guide loads inside a host page; every story a chapter cites exists | `pnpm run docs:test` | about 1 min | yes |
+| Image test | the Docker image starts, seeds, writes and sits behind the proxy | `pnpm run docker:smoke` | about 1 min, after the first build | no |
+| Desktop window | its Rust rules and its own page | `pnpm exec nx run @lc/desktop:test` | | no |
+| Menu-bar app | its Swift package | `pnpm exec nx run @lc/apple:swift-test` | | no |
+
+Story and guide tests drive a headless Chromium. Install it once:
+`pnpm --filter @lc/stand exec playwright install chromium` and
+`pnpm --filter @lc/docs-harness exec playwright install chromium`.
+
+**What to run**
+
+| When | Run |
+|---|---|
+| Before every commit | `pnpm run fmt && pnpm run check && pnpm run test` |
+| After a change to anything on screen | also `pnpm run stand:test` |
+| After a change to the courses or the schedule rules | `pnpm run plan && pnpm run check && pnpm run test && pnpm run build` |
+| After a change to the guide, or to a story a chapter cites | `pnpm run docs:test` |
+| After a change to the `Dockerfile`, `compose.yaml` or the `Caddyfile` | `pnpm run docker:smoke --proxy` |
+| After a change to `apps/desktop` or `apps/apple` | that app's test above, then its build |
+
+**Where a new test goes**
+
+| What changed | Where its test goes |
+|---|---|
+| A rule in `plan-domain` | a `*.test.ts` beside the file, with the fixtures of `@lc/plan-domain/fixtures` |
+| A use case in `plan-service` | beside the service, over `createMemoryPorts()` from `@lc/plan-service/testing` |
+| An adapter in `plan-data` | the port's contract suite (`describePlanRepository`, `describeSyncStateStore`, …) plus its own cases; Google and Outlook against their fakes |
+| A component, widget or page | a story in the module; the stand turns every story into a test |
+| The guide or its remote | the chapter's citations (`pnpm --filter @lc/docs test`), and the remote in the test host |
+| The Docker image, `compose.yaml` or the `Caddyfile` | a check in `scripts/docker-smoke.sh` |
+
+#### What CI runs
+
+Two workflows run on every pull request and on every push to `main` and `develop`.
+
+| Workflow | Steps | Fails when |
+|---|---|---|
+| CI (`.github/workflows/ci.yml`) | the format check; `pnpm run affected` (types, lint, layers, translations and build of the projects changed since the last green run); `pnpm run stand:test` | code is unformatted, does not compile or lint, or a story test fails |
+| Docs (`.github/workflows/docs.yml`) | the guide's citations; the guide's build; the stand's build and the stories the chapters cite; the guide in its test host; from `main`, publishing to GitHub Pages | a chapter cites a commit, a file or a story that is gone, or the guide does not load |
+
+CI does not run `pnpm run test`, the image test, or the desktop and menu-bar apps' tests: run those here before a push.
+
+**A story test that fails only sometimes.** Run its file alone: `pnpm --filter @lc/stand exec vitest run tooltip`
+(add `VITE_STAND_THEME=dark` before it for the dark theme). If it passes alone, it is waiting too briefly for
+something the full run makes slow: wait for the thing itself with `waitFor`, not for a fixed pause, and hover with
+`hoverForTip` from `@lc/ui/testing` when the story expects a tooltip.
+
+### Debugging
+
+| What | How |
+|---|---|
+| A page in the browser | the browser's developer tools; `pnpm run dev` serves source maps |
+| The server, in development | `pnpm --filter @lc/web exec node --inspect node_modules/vite/bin/vite.js dev --port 3000` in place of `pnpm run dev`, then attach to port 9229 (`chrome://inspect`, or the editor's "Attach to Node.js"). Routes and server functions run in a worker thread of that process: pick it in the debugger's list of threads |
+| The server, built | `pnpm exec nx run @lc/web:build`, then `cd apps/web && node --inspect .output/server/index.mjs` |
+| Without touching your plan | `cp -R packages/plan-data/data /tmp/plan-copy`, then `PLAN_DATA_DIR=/tmp/plan-copy pnpm run dev` |
+| What the server holds | `curl -s localhost:3000/api/plan` and `curl -s localhost:3000/api/focus`; the files are in `packages/plan-data/data` |
+| One test file | `pnpm --filter @lc/plan-domain exec vitest run src/core/changes.test.ts`; without `run` it watches the file |
+| One story | `pnpm run stand`, open the story, and read its `Interactions` and `Accessibility` panels |
+| The container | `docker compose ps` (should say `healthy`), `docker compose logs -f planner`, `docker compose exec planner sh`; symptoms and fixes: [docs/deployment.md](docs/deployment.md), Troubleshooting |
+| The desktop window | `pnpm exec nx run @lc/desktop:dev`; in this debug build a right click → `Inspect Element` opens the web inspector |
+| The menu-bar app | open `apps/apple/LearningCurve.xcodeproj` in Xcode and run it there; launch arguments for posing its views: [apps/apple/README.md](apps/apple/README.md) |
+| The MCP server | `pnpm exec nx run @lc/mcp:test`; stdout carries the protocol, so print to stderr only |
+| A result that looks stale | add `--skip-nx-cache` to the command, or clear the cache with `pnpm exec nx reset` |
 
 ### Where the how-to lives
 
 - [docs/architecture.md](docs/architecture.md): the layers, what may import what, and **Adding things**, the steps for a
   use case, a kind of edit, a port, an adapter, a page, a module or a server function.
+- [docs/deployment.md](docs/deployment.md): the container on this machine, on your own server or a hosted service,
+  with updates, backups and troubleshooting.
+- [docs/specs/README.md](docs/specs/README.md): the rules a feature must keep, each pinned to its test.
 - A `README.md` in every project under `apps/`, `modules/` and `packages/`: what it is, its public entry, how to run
   and test it.
 - [docs/component-stand.md](docs/component-stand.md): the stand and how to add a story.
 - [docs/rebalancing.md](docs/rebalancing.md): how a calendar is re-balanced.
 - [CLAUDE.md](CLAUDE.md): the project's rules in short, for coding agents and people alike.
+
+## Deployment
+
+Not deployed yet: today everything runs on this machine. The path has six stages, and each is checked before the
+next. Commands, hosts and troubleshooting are in [docs/deployment.md](docs/deployment.md); the section of each stage
+is named in the last column.
+
+| # | Stage | Command | Done when | In the doc |
+|---|---|---|---|---|
+| 1 | Run the build here | `pnpm run build && pnpm start` | the planner works on port 3000 without the dev server | |
+| 2 | Run the container here | `docker compose up -d --build`, then `docker compose --profile seed run --rm seed` once | `docker compose ps` says `healthy` and an edit survives a restart | 1 |
+| 3 | Test the image | `pnpm run docker:smoke --proxy` | every check passes | 2 |
+| 4 | Decide who may reach it | a password in front (`PROXY_USER`, `PROXY_PASSWORD_HASH`), an access gateway, or `PLAN_READONLY=1` | one of the three is chosen: the planner has no sign-in of its own | 3 |
+| 5 | Put it on a server | clone, fill `planner.env`, `docker compose up -d --build`, copy the plan in and seed, `docker compose --profile proxy up -d` | `https://<your-domain>` asks for the password and shows your plan | 4, or 5 for a hosted service |
+| 6 | Move the calendars and the clients | register the `https` callbacks and connect Google and Outlook in the deployed planner, disconnect them here; then the steps of [Scenarios with a deployed planner](#scenarios-with-a-deployed-planner) | an edit on the server reaches the calendar once, not twice | 3 |
+
+What a server must give the planner: one container, one volume at `/data`, one instance (no replicas), HTTPS in
+front. Afterwards: updating, backing up and restoring the volume are in section 6 of the doc.
+
+Not built yet: a sign-in of the planner's own, signing in from the desktop window or the menu-bar app, and the MCP
+server reaching a deployed planner (it edits the local files).
 
 ## What the viewer does
 
@@ -129,7 +407,9 @@ pushes to `main` and `develop`; the docs workflow runs the guide's own tests.
   [Keeping the plan in Google Calendar or Outlook](#keeping-the-plan-in-google-calendar-or-outlook).
 - **Reminders**: `⋮` → `Reminders` shows a system notification ten minutes before each start, while the planner
   is open in a tab.
-- **Focus**: `/focus` (the `Focus` tab) is one session and a stopwatch. `Finish` marks the session done and logs
+- **Today**: `/focus` (the `Today` tab) is one session and a stopwatch, with the day beside it: everything that starts
+  today by its hour, the free time between, what is left, a tick on each open session, and one press that moves the last
+  one to a later day. When a session starts 20 minutes late or more, the day offers to move what it now runs into. `Finish` marks the session done and logs
   the time it really took, in quarter-hour steps. The stopwatch is kept by the server, so every window and
   device that shows it shows the same one, and it survives a reload. The timer has five faces, chosen
   behind the hourglass button on the card with the break rhythm (25 + 5, 50 + 10, your own minutes, or none): a
@@ -139,7 +419,7 @@ pushes to `main` and `develop`; the docs workflow runs the guide's own tests.
   break pauses the stopwatch, `Later` starts another block, and both survive a reload. The tab title shows the
   minutes left. The glass can be kept still (it also keeps still when the system asks for reduced motion), and a
   press on it starts and pauses. `Expand` (`E`) and `Full screen` (`Shift F`) make the face and the digits the
-  centre of the screen, as large as it allows, with the queue still beside them. How the glass was chosen: `docs/focus-hourglass-research.md`.
+  centre of the screen, as large as it allows, with the queue still beside them. How the glass was chosen: [docs/focus-hourglass-research.md](docs/focus-hourglass-research.md).
 - **The plan's name**: click the title to rename the plan (Enter saves, Escape cancels). It is one history step,
   and the plan's own download (`<Title>.json`) and the combined `.ics` are named after it.
 - **Your own calendars and events**: `＋ Calendars` renames and recolors any calendar and adds new ones;
@@ -147,13 +427,18 @@ pushes to `main` and `develop`; the docs workflow runs the guide's own tests.
 - **One calendar at a time**: a click on a calendar chip hides or shows it; the eye that appears on the chip
   (or a double click, or `Only …` in the command search) leaves it as the only one, and `Show all` brings the
   rest back. It works the same with the calendar expanded.
-- **Moving things**: every event can be dragged, in the week and in the month: one repeat of a repeating event moves
-  alone and the other repeats stay (the event card's buttons and its form change the whole series), an all-day
-  one moves between days. Both edges resize. Held at the top or the bottom of the hours on screen, an event (or a
+- **Moving things**: every event can be dragged, in the week and in the month: a repeat asks whether to move this
+  one, this and the following ones, or all of them, and an all-day one moves between days. Both edges resize. Held at the top or the bottom of the hours on screen, an event (or a
   new one being drawn) scrolls the hidden hours in and then makes the day an hour longer at a time, so there is no
   need to switch to `24 hours` first. On a touch screen rest a finger on the event first. With the keyboard: `Alt`
   + arrows move the focused event, `Alt Shift ↑ ↓`
   change its length, `Delete` removes it; the event card has the same steps as buttons.
+- **Several events at once**, in the week, the work week, the day and the month: `⌘`/`Ctrl` or `Shift` + click
+  picks an event or takes it out, `Shift` + drag over empty time picks every event the box touches, and
+  `Shift Enter` picks the focused one. A bar over the calendars line counts them and moves them by `−1 day`,
+  `+1 day` or `+7 days`; dragging any of them, or `Alt` + arrows on one, moves them all and keeps their gaps, as
+  one undo step. A repeat in the group moves only on that day, without asking. `Esc`, the bar's `✕`, a plain
+  click, another week or view, and undo clear the selection. The bar's `?` (in help mode) repeats all of this.
 - **Trash**: any event or calendar can be removed, and a calendar can be cleared. What is removed waits in the
   trash for 30 days and can be restored; one repeat of a series can be skipped instead of deleting the series.
 - **Progress**: mark a session done in its card. The side panel shows the session in progress or the next one
@@ -224,7 +509,8 @@ pushes to `main` and `develop`; the docs workflow runs the guide's own tests.
     The study hours, and whether a week may go over the budget, are part of the request.
 
   While the inputs change, the dialog shows when the course ends, its heaviest week and how many sessions move.
-  When it cannot do better, it says why ("the weeks of 11 Jan – 7 Feb are full"). Apply stores the result as one
+  When it cannot do better, it says why ("the weeks of 11 Jan – 7 Feb are full"). `What if it were different?` puts
+  the answer aside: change a setting, and both stand in one table beside the plan as it is. Apply stores the result as one
   history step. Each calendar can have its own deadline, set, moved or cleared in the same dialog and kept as the
   calendar's milestone. Catch up uses the nearest one. How the re-balance chooses, with a worked example:
   [docs/rebalancing.md](docs/rebalancing.md).
@@ -233,7 +519,7 @@ pushes to `main` and `develop`; the docs workflow runs the guide's own tests.
   your choice, and sets, moves or clears that course's deadline day. The choice is kept in the plan (an undoable
   step of the history), so the goals, the days-left tile and the forecast on Progress count to the same deadline.
   With nothing to count to, the bar offers to set a deadline instead of disappearing.
-- **Timeline**: `/timeline` (the `Timeline` tab) is a lane per course, in its colour: its sessions from the first
+- **Courses**: `/timeline` (the `Courses` tab) is a lane per course, in its colour: its sessions from the first
   to the last (done, open, missed), the spare days before its deadline (◆) or the late ones after it, and today.
   The whole plan fits the width; `Month` and `Week` zoom in and scroll (the mouse wheel, Shift + wheel or a swipe,
   or grab the empty days and drag), keeping the day in the middle of the view; `Today` jumps back. `Expand` (`E`)
@@ -247,6 +533,10 @@ pushes to `main` and `develop`; the docs workflow runs the guide's own tests.
   sessions it changes and the rules it breaks. `Review` lists every session old → new, `Discard` drops the draft and
   `Apply` stores it in one go, each change a history step, with Undo for all of them. A re-balance is worked out on
   the server while the course says so; Apply waits for it. Leaving for another section with a draft asks first.
+  Under the chart stand the room before each deadline (how many more sessions of the course still fit, within the study
+  time and the budget) and the order of the courses; `New course` and `Courses and labels` open here too.
+- **Settings**: `/settings`, from ⚙ on every page, has the plan's limits, this browser's choices, the calendar
+  connections, the addresses given to others and the plan file. ⚙ itself keeps the language, the theme and the switches.
 - **Controls**: the toolbar keeps the view switch, the week navigation (the title opens a date picker), search,
   undo/redo and `＋ Event`; History, Trash, Reschedule, Calendars and Shortcuts live in the `⋮` menu, which
   on a phone also holds search, undo/redo and the view toggles.
@@ -260,6 +550,9 @@ pushes to `main` and `develop`; the docs workflow runs the guide's own tests.
   nothing to that week, so it is offered even when the week is over the budget. When the first slot inside the
   budget is in a later week than the first free one, the sooner slot is offered too, with the hours its week
   would come to. The card also copies a link to the event and opens Google Calendar with the event filled in.
+- **Free windows**: `Insights` → `Week` lists what is left of the study time in the week on screen; a press starts a
+  new event there. While a session is held, the windows lie over the side column: drop it on one, and it takes its own
+  hour there or the nearest that fits. A window it does not fit is dimmed, and a drop beside the windows moves nothing.
 - **Split a long session**: the scissors on the card of a session of an hour or more cut it in two on the half
   hour, the second part right after the first, to drag to another time. Both keep the title and notes; a lab, a
   repeat and a finished session stay whole. A chat does the same with `event.split`, on any days.
@@ -275,7 +568,7 @@ pushes to `main` and `develop`; the docs workflow runs the guide's own tests.
   along a toolbar and when the keyboard reaches it. The choice is kept in the browser.
 - **Keyboard**: `Ctrl/⌘ K` or `/` searches events and commands (including the theme and the language), `?` lists
   the shortcuts: `D` `W` `M` `Y` `L` for the views, `5` for the work week, `+` `-` for the time scale, `E` to
-  expand and `Shift F` for full screen.
+  expand and `Shift F` for full screen, and the keys that pick and move several events.
 
 Everything changed in the viewer is stored in `packages/plan-data/data/edits.json` (event patches, calendars,
 added events, the trash) and applied on top of the generated schedule, so `pnpm run plan` never loses it.
@@ -308,7 +601,7 @@ Styling is [Tailwind CSS](https://tailwindcss.com) v4; the color tokens and them
    The script warns if any week goes over the budget.
 
 To change the plan: edit content or rules → `pnpm run plan` → check it in the viewer → export.
-You can also open any `plan.json` in the viewer ("Открыть файл плана") without changing the project.
+You can also open any `plan.json` in the viewer (`Plan file`) without changing the project.
 
 ## Importing into a calendar
 
@@ -357,10 +650,16 @@ waiting for you are in the untracked `data/sync.json`. `Disconnect` signs out an
 connecting again picks them up. The app chooses the calendars' colours. Nothing is synced where the plan cannot be
 edited (`PLAN_READONLY=1`).
 
+Under `From the app`, a connection can also show the account's own calendars beside the plan, read-only. Their busy
+events block placement (re-balance, a free slot, the MCP tool) and never count toward the budget, and neither the AI
+chat nor the MCP server sees their titles. The web server reads them every ten minutes into the untracked
+`data/account-calendars.json`; nothing is shown where the plan is read-only. Outlook reads with the sign-in it syncs
+with; Google asks for a second sign-in that may read.
+
 ### Google Calendar
 
-The app sees only the calendars it made (scope `calendar.app.created`, no access to your address or other
-calendars). About ten minutes:
+The app sees only the calendars it made (scope `calendar.app.created`) and your address, which names the connection;
+it reads your other calendars only once you allow it under `From the app`. About ten minutes:
 
 1. [Turn on the Google Calendar API](https://console.cloud.google.com/flows/enableapi?apiid=calendar-json.googleapis.com);
    Google offers to make a project for it.
@@ -372,6 +671,8 @@ calendars). About ten minutes:
    then asks to connect again, and nothing is lost meanwhile.
 3. Under [Data access](https://console.cloud.google.com/auth/scopes), `Add or remove scopes`, paste
    `https://www.googleapis.com/auth/calendar.app.created` under `Manually add scopes`, add it to the table and save.
+   To show your own calendars under `From the app`, add `https://www.googleapis.com/auth/calendar.calendarlist.readonly`
+   and `https://www.googleapis.com/auth/calendar.events.readonly` the same way.
 4. Under [Clients](https://console.cloud.google.com/auth/clients), `Create client` of type **Web application**, with
    the address you open the planner at plus `/api/google/callback` (`http://localhost:3000/api/google/callback` for
    `pnpm run dev`) as its authorized redirect URI. Download the JSON Google offers: the secret is shown only then.
@@ -404,15 +705,16 @@ of a series, so undoing one deletes the series and writes it again.
 | `GET /api/plan` | The plan as JSON |
 | `GET /api/ics/:calendarId` | One calendar as `.ics` (`certs`, `hfllm`, `hfagents`, `pypy`, `journey`, `personal`); add `?download=1` for an attachment, `?done=1` to mark finished sessions, `?alarm=10` for a reminder that many minutes before each start |
 | `GET /api/ics/all` | Every calendar's events in one `.ics`; `?calendars=certs,hfllm` narrows it |
+| `GET /api/shared/:secret.ics` | The calendar as an address from **Share the calendar** shows it: by default only when you are busy. Needs no sign-in |
 | `GET /api/ics-zip` | All calendars in one zip |
 
-Once deployed on a public URL, `/api/ics/:calendarId` can be added in Google Calendar or Outlook as a
-subscription ("From URL"). The calendar then updates itself after each deploy, with no re-import and no duplicates.
+Once deployed on a public URL, `/api/ics/:calendarId` can be added in your own Google Calendar or Outlook as a
+subscription ("From URL"). It carries every title, so give others an address from **Share the calendar** (⚙ → All settings) instead:
+it says only that you are busy until you allow more ([docs/specs/share.md](docs/specs/share.md)). The calendar then updates itself after each deploy, with no re-import and no duplicates.
 Subscribed calendars are read-only; Outlook refreshes them about every 3 hours, Google does not say. Every event
 carries its version (`SEQUENCE`, `LAST-MODIFIED`), counted up with each change in the untracked
 `packages/plan-data/data/sync.json`, and a client that sends back the `ETag` gets `304` while nothing changed.
-`docs/calendar-sync-research.md` compares the ways of keeping a calendar in step.
-
+[docs/calendar-sync-research.md](docs/calendar-sync-research.md) compares the ways of keeping a calendar in step.
 
 ## For language models and tools
 
@@ -441,7 +743,7 @@ The plan is described so that a model can change it without guessing. Three docu
 | `GET /api/focus` | The shared Focus stopwatch and today's queue: everything a screen draws |
 | `POST /api/focus` | One press (`start`, `pause`, `reset`, `finish`, `restore`, `rhythm`, `break`, `skip`) naming the revision it saw; 409 with the current snapshot when the stopwatch moved meanwhile |
 | `GET /api/focus/events` | Server-sent events: the snapshot again after every change of the stopwatch or the plan |
-| `pnpm run mcp` | An MCP server over stdio: tools `get_guide`, `get_plan`, `get_accuracy`, `preview_update`, `apply_update`, `rebalance_calendar`; resources `plan://guide`, `plan://plan`, `plan://schema/plan`, `plan://schema/update`; prompt `change_plan` |
+| `pnpm run mcp` | An MCP server over stdio: tools `get_guide`, `get_plan`, `get_accuracy`, `get_notes`, `get_brief`, `preview_update`, `apply_update`, `rebalance_calendar`; resources `plan://guide`, `plan://plan`, `plan://schema/plan`, `plan://schema/update`; prompt `change_plan` |
 
 `rebalance_calendar` works out a re-balance of one calendar and changes nothing itself. It returns the moves as
 an update to pass to `preview_update` and `apply_update`, with the same report the dialog shows.
@@ -460,16 +762,17 @@ a reload. A page out of sight checks again when it comes back.
 apps/web/                    TanStack Start shell: routes, server functions, /api/*; builds the services once
   src/routes/                index.tsx (planner; ?week=YYYY-MM-DD&view=day|week|month|year|list), timeline.tsx,
                              focus.tsx, dashboard.tsx, api/ (plan, plan-update, plan-accuracy, plan-schema,
-                             plan-guide, ics, ics-zip, calendar sign-in)
+                             plan-guide, focus, ics, ics-zip, calendar sign-in)
 apps/mcp/                    the MCP server over stdio
 apps/docs/                   the guide: a static site and the docs remote
 apps/docs-harness/           a minimal host that tests the docs remote
 apps/stand/                  the component stand (Storybook)
 apps/apple/                  the Mac menu-bar app that shows the shared stopwatch (Swift; built with Xcode, not pnpm)
-modules/planner/             planner, timeline and focus pages, Feature-Sliced layers inside
+apps/desktop/                the planner's desktop window (Tauri, Rust): a window over the server's address
+modules/planner/             Today, Plan, Courses and Settings pages, Feature-Sliced layers inside
 modules/calendar-export/     export dialog
 modules/dashboard/           progress page
-packages/plan-domain/        the rules, pure TypeScript: core, insights, protocol, ics, sync, rebalance, fixtures
+packages/plan-domain/        the rules, pure TypeScript: core, insights, protocol, ics, sync, rebalance, focus, fixtures
 packages/plan-content/       the courses (content.ts) and the schedule (schedule.ts)
 packages/plan-service/       ports, use cases, failures as values; ./testing for tests
 packages/plan-data/          the adapters (files, iCal, HiGHS, Google, Outlook), data/, and `pnpm run plan`

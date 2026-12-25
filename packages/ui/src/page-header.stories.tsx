@@ -22,15 +22,15 @@ export const Default: Story = {
     <div className="px-3 pt-3.5 md:px-5 md:pt-5">
       <PageHeader
         aside={
-          <nav className="flex gap-1.5 text-[14px]" aria-label="Sections">
+          <nav className="flex gap-1.5 text-[0.875rem]" aria-label="Sections">
             <a href="#plan">Plan</a>
             <a href="#focus">Focus</a>
           </nav>
         }
         actions={<Button>Export</Button>}
       >
-        <h1 className="text-[22px]/[1.2] font-semibold">Study plan</h1>
-        <p className="mt-1 text-[14px] text-muted">151 events in 6 calendars</p>
+        <h1 className="text-[1.375rem]/[1.2] font-semibold">Study plan</h1>
+        <p className="mt-1 text-[0.875rem] text-muted">151 events in 6 calendars</p>
       </PageHeader>
       <div className="mt-4 grid gap-3">
         {Array.from({ length: 12 }, (_, i) => (

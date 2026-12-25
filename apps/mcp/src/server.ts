@@ -1,5 +1,7 @@
-import { addDays, mondayOf, nowMinsk, ymd, type Plan } from '@lc/plan-domain'
-import { accuracyReport } from '@lc/plan-domain/insights'
+import { addDays, moduleHours, mondayOf, nowMinsk, parseModules, ymd, type Plan } from '@lc/plan-domain'
+import { MIN_WEEKS, accuracyReport, newCoursePace } from '@lc/plan-domain/insights'
+import { draftLinks, draftText, type IntakeAnswer } from '@lc/plan-domain/intake'
+import { parseNoteAppend, sessionOfKey, type SessionNote } from '@lc/plan-domain/notes'
 import {
   PLAN_SCHEMA,
   UPDATE_SCHEMA,
@@ -8,6 +10,7 @@ import {
   compactPlan,
   historyMove,
   historyReport,
+  historyStepTarget,
   parseUpdate,
   planBrief,
   planGuide,
@@ -67,6 +70,28 @@ function narrowed(plan: Plan, args: Record<string, unknown>, now: number): Plan 
   }
 }
 
+/** A note with the session it is about, as `get_notes` lists it; null fields once that session is gone */
+function noteRow(plan: Plan, note: SessionNote) {
+  const session = sessionOfKey(plan, note.key)
+  return {
+    key: note.key,
+    title: session?.title ?? null,
+    calendar: session?.calendar ?? null,
+    start: session?.start ?? null,
+    updated: note.updated,
+    markdown: note.markdown,
+  }
+}
+
+/** A read's answer, and for a draft what New course would make of it: its text, links, the pace offered and hours. */
+function courseRead(plan: Plan, answer: IntakeAnswer, now: number) {
+  if (answer.kind !== 'draft') return answer
+  const pace = newCoursePace(plan, now)
+  const modules = draftText(answer.draft)
+  const hours = parseModules(modules).map((module) => ({ module: module.title, hours: moduleHours(module, pace.pace) }))
+  return { ...answer, modules, links: draftLinks(answer.draft), pace, hours }
+}
+
 /** The value of a call on the plan; its failure is thrown, for the handler to answer as a tool error. */
 function unwrap<T>(result: Result<T, PlanFailure>): T {
   if (!result.ok) throw new Error(failureMessage(result.error))
@@ -105,31 +130,63 @@ export function createMcpServer(services: PlanServices, actor: Actor, now: () =>
           return json(narrowed(plan, args, now()))
         case 'get_accuracy':
           return typed(accuracyReport(plan, now(), typeof args.calendar === 'string' ? args.calendar : undefined))
-        case 'get_history':
-          return typed(historyReport(unwrap(await services.plans.view(actor)).history, parseHistoryQuery(args)))
+        case 'get_history': {
+          const view = unwrap(await services.plans.view(actor))
+          return typed(historyReport(view.history, view.revision ?? null, parseHistoryQuery(args)))
+        }
         case 'get_catch_up':
           return typed(catchUpReport(plan, now()))
         case 'find_free_time':
           return typed(unwrap(await services.busy.freeTime(actor, parseFreeTimeQuery(args))))
         case 'undo_changes':
         case 'redo_changes': {
-          const { cursor, steps } = parseHistoryStep(args)
-          const to = params.name === 'undo_changes' ? cursor - steps : cursor + steps
-          const view = unwrap(await services.plans.travel(actor, to, cursor))
-          return typed(historyMove(plan, view.plan, view.history, cursor))
+          const { over, steps } = parseHistoryStep(args)
+          const was = unwrap(await services.plans.view(actor))
+          const to = historyStepTarget(was.history, params.name === 'undo_changes' ? -steps : steps)
+          const view = unwrap(await services.plans.travel(actor, to, over))
+          return typed(historyMove(plan, view.plan, view.history, view.revision ?? null, was.history.cursor))
+        }
+        case 'get_forecast': {
+          const calendar = typeof args.calendar === 'string' ? args.calendar : undefined
+          return json({
+            minWeeks: MIN_WEEKS,
+            courses: unwrap(await services.forecast.odds(actor, now(), calendar)),
+          })
+        }
+        case 'read_course': {
+          if (typeof args.url !== 'string') return refused('url is required')
+          return json(courseRead(plan, unwrap(await services.intake.read(actor, args.url)), now()))
+        }
+        case 'get_notes': {
+          if (typeof args.uid === 'string') return json(unwrap(await services.notes.session(actor, args.uid)))
+          const rows = unwrap(await services.notes.list(actor)).notes.map((n) => noteRow(plan, n))
+          return json(typeof args.calendar === 'string' ? rows.filter((r) => r.calendar === args.calendar) : rows)
+        }
+        case 'get_brief':
+          return json(
+            unwrap(await services.notes.brief(actor, now(), typeof args.uid === 'string' ? args.uid : undefined)),
+          )
+        case 'get_knowledge': {
+          const topics = unwrap(await services.notes.knowledge(actor, now()))
+          return json(typeof args.calendar === 'string' ? topics.filter((t) => t.calendar === args.calendar) : topics)
+        }
+        case 'add_to_note': {
+          const line = parseNoteAppend(args)
+          const options = { title: line.title, locale: line.locale }
+          return json(unwrap(await services.notes.append(actor, line.uid, line.section, line.text, options)))
         }
         case 'preview_update': {
-          const update = parseUpdate(args)
+          const update = parseUpdate(args, plan)
           const preview = unwrap(await services.plans.preview(actor, update.changes))
           return typed({ ...reportPreview(preview), revision: preview.revision })
         }
         case 'apply_update': {
-          const update = parseUpdate(args)
+          const update = parseUpdate(args, plan)
           const report = reportPreview(unwrap(await services.plans.preview(actor, update.changes)))
           if (!report.ok) return { ...typed(report), isError: true }
           // Read from what was stored: the ids of new events and calendars are given out only then.
           const stored = unwrap(
-            await services.plans.apply(actor, update.changes, { source: 'assistant', revision: update.revision }),
+            await services.plans.apply(actor, update.changes, { source: 'assistant', over: update.revision }),
           )
           return typed({ ...reportPreview(updateOutcome(plan, stored.plan)), applied: update.changes.length })
         }

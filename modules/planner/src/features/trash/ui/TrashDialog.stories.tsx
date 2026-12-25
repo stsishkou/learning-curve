@@ -1,6 +1,7 @@
 import { m } from '@lc/i18n/messages'
 import { emptyTrash } from '@lc/plan-domain'
 import { fixturePlan, fixtureTrash, itemAt } from '@lc/plan-domain/fixtures'
+import { modalScroller } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState, type ComponentProps } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
@@ -287,11 +288,13 @@ export const TheQuestionKeepsThePlace: Story = {
     const ui = screen(canvasElement)
     await pick(canvasElement, `${first.title} 0`)
     const dialog = canvasElement.ownerDocument.querySelector('dialog')
-    await expect(dialog?.scrollHeight ?? 0).toBeGreaterThan(dialog?.clientHeight ?? 0)
+    if (!dialog) throw new Error('no dialog')
+    const scroller = modalScroller(dialog)
+    await expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
     // A native click: the test tool's own click focuses the button with a scroll of its own, which a pointer does not.
     ui.getByRole('button', { name: m.trash_delete_selected({ count: 1 }) }).click()
     await waitFor(() => expect(ui.getByRole('button', { name: m.cancel() })).toHaveFocus())
-    await expect(dialog?.scrollTop).toBe(0)
+    await expect(scroller.scrollTop).toBe(0)
   },
 }
 

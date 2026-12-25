@@ -1,6 +1,6 @@
 import { PlanChangeError, type PlanChange } from '../core/changes'
 import type { HistoryStep, HistoryView, StepSource } from '../core/history'
-import { count, list, object, text, type Schema } from '../core/json-schema'
+import { count, list, nullable, object, text, type Schema } from '../core/json-schema'
 import type { Plan } from '../core/types'
 import { PREVIEW_RESULT_SCHEMA } from './results'
 import { reportPreview, updateOutcome } from './update'
@@ -36,8 +36,10 @@ export interface ReportedStep {
 
 /** The history as a tool or a route answers it: where the plan stands in it, and its newest steps. */
 export interface HistoryReport {
-  /** How many steps are applied. Undo moves it back and redo forward; send it with either, as read here */
+  /** How many steps are applied. Undo moves it back and redo forward */
   cursor: number
+  /** The revision of the plan this was read at: send it with an undo or a redo, which it holds to this history */
+  revision: string | null
   /** Steps the history holds; it keeps the newest 100 */
   total: number
   /** Oldest first */
@@ -56,14 +58,19 @@ const reported = (step: HistoryStep, index: number, cursor: number, changes: boo
 })
 
 /** The history for a tool or a route: its newest `last` steps, made after `since`. */
-export function historyReport(history: HistoryView, query: HistoryQuery = {}): HistoryReport {
+export function historyReport(history: HistoryView, revision: string | null, query: HistoryQuery = {}): HistoryReport {
   const since = query.since === undefined ? null : Date.parse(query.since)
   if (Number.isNaN(since)) throw new PlanChangeError('since must be an ISO date and time, such as 2026-12-06T09:00:00Z')
   const last = query.last ?? HISTORY_LAST
   const steps = history.steps
     .map((step, index) => reported(step, index, history.cursor, query.changes === true))
     .filter((step) => since === null || Date.parse(step.at) > since)
-  return { cursor: history.cursor, total: history.steps.length, steps: steps.slice(Math.max(0, steps.length - last)) }
+  return {
+    cursor: history.cursor,
+    revision,
+    total: history.steps.length,
+    steps: steps.slice(Math.max(0, steps.length - last)),
+  }
 }
 
 /** A write of the plan as a stream tells of it: where the plan and its history stand after it. */
@@ -93,14 +100,34 @@ export interface HistoryMove extends HistoryReport {
 }
 
 /** What moving from cursor `from` of the history to where `history` stands did to `before`, which became `after`. */
-export function historyMove(before: Plan, after: Plan, history: HistoryView, from: number): HistoryMove {
+export function historyMove(
+  before: Plan,
+  after: Plan,
+  history: HistoryView,
+  revision: string | null,
+  from: number,
+): HistoryMove {
   const [low, high] = from < history.cursor ? [from, history.cursor] : [history.cursor, from]
   return {
     cursor: history.cursor,
+    revision,
     total: history.steps.length,
     steps: history.steps.map((step, index) => reported(step, index, history.cursor, false)).slice(low, high),
     effect: reportPreview(updateOutcome(before, after)),
   }
+}
+
+/**
+ * The step an undo (`steps` below 0) or a redo (above 0) of that many steps moves the history to. Throws a
+ * `PlanChangeError` when the history has no such step.
+ */
+export function historyStepTarget(history: HistoryView, steps: number): number {
+  const to = history.cursor + steps
+  if (to < 0) throw new PlanChangeError('Nothing to undo: the plan is at the start of its history')
+  if (to > history.steps.length) {
+    throw new PlanChangeError(`Nothing to redo past step ${history.steps.length}, the latest change`)
+  }
+  return to
 }
 
 const STEP = object(
@@ -113,10 +140,9 @@ const STEP = object(
     at: text('When it was made, an ISO instant'),
     kind: text('The type of the change'),
     subject: text('The event or calendar it touched, as it was named then; empty when it touched neither'),
-    source: {
-      enum: ['google', 'outlook', 'assistant'],
-      description: 'Where it was made when not by the person in the planner: a calendar app, or an AI assistant',
-    },
+    source: text(
+      'Where it was made when not by the person in the planner: the id of a calendar connection, or assistant for an AI assistant',
+    ),
     folded: count('Changes before it the history no longer lists; undoing it takes them back too'),
     undone: { type: 'boolean', description: 'Undone: redo brings it back, and a new change drops it' },
     change: { type: 'object', description: 'The change in full, as an update carries it' },
@@ -125,7 +151,12 @@ const STEP = object(
 )
 
 const HISTORY_PROPERTIES: Record<string, Schema> = {
-  cursor: count('How many steps are applied. Undo moves it back and redo forward; send it with either, as read here'),
+  cursor: count('How many steps are applied. Undo moves it back and redo forward'),
+  revision: nullable(
+    text(
+      'The revision of the plan this was read at: send it with undo_changes or redo_changes, which it holds to this',
+    ),
+  ),
   total: count('Steps the history holds; it keeps the newest 100'),
   steps: list(STEP, 'Oldest first'),
 }

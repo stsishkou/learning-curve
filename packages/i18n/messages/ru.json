@@ -4,6 +4,11 @@
   "meta_description": "План обучения: просмотр, бюджет часов и экспорт в Google Calendar и Outlook",
   "not_found": "Страница не найдена.",
   "open_plan": "Открыть план",
+  "boundary_away_title": "Сервер не отвечает",
+  "boundary_away_text": "План никуда не делся: он хранится на сервере. Проверьте, что сервер запущен и есть сеть, и повторите.",
+  "boundary_error_title": "Что-то пошло не так",
+  "boundary_error_text": "Страницу не удалось показать. Повторите: от этого ничего не изменилось.",
+  "boundary_retry": "Повторить",
   "language": "Язык",
   "plan_summary": "{events} {calendars}, до {date}",
   "in_calendars": [
@@ -28,6 +33,32 @@
   "file_invalid": "Файл не похож на план: {reason}",
   "open_plan_file": "Файл плана",
   "export_to_calendar": "Экспорт в календарь",
+  "share_calendar": "Поделиться календарём",
+  "share_hint": "Адрес для чужого календаря: семья или коллеги видят, когда вы заняты, и ничего больше, пока вы не разрешите.",
+  "share_empty": "Пока вы никому не дали адрес.",
+  "share_add": "Новый адрес",
+  "share_name": "Название",
+  "share_name_default": "Моё время",
+  "share_name_hint": "Так календарь назовётся у того, кто подпишется.",
+  "share_study": "Учёба",
+  "share_level_full": "Всё",
+  "share_level_kind": "Вид",
+  "share_level_busy": "Занято",
+  "share_level_none": "Ничего",
+  "share_full_warning": "«Всё» отдаёт названия и описания событий как есть.",
+  "share_preview": "Что увидят другие",
+  "share_preview_none": "За ближайшие две недели — ничего.",
+  "share_address": "Адрес",
+  "share_slow": "Добавьте его в Google Календаре «По URL» или в Outlook «Из интернета». Приложения обновляют такие календари нечасто, иногда раз в сутки.",
+  "share_local_only": "Планер открыт по адресу этого компьютера, поэтому адрес откроется только на нём. Откройте планер по его адресу в сети, чтобы делиться.",
+  "share_renew": "Сменить адрес",
+  "share_renew_ask": "Прежний адрес перестанет работать у всех, кому вы его дали.",
+  "share_remove_ask": "Адрес перестанет работать, и календарь у подписчиков опустеет.",
+  "share_remove": "Удалить адрес",
+  "share_seen_by_others": "Что видят другие…",
+  "share_word_busy": "Занято",
+  "share_word_study": "Учёба",
+  "share_word_personal": "Личное",
   "go_today": "Сегодня",
   "view": "Вид",
   "view_week": "Неделя",
@@ -38,8 +69,55 @@
   "day_off": "выходной",
   "no_events": "Нет событий. Включите хотя бы один календарь.",
   "no_events_this_week": "На этой неделе событий нет. Включите календари выше или перейдите к другой неделе.",
-  "hours_short": "{value} ч",
-  "budget_of": "из {budget}",
+  "hours_short": "{value}\u00a0ч",
+  "date_day": "{weekday}, {day} {month}",
+  "date_short": "{day} {month}",
+  "date_weekday_short": [
+    {
+      "declarations": [
+        "input weekday"
+      ],
+      "selectors": [
+        "weekday"
+      ],
+      "match": {
+        "weekday=0": "Вс",
+        "weekday=1": "Пн",
+        "weekday=2": "Вт",
+        "weekday=3": "Ср",
+        "weekday=4": "Чт",
+        "weekday=5": "Пт",
+        "weekday=6": "Сб",
+        "weekday=*": "{weekday}"
+      }
+    }
+  ],
+  "date_month_short": [
+    {
+      "declarations": [
+        "input month"
+      ],
+      "selectors": [
+        "month"
+      ],
+      "match": {
+        "month=1": "янв",
+        "month=2": "февр",
+        "month=3": "мар",
+        "month=4": "апр",
+        "month=5": "мая",
+        "month=6": "июн",
+        "month=7": "июл",
+        "month=8": "авг",
+        "month=9": "сент",
+        "month=10": "окт",
+        "month=11": "нояб",
+        "month=12": "дек",
+        "month=*": "{month}"
+      }
+    }
+  ],
+  "budget_of": "запланировано · неделя вмещает {budget}",
   "budget_progress": [
     {
       "declarations": [
@@ -50,15 +128,15 @@
         "budgetPlural"
       ],
       "match": {
-        "budgetPlural=one": "{total} из {budget} часа",
-        "budgetPlural=few": "{total} из {budget} часов",
-        "budgetPlural=many": "{total} из {budget} часов",
-        "budgetPlural=*": "{total} из {budget} часа"
+        "budgetPlural=one": "{total} из {budget}\u00a0часа",
+        "budgetPlural=few": "{total} из {budget}\u00a0часов",
+        "budgetPlural=many": "{total} из {budget}\u00a0часов",
+        "budgetPlural=*": "{total} из {budget}\u00a0часа"
       }
     }
   ],
   "no_study_events": "Нет учебных событий",
-  "budget_note": "Буфер по субботам и спортзал в бюджет не входят. Часовой пояс {timezone}, план обновлён {date}.",
+  "budget_note": "Буфер по субботам, спортзал и рутина, которая не считается, в бюджет не входят. Часовой пояс {timezone}, план обновлён {date}.",
   "event_recurring": "{rule} · {from}–{to}, с {date}",
   "event_all_day": "{date}, весь день",
   "event_free": "не блокирует время",
@@ -109,6 +187,8 @@
   "runway_expand": "Показать шкалу дедлайна",
   "runway_collapse": "Свернуть в строку",
   "runway_mark": "{kind} {number}: {title}, {date}",
+  "runway_stage_open": "Следующее занятие этапа: {title}, {date}",
+  "runway_follow": "Показать путь к дедлайну «{name}»",
   "countdown_edit": "Настроить",
   "countdown_edit_hint": "Выбрать курс и день дедлайна, до которого считаются дни",
   "countdown_title": "Обратный отсчёт",
@@ -147,7 +227,38 @@
   "to_deadline": "до дедлайна",
   "deadline_today": "дедлайн сегодня",
   "deadline_passed": "дедлайн прошёл",
-  "reserve": "Запас",
+  "exam_kind_label": "Вид дедлайна",
+  "exam_kind_finish": "Закончить к",
+  "exam_kind_exam": "Экзамен",
+  "exam_margin": "Дней на повторение перед ним",
+  "exam_hint": "Новый материал заканчивается до {date}.",
+  "exam_on": "Экзамен: {date}",
+  "exam_material_by": "Материал к {date}",
+  "exam_material_row": "Материал к",
+  "exam_line": "{name}: экзамен {date}; материал заканчивается до {material}.",
+  "to_exam": "до экзамена",
+  "exam_today": "экзамен сегодня",
+  "exam_passed": "экзамен был {date}",
+  "target_material": "к концу материала, {date}",
+  "recall_empty_review": "В заметках этого модуля нечего возвращать. Назови его цель по памяти, затем сверься с материалом; «Составить вопросы» в заметке подготовит их на следующий раз.",
+  "days_to_exam": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "день до экзамена",
+        "countPlural=few": "дня до экзамена",
+        "countPlural=many": "дней до экзамена",
+        "countPlural=*": "дня до экзамена"
+      }
+    }
+  ],
+  "runway_no_spare": "без запаса",
   "deadline_on": "Дедлайн: {date}",
   "edit": "Изменить",
   "save": "Сохранить",
@@ -177,7 +288,7 @@
   "repeat_ends_count": "После числа повторов",
   "repeat_count": "Сколько раз",
   "repeat_text_weekly": "каждую неделю: {days}",
-  "repeat_text_every": "раз в {weeks} нед.: {days}",
+  "repeat_text_every": "раз в {weeks}\u00a0нед.: {days}",
   "repeat_text_until": "{rule}, до {date}",
   "repeat_text_count": "{rule}, всего {count}",
   "repeat_scope_change": "Изменить повторяющееся событие",
@@ -196,6 +307,7 @@
   "preset_day_off": "Выходной",
   "preset_sick": "Больничный",
   "preset_busy": "Занят",
+  "preset_away_hint": "Отпуск, выходной и больничный хранятся в «Днях без учёбы»: в эти дни занятия не ставятся, а стоящие там можно сдвинуть.",
   "event_edited": "изменено вручную",
   "reset_event": "Вернуть как в плане",
   "error_title_required": "Укажите название.",
@@ -218,7 +330,7 @@
   "howto_single": "В файле все выбранные события: импортируйте его в один нужный календарь.",
   "download_ics": "Скачать .ics",
   "export_done_single": "Скачан файл {name}.",
-  "full_day": "24 часа",
+  "full_day": "24\u00a0часа",
   "full_day_hint": "Показать все часы суток, а не только часы с событиями",
   "calendar_display": "Отображение календаря",
   "expand": "Развернуть",
@@ -243,6 +355,8 @@
   "kind_option_lab": "Лаба",
   "kind_option_quiz": "Тест",
   "kind_option_exam": "Экзамен",
+  "kind_option_personal": "Занят, не учёба",
+  "field_kind_personal_hint": "Сессии не встанут на это время, и оно не считается учёбой",
   "history_renamed": "План переименован: {name}",
   "rename_plan": "Переименовать план",
   "plan_title": "Название плана",
@@ -255,7 +369,7 @@
   "open_course": "Открыть курс",
   "mark_done": "Выполнено",
   "mark_not_done": "Вернуть в план",
-  "calendars_hint": "Перетащите за ручку, чтобы изменить порядок. Переименуйте, перекрасьте, пометьте, добавьте, скройте, очистите или удалите календарь. Удалённое попадает в корзину.",
+  "calendars_hint": "Перетащите за ручку, чтобы изменить порядок списка: он только для показа, а какой курс идёт первым, задаёт очерёдность ниже. Переименуйте, перекрасьте, пометьте, добавьте, скройте, очистите или удалите календарь. Удалённое попадает в корзину.",
   "new_calendar": "Новый календарь",
   "field_color": "Цвет",
   "field_calendar_name": "Название календаря",
@@ -266,12 +380,44 @@
   "delete_calendar": "Переместить календарь «{name}» с событиями в корзину",
   "calendar_only": "Только «{name}»",
   "calendars_show_all": "Показать все",
-  "calendar_chip_hint": "Щелчок — скрыть или показать. Двойной щелчок — оставить только этот календарь",
+  "calendars_shown_of": "{shown} из {total}",
+  "calendar_only_short": "Только",
+  "labels_only": "Только:",
+  "labels_only_group": "Показать только календари с меткой",
+  "label_only": "Только календари с меткой «{label}»; ещё раз — все",
+  "label_none_only": "Только календари без метки; ещё раз — все",
+  "calendar_always_shown": "всегда на календаре",
+  "calendars_outside": "Вне учёбы",
+  "calendars_manage_link": "Управлять календарями…",
+  "calendars_hidden_in_plan": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Ещё {count} календарь скрыт в плане",
+        "countPlural=few": "Ещё {count} календаря скрыты в плане",
+        "countPlural=many": "Ещё {count} календарей скрыты в плане",
+        "countPlural=*": "Ещё {count} календаря скрыты в плане"
+      }
+    }
+  ],
   "calendar_move": "Переместить «{name}»: перетащите или нажмите ↑ или ↓",
   "calendar_moved": "«{name}» теперь {position} из {count}",
+  "queue_title": "Очерёдность курсов",
+  "queue_hint": "Курс выше получает место первым, когда курсы делят время: когда вы перепланируете несколько курсов сразу и когда берёте выходной. Порядок списка календарей эту очерёдность не меняет.",
+  "queue_up": "Выше в очерёдности: «{name}»",
+  "queue_down": "Ниже в очерёдности: «{name}»",
+  "queue_moved": "«{name}» теперь {position}-й из {count} в очерёдности курсов",
   "calendar_hide": "Скрыть «{name}» и его события во всех видах",
   "calendar_show": "Снова показать «{name}» и его события",
   "calendar_hidden": "скрыт",
+  "calendar_system_hint": "Календарь свободного от учёбы времени: выходные, отпуск, больничный, занятые часы. Его нельзя скрыть или удалить, и ничего в нём не считается учёбой.",
+  "calendar_system_locked": "«{name}» всегда на виду: его нельзя скрыть или удалить",
   "manage_calendars": "Календари",
   "file_generated": "создан {date}",
   "stat_events": "События",
@@ -306,6 +452,15 @@
   "next_label": "Дальше",
   "ends_in": "ещё {time}",
   "starts_in": "через {time}",
+  "starts_tomorrow": "завтра в {time}",
+  "next_started": "с {time} по плану",
+  "next_now": "сейчас",
+  "next_over": "сверх плана {time}",
+  "next_paused": "пауза · {time}",
+  "next_free_until": "Свободно до {time}",
+  "next_until": "до {time}",
+  "next_closed": "На сегодня всё",
+  "next_start": "Начать: {title}",
   "nothing_planned": "В ближайшие три недели ничего не запланировано.",
   "progress_of": "{done} из {total}",
   "progress_sessions": "занятий: {done}/{total}",
@@ -313,11 +468,11 @@
   "progress_hint": "Отмечайте занятия выполненными в карточке события — кольца заполнятся.",
   "plan_map": "Карта плана",
   "plan_map_week": "Неделя с {date}: {hours}",
-  "plan_map_hint": "Столбик — часы учёбы за неделю, красный — больше бюджета {budget}. Клетка — день в цвете основного курса; бледная — всё выполнено.",
-  "duration_d": "{count} дн",
-  "duration_m": "{minutes} мин",
-  "duration_hm": "{hours} ч {minutes} мин",
-  "duration_h": "{hours} ч",
+  "plan_map_hint": "Столбик — часы учёбы за неделю, красный — больше, чем вмещает неделя (обычно {budget}). Клетка — день в цвете основного курса; бледная — всё выполнено.",
+  "duration_d": "{count}\u00a0дн",
+  "duration_m": "{minutes}\u00a0мин",
+  "duration_hm": "{hours}\u00a0ч {minutes}\u00a0мин",
+  "duration_h": "{hours}\u00a0ч",
   "insights": "Сводка",
   "tab_week": "Неделя",
   "tab_courses": "Курсы",
@@ -331,8 +486,12 @@
   "theme_system": "Как в системе",
   "theme_light": "Светлая",
   "theme_dark": "Тёмная",
+  "text_size": "Размер текста",
+  "text_size_default": "Обычный",
+  "text_size_large": "Крупный",
+  "text_size_larger": "Ещё крупнее",
   "trash": "Корзина",
-  "trash_hint": "Удалённое хранится {days} дн. и может быть восстановлено, затем удаляется окончательно.",
+  "trash_hint": "Удалённое хранится {days}\u00a0дн. и может быть восстановлено, затем удаляется окончательно.",
   "trash_empty": "Корзина пуста.",
   "trash_select_all": "Выбрать всё",
   "trash_restore_selected": "Восстановить выбранное: {count}",
@@ -358,7 +517,7 @@
   ],
   "trash_empty_now": "Очистить корзину",
   "trash_restore_all": "Восстановить всё",
-  "trash_days_left": "ещё {count} дн.",
+  "trash_days_left": "ещё {count}\u00a0дн.",
   "restore": "Восстановить",
   "trashed": "В корзине: {name}",
   "calendar_cleared": "События календаря «{name}» в корзине",
@@ -369,18 +528,61 @@
   "nudge_day_back": "На день раньше",
   "nudge_day_forward": "На день позже",
   "nudge_time": "Время",
-  "nudge_earlier": "На 30 минут раньше",
-  "nudge_later": "На 30 минут позже",
+  "nudge_earlier": "На 30\u00a0минут раньше",
+  "nudge_later": "На 30\u00a0минут позже",
   "nudge_length": "Длительность",
-  "nudge_shorter": "Короче на 30 минут",
-  "nudge_longer": "Длиннее на 30 минут",
+  "nudge_shorter": "Короче на 30\u00a0минут",
+  "nudge_longer": "Длиннее на 30\u00a0минут",
   "move_to": "Перенести",
   "move_ends_next_day": "Закончится на следующий день, в {time}",
+  "trail_moved": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Перенесено {count} раз",
+        "countPlural=few": "Перенесено {count} раза",
+        "countPlural=many": "Перенесено {count} раз",
+        "countPlural=*": "Перенесено {count} раза"
+      }
+    }
+  ],
+  "trail_back": "Вернуть на это время",
+  "trail_past": "уже прошло",
+  "trail_slots": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} прежний вариант",
+        "countPlural=few": "{count} прежних варианта",
+        "countPlural=many": "{count} прежних вариантов",
+        "countPlural=*": "{count} прежнего варианта"
+      }
+    }
+  ],
   "turn_soon_back": "Удерживайте, чтобы перейти раньше",
   "turn_soon_forward": "Удерживайте, чтобы перейти дальше",
-  "shortcut_move_event": "Передвинуть выбранное событие",
-  "shortcut_resize_event": "Изменить длительность выбранного события",
-  "shortcut_delete_event": "Удалить выбранное событие (повтор — пропустить)",
+  "shortcut_move_event": "Передвинуть событие в фокусе",
+  "shortcut_resize_event": "Изменить длительность события в фокусе",
+  "shortcut_delete_event": "Удалить событие в фокусе (повтор — пропустить)",
+  "shortcut_pick": "Выбрать событие или снять с него выбор",
+  "shortcut_pick_box": "Выбрать события, которые заденет рамка по пустому времени",
+  "shortcut_pick_key": "Выбрать событие в фокусе или снять с него выбор",
+  "shortcut_move_group": "Сдвинуть выбранные события вместе (фокус на одном из них)",
+  "shortcut_clear_picks": "Снять выбор",
+  "gesture_click": "щелчок",
+  "gesture_drag": "перетаскивание",
   "reader_choose_file": "Выбрать файл…",
   "reader_back": "К плану на экране",
   "reader_drop_hint": "Файл plan.json можно перетащить сюда.",
@@ -405,16 +607,27 @@
   "copy_failed": "Не удалось скопировать",
   "history": "История",
   "history_hint": "Все изменения по порядку. Выберите момент, чтобы вернуть план к нему, назад или вперёд.",
+  "replay_open": "Повтор",
+  "replay_title": "Как менялся план",
+  "replay_back": "Вернуться к сегодняшнему",
+  "replay_play": "Играть",
+  "replay_pause": "Пауза",
+  "replay_slider": "Точка в истории",
+  "replay_point": "Шаг {point} из {count}",
+  "replay_readonly": "Только просмотр: здесь ничего не меняется, план остаётся таким, как сейчас.",
+  "replay_failed": "эту точку не удалось прочитать: {reason}",
+  "replay_short": "В истории меньше двух изменений, повторять пока нечего.",
   "history_empty": "Изменений пока нет.",
   "history_start": "До этих изменений",
   "history_here": "сейчас",
   "history_undone": "отменено",
-  "history_trim": "Очистить историю",
-  "history_trim_confirm": "Оставить только первое изменение и текущее? Изменения между ними войдут в текущее, а отменённые пропадут. Сам план не изменится.",
-  "history_trim_now": "Очистить",
-  "history_by_assistant": "Сделано ИИ-ассистентом",
-  "history_folded_hint": "Убраны из истории: отмена этого изменения вернёт и их",
-  "history_folded": [
+  "history_kind_moved": "перенесено {count}",
+  "history_kind_resized": "изменена длительность {count}",
+  "history_kind_added": "добавлено {count}",
+  "history_kind_removed": "в корзину {count}",
+  "history_kind_done": "выполнено {count}",
+  "history_kind_replanned": "перепланировано {count}",
+  "history_kind_review": [
     {
       "declarations": [
         "input count",
@@ -424,16 +637,541 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "+{count} изменение раньше",
-        "countPlural=few": "+{count} изменения раньше",
-        "countPlural=many": "+{count} изменений раньше",
-        "countPlural=*": "+{count} изменения раньше"
+        "countPlural=one": "{count} итог недели",
+        "countPlural=few": "{count} итога недели",
+        "countPlural=many": "{count} итогов недели",
+        "countPlural=*": "{count} итога недели"
+      }
+    }
+  ],
+  "history_kind_course": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} новый курс",
+        "countPlural=few": "{count} новых курса",
+        "countPlural=many": "{count} новых курсов",
+        "countPlural=*": "{count} нового курса"
+      }
+    }
+  ],
+  "history_kind_setting": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} настройка",
+        "countPlural=few": "{count} настройки",
+        "countPlural=many": "{count} настроек",
+        "countPlural=*": "{count} настройки"
+      }
+    }
+  ],
+  "history_kind_other": "прочее {count}",
+  "history_kind_unlisted": "без подробностей {count}",
+  "history_changes": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} изменение",
+        "countPlural=few": "{count} изменения",
+        "countPlural=many": "{count} изменений",
+        "countPlural=*": "{count} изменения"
+      }
+    }
+  ],
+  "history_fold": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} изменение: {digest}",
+        "countPlural=few": "{count} изменения: {digest}",
+        "countPlural=many": "{count} изменений: {digest}",
+        "countPlural=*": "{count} изменения: {digest}"
+      }
+    }
+  ],
+  "history_fold_hint": "Отмена этого шага вернёт их все",
+  "history_fold_unlisted": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "И ещё {count} изменение раньше, без подробностей",
+        "countPlural=few": "И ещё {count} изменения раньше, без подробностей",
+        "countPlural=many": "И ещё {count} изменений раньше, без подробностей",
+        "countPlural=*": "И ещё {count} изменения раньше, без подробностей"
+      }
+    }
+  ],
+  "history_with_earlier": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{label} и ещё {count} изменение до него",
+        "countPlural=few": "{label} и ещё {count} изменения до него",
+        "countPlural=many": "{label} и ещё {count} изменений до него",
+        "countPlural=*": "{label} и ещё {count} изменения до него"
+      }
+    }
+  ],
+  "history_this_week": "Эта неделя",
+  "history_week_dates": "{from} – {to}",
+  "history_week_note": "«{note}»",
+  "history_tag_detour": "петля",
+  "history_by_assistant": "Сделано ИИ-ассистентом",
+  "history_tag_detour_hint": "План вернулся к тому, с чего начинали: эти изменения гасят друг друга",
+  "history_auto_replan": "Перед перепланированием",
+  "history_auto_update": "Перед обновлением",
+  "history_auto_app": "Перед изменением из приложения календаря",
+  "history_name_action": "Назвать этот момент",
+  "history_rename": "Переименовать: {name}",
+  "history_name_placeholder": "Название и Enter",
+  "history_name_field": "Название момента; пустое снимает его",
+  "history_kept_full": "Закладок уже {count}, больше нельзя. Снимите название с одной из них, чтобы назвать эту.",
+  "history_back": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Если вернуться сюда, отменится {count} изменение: {digest}.",
+        "countPlural=few": "Если вернуться сюда, отменятся {count} изменения: {digest}.",
+        "countPlural=many": "Если вернуться сюда, отменятся {count} изменений: {digest}.",
+        "countPlural=*": "Если вернуться сюда, отменятся {count} изменения: {digest}."
+      }
+    }
+  ],
+  "history_forward": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Если перейти сюда, вернётся {count} отменённое изменение: {digest}.",
+        "countPlural=few": "Если перейти сюда, вернутся {count} отменённых изменения: {digest}.",
+        "countPlural=many": "Если перейти сюда, вернутся {count} отменённых изменений: {digest}.",
+        "countPlural=*": "Если перейти сюда, вернутся {count} отменённых изменения: {digest}."
+      }
+    }
+  ],
+  "history_reopens": "Отметки о выполнении снимутся.",
+  "history_untrashes": "То, что ушло в корзину, вернётся на место.",
+  "history_move_there": "Перейти к этому моменту",
+  "history_show_nothing": "Ни одно событие не меняет время — показывать в календаре нечего.",
+  "history_fold_here": "Свернуть до этого момента",
+  "history_fold_here_hint": "План не меняется: изменения после этого момента станут одним шагом",
+  "history_fold_forgets": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Свернув сюда, вы уже не сможете вернуть {count} убранный шаг.",
+        "countPlural=few": "Свернув сюда, вы уже не сможете вернуть {count} убранных шага.",
+        "countPlural=many": "Свернув сюда, вы уже не сможете вернуть {count} убранных шагов.",
+        "countPlural=*": "Свернув сюда, вы уже не сможете вернуть {count} убранных шага."
+      }
+    }
+  ],
+  "history_stay": "Остаться",
+  "history_tidy": "Прибрать",
+  "history_tidy_kept": "Закладки (⚑) и шаг, на котором стоит план, остаются. Сам план не меняется.",
+  "history_recipe_detours": "Петли",
+  "history_recipe_detours_hint": "Изменения, после которых план вернулся к прежнему. Ничего не теряется.",
+  "history_recipe_fidgets": "Мелкие правки",
+  "history_recipe_fidgets_hint": "Правки одного события с промежутком до {minutes}\u00a0мин: остаётся последняя.",
+  "history_recipe_undone": "Отменённые шаги",
+  "history_recipe_undone_hint": "То, что вы отменили и не вернули.",
+  "history_recipe_weeks": "Прошлые недели",
+  "history_recipe_weeks_hint": "По шагу на неделю: в нём все изменения недели и их число.",
+  "history_recipe_finished": "Завершённые курсы",
+  "history_recipe_finished_hint": "Шаги завершённых курсов войдут в следующий за ними шаг.",
+  "history_going_fidgets": "мелкая правка",
+  "history_going_weeks": "в шаг недели",
+  "history_going_finished": "курс завершён",
+  "history_tidy_total": [
+    {
+      "declarations": [
+        "input to",
+        "local toPlural = to: plural"
+      ],
+      "selectors": [
+        "toPlural"
+      ],
+      "match": {
+        "toPlural=one": "{from} → {to} шаг",
+        "toPlural=few": "{from} → {to} шага",
+        "toPlural=many": "{from} → {to} шагов",
+        "toPlural=*": "{from} → {to} шага"
+      }
+    }
+  ],
+  "history_tidy_run": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Убрать {count} шаг",
+        "countPlural=few": "Убрать {count} шага",
+        "countPlural=many": "Убрать {count} шагов",
+        "countPlural=*": "Убрать {count} шага"
+      }
+    }
+  ],
+  "history_tidy_replaces": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Если прибрать снова, {count} шаг, убранный в прошлый раз, уже не вернуть.",
+        "countPlural=few": "Если прибрать снова, {count} шага, убранных в прошлый раз, уже не вернуть.",
+        "countPlural=many": "Если прибрать снова, {count} шагов, убранных в прошлый раз, уже не вернуть.",
+        "countPlural=*": "Если прибрать снова, {count} шага, убранных в прошлый раз, уже не вернуть."
+      }
+    }
+  ],
+  "history_cleared": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Убран {count} шаг.",
+        "countPlural=few": "Убрано {count} шага.",
+        "countPlural=many": "Убрано {count} шагов.",
+        "countPlural=*": "Убрано {count} шага."
+      }
+    }
+  ],
+  "history_cleared_days": [
+    {
+      "declarations": [
+        "input days",
+        "local daysPlural = days: plural"
+      ],
+      "selectors": [
+        "daysPlural"
+      ],
+      "match": {
+        "daysPlural=one": "Вернуть их можно ещё {days}\u00a0день.",
+        "daysPlural=few": "Вернуть их можно ещё {days}\u00a0дня.",
+        "daysPlural=many": "Вернуть их можно ещё {days}\u00a0дней.",
+        "daysPlural=*": "Вернуть их можно ещё {days}\u00a0дня."
+      }
+    }
+  ],
+  "history_put_back": "Вернуть их",
+  "history_nothing_to_put_back": "Возвращать нечего: шаги уже вернули в другом окне.",
+  "history_stale": "План изменился в другом окне — посмотрите ещё раз.",
+  "history_findings": "Что говорят шаги",
+  "history_findings_few": "Шаги пока ничего не говорят: изменений с подробностями слишком мало.",
+  "history_findings_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} наблюдение",
+        "countPlural=few": "{count} наблюдения",
+        "countPlural=many": "{count} наблюдений",
+        "countPlural=*": "{count} наблюдения"
+      }
+    }
+  ],
+  "history_finding_show": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Показать {count} шаг",
+        "countPlural=few": "Показать {count} шага",
+        "countPlural=many": "Показать {count} шагов",
+        "countPlural=*": "Показать {count} шага"
+      }
+    }
+  ],
+  "history_finding_hide": "Скрыть шаги",
+  "history_finding_weekday": [
+    {
+      "declarations": [
+        "input weekday"
+      ],
+      "selectors": [
+        "weekday"
+      ],
+      "match": {
+        "weekday=0": "в воскресенье",
+        "weekday=1": "в понедельник",
+        "weekday=2": "во вторник",
+        "weekday=3": "в среду",
+        "weekday=4": "в четверг",
+        "weekday=5": "в пятницу",
+        "weekday=6": "в субботу",
+        "weekday=*": "{weekday}"
+      }
+    }
+  ],
+  "history_finding_part": [
+    {
+      "declarations": [
+        "input part"
+      ],
+      "selectors": [
+        "part"
+      ],
+      "match": {
+        "part=morning": "утром",
+        "part=day": "днём",
+        "part=evening": "вечером",
+        "part=*": "{part}"
+      }
+    }
+  ],
+  "history_finding_slot": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Заниматься {day} {part} не получается: вы перенесли {count} занятие на другое время",
+        "countPlural=few": "Заниматься {day} {part} не получается: вы перенесли {count} занятия на другое время",
+        "countPlural=many": "Заниматься {day} {part} не получается: вы перенесли {count} занятий на другое время",
+        "countPlural=*": "Заниматься {day} {part} не получается: вы перенесли {count} занятия на другое время"
+      }
+    }
+  ],
+  "history_finding_longer": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Занятиям «{name}» не хватает времени: вы удлинили {count} занятие",
+        "countPlural=few": "Занятиям «{name}» не хватает времени: вы удлинили {count} занятия",
+        "countPlural=many": "Занятиям «{name}» не хватает времени: вы удлинили {count} занятий",
+        "countPlural=*": "Занятиям «{name}» не хватает времени: вы удлинили {count} занятия"
+      }
+    }
+  ],
+  "history_finding_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} петля с {time} и позже: {changes}, а план остался прежним",
+        "countPlural=few": "{count} петли с {time} и позже: {changes}, а план остался прежним",
+        "countPlural=many": "{count} петель с {time} и позже: {changes}, а план остался прежним",
+        "countPlural=*": "{count} петли с {time} и позже: {changes}, а план остался прежним"
+      }
+    }
+  ],
+  "history_finding_study_time": "Настроить учебное время",
+  "history_finding_reschedule": "Перепланировать курс",
+  "history_roads": "Оставленные пути",
+  "history_roads_hint": [
+    {
+      "declarations": [
+        "input days",
+        "local daysPlural = days: plural"
+      ],
+      "selectors": [
+        "daysPlural"
+      ],
+      "match": {
+        "daysPlural=one": "Изменения, которые вы отменили и сделали вместо них другие. Каждый путь хранится {days}\u00a0день.",
+        "daysPlural=few": "Изменения, которые вы отменили и сделали вместо них другие. Каждый путь хранится {days}\u00a0дня.",
+        "daysPlural=many": "Изменения, которые вы отменили и сделали вместо них другие. Каждый путь хранится {days}\u00a0дней.",
+        "daysPlural=*": "Изменения, которые вы отменили и сделали вместо них другие. Каждый путь хранится {days}\u00a0дня."
+      }
+    }
+  ],
+  "history_road_walk": "Пройти ещё раз",
+  "history_road_forget": "Забыть",
+  "history_road_walk_ask": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Это внесёт в план {count} изменение: {digest}.",
+        "countPlural=few": "Это внесёт в план {count} изменения: {digest}.",
+        "countPlural=many": "Это внесёт в план {count} изменений: {digest}.",
+        "countPlural=*": "Это внесёт в план {count} изменения: {digest}."
+      }
+    }
+  ],
+  "history_road_walk_run": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Внести {count} изменение",
+        "countPlural=few": "Внести {count} изменения",
+        "countPlural=many": "Внести {count} изменений",
+        "countPlural=*": "Внести {count} изменения"
+      }
+    }
+  ],
+  "history_road_failed": "Этот путь уже не подходит к плану: {reason}",
+  "history_view": "Вид",
+  "history_view_list": "Список",
+  "history_view_line": "Линия",
+  "history_line": "История на линии дней",
+  "history_line_scrub": "Момент в истории",
+  "history_line_crowded": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} изменение за {day}",
+        "countPlural=few": "{count} изменения за {day}",
+        "countPlural=many": "{count} изменений за {day}",
+        "countPlural=*": "{count} изменения за {day}"
+      }
+    }
+  ],
+  "history_legend": "Что значат отметки",
+  "history_legend_change": "изменение",
+  "history_legend_fold": "содержит несколько",
+  "history_legend_kept": "закладка",
+  "history_legend_road": "оставленный путь",
+  "shortcut_history_tidy": "Прибрать историю (в «Истории»)",
+  "shortcut_history_view": "Список или линия (в «Истории»)",
+  "undo_asks": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Отменится сразу {count} изменение",
+        "countPlural=few": "Отменятся сразу {count} изменения",
+        "countPlural=many": "Отменятся сразу {count} изменений",
+        "countPlural=*": "Отменятся сразу {count} изменения"
+      }
+    }
+  ],
+  "redo_asks": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Вернётся сразу {count} изменение",
+        "countPlural=few": "Вернутся сразу {count} изменения",
+        "countPlural=many": "Вернутся сразу {count} изменений",
+        "countPlural=*": "Вернутся сразу {count} изменения"
       }
     }
   ],
   "history_added": "Добавлено: {name}",
   "history_calendar_changed": "Календарь изменён: {name}",
   "history_calendars_ordered": "Порядок календарей изменён",
+  "history_queue_ordered": "Очерёдность курсов изменена",
   "history_calendar_hidden": "Календарь скрыт: {name}",
   "history_calendar_shown": "Календарь снова показан: {name}",
   "history_restored": "Восстановлено из корзины",
@@ -445,7 +1183,46 @@
   "history_unfinished": "Продолжится в следующий раз: {name}",
   "history_skipped": "Пропущен день: {name}",
   "history_moved": "Перенесено: {name}",
+  "history_resized": "Изменена длительность: {name}",
   "history_pulled": "Взято вперёд: {name}",
+  "pull_offer": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Перепланировать остаток «{course}», {count} занятие?",
+        "countPlural=few": "Перепланировать остаток «{course}», {count} занятия?",
+        "countPlural=many": "Перепланировать остаток «{course}», {count} занятий?",
+        "countPlural=*": "Перепланировать остаток «{course}», {count} занятия?"
+      }
+    }
+  ],
+  "pull_offer_title": "Взято вперёд: «{title}»",
+  "pull_offer_rebalance": "Перепланировать…",
+  "pull_offer_rebalance_course": "Перепланировать «{course}»…",
+  "opened_offer": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{days} снова открыт для учёбы. Занятия остались на местах.",
+        "countPlural=few": "{days} снова открыты для учёбы. Занятия остались на местах.",
+        "countPlural=many": "{days} снова открыты для учёбы. Занятия остались на местах.",
+        "countPlural=*": "{days} снова открыты для учёбы. Занятия остались на местах."
+      }
+    }
+  ],
+  "opened_offer_rebalance": "Перепланировать на эти дни…",
   "history_following": "Изменено с этого дня: {name}",
   "history_following_stopped": "Больше не повторяется: {name}",
   "redo": "Вернуть",
@@ -459,61 +1236,97 @@
   "dash_on_track": "по плану",
   "dash_done_vs_plan": "Сделано к плану",
   "dash_in_hours": "в часах плана: {hours}",
-  "gap_late": "позже на {count} дн.",
-  "gap_spare": "запас {count} дн.",
+  "gap_late": "позже на {count}\u00a0дн.",
+  "gap_spare": "запас {count}\u00a0дн.",
   "gap_on_time": "в срок",
+  "gap_no_spare": "в срок, без запаса",
+  "gap_unknown": "неизвестно",
+  "gap_quiet_after": "на {count}\u00a0дн. после цели",
+  "gap_quiet_before": "на {count}\u00a0дн. до цели",
+  "gap_quiet_on": "в день цели",
+  "forecast_quiet_after": "на {count}\u00a0дн. после плана",
+  "forecast_quiet_before": "на {count}\u00a0дн. до плана",
+  "help_forecast_advice_quiet": "Прогноз — это даты, а не требование. Перепланировать курс можно в любой момент.",
+  "dash_answer_quiet": "Эта неделя: сделано {done} из {planned} в плане",
   "target_deadline": "к дедлайну, {date}",
   "target_planned": "к плановому окончанию, {date}",
   "dash_deadline": "До дедлайна",
-  "dash_days": "{count} дн.",
-  "dash_forecast_vs_target": "прогноз к цели: {verdict}",
+  "dash_days": "{count}\u00a0дн.",
+  "dash_forecast_vs_target": "{verdict} · прогноз к цели",
+  "dash_forecast_vs_target_plan": "{verdict} · прогноз по плану",
+  "dash_forecast_vs_target_all": "{verdict} · прогноз по записям всех курсов",
+  "dash_forecast_vs_target_week": "{verdict} · прогноз при {share} плана недели",
+  "dash_forecast_vs_target_all_week": "{verdict} · прогноз по записям всех курсов, при {share} плана недели",
   "dash_burnup": "Часы нарастающим итогом",
   "dash_burnup_hint": "План растёт до общего числа часов; зелёная линия — сколько уже выполнено.",
-  "dash_burnup_range": "диапазон 50–90 %",
+  "dash_burnup_range": "диапазон 50–90\u00a0%",
+  "dash_burnup_forecast_all": "Прогноз по записям всех курсов",
+  "dash_burnup_forecast_week": "Прогноз при {share} плана недели",
+  "dash_burnup_forecast_all_week": "Прогноз по записям всех курсов, при {share} плана недели",
+  "dash_burnup_forecast_plan": "Прогноз по плану",
   "dash_planned": "По плану",
   "dash_done": "Выполнено",
   "dash_today": "сегодня",
   "dash_weekly": "Нагрузка по неделям",
-  "dash_weekly_hint": "Запланированные часы по календарям; линия — бюджет {hours} в неделю.",
-  "dash_budget": "бюджет {hours}",
+  "dash_weekly_hint": "Запланированные часы по календарям; линия — сколько вмещает неделя: бюджет {hours}, меньше в неделях с выходными.",
+  "dash_budget": "вместимость, обычно {hours}",
+  "dash_budget_label": "Вмещает",
   "dash_courses": "Курсы",
   "dash_sessions_done": "занятий: {done} из {total}",
   "dash_finish": "до {date}",
+  "dash_section_now": "Сейчас",
+  "dash_section_pace": "Темп и сроки",
+  "dash_section_habits": "Привычки",
+  "dash_answer": "Как идёт неделя",
+  "dash_answer_on_track": "Эта неделя идёт по плану",
+  "dash_answer_short": "На этой неделе сделано {done}; остальное можно перенести",
+  "dash_answer_empty": "На этой неделе занятий нет",
+  "dash_answer_week": "Сделано {done} из {capacity} — столько вмещает неделя · в плане сейчас {planned}",
+  "dash_answer_finish": "Если всё пойдёт так же, курс закончится {date}",
+  "dash_detail": "Подробно",
+  "dash_detail_hint": "графики, прогноз, привычки",
   "dash_table": "Данные таблицей",
   "dash_week": "Неделя",
   "dash_total_planned": "План, всего",
   "dash_total_done": "Выполнено, всего",
   "nav": "Разделы",
   "nav_plan": "План",
+  "nav_today": "Сегодня",
+  "nav_courses": "Курсы",
   "nav_components": "Компоненты",
   "nav_docs": "Как это сделано",
-  "app_menu": "Язык, тема и вид",
+  "app_menu": "Настройки, язык и тема",
   "docs_unavailable": "Руководство не загрузилось здесь: откройте его на сайте",
   "more_actions": "Ещё",
   "jump_to_date": "Перейти к дате",
+  "date_open_calendar": "Открыть календарь",
+  "date_previous_month": "Предыдущий месяц",
+  "date_next_month": "Следующий месяц",
+  "time_open_list": "Выбрать время",
   "duplicate": "Дублировать",
   "shift_all": "Все календари",
   "shift_from": "Начиная с",
   "shift_days": "На сколько дней",
-  "shift_week_later": "+1 неделя",
-  "shift_day_later": "+1 день",
-  "shift_week_earlier": "−1 неделя",
+  "shift_week_later": "+1\u00a0неделя",
+  "shift_day_later": "+1\u00a0день",
+  "shift_week_earlier": "−1\u00a0неделя",
   "shift_count": "Занятий будет перенесено: {count}",
+  "shift_count_deadline": "Занятий будет перенесено: {count}, и дедлайн",
   "reschedule": "Перепланировать",
-  "reschedule_hint": "Сдвиньте незавершённые занятия на дни или часы или перераспределите один календарь: больше занятий в день, чтобы закончить раньше, меньше, чтобы разгрузить недели, или равномерно до дедлайна. Завершённые занятия остаются на месте; любое изменение можно отменить в истории.",
+  "reschedule_hint": "Сдвиньте незавершённые занятия на дни или часы или перепланируйте один курс или несколько: больше занятий в день, чтобы закончить раньше, меньше, чтобы разгрузить недели, или равномерно до дедлайна. Завершённые занятия остаются на месте; любое изменение можно отменить в истории.",
   "reschedule_mode": "Что сделать",
   "reschedule_move": "Сдвинуть",
-  "reschedule_rebalance": "Перераспределить",
+  "reschedule_rebalance": "Перепланировать",
   "reschedule_hours": "На сколько часов",
-  "reschedule_hour_later": "+1 ч",
-  "reschedule_hour_earlier": "−1 ч",
+  "reschedule_hour_later": "+1\u00a0ч",
+  "reschedule_hour_earlier": "−1\u00a0ч",
   "reschedule_deadline": "Дедлайн",
   "reschedule_deadline_hint": "Закончить до этого дня; сохранится как дедлайн календаря",
   "reschedule_rhythm": "Ритм",
-  "reschedule_rhythm_1_3": "1 раз в 3 дня",
-  "reschedule_rhythm_1_2": "1 раз в 2 дня",
+  "reschedule_rhythm_1_3": "1 раз в 3\u00a0дня",
+  "reschedule_rhythm_1_2": "1 раз в 2\u00a0дня",
   "reschedule_rhythm_1": "1 в день",
-  "reschedule_rhythm_3_2": "3 за 2 дня",
+  "reschedule_rhythm_3_2": "3 за 2\u00a0дня",
   "reschedule_rhythm_2": "2 в день",
   "reschedule_rhythm_3": "3 в день",
   "reschedule_finish_by": "Закончить к",
@@ -531,8 +1344,8 @@
   "timeline_start_day": "Начало {day}",
   "timeline_finish_stays": "финиш остаётся {day}",
   "help_timeline_title": "Шкала курсов",
-  "help_timeline": "Каждый курс своим цветом, от первого до последнего занятия: точка — занятие, закрашенная — сделано, с красным кольцом — пропущено. ◆ — дедлайн курса, штриховка — запас до него, красное после него — опоздание. Под месяцами у каждой недели её учебные часы против бюджета: красный столбик — неделя сверх бюджета, синяя отметка — сколько было до черновика.\nПеретащите курс, чтобы сдвинуть его несделанные занятия на недели, вместе с пропущенными и дедлайном, его начало — чтобы начать позже и закончить в тот же день, его конец — чтобы перераспределить к новому финишу, ◆ — чтобы перенести дедлайн; или выберите курс и измените его на панели. Изменения копятся в черновике поверх плана как он есть: пунктир показывает, где курс был. Просмотрите черновик, затем примените или отбросьте его.",
-  "reschedule_over_budget": "Можно больше {hours} ч в неделю",
+  "help_timeline": "Каждый курс своим цветом, от первого до последнего занятия: точка — занятие, закрашенная — сделано, полая — пропущено, с красным кольцом — не отмечено. ◆ — дедлайн курса, штриховка — запас до него, красное после него — опоздание. Под месяцами у каждой недели её учебные часы против бюджета: красный столбик — неделя сверх бюджета, синяя отметка — сколько было до черновика.\nПеретащите курс, чтобы сдвинуть его несделанные занятия на недели, вместе с неотмеченными и дедлайном, его начало — чтобы начать позже и закончить в тот же день, его конец — чтобы перепланировать его к новому финишу, ◆ — чтобы перенести дедлайн; или выберите курс и измените его на панели. Изменения копятся в черновике поверх плана как он есть: пунктир показывает, где курс был. Просмотрите черновик, затем примените или отбросьте его.",
+  "reschedule_over_budget": "Можно больше {hours}\u00a0ч в неделю",
   "reschedule_ends": "Окончание: {day} (было {before})",
   "reschedule_peak": "самая загруженная неделя — {hours}",
   "reschedule_moves": [
@@ -564,10 +1377,10 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{count} неделя сверх бюджета",
-        "countPlural=few": "{count} недели сверх бюджета",
-        "countPlural=many": "{count} недель сверх бюджета",
-        "countPlural=*": "{count} недели сверх бюджета"
+        "countPlural=one": "{count}\u00a0неделя сверх бюджета",
+        "countPlural=few": "{count}\u00a0недели сверх бюджета",
+        "countPlural=many": "{count}\u00a0недель сверх бюджета",
+        "countPlural=*": "{count}\u00a0недели сверх бюджета"
       }
     }
   ],
@@ -577,20 +1390,126 @@
   "reschedule_reason_late": "До {deadline} помещается {placed} из {total} занятий: помогут более поздний дедлайн, более широкие часы учёбы, превышение бюджета или более ранний старт курса через «Сдвинуть».",
   "reschedule_reason_no_lab_block": "Для «{title}» нужны два свободных часа подряд, а в часах учёбы их нет.",
   "reschedule_reason_limit": "Некоторым занятиям нет места в пределах года: расширьте часы учёбы или разрешите превысить бюджет.",
-  "reschedule_reason_not_proven": "Поиск остановлен по времени, поэтому может найтись расписание лучше.",
+  "reschedule_reason_not_proven": "Поиск остановлен на пределе, поэтому может найтись расписание лучше.",
+  "reschedule_reason_torn": "Тем, между частями которых четыре дня и больше: {count} из {of} (сейчас {before}).",
+  "reschedule_order": "Порядок этого перепланирования",
+  "reschedule_order_hint": "Курс выше получает место первым. С дедлайном курс идёт равномерно до него. Без дедлайна — в своём ритме и заканчивает не позже, чем сейчас, или в ритме, выбранном для него. Новый дедлайн сохранится как дедлайн календаря.",
+  "reschedule_order_by_queue": "Порядок — по {queue}.",
+  "reschedule_order_by_deadline": "Сначала курсы с дедлайном, ближайший раньше, затем — по {queue}.",
+  "reschedule_order_arranged": "Порядок задан здесь и больше не идёт по {queue}.",
+  "reschedule_order_queue": "очерёдности курсов из «Календарей»",
+  "reschedule_save_queue": "Сохранить как очерёдность курсов",
+  "reschedule_queue_saved": "Этот порядок сохранится как очерёдность курсов.",
+  "reschedule_order_up": "Поднять «{name}»",
+  "reschedule_order_down": "Опустить «{name}»",
+  "reschedule_course_deadline": "Дедлайн «{name}»",
+  "reschedule_course_rhythm": "Ритм «{name}»",
+  "reschedule_course_keep": "Как сейчас, до {day}",
+  "reschedule_courses": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} курс",
+        "countPlural=few": "{count} курса",
+        "countPlural=many": "{count} курсов",
+        "countPlural=*": "{count} курса"
+      }
+    }
+  ],
+  "reschedule_gives_way": "Уступает место курсам выше.",
+  "reschedule_reason_split": [
+    {
+      "declarations": [
+        "input parts",
+        "local partsPlural = parts: plural"
+      ],
+      "selectors": [
+        "partsPlural"
+      ],
+      "match": {
+        "partsPlural=one": "«{title}» длится {hours}, а до {deadline} ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} заход.",
+        "partsPlural=few": "«{title}» длится {hours}, а до {deadline} ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} захода.",
+        "partsPlural=many": "«{title}» длится {hours}, а до {deadline} ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} заходов.",
+        "partsPlural=*": "«{title}» длится {hours}, а до {deadline} ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} захода."
+      }
+    }
+  ],
+  "reschedule_reason_split_any": [
+    {
+      "declarations": [
+        "input parts",
+        "local partsPlural = parts: plural"
+      ],
+      "selectors": [
+        "partsPlural"
+      ],
+      "match": {
+        "partsPlural=one": "«{title}» длится {hours}, а ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} заход.",
+        "partsPlural=few": "«{title}» длится {hours}, а ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} захода.",
+        "partsPlural=many": "«{title}» длится {hours}, а ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} заходов.",
+        "partsPlural=*": "«{title}» длится {hours}, а ни одно окно не вмещает больше {longest}: оно пойдёт в {parts} захода."
+      }
+    }
+  ],
   "reschedule_working": "Подбираю лучшее расписание…",
-  "reschedule_need_calendar": "Для перераспределения выберите один календарь",
+  "reschedule_need_calendar": "Чтобы перепланировать, выберите хотя бы один календарь",
   "reschedule_failed": "Не удалось рассчитать: {reason}",
   "reschedule_apply": "Применить",
-  "overdue": "Прошедших занятий без отметки: {count}",
+  "reschedule_show": "Показать в календаре",
+  "proposal_ghost": "→ {to}",
+  "proposal_failed": "Не сохранено: {reason}",
+  "preview_title": "Предпросмотр",
+  "preview_unsaved": "не сохранено",
+  "preview_finish": "конец {day}, было {before}",
+  "preview_finish_same": "конец {day}, как и было",
+  "preview_late": "после дедлайна {day}: {count}",
+  "preview_pace": "Остальные переносы — чтобы держать ритм.",
+  "preview_moves": "Переносов: {count}",
+  "preview_weeks": "Недели изменения",
+  "preview_week_hours": "{before} → {after} из {budget}",
+  "preview_week_hours_both": "{before} из {budgetBefore} → {after} из {budget}",
+  "preview_week_out": "ушло {count}",
+  "preview_week_in": "пришло {count}",
+  "preview_week_within": "внутри {count}",
+  "preview_bound_budget": "упёрлось в бюджет",
+  "preview_bound_day_limit": "упёрлось в предел дня",
+  "preview_bound_days_off": "упёрлось в выходные",
+  "preview_bound_hours": "упёрлось в часы учёбы",
+  "preview_pace_all": "Все переносы — ради ровного ритма.",
+  "preview_week_room": "свободно {hours}",
+  "preview_week_skipped": "мест нет",
+  "preview_week_of": "Неделя {index} из {count}",
+  "preview_week_prev": "Предыдущая неделя изменения",
+  "preview_week_next": "Следующая неделя изменения",
+  "preview_edit": "Изменить",
+  "preview_storing": "Сохраняю…",
+  "preview_stale": "План изменился, пока шёл предпросмотр: эти переносы рассчитаны по старому плану, и ничего не сохранено.",
+  "preview_recompute": "Пересчитать",
+  "preview_said_shown": "Предпросмотр на календаре, изменений: {count}. Ничего не сохранено.",
+  "preview_said_dropped": "Изменение отброшено, план прежний.",
+  "preview_said_stored": "Применено изменений: {count}.",
+  "preview_list_hide": "Скрыть список",
+  "preview_was": "было: {slot}",
+  "preview_added": "добавится",
+  "preview_removed": "уберётся",
+  "preview_mark_limit": "предел {hours}",
+  "preview_mark_off": "выходной",
+  "preview_mark_deadline": "дедлайн · {name}",
+  "overdue": "Не отмечено прошедших занятий: {count}",
   "overdue_mark": "Отметить выполненными",
   "history_shifted": "Сдвинуто на {amount}: {name}",
-  "history_rebalanced": "Перераспределено: {name}",
+  "history_rebalanced": "Перепланировано: {name}",
   "history_done_many": "Отмечено выполненными: {count}",
   "spent_label": "Потрачено",
   "spent_planned": "по плану {time}",
-  "spent_less": "На 15 минут меньше",
-  "spent_more": "На 15 минут больше",
+  "spent_less": "На 15\u00a0минут меньше",
+  "spent_more": "На 15\u00a0минут больше",
   "spent_hint": "По этому времени считается ваш темп и прогноз окончания.",
   "spent_not_logged": "не записано",
   "spent_as_planned": "Как по плану",
@@ -601,7 +1520,7 @@
   "spent_measured": "по секундомеру, начато в {time}",
   "spent_paused": "пауза {time}",
   "log_done_title": "Отметить выполненными: {count}",
-  "log_done_hint": "Выберите, сколько заняло каждое занятие. Занятие без выбора будет отмечено без времени, и темп его не учтёт.",
+  "log_done_hint": "У каждого занятия выбрано время по плану: поправьте, если вышло иначе. Нажмите выбранное ещё раз, чтобы снять его: занятие будет отмечено без времени, и темп его не учтёт.",
   "log_done_unlogged": "без времени: {count}",
   "log_fill_title": "Выполнено без времени: {count}",
   "log_fill_hint": "Выберите, сколько заняло каждое занятие. Занятие без выбора останется как есть.",
@@ -614,16 +1533,17 @@
   "ratio_longer": "на {percent} дольше",
   "ratio_shorter": "на {percent} быстрее",
   "ratio_as_planned": "как в плане",
-  "focus_like_course": "Такие занятия курса шли {ratio} · n {count}: около {time}",
-  "focus_like_kind": "Такие занятия во всех курсах шли {ratio} · n {count}: около {time}",
-  "focus_logged_typical": "обычно {factor} · n {count}",
+  "focus_pace_course": "Темп курса {ratio} · n {count}: около {time}",
+  "focus_pace_all": "Темп всех курсов {ratio} · n {count}: около {time}",
+  "focus_logged_pace_course": "темп курса {factor} · n {count}",
+  "focus_logged_pace_all": "темп всех курсов {factor} · n {count}",
   "dash_strip_title": "Каждое занятие против плана",
   "dash_strip_hint": "Отметка — занятие с записанным временем, шкала логарифмическая: ×2 и ×0,5 одинаково далеки от плана. Правее линии — дольше плана.",
   "dash_strip_none": "Ни у одного занятия ещё нет записанного времени. Каждое записанное добавит сюда отметку.",
-  "dash_strip_n_typical": "n {count} · обычно {ratio}",
+  "dash_strip_n_typical": "n {count} · обычное занятие {ratio}",
   "dash_strip_n_wait": "n {count} · обычное занятие — с {min} записанных",
   "dash_strip_typical_label": "обычное занятие",
-  "dash_strip_interval_label": "95 % интервал",
+  "dash_strip_interval_label": "95\u00a0% интервал",
   "dash_strip_of_planned": "из {time} по плану",
   "dash_strip_plan": "план",
   "kind_study": "занятие",
@@ -635,18 +1555,18 @@
   "dash_strip_logged": "Записано",
   "dash_strip_ratio": "Факт ÷ план",
   "help_strip_title": "Каждое занятие против плана",
-  "help_strip": "Каждое занятие с записанным временем — отметка: круг для обычного занятия, треугольник для лабы, квадрат для повторения. Её место — потраченное время, делённое на план, на шкале, где ×2 и ×0,5 одинаково далеки от линии плана. С 6 записанных занятий у курса появляется и обычное занятие — ромб — с полосой, в которой оно лежит с уверенностью 95 %; при меньшем числе итог был бы догадкой. Наведите на отметку, чтобы увидеть её занятие, или перейдите к строке клавишей Tab и пройдите её стрелками, Home и End; таблица под графиком перечисляет все.",
+  "help_strip": "Каждое занятие с записанным временем — отметка: круг для обычного занятия, треугольник для лабы, квадрат для повторения. Её место — потраченное время, делённое на план, на шкале, где ×2 и ×0,5 одинаково далеки от линии плана. С 6 записанных занятий у курса появляется и обычное занятие — ромб — с полосой, в которой оно лежит с уверенностью 95\u00a0%; при меньшем числе итог был бы догадкой. Наведите на отметку, чтобы увидеть её занятие, или перейдите к строке клавишей Tab и пройдите её стрелками, Home и End; таблица под графиком перечисляет все.",
   "dash_trend_title": "Обычное занятие со временем",
-  "dash_trend_hint": "Линия — обычное занятие курса после каждого записанного, полоса — где оно лежит с уверенностью 95 %. Полоса сужается — оценка устоялась; линия уходит от ×1 — план расходится с делом.",
+  "dash_trend_hint": "Линия — обычное занятие курса после каждого записанного, полоса — где оно лежит с уверенностью 95\u00a0%. Полоса сужается — оценка устоялась; линия уходит от ×1 — план расходится с делом.",
   "dash_trend_none": "Ни у одного занятия ещё нет записанного времени. Линия курса начнётся с {min} записанных.",
   "dash_trend_wait": "Линия начнётся, когда записанных будет {min}: осталось {left}.",
   "dash_trend_from": "при n {count} было {ratio}",
   "dash_trend_axis": "По горизонтали — сколько занятий курса записано к тому моменту.",
   "dash_trend_table": "Линии таблицей",
   "dash_trend_typical": "Обычное занятие",
-  "dash_trend_interval": "95 % интервал",
+  "dash_trend_interval": "95\u00a0% интервал",
   "help_trend_title": "Обычное занятие со временем",
-  "help_trend": "У каждого курса с записанным временем — своя панель. По горизонтали — сколько его занятий записано, по вертикали — обычное занятие на тот момент: среднее геометрическое отношений факт ÷ план, на логарифмической шкале, общей для всех панелей. Полоса — 95 % интервал: широкая вначале, она сужается, когда записанные занятия согласуются. Линия, которая держится в стороне от ×1, — устойчивый перекос плана, а не случайность: повод поправить длину занятий впереди. Линия начинается с 6 записанных: при меньшем числе интервала нет. Наведите на панель, чтобы прочитать значение, или перейдите к ней клавишей Tab и пройдите линию стрелками, Home и End; таблица под панелями перечисляет все.",
+  "help_trend": "У каждого курса с записанным временем — своя панель. По горизонтали — сколько его занятий записано, по вертикали — обычное занятие на тот момент: среднее геометрическое отношений факт ÷ план, на логарифмической шкале, общей для всех панелей. Полоса — 95\u00a0% интервал: широкая вначале, она сужается, когда записанные занятия согласуются. Линия, которая держится в стороне от ×1, — устойчивый перекос плана, а не случайность: повод поправить длину занятий впереди. Линия начинается с 6 записанных: при меньшем числе интервала нет. Наведите на панель, чтобы прочитать значение, или перейдите к ней клавишей Tab и пройдите линию стрелками, Home и End; таблица под панелями перечисляет все.",
   "dash_modules_title": "Модули: факт против плана",
   "dash_modules_count": "с итогом: {count}",
   "dash_modules_hint": "План оценивал модуль, а не занятие: занятие может закончиться вовремя, а цель модуля — перейти в добавленное. Здесь часы, положенные на модуль вначале, против записанных на все его занятия, включая добавленные позже. Итог появляется, когда все занятия модуля сделаны с записанным временем и последнее дошло до цели.",
@@ -665,9 +1585,14 @@
   "focus_unfinished_book": "Не закончено: запланировать остаток",
   "focus_unfinished_open": "Не закончено: оставить открытым",
   "focus_unfinished_done": "Отмечено: продолжится в следующий раз",
-  "focus_rest_booked": "Запланировано: {time}, {minutes} мин",
+  "focus_rest_booked": "Запланировано: {time}, {minutes}\u00a0мин",
+  "focus_early_next": "Свободно {freed}\u00a0мин. Дальше: {title}, {time}.",
+  "focus_early_next_start": "Начать сейчас",
+  "focus_early_ahead": "Свободно {freed}\u00a0мин. Взять раньше: {title}, {day}?",
+  "focus_early_ahead_do": "Взять сегодня",
+  "focus_early_rest": "Свободно {freed}\u00a0мин. На сегодня всё.",
   "focus_goal_met_drop": "Цель достигнута: убрать остаток",
-  "focus_before_sitting": "{done} из {total} мин до этого сеанса",
+  "focus_before_sitting": "{done} из {total}\u00a0мин до этого сеанса",
   "focus_check_title": "Вы работали всё это время?",
   "focus_check_hint": "Секундомер насчитал {time} при плане {planned}.",
   "focus_check_overnight": "Он шёл и после полуночи.",
@@ -680,8 +1605,8 @@
   "focus_log_time": "Записать {time}",
   "focus_adjust": "Исправить время",
   "focus_undone": "Отменено: секундомер снова держит {time}",
-  "forecast_late": "на {count} дн. позже плана",
-  "forecast_early": "на {count} дн. раньше плана",
+  "forecast_late": "на {count}\u00a0дн. позже плана",
+  "forecast_early": "на {count}\u00a0дн. раньше плана",
   "forecast_on_time": "в срок",
   "dash_forecast_title": "Прогноз по вашему темпу",
   "dash_forecast_hint": "Сколько реально занимает час плана, судя по отмеченному времени, и когда при таком темпе закончится оставшееся.",
@@ -695,29 +1620,51 @@
   "dash_forecast_left": "Осталось",
   "dash_forecast_plan": "По плану",
   "dash_forecast_real": "Прогноз",
-  "dash_forecast_range": "50 % — к {likely} · 90 % — к {late}",
-  "dash_forecast_range_all": "по всем курсам",
-  "dash_forecast_left_value": "{planned} → {needed}",
-  "dash_forecast_none": "Отмечайте потраченное время в карточке занятия — здесь появится прогноз.",
+  "dash_forecast_range": "50\u00a0% — не позже {likely} · 90\u00a0% — не позже {late}",
+  "dash_forecast_no_range": "без диапазона",
+  "dash_forecast_no_range_card": "Прогноз без диапазона: каждый десятый вариант будущего не кончается и за три года.",
+  "dash_forecast_range_all": "по записям всех курсов",
+  "dash_forecast_week_budget": "Неделя в прогнозе успевает весь свой план. С {needed} полных недель прогноз возьмёт ту долю плана, которую ваши недели успевают на деле; прошло {count} из {needed}\u00a0недель.",
+  "dash_forecast_week_plan": "Неделя в прогнозе успевает весь свой план: пока прогноз идёт по плану, он не берёт долю прошлых недель.",
+  "dash_forecast_no_date_share": "нет даты: учтённые недели не успели ничего из своего плана",
+  "dash_forecast_no_date_room": "нет даты: работы больше чем на три года",
+  "dash_forecast_no_date_share_card": "Прогноз без даты: учтённые недели не успели ничего из своего плана.",
+  "dash_forecast_no_date_room_card": "Прогноз без даты: работы больше чем на три года.",
+  "dash_forecast_no_date_next": "Отметьте занятия, которые вы сделали: прогноз судит о неделях по отмеченным.",
+  "dash_forecast_week_worked": "Неделя в прогнозе успевает {share} своего плана: столько в среднем успевали учтённые недели. Полных недель учтено: {count}.",
+  "dash_odds_title": "Шанс уложиться в каждый срок",
+  "dash_odds_hint": "По неделям, которые вы действительно отработали, и по тому, сколько на деле занимали занятия, а не по тому, что все занятия состоятся.",
+  "dash_odds_thin": "Пока мало истории: учтено {weeks} из {needed}\u00a0полных недель. Шанс появится, когда их хватит, не раньше.",
+  "dash_odds_chance": "Около {percent}\u00a0%, что закончите до {date}",
+  "dash_odds_range": "Скорее всего между {from} и {to}",
+  "dash_odds_advice": "Дешевле всего дойти до {goal}\u00a0% и выше так: {change}, около {percent}\u00a0%.",
+  "dash_odds_advice_best": "Ни одно из проверенных изменений не даёт {goal}\u00a0%. Ближе всего: {change}, около {percent}\u00a0%.",
+  "dash_odds_change_hours": "ещё {hours} в неделю до {date}",
+  "dash_odds_change_date": "перенести срок на {date}, на {count}\u00a0дн. позже",
+  "dash_odds_change_aside": "отложить «{name}»",
+  "dash_odds_open_courses": "Открыть «Курсы»",
+  "dash_forecast_by_plan": "по плану",
+  "dash_forecast_left_value": "{planned} → около {needed}",
+  "dash_forecast_none": "Отмечайте потраченное время в карточке занятия — здесь появится прогноз по вашему темпу. Пока даты — по плану.",
   "dash_forecast_done": "готово",
   "dash_forecast_deadline": "Дедлайн «{name}», {date}: {verdict}",
   "history_spent": "Время отмечено: {name}",
   "catchup": "Догнать план",
   "catchup_title": "Как догнать план",
-  "catchup_hint": "Пропущено занятий: {count}. Сравните варианты: каждый применяется одним шагом и отменяется из истории.",
-  "catchup_nothing": "Пропусков нет, и темп совпадает с планом: менять нечего.",
-  "catchup_plan_late": "Пропусков нет, но план курса «{name}» кончается позже его дедлайна на {days} дн.",
+  "catchup_hint": "Не отмечено занятий: {count}. Сравните варианты: каждый применяется одним шагом и отменяется из истории.",
+  "catchup_nothing": "Все прошедшие занятия отмечены, и темп совпадает с планом: менять нечего.",
+  "catchup_plan_late": "Все прошедшие занятия отмечены, но план курса «{name}» кончается позже его дедлайна на {days}\u00a0дн.",
   "catchup_rebalance": "Перепланировать к дедлайну",
   "catchup_keep": "Оставить как есть",
   "catchup_keep_hint": "Ничего не меняется.",
   "catchup_push": "Сдвинуть весь план",
   "catchup_push_hint": "Все невыполненные занятия переезжают на следующие учебные дни. Нагрузка по неделям та же, план заканчивается позже.",
   "catchup_squeeze": "Нагнать в ближайшие недели",
-  "catchup_squeeze_hint": "Двигаются только пропущенные занятия: в субботние буферы и по часу после занятий. Срок прежний, недели тяжелее.",
+  "catchup_squeeze_hint": "Двигаются только не отмеченные занятия: в субботние буферы и по часу после занятий. Срок прежний, недели тяжелее.",
   "catchup_finish": "Конец плана",
   "catchup_deadline": "До дедлайна",
-  "catchup_late": "позже на {count} дн.",
-  "catchup_spare": "запас {count} дн.",
+  "catchup_late": "позже на {count}\u00a0дн.",
+  "catchup_spare": "запас {count}\u00a0дн.",
   "catchup_peak": "Самая тяжёлая неделя",
   "catchup_over": "недель сверх бюджета: {count}",
   "catchup_moved": "Занятий переедет",
@@ -736,12 +1683,12 @@
   "review_spent": "Потрачено",
   "review_sessions": "Занятий",
   "review_goals": "Целей достигнуто",
-  "review_missed": "Пропущено занятий: {count}",
+  "review_missed": "Не сделано занятий: {count}",
   "review_next": "Цели следующей недели",
   "review_go_next": "К следующей неделе",
   "catchup_pace": "Дать занятиям реальное время",
   "catchup_pace_hint": "Каждое будущее занятие получает длину по темпу своего курса. Дни те же, занятия одного дня идут подряд.",
-  "catchup_hint_pace": "Пропусков нет, но ваш темп отличается от плана. Вариант применяется одним шагом и отменяется из истории.",
+  "catchup_hint_pace": "Все прошедшие занятия отмечены, но ваш темп отличается от плана. Вариант применяется одним шагом и отменяется из истории.",
   "view_day": "День",
   "view_year": "Год",
   "work_week": "Рабочая неделя",
@@ -769,10 +1716,10 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Напоминать за {count} минуту до начала",
-        "countPlural=few": "Напоминать за {count} минуты до начала",
-        "countPlural=many": "Напоминать за {count} минут до начала",
-        "countPlural=*": "Напоминать за {count} минуты до начала"
+        "countPlural=one": "Напоминать за {count}\u00a0минуту до начала",
+        "countPlural=few": "Напоминать за {count}\u00a0минуты до начала",
+        "countPlural=many": "Напоминать за {count}\u00a0минут до начала",
+        "countPlural=*": "Напоминать за {count}\u00a0минуты до начала"
       }
     }
   ],
@@ -791,12 +1738,155 @@
   "focus_reset": "Сбросить секундомер",
   "focus_finish": "Готово, записать {time}",
   "focus_logged": "«{title}» пройдена, записано {time}",
-  "focus_queue": "Очередь",
+  "day_left": "осталось {hours}, до {time}",
+  "day_free": "свободно {time}",
+  "day_lighten": "Перенести последнее на другой день",
+  "day_lighten_hint": "В ближайшее свободное время следующих дней, до дедлайна курса",
+  "day_late": "День сдвинулся на {time}",
+  "day_slide": "Сдвинуть остальное…",
+  "day_slide_hint": "Сдвинется только то, на что теперь накладываются занятия.",
+  "day_slide_apply": "Сдвинуть",
+  "day_slid": "Остальное сдвинуто",
+  "day_ease": "Полегче сегодня…",
+  "day_ease_light": "Лёгкий день",
+  "day_ease_light_hint": "Остаётся первое занятие, что ещё впереди; остальное переносится.",
+  "day_ease_off": "Выходной",
+  "day_ease_off_hint": "Всё сегодняшнее переносится.",
+  "day_ease_note": "Ничего из этого не считается пропущенным. План закончится позже на перенесённое, и ни одна неделя не выйдет за свои часы.",
+  "day_ease_stays": "Остаётся: {title}",
+  "day_ease_nowhere": "Для этого не нашлось места в ближайших неделях, оно остаётся на месте: {titles}",
+  "day_ease_none": "Переносить нечего.",
+  "day_ease_apply": "Перенести",
+  "day_eased": "Перенесено. Сегодня не считается пропущенным.",
+  "week_cap_title": "Сколько на эту неделю",
+  "week_cap_hint": "Если сил меньше, чем обычно, неделю можно уменьшить. Все переносы остаются в её пределах, а серия считает её по сниженному плану.",
+  "week_cap_share": "{percent} %",
+  "week_cap_hours": "Или в часах",
+  "week_cap_choose": "Выбрать",
+  "week_cap_usual": "Обычные часы",
+  "week_cap_set": "Уменьшить неделю",
+  "week_cap_clear": "Вернуть обычные часы",
+  "week_cap_now": "Неделя уменьшена: {capacity}",
+  "week_cap_fits": "Всё запланированное уже помещается.",
+  "week_cap_over": "Не помещается: {hours}. Перенесётся занятий: {count}, план закончится позже.",
+  "week_cap_nowhere": "Для этого не нашлось места, оно остаётся: {titles}",
+  "week_cap_move": "Перенести то, что не помещается, на следующие недели",
+  "budget_lowered_by_you": "Неделя уменьшена вами: {capacity}",
+  "week_cap_lower": "Уменьшить неделю…",
+  "week_cap_settings": "Недели с меньшей нагрузкой",
+  "week_cap_settings_hint": "Недели, которые вы уменьшили. Они видны везде, где виден бюджет.",
+  "week_cap_none": "Ни одна неделя не уменьшена.",
+  "week_cap_pick": "Неделя",
+  "week_cap_week": "С {day}",
+  "return_title": "С возвращением",
+  "return_body": "Вы были в отпуске по болезни до {date}. Если так легче, первые недели могут быть короче: то, что не поместится, перенесётся, и план закончится позже. Доли можно изменить или оставить обычные часы.",
+  "return_week": "Неделя с {day}",
+  "return_usual": "Обычные часы",
+  "return_set": "Начать помягче",
+  "return_keep": "Оставить обычные часы",
+  "focus_later": "Дальше",
   "focus_empty": "Все сессии плана пройдены.",
   "focus_start_this": "Начать в фокусе",
+  "notes_title": "Заметки",
+  "notes_edit": "Изменить заметку",
+  "notes_done_editing": "Готово",
+  "notes_editor_label": "Заметка к «{title}»",
+  "notes_write_in": "Писать в:",
+  "notes_saving": "Сохраняю…",
+  "notes_saved": "Сохранено",
+  "notes_unsaved": "Ещё не сохранено",
+  "notes_save_failed": "Не сохранено: {reason}",
+  "notes_retry": "Повторить",
+  "notes_conflict": "Заметку тем временем изменили в другом месте. Вот та версия:",
+  "notes_conflict_removed": "Там её удалили.",
+  "notes_keep_mine": "Оставить мою",
+  "notes_take_theirs": "Взять ту",
+  "notes_preview": "Как будет выглядеть",
+  "notes_empty_preview": "Пока ничего не написано.",
+  "notes_empty": "Заметок пока нет. Разделы: {sections}.",
+  "notes_from_last_time": "С прошлого раза",
+  "notes_from_session": "{title}, {date}",
+  "notes_connected": "Заметки связанных занятий: {count}",
+  "notes_this_session": "это занятие",
+  "notes_task_done": "сделано",
+  "notes_task_open": "не сделано",
+  "notes_line_label": "Строка в заметку",
+  "notes_line_placeholder": "Что сделано, мысль, ссылка — в «{section}»",
+  "notes_line_add": "Добавить",
+  "notes_line_added": "Добавлено в заметку",
+  "notes_finish_next": "С чего начать в следующий раз?",
+  "debrief_idea": "Какая одна идея из этой части?",
+  "debrief_explain": "Что теперь можно объяснить другому?",
+  "debrief_stopped": "На чём остановились, чтобы продолжить с этого места?",
+  "debrief_hardest": "Какой из этих вопросов был самым трудным?",
+  "notes_finish_hint": "Enter сохраняет, Esc пропускает. Время уже записано.",
+  "notes_skip": "Пропустить",
+  "notes_dialog_title": "Заметки к занятиям",
+  "notes_dialog_hint": "Все заметки по курсам. Экспорт — zip из Markdown-файлов, по папке на курс, для Obsidian и любой программы для Markdown.",
+  "notes_dialog_empty": "Заметок пока нет. Откройте занятие и напишите первую.",
+  "notes_removed_group": "Заметки без занятия",
+  "notes_delete": "Удалить заметку",
+  "notes_open_session": "Открыть занятие",
+  "notes_export": "Экспорт",
+  "notes_import": "Импорт",
+  "notes_import_pick": "Markdown-файлы или zip, выгруженный отсюда",
+  "notes_import_preview": "Что сделает импорт",
+  "notes_import_new": "новая заметка",
+  "notes_import_same": "без изменений",
+  "notes_import_unmatched": "нет такого занятия",
+  "notes_import_apply": "Импортировать: {count}",
+  "notes_import_done": "Импортировано: {count}",
+  "notes_import_nothing": "Нечего импортировать: все файлы совпадают или не найдены.",
+  "notes_import_failed": "Не удалось прочитать файлы: {reason}",
+  "notes_import_edited": "изменён только файл",
+  "notes_import_diverged": "заметка и файл различаются",
+  "notes_import_action_label": "Что сделать с «{title}»",
+  "notes_import_add": "Добавить под чертой",
+  "notes_import_add_new": "Добавить",
+  "notes_import_replace": "Заменить",
+  "notes_import_skip": "Пропустить",
+  "notes_import_rule": "Заменяется только заметка, не менявшаяся с этого экспорта; прежний текст остаётся в истории.",
+  "notes_history": "История",
+  "notes_history_title": "История заметки",
+  "notes_history_close": "Закрыть историю",
+  "notes_history_hint": "Версия сохраняется не чаще раза в {minutes}\u00a0мин. и хранится {days}\u00a0дн.",
+  "notes_history_empty": "Версий пока нет.",
+  "notes_history_loading": "Загружаю…",
+  "notes_history_failed": "Не удалось: {reason}",
+  "notes_history_versions": "Версии заметки",
+  "notes_version_cleared": "очищена",
+  "notes_version_gone": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} строка, которой нет сейчас",
+        "countPlural=few": "{count} строки, которых нет сейчас",
+        "countPlural=many": "{count} строк, которых нет сейчас",
+        "countPlural=*": "{count} строки, которых нет сейчас"
+      }
+    }
+  ],
+  "notes_version_preview": "Версия: {time}",
+  "notes_restore_version": "Восстановить эту версию",
+  "notes_restored": "Восстановлено. Прежний текст — в истории.",
+  "notes_deleted_group": "Удалённые заметки",
+  "notes_deleted_hint": "Очищенная заметка хранится {days}\u00a0дн., затем удаляется окончательно.",
+  "notes_deleted_when": "удалена {date}",
+  "notes_deleted_no_session": "Занятия больше нет",
+  "notes_restore": "Восстановить",
+  "notes_deleted_restored": "Заметка восстановлена.",
+  "notes_deleted_removed": "Заметка удалена; она в «Удалённых заметках».",
+  "notes_deleted_failed": "Не удалось загрузить удалённые заметки: {reason}",
+  "notes_import_partly": "Импортировано: {count}. Не записано: {failed}: заметка изменилась во время импорта, выберите эти файлы ещё раз.",
+  "notes_import_long": "длиннее, чем вмещает заметка: конец будет обрезан",
   "focus_on": "В фокус: {title}",
-  "missed": "пропущено",
-  "reviews_offer": "Модуль «{title}» пройден. Запланировать три коротких повтора, чтобы он не забылся?",
+  "missed": "не отмечено",
   "reviews_plan": "Запланировать повторы",
   "reviews_decline": "Не нужно для этого модуля",
   "reviews_more": [
@@ -817,7 +1907,7 @@
     }
   ],
   "history_reviews": "Запланированы повторы: {name}",
-  "export_alarms": "Добавить напоминание за {minutes} минут до начала",
+  "export_alarms": "Добавить напоминание за {minutes}\u00a0минут до начала",
   "export_alarms_google": "Google Календарь при импорте заменяет напоминание из файла на уведомление по умолчанию того календаря, в который вы импортируете. Настройте его в параметрах календаря.",
   "overlaps_with": "В это же время:",
   "busy_calendar": "Мой календарь за планом",
@@ -896,22 +1986,30 @@
   "help_toggle": "Подсказки: что есть на странице",
   "icons_only": "Только значки",
   "icons_only_hint": "Кнопки со значком прячут подпись: она видна при наведении",
+  "letter_keys": "Клавиши-буквы",
+  "letter_keys_hint": "Одиночные клавиши без ⌘ и Ctrl: D, W, M, T, N, ? и другие. Выключите, если они мешают программе чтения с экрана или голосовому вводу. Хранится в этом браузере.",
+  "letter_keys_off": "выкл.",
   "help_views_title": "Виды календаря",
-  "help_views": "День, неделя, месяц, год и весь план списком. Клавиши D, W, M, Y, L переключают вид, стрелки ← → листают период, а заголовок с датой открывает выбор дня.\nНа широком экране рядом есть масштаб времени (+ и −), меню «Отображение календаря» с «Рабочей неделей» и «24 часами» и «Развернуть» — календарь на всё окно.",
+  "help_views": "День, неделя, месяц, год и весь план списком. Клавиши D, W, M, Y, L переключают вид, стрелки ← → листают период, «Сегодня» возвращает к этому дню, а заголовок с датой открывает выбор дня.\nВ «Отображении календаря» — рабочая неделя, 24\u00a0часа, связи частей темы, «Скрыть сделанное», масштаб времени (+ и −), второй часовой пояс и печать.",
   "help_event_title": "Новое событие и поиск",
   "help_event": "Три способа добавить событие: кнопка «Событие», двойной щелчок по свободному месту или протянуть мышью по дню — форма откроется рядом.\nБыстрее всего строкой в поиске (Ctrl/⌘ K или /): «Разбор завтра 14:00 1ч». Там же ищутся события и команды.\nВ форме: «Весь день» превращает часы в диапазон дней (отпуск, больничный, выходной), на которые учёба не ставится; «Повтор» делает событие еженедельным — в выбранные дни, до указанной даты или без конца.",
   "help_calendars_title": "Календари",
-  "help_calendars": "Каждый курс — свой календарь со своим цветом. Щелчок по кнопке календаря скрывает или показывает его, глаз на ней (или двойной щелчок) оставляет только его, «Показать все» возвращает остальные.\nМетки над кнопками, когда они есть хоть у одного календаря, показывают только календари с одной меткой; повторный щелчок возвращает все.\n«Календари» переименовывает, перекрашивает, меняет порядок и добавляет новые, ставит метки, а также скрывает календарь со всеми событиями во всех видах: он остаётся в плане и учитывается в неделе.",
+  "help_calendars": "Каждый курс — свой календарь со своим цветом. Кнопка «Календари» открывает их список: флажок скрывает или показывает календарь, «Только» (или Alt + щелчок) оставляет его одного, «Показать все» возвращает остальные. Точки на кнопке — показанные календари; когда что-то скрыто, на ней «5 из 7» и рядом ✕, чтобы показать все.\nМетки в начале списка оставляют только календари с одной меткой; повторный щелчок возвращает все. Время вне учёбы стоит в конце списка отдельно от курсов и видно всегда.\n«Управлять календарями…» переименовывает, перекрашивает, меняет порядок и добавляет новые, ставит метки, а также скрывает календарь со всеми событиями во всех видах: он остаётся в плане и учитывается в неделе.",
   "help_grid_title": "Как двигать события",
-  "help_grid": "Перетащите событие на другое время или день, потяните за край — изменится длительность. У повторяющегося события двигается одно повторение, остальные остаются.\nЗадержите событие у края недели — откроется следующая или предыдущая; Esc отменяет перенос. В карточке события его можно перенести на любую дату и время.\nС клавиатуры: Alt + стрелки двигают, Alt Shift ↑ ↓ меняют длину, Delete убирает в корзину. Число у дня недели — часы учёбы в этот день.",
+  "help_grid": "Перетащите событие на другое время или день, потяните за край — изменится длительность. Повторяющееся событие спросит, что сдвинуть: только это повторение, это и следующие или все.\nЗадержите событие у края недели — откроется следующая или предыдущая; Esc отменяет перенос. Пока вы держите занятие, справа видны свободные окна недели: отпустите его на окне. В карточке события его можно перенести на любую дату и время.\nС клавиатуры: Alt + стрелки двигают, Alt Shift ↑ ↓ меняют длину, Delete убирает в корзину. Число у дня недели — часы учёбы в этот день.\nНесколько сразу: ⌘/Ctrl или Shift + щелчок выбирает событие, Shift + перетаскивание по пустому времени — всё, что заденет рамка, Shift + Enter — событие в фокусе. Затем перетащите одно из выбранных, нажмите Alt + стрелки или кнопки в панели — сдвинутся все; повторение в группе сдвигается одно, без вопроса. Esc снимает выбор.",
   "help_more_title": "Остальные действия",
-  "help_more": "В меню ⋮: «Файл плана», интеграции с календарями (точка на ⋮ — там что-то ждёт вас), история изменений, корзина (хранит удалённое 30 дней), сдвиг плана на несколько дней, «Догнать план», второй часовой пояс, ваш настоящий календарь серым фоном за планом, напоминания до начала, «Настройки» (бюджет недели, предел дня, за сколько напоминать) и список клавиш.",
+  "help_more": "В меню ⋮ — то, что делают с планом: «Догнать план», дни без учёбы, новый курс, заметки, «История» (изменения по неделям: вернуться к любому моменту или прибрать их) и корзина (хранит удалённое 30\u00a0дней). Точка на ⋮ — календарь другого приложения чего-то ждёт от вас.\nКак выглядит календарь — в «Отображении календаря», а настройки плана, интеграции, файл плана и клавиши — под шестерёнкой в верхней панели. Всё это находит и поиск.",
   "help_history_title": "Отмена и история",
-  "help_history": "Любое изменение — шаг, который можно отменить и вернуть: стрелки здесь, Ctrl/⌘ Z и Ctrl/⌘ Shift Z. Окно «История» (клавиша H) возвращает план к любой точке; хранятся последние 100 шагов.",
+  "help_history": "Любое изменение — шаг, который можно отменить и вернуть: стрелки здесь, Ctrl/⌘ Z и Ctrl/⌘ Shift Z. Если в шаге несколько изменений, отмена сначала спросит и скажет сколько.\n«История» (клавиша H) показывает шаги по неделям; прошлая неделя свёрнута в строку: что в ней менялось и строка из её итогов. Выберите момент — окно скажет, что изменится при переходе к нему; дальше можно перейти, сначала показать в календаре, свернуть шаги после него в один или остаться. L показывает те же шаги линией по дням.\nНазовите момент (⚑), и он станет закладкой: её не уберёт ни «Прибрать», ни предел в 100 шагов. «Прибрать» (клавиша T) убирает петли, мелкие правки, отменённые шаги, прошлые недели или завершённые курсы, сначала зачеркнув их, а «Вернуть их» можно 30\u00a0дней. Столько же хранятся оставленные пути — изменения, которые вы отменили и сделали вместо них другие: их можно пройти ещё раз. От 20 изменений окно ещё и говорит, что они показывают.",
   "help_next_title": "Сейчас и дальше",
-  "help_next": "Занятие, которое идёт сейчас, или ближайшее — с обратным отсчётом. «Начать в фокусе» открывает страницу с секундомером: по «Завершить» занятие отмечается сделанным и записывается, сколько оно заняло на самом деле.\n«Сегодня» перечисляет все события дня с их состоянием. У незавершённого занятия своя кнопка фокуса, а ⋮ отмечает его выполненным (спросив, сколько оно заняло), пропускает или переносит в ближайшее свободное время. Пропущенное занятие больше не числится незавершённым, но считается пропуском.",
+  "help_next": "Занятие, которое идёт сейчас, или ближайшее — с обратным отсчётом. «Начать в фокусе» открывает страницу с секундомером и запускает его: по «Завершить» занятие отмечается сделанным и записывается, сколько оно заняло на самом деле. «Выполнено» отмечает занятие сегодняшнего дня сделанным, спросив, сколько оно заняло.\n«Сегодня» перечисляет все события дня с их состоянием. Кружок слева отмечает незавершённое занятие выполненным, тоже спросив время; у занятия своя кнопка фокуса, а ⋮ пропускает его или переносит в ближайшее свободное время. Занятие, отмеченное пропущенным, больше не числится незавершённым, но считается не сделанным.",
+  "windows_title": "Свободные окна",
+  "windows_hint": "Перетащите сюда занятие, оно встанет в окно. Нажмите на окно, чтобы создать новое событие.",
+  "windows_drop": "Отпустите на окне, и занятие встанет туда. Мимо окна оно останется на месте.",
+  "windows_none": "Свободного времени для учёбы на этой неделе не осталось.",
+  "windows_new": "{day}, {time}: новое событие",
   "help_budget_title": "Неделя: бюджет и цели",
-  "help_budget": "Сколько часов учёбы стоит на этой неделе против бюджета плана; спортзал и субботний буфер не считаются. Ниже — цели, которые следуют из расписания: они отмечаются сами, когда занятия сделаны.\n«Обзор недели» подводит итог и предлагает, как догнать пропущенное.",
+  "help_budget": "Сколько часов учёбы стоит на этой неделе против бюджета плана; спортзал и субботний буфер не считаются. Ниже — цели, которые следуют из расписания: они отмечаются сами, когда занятия сделаны.\n«Обзор недели» подводит итог и предлагает, как догнать план.",
   "help_courses_title": "Курсы: прогресс",
   "help_courses": "Кольцо — доля сделанных часов курса. Под названием: сколько занятий сделано, когда курс закончится и ваш темп (реальные часы на плановый час), если он отличается от плана. «Далее» открывает следующее несделанное занятие.",
   "help_map_title": "Карта плана",
@@ -919,26 +2017,27 @@
   "help_dates_title": "Переход к дате",
   "help_dates": "Месяц для навигации: щелчок по дню открывает его в календаре, по номеру недели — всю неделю. Дни с занятиями выделены.",
   "help_runway_title": "Дорога до дедлайна",
-  "help_runway": "Слева — сколько дней осталось до дедлайна и чей это дедлайн; «Настроить» выбирает курс и его день. Полоса — этапы этого курса по порядку, красная отметка — сегодня, а значки на полосе — контрольные точки: кружок — лаба, квадрат — тест, ромб — экзамен. Щелчок по значку открывает его событие.",
+  "help_runway": "Слева — сколько дней осталось до дедлайна и чей это дедлайн; «Настроить» выбирает курс и его день. Полоса — этапы этого курса по порядку, тёмная отметка — сегодня, штриховка в конце — запас дней перед дедлайном, а значки на полосе — контрольные точки: кружок — лаба, квадрат — тест, ромб — экзамен. Щелчок по значку открывает его событие.",
   "help_file_title": "Файл плана, AI-чат и экспорт",
   "help_file": "«Файл плана» показывает план как обзор, список событий и JSON; вкладка «Библиотека» хранит файлы плана с версиями и сравнивает их, вкладка «AI-чат» даёт текст для любой языковой модели и применяет её ответ как отменяемые шаги.\n«Экспорт в календарь» выгружает курсы в Google, Outlook или Apple Calendar.",
   "help_burnup_title": "Как читать график",
-  "help_burnup": "Две линии накопленных часов: сколько должно быть сделано по плану и сколько сделано на самом деле. Ваша линия выше плановой — вы впереди, ниже — отстаёте. Пунктир продолжает ваш реальный темп до конца плана. Полоса у пунктира — от дня, к которому заканчивается половина смоделированных вариантов будущего, до дня, к которому девять из десяти.",
+  "help_burnup": "Две линии накопленных часов: сколько должно быть сделано по плану и сколько сделано на самом деле. Ваша линия выше плановой — вы впереди, ниже — отстаёте. Пунктир продолжает прогноз до конца плана: ваш темп, а с 4 полных недель — и та доля плана, которую успевают ваши недели. Полоса у пунктира — от дня, к которому заканчивается половина смоделированных вариантов будущего, до дня, к которому девять из десяти.",
   "help_forecast_title": "Откуда берётся прогноз",
   "help_forecast_read": "Как читать",
-  "help_forecast_legend_pace": "Темп ×1,2: час плана занимает у вас 1 ч 12 мин. Он появляется, когда у {count} занятий курса отмечено время; до этого прогноз идёт по плану.",
-  "help_forecast_legend_left": "Осталось 27 → 28 ч: сколько часов плана осталось и сколько они займут в вашем темпе.",
+  "help_forecast_legend_pace": "Темп ×1,2: час плана занимает у вас 1\u00a0ч 12\u00a0мин. Он появляется, когда у {count} занятий курса отмечено время; до этого дата и диапазон курса берут записи всех курсов, а пока во всех курсах вместе таких занятий меньше {count}, прогноз идёт по плану. Считаются занятия последних шести месяцев. Это темп всех отмеченных часов вместе; «обычное занятие» в карточке точности — середина по занятиям, поэтому два числа курса могут немного различаться.",
+  "help_forecast_legend_left": "Осталось 27 → 28\u00a0ч: сколько часов плана осталось и сколько они займут в вашем темпе.",
   "help_forecast_legend_dates": "План — день последнего занятия; Прогноз — день, когда работа закончится на деле. ▲ раньше, ▼ позже, ✓ в тот же день.",
-  "help_forecast_legend_range": "50% к · 90% к: из 1000 смоделированных вариантов половина заканчивается к первой дате, девять из десяти — ко второй. «По всем курсам» значит, что у курса мало своих занятий с отмеченным временем.",
+  "help_forecast_legend_range": "50% · 90%: из 1000 смоделированных вариантов половина заканчивается не позже первой даты, девять из десяти — не позже второй. «Не позже» значит включая этот день; срок курса — день, до которого материал должен закончиться, поэтому в самый день срока курс уже опоздал. «По записям всех курсов» значит, что у курса мало своих занятий с отмеченным временем и его дата и диапазон считаются по всем курсам; «по плану» — что отмечено пока слишком мало, чтобы считать.",
+  "help_forecast_legend_week": "Неделя в прогнозе: пока после первого записанного занятия не прошло {count} полных недель, неделя успевает весь свой план; потом — ту долю плана, которую в среднем успевали прошлые недели: сделанные занятия по их плановым часам, сколько бы они ни заняли. Неделя, в которой ничего не стояло, не считается.",
   "help_forecast_expect": "Чего ожидать",
   "help_forecast_expect_text": "Занятие, которое немного затянулось, не сдвигает конец курса, пока в учебных часах этого дня есть место. Дальше уходит только то, что в день не помещается: на следующие учебные дни, мимо выходных, в пределах недельного бюджета. Чем меньше занятий с отмеченным временем, тем шире диапазон.",
   "help_forecast_advice": "Что сделать сейчас",
   "help_forecast_advice_fill": "Сделанных занятий без времени: {count}. Отметьте его: темп считает только занятия с временем.",
-  "help_forecast_advice_late": "«{name}» по прогнозу выходит за дедлайн. Перебалансируйте курс и посмотрите, чего стоит успеть.",
-  "help_forecast_advice_wait": "Отмечено слишком мало, поэтому прогноз повторяет план. Отметьте время у {count} занятий курса.",
+  "help_forecast_advice_late": "«{name}» по прогнозу выходит за дедлайн. Перепланируйте курс и посмотрите, чего стоит успеть.",
+  "help_forecast_advice_wait": "Отмечено слишком мало, поэтому прогноз повторяет план. Отметьте время у {count} занятий.",
   "help_forecast_advice_ok": "Менять нечего: ни один курс по прогнозу не выходит за дедлайн.",
   "help_weekly_title": "Нагрузка по неделям",
-  "help_weekly": "Столбик — часы одной недели, цвета — курсы. Линия — недельный бюджет: всё, что выше, перегруз. Наведите на столбик, чтобы увидеть числа; те же данные есть таблицей под графиком.",
+  "help_weekly": "Столбик — часы одной недели, цвета — курсы. Линия — сколько вмещает неделя: бюджет за вычетом выходных дней; всё, что выше, перегруз. Наведите на столбик, чтобы увидеть числа; те же данные есть таблицей под графиком.",
   "help_focus_title": "Как работает фокус",
   "help_focus": "Одно занятие и секундомер. «Начать» запускает время, пауза его останавливает; секундомер переживает перезагрузку страницы. «Готово» отмечает занятие сделанным и записывает, сколько минут оно заняло, когда началось и сколько стояло на паузе — из этого строится ваш темп на странице «Прогресс». Картинку рядом с цифрами выбирают кнопкой с песочными часами: часы или кольцо убывают, и цифры отсчитывают оставшееся; сетка минут или полоса песка заполняются, и цифры считают время в работе. Там же задаются перерывы 25 + 5, 50 + 10 или свой ритм: когда блок закончится, прозвучит сигнал, а на перерыве цифры отсчитывают перерыв. В заголовке вкладки видно, сколько минут осталось.",
   "ai_templates": "Готовые запросы",
@@ -946,8 +2045,8 @@
   "ai_tpl_course_text": "Добавь курс <название и ссылка>. Модули: <список с часами>. Занятия по вторникам и четвергам в 19:00, начиная с <дата>, в пределах недельного бюджета.",
   "ai_tpl_off": "Я выпадаю на несколько дней",
   "ai_tpl_off_text": "С <дата> по <дата> я не занимаюсь. Сдвинь несделанные занятия так, чтобы ни одна неделя не вышла за бюджет, и скажи, когда теперь закончится план.",
-  "ai_tpl_behind": "Догнать пропущенное",
-  "ai_tpl_behind_text": "Найди занятия в прошлом, которые не сделаны, и разложи их по ближайшим свободным дням: не больше одного дополнительного часа в день и в пределах недельного бюджета.",
+  "ai_tpl_behind": "Разложить не отмеченное",
+  "ai_tpl_behind_text": "Найди прошедшие занятия, которые не отмечены, и разложи их по ближайшим свободным дням: не больше одного дополнительного часа в день и в пределах недельного бюджета.",
   "ai_tpl_lighter": "Разгрузить неделю",
   "ai_tpl_lighter_text": "На неделе с <дата> у меня не больше <N> часов. Перенеси лишние занятия на следующие недели, сохранив порядок модулей.",
   "ai_tpl_done": "Отметить сделанное",
@@ -971,17 +2070,17 @@
   "help_ai": "1. Напишите, что изменить, или выберите готовый запрос и замените то, что в угловых скобках.\n2. «Скопировать бриф» кладёт в буфер правила плана, сам план и вашу просьбу; вставьте это в любой чат.\n3. Ответ чата вставьте справа. Страница покажет, что добавится, уйдёт и изменится, и предупредит о перегруженных неделях.\n4. «Применить» записывает изменения как шаги истории: любой можно отменить. Если ответ не подошёл, скопируйте просьбу исправить и отправьте её в тот же чат.",
   "list_filter": "Что показывать",
   "list_all": "Все",
-  "list_open": "Не сделано",
+  "list_open": "Открытые",
   "list_done": "Сделано",
   "list_overdue": "Просрочено",
   "list_nothing": "Под этот фильтр ничего не подходит.",
   "list_select": "Выбрать: {title}",
   "list_selected": "Выбрано: {count}",
   "bulk_done": "Сделано",
-  "bulk_undone": "Не сделано",
-  "bulk_day_back": "−1 день",
-  "bulk_day_forward": "+1 день",
-  "bulk_week_forward": "+7 дней",
+  "bulk_undone": "Снять отметку",
+  "bulk_day_back": "−1\u00a0день",
+  "bulk_day_forward": "+1\u00a0день",
+  "bulk_week_forward": "+7\u00a0дней",
   "bulk_trash": "В корзину",
   "bulk_clear": "Снять выбор",
   "bulk_actions": "Действия с выбранными",
@@ -992,16 +2091,56 @@
   "free_slot_inside": "В пределах бюджета: {when}",
   "free_slot_move": "Перенести сюда",
   "free_slot_none": "В ближайшие четыре недели свободного времени в пределах бюджета нет.",
+  "free_slot_longer": "Занятие длиннее дневного лимита ({hours}): в пределах лимита ему нет места.",
   "copy_link": "Скопировать ссылку на событие",
   "add_to_google": "Добавить в Google Календарь",
-  "dash_streak": "Серия занятий",
-  "dash_streak_hint": "Сколько учебных дней подряд сделано хотя бы одно занятие. День без занятий серию не прерывает.",
-  "dash_streak_best": "лучшая серия: {days}",
+  "dash_streak": "Серия недель",
+  "dash_streak_hint": "Недели подряд, в которых сделана хотя бы половина плана.",
+  "dash_weeks": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count}\u00a0неделя",
+        "countPlural=few": "{count}\u00a0недели",
+        "countPlural=many": "{count}\u00a0недель",
+        "countPlural=*": "{count}\u00a0недели"
+      }
+    }
+  ],
+  "help_streak_title": "Как считается серия",
+  "help_streak": "Неделя идёт в серию, когда сделана хотя бы половина её плана и хотя бы одно занятие. План недели — каким он был в начале понедельника: занятия, перенесённые или добавленные позже, его не меняют. Больше половины того, что вмещает неделя, не нужно, а дни без учёбы в будни это уменьшают. Неделя без занятий серию не прерывает. Если неделя вышла короче, серию сохраняет запасная неделя — одна на 8\u00a0недель. Текущая неделя добавится, как только наберёт свою половину. Неделя, которую вы поставили на паузу, и неделя, где выходные заняли все будни, серию не считают и не прерывают.",
+  "streak_best": "лучшая: {weeks}",
+  "streak_this_week": "Эта неделя: сделано {done}; для серии нужно {bar} — половина меньшего из плана понедельника ({plan}) и вместимости недели ({capacity})",
+  "streak_this_week_met": "Эта неделя в серии: сделано {done}",
+  "streak_this_week_empty": "На этой неделе занятий нет — серию она не прерывает",
+  "streak_spare_ready": "Запасная неделя есть — одна на 8\u00a0недель",
+  "streak_spare_used": "Запасная неделя ушла на {dates}, снова будет с {back}",
+  "streak_week": "{dates}: сделано {done}, для серии {bar} — {state}",
+  "streak_week_empty": "{dates}: занятий не было",
+  "streak_state_met": "в серии",
+  "streak_state_spare": "серию сохранила запасная неделя",
+  "streak_state_short": "не засчитана",
+  "streak_state_open": "идёт",
   "streak_done": "{date}: сделано {done} из {planned}",
-  "streak_missed": "{date}: пропущено {planned}",
+  "streak_missed": "{date}: сделано 0 из {planned}",
   "streak_ahead": "{date}: запланировано {planned}",
   "streak_legend_done": "сделано",
-  "streak_legend_missed": "пропущено",
+  "streak_legend_missed": "не сделано",
+  "streak_legend_week": "неделя в серии",
+  "streak_legend_spare": "запасная",
+  "streak_legend_open": "идёт",
+  "streak_state_paused": "на паузе",
+  "streak_week_paused": "{dates}: неделя на паузе, серию не считает и не прерывает",
+  "streak_this_week_paused": "Эта неделя на паузе: серию она не считает и не прерывает",
+  "streak_legend_paused": "пауза",
+  "streak_pause": "Поставить эту неделю на паузу",
+  "streak_resume": "Снова считать эту неделю",
   "streak_legend_ahead": "впереди",
   "hide_done": "Скрыть сделанное",
   "hide_done_hint": "Скрыть сделанные занятия в календаре",
@@ -1021,8 +2160,8 @@
   "history_continued": "Запланировано продолжение: {name}, {time}",
   "split_in_two": "Разделить на две части",
   "split_hint": "Вторая часть встанет сразу после первой — перетащите её на другое время",
-  "focus_breaks_short": "25 + 5 мин",
-  "focus_breaks_long": "50 + 10 мин",
+  "focus_breaks_short": "25 + 5\u00a0мин",
+  "focus_breaks_long": "50 + 10\u00a0мин",
   "focus_break_due": "Пора сделать перерыв на {time}",
   "focus_break_take": "Сделать перерыв",
   "focus_break_skip": "Позже",
@@ -1036,7 +2175,7 @@
   "focus_glass_still": "Без движения",
   "focus_glass_still_hint": "Без струйки и переворота: песок пересыпается по песчинке",
   "focus_glass_out": "Запланированное время вышло.",
-  "focus_break_in": "Перерыв через {minutes} мин",
+  "focus_break_in": "Перерыв через {minutes}\u00a0мин",
   "focus_settings": "Вид таймера и перерывы",
   "focus_face": "Вид таймера",
   "focus_face_grid": "Сетка минут",
@@ -1044,19 +2183,19 @@
   "focus_face_ring": "Кольцо",
   "focus_face_none": "Только цифры",
   "focus_breaks": "Перерывы",
-  "focus_caption_left": "до конца сессии",
+  "focus_caption_left": "осталось от плановой длины",
   "focus_caption_over": "сверх плана",
   "focus_caption_to_break": "до перерыва",
   "focus_caption_break": "до конца перерыва",
   "focus_worked_time": "В работе {time}",
   "focus_break_on": "Перерыв",
-  "focus_title_left": "Осталось {minutes} мин",
-  "focus_title_break": "Перерыв, {minutes} мин",
+  "focus_title_left": "Осталось {minutes}\u00a0мин",
+  "focus_title_break": "Перерыв, {minutes}\u00a0мин",
   "focus_title_due": "Пора на перерыв",
   "focus_title_out": "Время вышло",
-  "week_summary": "сделано {done} из {total} · бюджет {budget}",
-  "backlog": "Пропущенные занятия",
-  "backlog_hint": "Перетащите пропущенное занятие в календарь, чтобы дать ему новое время, или откройте его и выберите время.",
+  "week_summary": "сделано {done} из {total} в плане · неделя вмещает {budget}",
+  "backlog": "Не отмеченные занятия",
+  "backlog_hint": "Перетащите не отмеченное занятие в календарь, чтобы дать ему новое время, или откройте его и выберите время.",
   "google_calendar": "Google Календарь",
   "google_setup_hint": "Для подключения нужен свой OAuth-клиент в Google Cloud. Он делается один раз, минут за десять:",
   "google_step_api": "Включите Google Calendar API. Google предложит создать для него проект.",
@@ -1086,6 +2225,12 @@
   "sync_sync_now": "Синхронизировать",
   "sync_syncing": "Синхронизация…",
   "sync_disconnect": "Отключить",
+  "sync_safe_title": "Что делают удаление и отключение",
+  "sync_safe_other": "Календарь, созданный не планировщиком, удалён в {app}: план не меняется.",
+  "sync_safe_ours": "Календарь, созданный планировщиком, удалён в {app}: следующая синхронизация создаст его снова, со всеми событиями.",
+  "sync_safe_event": "Событие удалено в {app}: сессия уходит в корзину планировщика; «Отменить» или корзина вернут её в течение 30\u00a0дней.",
+  "sync_safe_disconnect": "Отключение: план не меняется; календари остаются в {app}, а новое подключение подхватит их.",
+  "sync_safe_planner": "Календарь удалён в планировщике: его копия в {app} тоже удаляется.",
   "google_problem_api": "В проекте Google Cloud этого клиента выключен Google Calendar API.",
   "google_turn_on": "Включить",
   "sync_app_google": "Google",
@@ -1096,8 +2241,10 @@
   "sync_problem_client": "{app} не принял ID или секрет этого клиента. Введите клиент заново или возьмите другой.",
   "sync_problem_scope": "На странице {app} не отмечен доступ к календарям. Подключитесь снова и разрешите его.",
   "sync_problem_offline": "{app} сейчас недоступен. Планировщик попробует снова сам.",
+  "sync_problem_name_taken": "В {app} уже есть календарь «{name}», созданный не планировщиком. Удалите или переименуйте его там и синхронизируйте снова. В планировщике ничего не изменится.",
   "sync_denied": "Вход отменён на странице {app}.",
   "sync_connect_failed": "Войти в {app} не получилось. Проверьте клиент и попробуйте снова.",
+  "sync_connect_failed_said": "Войти в {app} не получилось. {app} ответил: {words}",
   "sync_read_only": "Здесь план нельзя менять, поэтому он не синхронизируется с {app}.",
   "sync_took_one": "Из {app}: {what}",
   "sync_took_many": "Изменений из {app}: {count}",
@@ -1111,6 +2258,7 @@
   "outlook_calendar": "Календарь Outlook",
   "outlook_setup_hint": "Для подключения нужна своя регистрация приложения в Microsoft Entra — бесплатно, с рабочим, учебным или личным аккаунтом Microsoft. Она делается один раз, минут за пять:",
   "outlook_step_register": "В App registrations нажмите New registration, имя любое. В Supported account types выберите вариант, который включает личные аккаунты Microsoft.",
+  "outlook_step_register_fix": "Уже зарегистрировали с другим типом? Его можно сменить позже: Authentication → Supported account types. Если Entra ответит, что requestedAccessTokenVersion недопустим, задайте в Manifest значение 2 вместе с signInAudience: AzureADandPersonalMicrosoftAccount и сохраните оба сразу.",
   "outlook_step_redirect": "Там же, в Redirect URI, выберите Web и вставьте этот адрес, затем нажмите Register:",
   "outlook_step_secret": "В Certificates & secrets добавьте New client secret и скопируйте его Value, а не Secret ID: оно показывается только один раз.",
   "outlook_step_paste": "Вставьте Application (client) ID со страницы Overview приложения и секрет.",
@@ -1118,11 +2266,17 @@
   "outlook_link_apps": "Ваши регистрации",
   "outlook_work_note": "С рабочим или учебным аккаунтом приложение, возможно, сначала должен одобрить администратор.",
   "outlook_problem_mailbox": "У этого аккаунта Microsoft нет почтового ящика Outlook, где могли бы храниться календари. Подключите другой аккаунт.",
+  "outlook_client_value": "Секрет — это значение Value, которое Microsoft показывает один раз при создании, а не его Secret ID.",
+  "outlook_problem_one_directory": "Эта регистрация приложения пускает только учётные записи своего каталога, а планировщик входит через общий вход Microsoft для любых учётных записей. В Microsoft Entra откройте приложение, затем Authentication → Supported account types, выберите вариант с личными учётными записями Microsoft и сохраните. Если Entra ответит, что api.requestedAccessTokenVersion недопустим, откройте Manifest, задайте requestedAccessTokenVersion: 2 и signInAudience: AzureADandPersonalMicrosoftAccount, сохраните и подключитесь снова.",
+  "outlook_problem_secret_id": "Microsoft не принял секрет: вставлен его Secret ID вместо Value. В Certificates & secrets добавьте новый секрет клиента, скопируйте его Value и введите клиент заново.",
+  "outlook_problem_secret_expired": "Срок действия секрета клиента истёк. В Certificates & secrets добавьте новый, скопируйте его Value и введите клиент заново.",
   "integrations": "Интеграции",
   "integrations_title": "Интеграции с календарями",
   "integrations_hint": "Держите план в ногу с вашим календарём, показывайте за ним свою занятость или заберите его файлами.",
   "integrations_sync": "Синхронизация в обе стороны",
+  "integrations_sync_hint": "План живёт здесь, а в календарном приложении — своя копия каждого календаря. Меняйте в любом месте — другое подстроится; удаление там отправляет сессию в корзину планировщика.",
   "integrations_one_way": "В одну сторону",
+  "integrations_one_way_hint": "Здесь ничего не пишет в ваши календари и не меняет план. «Мой календарь за планом» приносит только занятое время; экспорт уносит план файлами .ics — это снимок. Если импортировать их в приложение, с которым идёт синхронизация, каждое событие появится дважды.",
   "integrations_off": "Не подключено",
   "integrations_synced": "Синхронизировано · {when}",
   "integrations_waiting": "Ждут решения: {count}",
@@ -1145,17 +2299,18 @@
   "timeline_legend": "Обозначения",
   "timeline_legend_done": "сделано",
   "timeline_legend_ahead": "впереди",
-  "timeline_legend_missed": "пропущено",
+  "timeline_legend_missed": "не отмечено",
+  "timeline_legend_skipped": "пропущено",
   "timeline_legend_pause": "пауза",
   "timeline_legend_deadline": "дедлайн",
   "timeline_legend_spare": "запас до дедлайна",
   "timeline_legend_late": "после дедлайна",
   "timeline_legend_before": "как было",
   "timeline_legend_moved": "переносится",
-  "timeline_spare": "запас {days} д",
-  "timeline_late": "опоздание {days} д",
-  "timeline_delta_days": "{days} д",
-  "timeline_shift_weeks": "{weeks} нед",
+  "timeline_spare": "запас {days}\u00a0д",
+  "timeline_late": "опоздание {days}\u00a0д",
+  "timeline_delta_days": "{days}\u00a0д",
+  "timeline_shift_weeks": "{weeks}\u00a0нед",
   "timeline_sessions": "занятий: {count}",
   "timeline_dates": "{from} – {to}",
   "timeline_changed": "изменено",
@@ -1163,6 +2318,50 @@
   "timeline_expand_hint": "Шкала на всё окно: без верхней панели",
   "timeline_course": "Курс",
   "timeline_pick": "Выберите курс на шкале: здесь появятся его даты, дедлайн и запас и способы их изменить.",
+  "courses_manage": "Курсы и метки",
+  "cushion_title": "Запас до дедлайна",
+  "cushion_hint": "Сколько занятий ещё поместится до дедлайна в ваши часы учёбы и бюджет недели, если что-то пропустить. Это не «запас N д» у курса: тот считает дни между последним занятием и дедлайном, а здесь — занятия.",
+  "cushion_empty": "Ни у одного курса впереди нет дедлайна. Выберите курс на шкале, чтобы его поставить.",
+  "cushion_none": "Запаса нет: пропустите одно занятие, и курс не успеет к дедлайну.",
+  "cushion_over_budget": "Запаса в бюджете нет: если пропустить занятие, оно поместится только сверх часов недели.",
+  "cushion_places": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Поместится ещё {count} занятие",
+        "countPlural=few": "Поместятся ещё {count} занятия",
+        "countPlural=many": "Поместятся ещё {count} занятий",
+        "countPlural=*": "Поместятся ещё {count} занятия"
+      }
+    }
+  ],
+  "cushion_many": "Запас большой: поместятся ещё {count} занятий или больше",
+  "cushion_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "По плану опаздывает на {count}\u00a0день",
+        "countPlural=few": "По плану опаздывает на {count}\u00a0дня",
+        "countPlural=many": "По плану опаздывает на {count}\u00a0дней",
+        "countPlural=*": "По плану опаздывает на {count}\u00a0дня"
+      }
+    }
+  ],
+  "cushion_dates": "последнее занятие {finish} · дедлайн {deadline}",
+  "cushion_dates_exam": "последнее занятие {finish} · материал к {deadline}",
+  "cushion_reschedule": "Перепланировать «{name}»",
   "timeline_now": "Сейчас",
   "timeline_draft": "Черновик",
   "timeline_row_dates": "Даты",
@@ -1182,7 +2381,7 @@
   "timeline_deadline_moves": "Дедлайн сдвигается вместе с курсом",
   "timeline_remove_deadline": "Убрать дедлайн",
   "timeline_row_paused": "Пауза",
-  "timeline_paused_days": "{days} д",
+  "timeline_paused_days": "{days}\u00a0д",
   "timeline_draft_summary": "Курсов: {courses} · занятий: {sessions}",
   "timeline_warnings": "предупреждений: {count}",
   "timeline_problem": "Черновик не подходит к плану: {reason}",
@@ -1197,7 +2396,16 @@
   "timeline_leave": "Сбросить и уйти",
   "history_labels_set": "Метки изменены: {name}",
   "history_finish_set": "Плановое окончание: {name}",
+  "course_pause": "Пауза курса",
+  "course_pause_hint": "Сессии курса не ставятся на эти дни, потом идут как шли; остальные курсы не затронуты. Курс остаётся в плане: убрать его из плана позволяет «Отложить курс».",
+  "course_pause_from": "Пауза с",
+  "course_pause_to": "по",
+  "course_pause_add": "Поставить на паузу",
+  "course_pause_end": "Снять паузу «{name}»: {days}",
+  "history_pause": "Паузы курса: {name}",
   "history_finish_cleared": "Плановое окончание снято: {name}",
+  "history_exam_set": "Дедлайн — экзамен: {name}",
+  "history_exam_cleared": "Дедлайн снова «закончить к»: {name}",
   "history_label_renamed": "Метка переименована: {from} → {to}",
   "history_label_removed": "Метка снята: {name}",
   "history_label_hidden": "Скрыты календари с меткой {name}",
@@ -1213,7 +2421,6 @@
   "label_delete": "Снять метку {label} со всех календарей",
   "label_hide": "Скрыть все календари с меткой {label}",
   "label_show": "Показать все календари с меткой {label}",
-  "label_all": "Все",
   "label_none": "Без метки",
   "palette_only_label": "Только «{label}»",
   "timeline_group_labels": "Группировать по меткам",
@@ -1274,18 +2481,27 @@
     }
   ],
   "today_title": "Сегодня",
+  "today_none": "На сегодня ничего не запланировано.",
+  "tick_done": "Выполнено: {title}",
+  "to_calendar": "К календарю ↓",
   "skipped_mark": "пропущено",
   "skip_session": "Пропустить",
   "skip_session_hint": "Не делать: занятие уходит из незавершённых и считается пропущенным",
   "unskip_session": "Не пропускать",
   "move_next_free": "Перенести в ближайшее свободное время",
+  "moved_to": "Перенесено на {when}",
+  "moved_over_week": "+{hours} сверх недели",
+  "moved_longer_than_day": "Занятие длиннее дневного лимита ({hours})",
+  "moved_over_day": "+{hours} сверх дня",
+  "move_next_none": "В ближайшие четыре недели свободного времени нет.",
   "session_actions": "Ещё для «{title}»",
   "history_session_skipped": "Пропущено: {name}",
   "now_short": "сейчас",
   "diff_session_skipped": "пропущено",
   "diff_session_unskipped": "больше не пропущено",
   "reschedule_list": "Что сдвинется: {count}",
-  "budget_over": "{hours} сверх бюджета",
+  "budget_over": "{hours} больше, чем вмещает неделя ({capacity})",
+  "budget_lowered": "Обычно {whole}; на этой неделе: {why}",
   "runway_open_after": [
     {
       "declarations": [
@@ -1303,7 +2519,7 @@
       }
     }
   ],
-  "runway_plan_late": "План позже дедлайна на {days} дн.",
+  "runway_plan_late": "План позже дедлайна на {days}\u00a0дн.",
   "runway_late": [
     {
       "declarations": [
@@ -1323,37 +2539,239 @@
   ],
   "reschedule_course": "Перепланировать «{name}»",
   "reschedule_week": "Перепланировать неделю {week}",
-  "dash_over_weeks": "Недели впереди сверх бюджета:",
+  "dash_over_weeks": "Недели впереди, где в плане больше, чем вмещает неделя:",
   "review_skipped": "из них пропущено намеренно: {count}",
   "review_note": "Как прошла неделя?",
   "review_note_hint": "Одна строка на потом: например, что помешало",
   "review_save": "Сохранить итоги",
   "review_update": "Обновить итоги",
   "review_saved": "Сохранено вместе с цифрами недели",
-  "last_week_unreviewed": "Итоги прошлой недели ({dates}) ещё не подведены",
-  "last_week_review": "Подвести итоги",
+  "review_draft_empty": "На этой неделе ничего не было запланировано.",
+  "review_draft_hours": "Сделано: {done} из {capacity}, сколько вмещала неделя.",
+  "review_draft_hours_only": "Сделано: {done}.",
+  "review_draft_finished": "Завершено: {titles}.",
+  "review_draft_open": "Ещё открыто: {titles}.",
+  "review_draft_skipped": "Пропущено: {count}.",
+  "review_draft_key": "Из моих заметок: {lines}.",
+  "review_draft_next": "Дальше: {titles}.",
+  "review_draft_more": "{names} и ещё {count}",
+  "review_draft_hint": "Черновик по итогам недели. Пока вы не сохраните, ничего не записано.",
+  "review_draft_ask": "Попросить чат оформить это",
+  "review_draft_prompt": "Помоги мне написать короткие итоги учебной недели {week}. Ниже её факты и мои собственные заметки.\n\nНапиши три–пять простых предложений от моего лица: что я сделал, что ещё открыто, что дальше. Без похвалы, без оценок, без советов, о которых я не просил.\n\nФакты:\n---\n{facts}\n---\nОтвечай по-русски.",
   "history_week_reviewed": "Итоги недели: {week}",
   "dash_outcomes": "Недели: план и что получилось",
   "dash_outcomes_hint": "Часы каждой недели: по плану, сделано и сколько ушло на самом деле. Неделя с итогами показывает цифры, сохранённые с ними.",
   "dash_outcomes_notes": "Заметки к итогам",
   "dash_outcomes_table": "Недели таблицей",
-  "dash_missed": "Пропущено",
-  "dash_skipped": "Из них намеренно",
+  "dash_review_last": "Итоги прошлой недели",
+  "dash_review_week": "Итоги недели {week}",
+  "dash_missed": "Не сделано",
+  "dash_skipped": "Из них пропущено",
   "dash_note": "Заметка",
-  "dash_course_missed": "пропущено: {count}",
+  "dash_course_missed": "не сделано: {count}",
   "runway_ahead": "Другие дедлайны",
-  "runway_in_days": "через {count} дн",
+  "runway_in_days": "через {count}\u00a0дн",
   "settings": "Настройки",
   "settings_hint": "Пределы, которых держится план, и как рано приходит напоминание.",
+  "settings_plan": "Настройки плана",
+  "settings_all": "Все настройки",
+  "settings_browser": "Этот браузер",
+  "settings_browser_hint": "Действует сразу и только здесь.",
+  "settings_saved": "Сохранено",
+  "settings_read_only": "План здесь только для чтения: менять его настройки может владелец.",
+  "settings_file_hint": "Открыть, сохранить или разобрать план с помощью ИИ-чата.",
+  "settings_integrations_more": "Занятость, импорт и экспорт",
+  "settings_file_open": "Открыть файл плана",
   "settings_budget": "Часов учёбы в неделю",
-  "settings_budget_hint": "От {min} до {max} ч. Неделя сверх него отмечается, а перебалансировка в него укладывается.",
+  "settings_budget_hint": "От {min} до {max}\u00a0ч. Неделя сверх него отмечается, а перепланирование в него укладывается.",
   "settings_day_limit": "Больше всего часов учёбы в день",
-  "settings_day_limit_hint": "От {min} до {max} ч; пусто — без предела. Более длинный день отмечается в неделе, о нём предупреждают при изменении плана, а перераспределение никогда не заполняет день сверх предела.",
+  "settings_day_limit_hint": "От {min} до {max}\u00a0ч; пусто — без предела. Более длинный день отмечается в неделе, о нём предупреждают при изменении плана, а перепланирование никогда не заполняет день сверх предела.",
   "settings_reminder": "Напоминать до начала",
-  "settings_reminder_hint": "В этом браузере. Напоминания включаются в меню ⋮.",
-  "settings_minutes": "{count} мин",
+  "settings_reminder_hint": "Для каждого события без собственного напоминания, в этом браузере, пока планировщик открыт. Своё напоминание задаётся в форме события.",
+  "field_reminder": "Напоминание",
+  "field_reminder_hint": "Только для этого события. Обычное задаётся в Настройках.",
+  "field_reminder_series": "Для всех повторов серии.",
+  "field_reminder_off_hint": "Напоминания в этом браузере выключены: включите их в Настройках. В календарь, куда выгружается план, это напоминание попадёт всё равно.",
+  "reminder_usual": "Как обычно: {text}",
+  "reminder_usual_plain": "Как обычно",
+  "reminder_none": "без напоминания",
+  "reminder_at_start": "в момент начала",
+  "reminder_before": "за {time}",
+  "event_reminder": "напоминание: {text}",
+  "settings_reminders_on": "Показывать напоминания в этом браузере",
+  "push_title": "Напоминания при закрытом приложении",
+  "push_hint": "Уведомление на этом устройстве перед началом занятия, даже когда планировщик не открыт. На iPhone сначала добавьте планировщик на экран «Домой» (Поделиться, затем «На экран Домой») и откройте его оттуда.",
+  "push_turn_on": "Уведомлять это устройство",
+  "push_turn_off": "Не уведомлять это устройство",
+  "push_on": "Это устройство получает напоминание перед каждым началом.",
+  "push_denied": "Браузер не разрешает уведомления для этого сайта. Разрешите их в настройках сайта и повторите.",
+  "push_unsupported": "Этот браузер не умеет их принимать. На iPhone сначала добавьте планировщик на экран «Домой» и откройте его оттуда.",
+  "push_failed": "Не удалось включить. Повторите чуть позже.",
+  "settings_minutes": "{count}\u00a0мин",
   "history_budget": "Бюджет недели: {hours}",
   "history_day_limit": "Предел дня: {hours}",
+  "settings_progress": "Прогресс",
+  "settings_quiet": "Тихий режим",
+  "settings_quiet_hint": "Прогресс называет только факты: часы, даты, сколько сделано. Слов об опоздании и прогнозов против срока нет, красных отметок тоже; цифры остаются под «Подробно».",
+  "settings_streak_shown": "Показывать серию недель",
+  "settings_streak_hint": "Выключенная серия скрыта на Прогрессе, в итоге недели и в меню Mac; её счёт не теряется. Неделю можно поставить на паузу в карточке серии.",
+  "history_quiet_on": "Тихий режим включён",
+  "history_quiet_off": "Тихий режим выключен",
+  "history_streak_shown": "Серия недель показана",
+  "history_streak_hidden": "Серия недель скрыта",
+  "history_streak_paused": "Серия на паузе: {week}",
+  "history_streak_resumed": "Серия снова считает неделю: {week}",
+  "history_week_share": "Неделя {week} на {percent} %",
+  "history_week_hours": "Неделя {week}: {hours}",
+  "history_week_usual": "Неделя {week} снова с обычными часами",
+  "history_day_saved": "Отмечены дни, {name}: {days}",
+  "history_day_saved_slid": "Отмечены дни, {name}: {days}; занятия с них сдвинуты дальше",
+  "history_day_saved_rebalanced": "Отмечены дни, {name}: {days}; курсы перепланированы с этого дня",
+  "history_added_slid": "Добавлено: {name}; занятия с этих дней сдвинуты дальше",
+  "history_added_rebalanced": "Добавлено: {name}; курсы перепланированы с этого дня",
+  "sick_bar": "«{name}» закончился вчера. Сегодня всё ещё болеете?",
+  "sick_bar_still": "Ещё болею: добавить сегодня",
+  "sick_bar_back": "Уже в строю",
+  "history_day_removed": "Снята отметка дней: {name}",
+  "history_slid": "Сдвинуто за дни без учёбы: {name}",
+  "day_kind_holiday": "Праздник",
+  "day_kind_off": "Выходной",
+  "day_kind_sick": "Больничный",
+  "day_kind_vacation": "Отпуск",
+  "day_kind_note": "Метка",
+  "day_kind_busy": "Занят весь день",
+  "away_elsewhere_bar": "Время не для учёбы в календарях курсов: {count}",
+  "away_elsewhere_move": "Перенести в «{name}»",
+  "away_elsewhere_keep": "Оставить",
+  "history_away": "Изменены переключатели «{kind}»",
+  "history_away_usual": "«{kind}»: снова как по умолчанию",
+  "away_switches": "Для плана",
+  "away_day_off": "Считается выходным",
+  "away_study": "Можно учиться",
+  "settings_away": "Время не для учёбы",
+  "settings_away_kind": "Вид",
+  "settings_away_day_off": "«{kind}» считается выходным",
+  "settings_away_study": "В «{kind}» можно учиться",
+  "settings_away_hint": "Выходной уменьшает недельный бюджет на пятую часть за каждый будний день. Где учиться нельзя, занятия не ставятся. Отдельный день или событие может решить иначе.",
+  "away_keep": "Оставить «{title}» как время не для учёбы",
+  "away_keep_tip": "{title} — занято в подключённом календаре. Нажмите, чтобы сохранить в «Личном»",
+  "away_import": "Импорт из файла",
+  "away_import_hint": "Дни целиком из файла календаря (.ics) станут временем не для учёбы. Выберите вид и переключатели каждого.",
+  "away_import_file": "Файл календаря",
+  "away_import_none": "В файле нет дней целиком.",
+  "away_import_kind": "Вид «{title}»",
+  "away_import_store": "Сохранить: {count}",
+  "away_day_tip": "{day}: {names}",
+  "timeline_away": "Время не для учёбы",
+  "days_off": "Дни без учёбы",
+  "days_off_hint": "Праздник, выходной, больничный и отпуск освобождают свои дни от учёбы во всех курсах, если у них не отмечено «Можно учиться». Метка только подписывает день. Все эти дни видны в календаре «{calendar}» как события на весь день. Паузу одного курса ставят в «Календарях».",
+  "days_off_none": "Дни пока не отмечены.",
+  "days_off_earlier": "Раньше: {count}",
+  "days_off_new": "Отметить дни",
+  "days_off_mark_day": "Отметить {day}",
+  "days_off_changing": "Изменение: {name}",
+  "days_off_from": "Первый день",
+  "days_off_to": "Последний день",
+  "days_off_to_hint": "Оставьте пустым для одного дня.",
+  "days_off_name": "Название",
+  "days_off_no_study": "Без учёбы",
+  "days_off_remove": "Убрать: {name}",
+  "days_off_change": "Изменить: {name}",
+  "days_off_back": "Все дни",
+  "days_off_remove_one": "Убрать",
+  "days_off_opens": "Открывается для учёбы: {days}. Занятия остаются на местах; после сохранения их можно перепланировать на эти дни.",
+  "away_day_off_hint": "Каждый такой будний день уменьшает бюджет часов своей недели на пятую часть.",
+  "away_study_hint": "Занятия могут оставаться в эти дни, и на них можно ставить новые.",
+  "days_off_sessions": "Открытых занятий в эти дни: {count}. Что с ними сделать?",
+  "days_off_slide": "Сдвинуть за эти дни",
+  "days_off_slide_hint": "Переносит занятий: {count}, каждое на следующий учебный день своего курса. Последнее закончится {after} вместо {before}.",
+  "days_off_slide_late": "Так выйдет за дедлайн: {name}.",
+  "days_off_leave": "Оставить на месте",
+  "days_off_leave_hint": "У каждого появится предупреждение. Позже их можно перенести через «Перепланировать».",
+  "day_off_ask_rebalance": "Перепланировать с этого дня",
+  "day_off_ask_rebalance_hint": "Курсы продолжат в своём ритме с {day}, а не успевающие к дедлайну — быстрее. Бюджет и учебные часы соблюдаются.",
+  "day_off_ask_working": "Считаю: {name} ({index} из {count})…",
+  "day_off_ask_moves": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Переносит {count} занятие.",
+        "countPlural=few": "Переносит {count} занятия.",
+        "countPlural=many": "Переносит {count} занятий.",
+        "countPlural=*": "Переносит {count} занятия."
+      }
+    }
+  ],
+  "day_off_ask_finish": "{name}: конец {after} вместо {before}.",
+  "day_off_ask_finish_same": "{name}: конец, как и был, {after}.",
+  "day_off_ask_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{name}: {count} занятие после дедлайна {day}.",
+        "countPlural=few": "{name}: {count} занятия после дедлайна {day}.",
+        "countPlural=many": "{name}: {count} занятий после дедлайна {day}.",
+        "countPlural=*": "{name}: {count} занятия после дедлайна {day}."
+      }
+    }
+  ],
+  "day_off_ask_no_room": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Не нашлось места для {count} занятия. Выберите другой вариант.",
+        "countPlural=few": "Не нашлось места для {count} занятий. Выберите другой вариант.",
+        "countPlural=many": "Не нашлось места для {count} занятий. Выберите другой вариант.",
+        "countPlural=*": "Не нашлось места для {count} занятия. Выберите другой вариант."
+      }
+    }
+  ],
+  "day_off_ask_failed": "Не удалось посчитать: {reason}",
+  "day_off_ask_what_moves": "Что переедет",
+  "day_off_ask_title": "Эти дни станут без учёбы",
+  "day_off_ask_intro": "Изменение оставляет без учёбы дни, на которых стоят открытые занятия. Сохраните его вместе с тем, что с ними сделать, или отмените.",
+  "days_off_error_order": "Последний день не может быть раньше первого.",
+  "days_off_repeat": "Повтор",
+  "days_off_repeat_none": "Не повторяется",
+  "days_off_repeat_every": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Каждую неделю",
+        "countPlural=few": "Каждые {count}\u00a0недели",
+        "countPlural=many": "Каждые {count}\u00a0недель",
+        "countPlural=*": "Каждые {count}\u00a0недель"
+      }
+    }
+  ],
+  "days_off_repeat_until": "Повторять до",
+  "days_off_repeat_row": "{every} до {day}",
+  "days_off_error_repeat": "Повтору нужен последний день позже первого, не дальше года, а сами дни должны быть короче промежутка между повторами.",
+  "days_off_own": "из плана",
   "history_day_limit_off": "Предел дня снят",
   "ai_warn_day": "{title}: в {day} выходит {hours} учёбы, больше вашего предела {limit}",
   "day_over_limit": "Учёба в этот день, больше вашего предела {limit}",
@@ -1364,13 +2782,127 @@
   "course_short_hint": "В подписке и в синхронизированном календаре занятия называются «{short} — модуль». В плане заголовок — только модуль.",
   "course_link": "Ссылка на курс",
   "course_link_hint": "Необязательно: попадёт в описание каждого занятия.",
+  "course_link_read_hint": "Попадёт в описание каждого занятия. Читаем страницы DeepLearning.AI, Hugging Face Learn, Microsoft Learn и Google Skills — там, где сайт это разрешает.",
+  "course_read": "Заполнить по ссылке",
+  "course_read_cancel": "Отменить",
+  "course_reading": "Читаю {host}…",
+  "course_read_replace": "В списке уже есть модули. Заменить их прочитанными?",
+  "course_read_replace_yes": "Заменить",
+  "course_read_replace_no": "Оставить мои",
+  "course_read_done": "Из данных страницы {host}: {what}.",
+  "course_read_check": "Проверьте список: его можно править как текст.",
+  "course_read_shared": "Длин уроков на странице нет: общие {total} курса поделены между модулями по числу уроков.",
+  "course_read_no_lengths": "Длин на странице нет.",
+  "course_read_paste": "Скопируйте программу со страницы и вставьте её в форму.",
+  "course_paste_here": "Вставить программу",
+  "course_paste_open": "Вставить программу или оглавление",
+  "course_paste_label": "Текст программы",
+  "course_paste_hint": "Скопируйте содержание со страницы, из документа или школьной программы. Каждая строка станет модулем; заголовок вроде «Неделя 2» или строка с двоеточием в конце собирает строки под собой. Длины вида 1h 30m, 90\u00a0мин, 1:30 или 2\u00a0ч читаются.",
+  "course_paste_clock": "Читать 3:20 как",
+  "course_paste_clock_ms": "3 мин 20 с",
+  "course_paste_clock_hm": "3 ч 20 мин",
+  "course_paste_clock_hint": "Найдено времён вида 3:20: {count}. Они прочитаны так, как выбрано; переключите, если имеется в виду другое.",
+  "course_paste_each": "Минут на строку без длины",
+  "course_paste_each_hint": "Это догадка: каждое записанное занятие сверяется с ней, а поправка длин (точность оценок) исправит её в следующем курсе.",
+  "course_paste_make": "Составить список",
+  "course_paste_none": "Нет строк, из которых можно составить список.",
+  "course_paste_done": "Из вставленного текста: {what}.",
+  "course_paste_guessed": "Строк без длины: {count}. Они взяли минуты выше: это догадка, проверьте их.",
+  "course_scan_open": "У меня фото или PDF",
+  "course_scan_hint": "Скопируйте запрос, откройте свой чат, приложите к нему фото или PDF и вставьте ответ в поле выше.",
+  "course_scan_copy": "Скопировать запрос",
+  "course_scan_prompt": "Перепиши программу курса или оглавление с приложенного фото или PDF простыми строками и больше ничего.\n- Первая строка: название курса, как написано.\n- Один урок, тема или модуль в строке, в порядке документа, с длиной в конце после тире: «Название — 1\u00a0ч 30\u00a0мин». Длину пиши только там, где её даёт документ; не выдумывай.\n- Заголовок раздела (неделя, блок, глава) пиши отдельной строкой, начиная с «## ».\n- Без нумерации, маркеров, номеров страниц, таблиц и комментариев.\n- Язык документа не меняй.\nОтветь строками в одном блоке кода.",
+  "course_read_terms": "{site} запрещает программам читать свои страницы (условия сайта).",
+  "course_read_unknown_site": "Условия сайта {host} нам неизвестны, поэтому его страницы не читаем.",
+  "course_read_robots": "robots.txt сайта {host} запрещает читать эту страницу.",
+  "course_read_page": "С {host} читаем только страницы вида {takes}.",
+  "course_read_page_next": "Откройте страницу курса и вставьте её ссылку.",
+  "course_read_timeout": "{host} не ответил за 10\u00a0секунд. Попробуйте ещё раз или вставьте список вручную.",
+  "course_read_too_large": "Страница больше 5 МБ или курс длиннее 8 страниц — такие не читаем. Вставьте список вручную.",
+  "course_read_unreachable": "Не удалось открыть {host}. Попробуйте ещё раз или вставьте список вручную.",
+  "course_read_robots_unreachable": "robots.txt сайта {host} не прочитался, поэтому страницу не читаем. Попробуйте позже.",
+  "course_read_no_course": "На странице не нашлось списка уроков. Вставьте его вручную.",
+  "course_read_invalid": "Это не похоже на адрес страницы. Вставьте ссылку на курс, например https://learn.deeplearning.ai/courses/…",
+  "course_read_failed": "Не получилось прочитать страницу. Попробуйте ещё раз или вставьте список вручную.",
+  "course_lessons_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} урок",
+        "countPlural=few": "{count} урока",
+        "countPlural=many": "{count} уроков",
+        "countPlural=*": "{count} урока"
+      }
+    }
+  ],
+  "course_hours_each": "Часов на модуль",
+  "course_hours_quote": "на странице: «{quote}»",
+  "course_hours_fill": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Вписать в {count} модуль без длины",
+        "countPlural=few": "Вписать в {count} модуля без длины",
+        "countPlural=many": "Вписать в {count} модулей без длины",
+        "countPlural=*": "Вписать в {count} модуля без длины"
+      }
+    }
+  ],
+  "course_pace": "Поправка длин",
+  "course_pace_all": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "по {count} записанному занятию всех курсов за полгода: час, который указал курс, занимает у вас {minutes}\u00a0мин. Длины занятий уже учтут эту поправку.",
+        "countPlural=few": "по {count} записанным занятиям всех курсов за полгода: час, который указал курс, занимает у вас {minutes}\u00a0мин. Длины занятий уже учтут эту поправку.",
+        "countPlural=many": "по {count} записанным занятиям всех курсов за полгода: час, который указал курс, занимает у вас {minutes}\u00a0мин. Длины занятий уже учтут эту поправку.",
+        "countPlural=*": "по {count} записанным занятиям всех курсов за полгода: час, который указал курс, занимает у вас {minutes}\u00a0мин. Длины занятий уже учтут эту поправку."
+      }
+    }
+  ],
+  "course_pace_plan": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "по плану: записано {count} занятие, поправка появится с 6.",
+        "countPlural=few": "по плану: записано {count} занятия, поправка появится с 6.",
+        "countPlural=many": "по плану: записано {count} занятий, поправка появится с 6.",
+        "countPlural=*": "по плану: записано {count} занятия, поправка появится с 6."
+      }
+    }
+  ],
+  "course_pace_own": "Вы задали поправку сами.",
   "course_modules": "Модули",
-  "course_modules_hint": "Вставьте путь Google Skills, скопированный со страницы, или по модулю в строке: «Название — 2h 30m». Слово в начале строки отмечает контрольную точку: «Лаба:» или «Skill badge» — двухчасовая лаба, «Тест:» — тест, «Экзамен:» — экзамен. Кнопки выше ставят его в строку с курсором.",
+  "course_modules_hint": "Вставьте путь Google Skills, скопированный со страницы, или по модулю в строке: «Название — 2\u00a0ч 30\u00a0мин». Слово в начале строки отмечает контрольную точку: «Лаба:» или «Skill badge» — двухчасовая лаба, «Тест:» — тест, «Экзамен:» — экзамен. Кнопки выше ставят его в строку с курсором.",
   "course_mark_line": "Отметить строку",
   "course_keyword_lab": "Лаба",
   "course_keyword_quiz": "Тест",
   "course_keyword_exam": "Экзамен",
-  "course_modules_placeholder": "Введение в агентов — 2h 30m\nLab: Развернуть агента — 1h 30m",
+  "course_modules_placeholder": "Введение в агентов — 2\u00a0ч 30\u00a0мин\nLab: Развернуть агента — 1\u00a0ч 30\u00a0мин",
   "course_modules_count": [
     {
       "declarations": [
@@ -1449,10 +2981,10 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "{count} без длительности считается за 1 ч",
-        "countPlural=few": "{count} без длительности считаются по 1 ч",
-        "countPlural=many": "{count} без длительности считаются по 1 ч",
-        "countPlural=*": "{count} без длительности считаются по 1 ч"
+        "countPlural=one": "{count} без длительности считается за 1\u00a0ч",
+        "countPlural=few": "{count} без длительности считаются по 1\u00a0ч",
+        "countPlural=many": "{count} без длительности считаются по 1\u00a0ч",
+        "countPlural=*": "{count} без длительности считаются по 1\u00a0ч"
       }
     }
   ],
@@ -1522,8 +3054,8 @@
   "course_starts_late": "До {day} ничего не помещается: до этого каждая неделя упирается в недельный бюджет или выбранные дни заняты.",
   "label_add_named": "Метка: добавить календарю {name}",
   "sitting_part": "Часть {index} из {count}",
-  "sitting_progress": "{done} из {total} мин",
-  "sitting_over": "на {minutes} мин больше плана",
+  "sitting_progress": "{done} из {total}\u00a0мин",
+  "sitting_over": "на {minutes}\u00a0мин больше плана",
   "sitting_earlier": "Раньше: {count}",
   "sitting_later": "Позже: {count}",
   "unfinished_row": "Незаконченные",
@@ -1535,7 +3067,7 @@
   "sitting_continue_now": "Продолжить сейчас",
   "sitting_goal_met": "Цель достигнута",
   "sitting_list": "Сеансы",
-  "sitting_row_done": "{minutes} мин сделано",
+  "sitting_row_done": "{minutes}\u00a0мин сделано",
   "sitting_row_booked": "запланирован",
   "focus_start_held": "Секундомер ещё считает «{title}»: сначала завершите или сбросьте его",
   "timeline_load": "Часов в неделю",
@@ -1563,11 +3095,11 @@
   "study_time_into_next_day": "{day}: часы учёбы после полуночи заходят на часы {next}.",
   "study_time_next_day": "следующего дня",
   "settings_study_time": "Учебные дни и часы",
-  "settings_study_time_hint": "Занятия ставятся только в эти дни и в эти часы: при перераспределении, при поиске свободного времени и при переносе занятия. В выключенный день занятие не попадёт никогда. У дня может быть несколько окон, например утро, обед и вечер: занятие ставится внутри одного из них.",
+  "settings_study_time_hint": "Занятия ставятся только в эти дни и в эти часы: при перепланировании, при поиске свободного времени и при переносе занятия. В выключенный день занятие не попадёт никогда. У дня может быть несколько окон, например утро, обед и вечер: занятие ставится внутри одного из них.",
   "history_study_time": "Время учёбы: {text}",
   "history_study_time_off": "Время учёбы снова обычное, по будням",
   "reschedule_study_time": "Учебные дни и часы: {text}",
-  "reschedule_study_time_hint": "Изменения здесь действуют только для этого перераспределения. Постоянные задаются в настройках.",
+  "reschedule_study_time_hint": "Изменения здесь действуют только для этого перепланирования. Постоянные задаются в настройках.",
   "reschedule_study_time_guess": "Эти часы угаданы по тому, где стоят занятия, поэтому занятие вне их остаётся на месте. Измените или сохраните их, и занятия будут переноситься в них.",
   "reschedule_keep_outside": "Оставить занятия вне этих часов на месте",
   "reschedule_gain_sooner": [
@@ -1580,10 +3112,10 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Закончится на {count} день раньше: {day}.",
-        "countPlural=few": "Закончится на {count} дня раньше: {day}.",
-        "countPlural=many": "Закончится на {count} дней раньше: {day}.",
-        "countPlural=*": "Закончится на {count} дня раньше: {day}."
+        "countPlural=one": "Закончится на {count}\u00a0день раньше: {day}.",
+        "countPlural=few": "Закончится на {count}\u00a0дня раньше: {day}.",
+        "countPlural=many": "Закончится на {count}\u00a0дней раньше: {day}.",
+        "countPlural=*": "Закончится на {count}\u00a0дня раньше: {day}."
       }
     }
   ],
@@ -1597,10 +3129,10 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "Закончится на {count} день позже: {day}.",
-        "countPlural=few": "Закончится на {count} дня позже: {day}.",
-        "countPlural=many": "Закончится на {count} дней позже: {day}.",
-        "countPlural=*": "Закончится на {count} дня позже: {day}."
+        "countPlural=one": "Закончится на {count}\u00a0день позже: {day}.",
+        "countPlural=few": "Закончится на {count}\u00a0дня позже: {day}.",
+        "countPlural=many": "Закончится на {count}\u00a0дней позже: {day}.",
+        "countPlural=*": "Закончится на {count}\u00a0дня позже: {day}."
       }
     }
   ],
@@ -1608,26 +3140,680 @@
   "reschedule_gain_peak": "Самая загруженная неделя — {hours}, было {before}.",
   "reschedule_gain_peak_same": "Самая загруженная неделя остаётся {hours}.",
   "reschedule_gain_on_time": "Больше ничего не опаздывает.",
-  "reschedule_gain_none": "Выигрыша нет: тот же день окончания, и недели не легче. Занятия сдвинулись бы только ради ровного темпа.",
+  "reschedule_gain_none": "Выигрыша нет: тот же день окончания, и недели не легче. Занятия сдвинулись бы только ради ровного ритма.",
   "reschedule_gain_nothing": "Менять нечего: план уже такой.",
   "reschedule_save_study_time": "Сохранить как мои дни и часы учёбы",
-  "settings_study_time_guess": "Ещё не сохранены: предложены по тому, где стоят занятия. Отметьте их как свои или измените, и перераспределение будет переносить занятия в них.",
+  "settings_study_time_guess": "Ещё не сохранены: предложены по тому, где стоят занятия. Отметьте их как свои или измените, и перепланирование будет переносить занятия в них.",
   "reschedule_reason_day_limit": "Предел дня {hours} достигнут: {days}. С пределом повыше в настройках курс закончится раньше.",
   "reschedule_cause_not_study_day": "стояло не в учебный день",
   "reschedule_cause_day_off": "стояло в выходной",
   "reschedule_cause_outside_hours": "стояло вне часов учёбы",
   "reschedule_cause_taken": "время занято",
   "reschedule_cause_past": "время уже прошло",
-  "reschedule_cause_pace": "чтобы держать темп",
+  "reschedule_cause_pace": "чтобы держать ритм",
+  "reschedule_cause_order": "чтобы сохранить порядок курса",
+  "reschedule_cause_day_full": "в его дне не осталось места",
+  "reschedule_cause_week_full": "в его неделе не осталось часов",
+  "reschedule_cause_in_time": "чтобы успеть к сроку",
+  "reschedule_cause_lighter_week": "чтобы неделя была легче",
+  "reschedule_cause_lighter_day": "чтобы день был легче",
+  "reschedule_cause_sooner": "чтобы закончить как можно раньше",
+  "compare_start": "Что если иначе?",
+  "compare_waiting": "Этот ответ отложен. Измените настройки выше, и здесь встанут оба варианта.",
+  "compare_drop": "Убрать сравнение",
+  "compare_title": "Что если: два варианта рядом",
+  "compare_measure": "Показатель",
+  "compare_now": "Как сейчас",
+  "compare_aside": "Отложенный",
+  "compare_current": "Этот",
+  "compare_swap": "Вернуть отложенный",
+  "compare_finish": "Последнее занятие",
+  "compare_late": "После дедлайна",
+  "compare_nights": "Ночей за полночь",
+  "compare_unplaced": "Без места",
+  "compare_moved": "Переедет занятий",
+  "compare_over_budget": "сверх бюджета",
+  "compare_inside_budget": "в пределах бюджета",
+  "compare_courses": "другой порядок, ритм или дедлайн",
   "reschedule_options": "Что даст больше",
   "reschedule_options_ask": "Как закончить раньше?",
   "reschedule_options_working": "Пробуем выходные, более длинные дни и недели сверх бюджета…",
   "reschedule_options_none": "Ничто из испробованного не закончит раньше: ни выходные, ни лишний час в день, ни недели сверх бюджета.",
-  "reschedule_option_over_budget": "Больше {hours} ч в неделю",
+  "reschedule_option_over_budget": "Больше {hours}\u00a0ч в неделю",
   "reschedule_option_saturday": "Учиться и по субботам",
   "reschedule_option_weekend": "Учиться и по субботам, и по воскресеньям",
   "reschedule_option_longer_days": "На час больше в каждый учебный день",
+  "reschedule_freeze": "Не трогать",
+  "reschedule_freeze_none": "Ничего",
+  "reschedule_freeze_today": "Сегодня",
+  "reschedule_freeze_week": "Эту неделю",
+  "reschedule_freeze_kept": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} занятие остаётся на месте",
+        "countPlural=few": "{count} занятия остаются на месте",
+        "countPlural=many": "{count} занятий остаются на месте",
+        "countPlural=*": "{count} занятия остаются на месте"
+      }
+    }
+  ],
+  "reschedule_freeze_loose": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} занятие из этой части всё же переносится: занятие курса перед ним не отмечено или не может остаться",
+        "countPlural=few": "{count} занятия из этой части всё же переносятся: занятие курса перед ними не отмечено или не может остаться",
+        "countPlural=many": "{count} занятий из этой части всё же переносятся: занятие курса перед ними не отмечено или не может остаться",
+        "countPlural=*": "{count} занятия из этой части всё же переносятся: занятие курса перед ними не отмечено или не может остаться"
+      }
+    }
+  ],
+  "reschedule_option_unfrozen": "Переносить и эту неделю",
+  "reschedule_held": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Ничего не переносится, пока {count} занятие остаётся как есть.",
+        "countPlural=few": "Ничего не переносится, пока {count} занятия остаются как есть.",
+        "countPlural=many": "Ничего не переносится, пока {count} занятий остаются как есть.",
+        "countPlural=*": "Ничего не переносится, пока {count} занятия остаются как есть."
+      }
+    }
+  ],
+  "reschedule_held_move": "Переносить и их",
+  "reschedule_paces": "Когда курс закончится при каждом ритме",
+  "reschedule_paces_ends": "Конец",
+  "reschedule_paces_in_time": "в срок",
+  "reschedule_paces_late": "после срока: {count}",
+  "reschedule_paces_out": "без места: {count}",
+  "reschedule_how": "Как",
+  "reschedule_how_slide": "Сместить темы",
+  "reschedule_slide_hint": "Каждое занятие встаёт на место следующего в своём курсе: слоты в календаре остаются, курс заканчивается позже.",
+  "reschedule_slide_offer": "Смещение тем оставляет слоты в календаре, курс закончится {day}.",
   "reschedule_option_ends": "конец {day}",
   "reschedule_option_all_fit": "все занятия помещаются",
-  "reschedule_option_use": "Применить"
+  "reschedule_option_use": "Применить",
+  "select_how": "Перетащите одно — сдвинутся все · Alt + стрелки · Esc снимает выбор",
+  "select_help_title": "Несколько событий",
+  "select_help": "Добавить или убрать событие: ⌘/Ctrl или Shift + щелчок, Shift + Enter на карточке в фокусе. Рамка: Shift + перетаскивание по пустому времени. Сдвинуть: перетащите одно из выбранных, Alt + стрелки или кнопки в панели. Повторяющееся событие сдвигается только в этот день. Esc или ✕ снимает выбор.",
+  "history_moved_many": "Перенесено событий: {count}",
+  "event_selected": "выбрано",
+  "sync_to_app": "В {app}",
+  "sync_to_app_hint": "Календари плана, которые получает этот аккаунт",
+  "sync_two_way": "⇄ В обе стороны",
+  "sync_one_way": "→ В одну сторону",
+  "sync_modes_hint": "⇄ В обе стороны: правки в {app} попадают в план. → В одну сторону: {app} показывает план, правки там отменяются.",
+  "sync_send_new": "Отправлять сюда новые календари плана",
+  "sync_save_choices": "Сохранить",
+  "sync_saved_choices": "Сохранено",
+  "sync_choose_intro": "Выберите календари плана, которые получит {target}. Пока вы не сохраните, туда ничего не пишется.",
+  "sync_save_and_sync": "Сохранить и синхронизировать",
+  "sync_untick_confirm": "Их копии в {target} будут удалены: {names}. В плане всё останется.",
+  "sync_untick_delete": "Удалить копии и сохранить",
+  "sync_back": "Назад",
+  "sync_mode_of": "Как хранится {name}",
+  "integrations_choose": "Выберите календари для отправки",
+  "integrations_add_account": "Добавить ещё один аккаунт {app}",
+  "google_step_scope_email": "Вход также спрашивает ваш адрес (openid, email), чтобы назвать подключение; их настраивать не нужно.",
+  "sync_from_app": "Из {app}",
+  "sync_from_app_hint": "Показываются в планировщике, только чтение",
+  "sync_from_main": "основной",
+  "sync_from_hint": "Отмеченные календари видны в неделе, дне и месяце как «Другие календари»: учёба не ставится на их время, в бюджет они не входят.",
+  "sync_from_what": "Что значит «показывать»",
+  "sync_from_what_read_only": "События видны в неделе, дне и месяце, только для чтения: менять их можно в {app}.",
+  "sync_from_what_blocks": "Перепланирование, «Найти время» и ряд «Не отмеченные занятия» не ставят учёбу на их время; событие со статусом «свободен» ничего не занимает.",
+  "sync_from_what_budget": "Они не входят в недельный бюджет и в часы учёбы.",
+  "sync_from_what_titles": "ИИ-чат и MCP не видят их названий.",
+  "sync_from_what_cycle": "Планировщик читает их каждые 10\u00a0минут, пока работает сервер, и по «Синхронизировать».",
+  "sync_from_what_hide": "Скрыть календарь можно в ряду календарей: он пропадёт с сетки, но продолжит занимать время.",
+  "sync_from_what_stop": "Снимите галочку или отключите аккаунт — события уйдут из планировщика; в {app} ничего не меняется.",
+  "sync_from_loading": "Загружаем список календарей…",
+  "sync_from_none": "В {app} нет других ваших календарей.",
+  "sync_from_no_read": "Сейчас планировщик видит в {app} только календари, которые создал сам. Чтобы показывать здесь ваши календари, {app} спросит разрешение читать их: это второй вход, только для чтения. Синхронизация плана не меняется.",
+  "sync_from_allow": "Разрешить чтение календарей",
+  "sync_no_read": "{app} не дал читать ваши календари: на его странице снята галочка. Синхронизация плана работает как раньше.",
+  "sync_read_scope": "{app} не дал прочитать ваши календари.",
+  "sync_read_failed": "Не удалось прочитать календари {account}: {reason}. Показаны события, прочитанные {when}. Планировщик попробует снова сам.",
+  "sync_read_offline": "нет связи",
+  "sync_read_gone": "Календаря «{name}» больше нет в {account}. Снимите с него галочку.",
+  "integrations_shown": "в планировщике: {count}",
+  "others_title": "Другие календари",
+  "others_of": "{name} · из {app} · {account}",
+  "others_note": "Только для чтения: событие меняется в {app}. Учёба на это время не ставится, в бюджет оно не входит.",
+  "others_free": "Свободен: учёбу на это время ставить можно.",
+  "others_still_busy": "Скрытые остаются занятым временем",
+  "others_event": "{title}, {time}, {calendar}",
+  "others_untitled": "Без названия",
+  "others_keep_away": "Сохранить как время вне учёбы",
+  "others_keep_named": "Назвать «{title}», а не «{kind}»",
+  "others_keep_named_note": "Тогда название войдёт в план: его увидят ИИ-чат, MCP, подписка на календарь и подключённые календари.",
+  "others_whole_days": "{from} – {to}, весь день",
+  "history_goal_drafted": "Предложена цель: {name}",
+  "history_goals_drafted": "Предложено целей: {count}",
+  "history_goals_decided": "Ответ на цели: оставлено {kept}, убрано {dropped}",
+  "course_goals": "Цели модулей",
+  "course_goals_hint": "Как понять, что модуль пройден? Цель встанет в каждое занятие модуля строкой «Done: …». Пустые можно оставить: цель потом предложит агент.",
+  "course_goal_done": "Готово, когда",
+  "course_goal_link": "Ссылка",
+  "course_goals_missing": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Без цели: {count} модуль из {total}.",
+        "countPlural=few": "Без цели: {count} модуля из {total}.",
+        "countPlural=many": "Без цели: {count} модулей из {total}.",
+        "countPlural=*": "Без цели: {count} модуля из {total}."
+      }
+    }
+  ],
+  "brief_title": "О занятии",
+  "brief_done_when": "Готово, когда",
+  "brief_goal_line": "Цель: {goal}",
+  "brief_draft_title": "Цель от агента — ждёт вашего ответа",
+  "brief_edit_goal": "Изменить цель",
+  "brief_keep": "Оставить",
+  "brief_drop": "Убрать",
+  "brief_part": "часть {index} из {count}",
+  "brief_module_length": "модуль {time}",
+  "open_module": "Открыть модуль",
+  "goal_drafts_bar_course": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Цели от агента: {count} занятие «{name}» ждёт ответа",
+        "countPlural=few": "Цели от агента: {count} занятия «{name}» ждут ответа",
+        "countPlural=many": "Цели от агента: {count} занятий «{name}» ждут ответа",
+        "countPlural=*": "Цели от агента: {count} занятия «{name}» ждут ответа"
+      }
+    }
+  ],
+  "goal_drafts_bar": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Цели от агента: {count} занятие ждёт ответа",
+        "countPlural=few": "Цели от агента: {count} занятия ждут ответа",
+        "countPlural=many": "Цели от агента: {count} занятий ждут ответа",
+        "countPlural=*": "Цели от агента: {count} занятия ждут ответа"
+      }
+    }
+  ],
+  "goal_drafts_review": "Посмотреть",
+  "goal_drafts_title": "Цели от агента",
+  "goal_drafts_hint": "Оставьте, поправьте или уберите. Оставленная цель встанет в описание занятия строкой «Done: …». Ответ — один шаг, его можно отменить.",
+  "goal_drafts_field": "Цель: {title}",
+  "goal_drafts_dropping": "Не отмеченные ({count}) будут убраны.",
+  "goal_drafts_drop_all": "Убрать все",
+  "goal_drafts_keep": "Оставить {count}",
+  "goal_drafts_none": "Целей, ждущих ответа, нет.",
+  "study_hours_title": "Где вы занимаетесь на деле",
+  "study_hours_outside": [
+    {
+      "declarations": [
+        "input measured",
+        "local measuredPlural = measured: plural"
+      ],
+      "selectors": [
+        "measuredPlural"
+      ],
+      "match": {
+        "measuredPlural=one": "Вне учебного времени начато {outside} из {measured} измеренного занятия.",
+        "measuredPlural=few": "Вне учебного времени начато {outside} из {measured} измеренных занятий.",
+        "measuredPlural=many": "Вне учебного времени начато {outside} из {measured} измеренных занятий.",
+        "measuredPlural=*": "Вне учебного времени начато {outside} из {measured} измеренных занятий."
+      }
+    }
+  ],
+  "study_hours_real": "Реальные часы: {hours}.",
+  "study_hours_apply": "Поставить эти часы",
+  "study_hours_filled": "Часы в редакторе — сохраните, чтобы оставить.",
+  "study_hours_none_move": "Занятия не сдвинутся.",
+  "study_hours_open_outside": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Занятия не сдвинутся; вне этих часов окажется {count} открытое — его можно перестроить в «Перепланировать».",
+        "countPlural=few": "Занятия не сдвинутся; вне этих часов окажутся {count} открытых — их можно перестроить в «Перепланировать».",
+        "countPlural=many": "Занятия не сдвинутся; вне этих часов окажутся {count} открытых — их можно перестроить в «Перепланировать».",
+        "countPlural=*": "Занятия не сдвинутся; вне этих часов окажутся {count} открытых — их можно перестроить в «Перепланировать»."
+      }
+    }
+  ],
+  "study_hours_week": "Учебное время: {before} → {after} в неделю.",
+  "study_hours_below_budget": "Это меньше бюджета {budget}.",
+  "study_hours_night": "Часть этих часов — ночью, после полуночи: занятия могут встать и туда.",
+  "study_hours_too_few": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Пока измерено {count} занятие из {need} — по нему часы ещё не видны.",
+        "countPlural=few": "Пока измерено {count} занятия из {need} — по ним часы ещё не видны.",
+        "countPlural=many": "Пока измерено {count} занятий из {need} — по ним часы ещё не видны.",
+        "countPlural=*": "Пока измерено {count} занятия из {need} — по ним часы ещё не видны."
+      }
+    }
+  ],
+  "dash_hours_title": "Где и когда вы занимаетесь",
+  "dash_hours_hint": "Когда вы на деле начинали занятия, по секундомеру, на полосе с 05:00 до 05:00.",
+  "dash_hours_legend_window": "учебное время",
+  "dash_hours_legend_inside": "занятие в учебное время",
+  "dash_hours_legend_outside": "вне учебного времени",
+  "dash_hours_none": "Измеренных занятий пока нет: секундомер в «Фокусе» запишет, когда вы занимаетесь на деле.",
+  "dash_hours_windows": "Учебное время: {windows}.",
+  "dash_hours_windows_guess": "Учебное время по догадке плана: {windows}.",
+  "dash_hours_set": "Настроить учебное время",
+  "dash_hours_sitting": "{date}, {from}–{to} · {title} · {time}, {place}",
+  "dash_hours_inside": "в учебное время",
+  "dash_hours_outside_place": "вне учебного времени",
+  "dash_hours_list": "Измеренные занятия по порядку ({count})",
+  "dash_best_title": "Скорость по частям дня — только показ",
+  "dash_best_morning": "до 12:00",
+  "dash_best_day": "12:00–18:00",
+  "dash_best_evening": "вечер и ночь",
+  "dash_best_part": "Часть дня",
+  "dash_best_sittings": "Занятий",
+  "dash_best_ratio": "Обычное занятие",
+  "dash_best_paused": "Пауз на час",
+  "dash_best_unfinished": "Не успели",
+  "dash_best_unclear": "Пока не ясно · {count} из ~{need} измеренных.",
+  "dash_best_named": "Лучше всего идёт: {band} · {ratio} против {others} (n {count})",
+  "dash_best_no_gap": "Разницы между частями дня не видно (n {count}).",
+  "results_label": "Результаты",
+  "week_result": "Прошлая неделя ({dates}): сделано {done} из {planned} в плане",
+  "week_result_goals": "целей {met} из {total}",
+  "week_result_review": "Итоги",
+  "week_result_seen": "Просмотрено",
+  "week_result_streak": "серия {weeks}",
+  "week_result_spare": "запасная неделя: для серии нужно было {bar} · серия {weeks}",
+  "close_label": "Итог дня",
+  "close_done": "День закрыт: сделано {done} из {sessions}",
+  "close_summary": "Итог дня: сделано {done} из {sessions}",
+  "close_skipped": "пропущено {count}",
+  "close_unanswered": "без ответа {count}",
+  "close_week": "Неделя засчитана в серию",
+  "close_sessions": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} занятие",
+        "countPlural=few": "{count} занятия",
+        "countPlural=many": "{count} занятий",
+        "countPlural=*": "{count} занятия"
+      }
+    }
+  ],
+  "close_tomorrow": "Завтра: {sessions}, {hours} · первое в {time} — {title}",
+  "close_next": "Завтра занятий нет · следующее: {when} — {title}",
+  "close_nothing_ahead": "Дальше занятий в плане нет",
+  "finish_title": "Курс пройден",
+  "finish_close": "Закрыть",
+  "finish_status": "Курс пройден: {name}",
+  "finish_span": "{from} – {to} · {length}",
+  "finish_hours": "{sessions} · {hours} по плану",
+  "finish_logged": "записано {time} ({factor})",
+  "finish_skipped": "ещё {count} пропущено",
+  "finish_planned_early": "На {days} раньше плановой даты ({date})",
+  "finish_planned_on": "Точно в плановую дату ({date})",
+  "finish_planned_late": "На {days} позже плановой даты ({date})",
+  "finish_deadline_early": "За {days} до дедлайна ({date})",
+  "finish_deadline_late": "Через {days} после дедлайна ({date})",
+  "finish_deadline_on": "В день дедлайна ({date})",
+  "finish_deadline_day_before": "За день до дедлайна ({date})",
+  "finish_deadline_day_after": "Через день после дедлайна ({date})",
+  "finish_days": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count}\u00a0день",
+        "countPlural=few": "{count}\u00a0дня",
+        "countPlural=many": "{count}\u00a0дней",
+        "countPlural=*": "{count}\u00a0дня"
+      }
+    }
+  ],
+  "module_result": "Модуль «{title}» пройден: {sessions}, {time}",
+  "module_result_bare": "Модуль «{title}» пройден",
+  "module_result_sessions": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} занятие",
+        "countPlural=few": "{count} занятия",
+        "countPlural=many": "{count} занятий",
+        "countPlural=*": "{count} занятия"
+      }
+    }
+  ],
+  "module_result_spent": "{spent} при плане {planned}",
+  "module_result_planned": "по плану {planned}",
+  "module_result_reviews": "повторы: {dates}",
+  "attention_results": "Итоги: {count}",
+  "attention_week": "прошлая неделя ({dates})",
+  "attention_module": "модуль «{title}» пройден",
+  "attention_finish": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} курс закончен",
+        "countPlural=few": "{count} курса закончены",
+        "countPlural=many": "{count} курсов закончены",
+        "countPlural=*": "{count} курса закончены"
+      }
+    }
+  ],
+  "help_attention_title": "Ждут ответа",
+  "help_attention": "Одна строка над календарём собирает всё, что ждёт ответа: сначала вопросы (например, «Больничный закончился вчера»), потом предупреждения (занятия, которые не отмечены), в конце — итоги. Нажмите на строку, чтобы открыть каждое с его кнопками; календарь остаётся на месте.",
+  "help_results_title": "Итоги",
+  "help_results": "Что уже получилось: итог прошлой недели с её часами и серией, пройденный модуль с предложением повторов, законченный курс. Это не долг: итоги не считаются в «Ждут ответа», и каждый закрывается крестиком.",
+  "help_preview_title": "Предпросмотр изменения",
+  "help_preview": "Ничего не сохранено, пока вы не нажмёте «Применить». Сверху — цена: когда закончится каждый курс, сколько занятий двигается и сколько окажется после дедлайна, и недели изменения; снизу — каждое занятие, которое двигается. На календаре пунктир — где занятие было, кольцо — где оно будет. Наведите на занятие или выберите строку, чтобы увидеть пару. «Изменить» возвращает к форме, «Отбросить» убирает изменение.",
+  "waiting_mark": "ждёт отметки",
+  "help_close_title": "Об итоге дня",
+  "help_close": "Итог под «Сегодня»: сколько занятий сделано и сколько часов, выполнена ли неделя и что впереди — оставшиеся занятия или первое занятие завтра. Он ничего не спрашивает: занятие отмечается в своей строке.",
+  "help_finish_title": "О финише курса",
+  "help_finish": "Карточка появляется, когда отмечено последнее занятие курса: сколько недель он шёл, сколько в нём занятий и часов, сколько часов записано и как финиш лёг относительно дедлайна — раньше него, в его день или позже. Она стоит среди итогов, пока вы её не закроете ✕.",
+  "help_best_title": "О лучших часах",
+  "help_best": "Занятия с секундомером, разложенные по частям дня: сколько их было, во сколько раз дольше или быстрее плана они обычно идут, сколько пауз приходится на час и сколько не успели закончить. Когда измерений хватает, видно, в какую часть дня вы занимаетесь лучше. Это показ скорости: по нему ничего не ставится. Куда план переносит занятия по тому, где они держатся или срываются, — другая карточка «Ваши часы» и переключатель «Предпочитать мои удачные часы» в настройках.",
+  "focus_continue_done": "Продолжить",
+  "focus_continue_done_hint": "Не закончено: сессия снова открыта, её время возвращается на секундомер",
+  "start_again_title": "Начать заново с сегодня",
+  "start_again_body": "Несколько занятий остались не отмеченными — это нормально. Открытые занятия сдвинутся на ближайшие учебные дни, часы в неделю останутся прежними, план теперь закончится {date}. Пока вы не нажали «Применить», ничего не меняется, а одна отмена вернёт всё назад.",
+  "start_again_go": "Показать новый план",
+  "start_again_mark": "Отметить сделанное",
+  "start_again_other": "Другие способы",
+  "notes_tutor": "Спросить репетитора",
+  "notes_tutor_hint": "Подсказка для вашего чат-помощника: курс, тема и цель этого занятия и ваша заметка. Она просит задавать вопросы и объяснять, сначала намёк, ответ — когда попросите. Отсюда ничего не отправляется.",
+  "notes_tutor_copy": "Скопировать подсказку",
+  "tutor_prompt": "Будь моим репетитором по курсу «{course}». Тема сегодня: «{topic}».\n\nЦель занятия: {goal}\n\nМои заметки на сейчас:\n---\n{note}\n---\n\nПомоги мне понять тему, а не просто закончить занятие:\n1. Задай три–пять коротких вопросов по теме, по одному, и дождись моего ответа.\n2. Если я застрял, сначала дай намёк. Полный ответ — только когда я попрошу.\n3. После каждого ответа скажи, что верно и чего не хватает, и объясни пробел в паре строк.\n4. В конце задай один вопрос, который связывает тему со следующей.\nОтвечай по-русски.",
+  "tutor_no_goal": "(цель не указана; спроси меня, что я хочу из этого вынести)",
+  "tutor_no_note": "(заметок пока нет)",
+  "recall_title": "Вопросы, к которым стоит вернуться",
+  "recall_hint": "Сначала попробуйте ответить по памяти.",
+  "recall_show": "Показать ответ",
+  "recall_got": "Помню",
+  "recall_again": "Ещё раз",
+  "recall_got_done": "Помню. Вопрос отдыхает до следующего повтора.",
+  "recall_again_done": "Ещё раз. Вопрос останется на следующий повтор.",
+  "notes_questions": "Составить вопросы",
+  "notes_questions_hint": "Запрос для вашего чата: три–пять вопросов по этой заметке в том виде, в каком их читает заметка, чтобы ответ можно было вставить в неё как есть. Они вернутся на повторе этого модуля. Отсюда ничего не отправляется.",
+  "questions_prompt": "Составь вопросы по моим заметкам к теме «{topic}» (курс «{course}»).\n\nМои заметки:\n---\n{note}\n---\n\nНапиши от трёх до пяти вопросов, на которые я смог бы ответить по памяти через несколько дней. Каждый вопрос — одной строкой, которая начинается с «? », а ответ на него — на следующей строке с отступом в два пробела. Без нумерации, заголовков и другого текста, чтобы я мог вставить твой ответ в заметку как есть.\nОтвечай по-русски.",
+  "backup_title": "Ваши данные",
+  "backup_hint": "Всё, что нужно, чтобы перенести или восстановить план, одним архивом: план и ваши правки, его история, заметки к занятиям, сохранённые файлы планов и секундомер. Входы в календари и адреса, которыми вы поделились, не включены, поэтому после восстановления подключите календари заново.",
+  "backup_download": "Скачать мои данные",
+  "backup_restore": "Восстановить из файла…",
+  "backup_read_only": "Эта копия только для чтения, поэтому восстановить здесь резервную копию нельзя.",
+  "backup_reading": "Читаю файл…",
+  "backup_made": "Создана {date}",
+  "backup_made_by": "Создана {date} приложением версии {app}",
+  "backup_kind_plan": "План",
+  "backup_kind_edits": "Ваши правки",
+  "backup_kind_history": "История",
+  "backup_kind_notes": "Заметки к занятиям",
+  "backup_kind_versions": "Версии заметок",
+  "backup_kind_focus": "Секундомер",
+  "backup_kind_library": "Файл плана",
+  "backup_status_new": "добавится",
+  "backup_status_replaced": "заменится",
+  "backup_status_same": "без изменений",
+  "backup_status_removed": "будет удалён",
+  "backup_sizes": "{now} → {backed}",
+  "backup_replaces": "Восстановление заменяет ваши данные данными из этого файла одним действием: если что-то не получится, не изменится ничего. Отменить его нельзя, поэтому сначала скачайте свои данные, если они могут понадобиться.",
+  "backup_confirm": "Заменить мои данные",
+  "backup_done": "Восстановлено. Страница перезагрузится.",
+  "backup_failed": "Не удалось использовать этот файл: {reason}",
+  "logbook_title": "Пройдено",
+  "logbook_empty": "Здесь появятся пройденные курсы: когда в курсе отмечен последний сеанс, он записывается сюда с датой, затраченным временем и ссылкой.",
+  "logbook_finished": "Закончен {date}",
+  "logbook_hours": "{spent} записано · {estimate} по оценке",
+  "logbook_hours_plain": "{estimate} по оценке · время записано не по всем сеансам",
+  "logbook_course_page": "Страница курса",
+  "logbook_notes": "Заметки",
+  "aside_title": "Отложены ({count})",
+  "aside_note": "Невыполненные сеансы убраны из плана и бюджета, и ничто не ставится в упрёк. Сделанное осталось.",
+  "aside_since": "Отложен {date}",
+  "aside_pick_up": "Вернуть в план",
+  "aside_pick_up_for": "Вернуть в план: {name}",
+  "aside_course": "Отложить курс",
+  "aside_course_hint": "Невыполненные сеансы уйдут из плана и бюджета, сделанное останется. Курс можно вернуть: сеансы встанут заново, начиная с сегодня.",
+  "calendars_over": "Пройдены и отложены ({count})",
+  "history_aside": "Курс отложен: {name}",
+  "history_picked_up": "Курс возвращён в план: {name}",
+  "routine_new": "Новая рутина",
+  "routine_name": "Название",
+  "routine_length": "Длительность",
+  "routine_counts": "Считать в часах недели",
+  "routine_counts_hint": "Включите для учёбы, например чтения: часы войдут в неделю и в её лимит. Выключите для спортзала: блок займёт время и ничего не добавит.",
+  "routine_add": "Добавить рутину",
+  "routine_days_error": "Выберите хотя бы один день.",
+  "routines_heading": "Рутины",
+  "routine_week": "{done} из {planned} на этой неделе",
+  "routine_mark": "Отметить: {name}",
+  "conflict_label": "Встречи на занятиях",
+  "conflict_title_one": "Встреча пришлась на «{session}»",
+  "conflict_title_many": "Встречи пришлись на занятия: {count}",
+  "conflict_move": "Встреча «{meeting}» пришлась на «{session}». Перенести на {when}?",
+  "conflict_full": "Встреча «{meeting}» пришлась на «{session}», а на этой неделе для неё нет свободного места.",
+  "conflict_untitled": "Встреча",
+  "conflict_accept": "Принять",
+  "conflict_other": "Другое время",
+  "conflict_keep": "Оставить",
+  "conflict_reschedule": "Перепланировать…",
+  "whatif_open": "А если",
+  "whatif_title": "А если",
+  "whatif_intro": "Сложите несколько изменений, нажмите «Показать» и прочитайте даты окончания курсов такими, какими они были бы. Пока вы не нажмёте «Применить», ничего не сохраняется.",
+  "whatif_add": "Добавить изменение",
+  "whatif_add_pick": "Выбрать…",
+  "whatif_kind_hours": "Часов в неделю",
+  "whatif_kind_off": "Выходные",
+  "whatif_kind_lighter": "Период полегче",
+  "whatif_kind_aside": "Отложить курс",
+  "whatif_kind_deadline": "Сдвинуть срок",
+  "whatif_hours": "Часов в неделю",
+  "whatif_from": "с",
+  "whatif_to": "по",
+  "whatif_share": "на уровне",
+  "whatif_share_option": "{percent}\u00a0%",
+  "whatif_course": "Курс",
+  "whatif_remove": "Убрать: {change}",
+  "whatif_show": "Показать",
+  "whatif_working": "Считаю…",
+  "whatif_keep": "Применить",
+  "whatif_leave": "Не применять",
+  "whatif_flip": "Шкала показывает",
+  "whatif_flip_now": "Сейчас",
+  "whatif_flip_then": "Если так",
+  "whatif_old": "Изменения поправили: нажмите «Показать», чтобы прочитать даты заново.",
+  "whatif_left": "Не учтено: {change}. {reason}",
+  "whatif_left_more_hours": "Больше часов само не подтягивает занятия вперёд, поэтому ни одна дата не меняется.",
+  "whatif_left_in_the_past": "Эти дни уже прошли.",
+  "whatif_left_unknown_course": "Такого курса нет.",
+  "whatif_left_no_change": "В плане это ничего не меняет.",
+  "whatif_left_exam": "День экзамена не вам двигать.",
+  "whatif_left_already_aside": "В этом курсе нет открытых занятий, которые можно отложить.",
+  "whatif_table": "Даты окончания сейчас и если оставить эти изменения",
+  "whatif_col_course": "Курс",
+  "whatif_col_now": "Сейчас",
+  "whatif_col_then": "Если так",
+  "whatif_col_shift": "Сдвиг",
+  "whatif_col_date": "К своему сроку",
+  "whatif_col_chance": "Шанс",
+  "whatif_aside_row": "Отложен",
+  "whatif_shift_same": "Тот же день",
+  "whatif_shift_later": "на {count}\u00a0дн. позже",
+  "whatif_shift_earlier": "на {count}\u00a0дн. раньше",
+  "whatif_before_date": "До срока",
+  "whatif_after_date": "на {count}\u00a0дн. после срока",
+  "whatif_date_moved": "срок теперь {date}",
+  "whatif_percent": "{percent}\u00a0%",
+  "whatif_thin": "Для шанса нужно больше отработанных недель, поэтому пока показаны только даты.",
+  "whatif_none": "Ни в одном курсе не осталось занятий, которые можно сдвинуть.",
+  "whatif_failed": "Не удалось посчитать: {reason}",
+  "whatif_stale": "Пока вы смотрели, план изменился. Нажмите «Показать» ещё раз.",
+  "whatif_name": "А если: {changes}",
+  "whatif_name_hours": "{hours} в неделю",
+  "whatif_name_off": "выходные {from}–{to}",
+  "whatif_name_lighter": "{percent}\u00a0% {from}–{to}",
+  "whatif_name_aside": "«{name}» отложен",
+  "whatif_name_deadline": "«{name}» к {date}",
+  "whatif_moved": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "сдвинется {count} занятие",
+        "countPlural=few": "сдвинутся {count} занятия",
+        "countPlural=many": "сдвинутся {count} занятий",
+        "countPlural=*": "сдвинутся {count} занятия"
+      }
+    }
+  ],
+  "whatif_levers": "Что попробовать",
+  "history_good_hours_on": "«Предпочитать мои удачные часы» включено",
+  "history_good_hours_off": "«Предпочитать мои удачные часы» выключено",
+  "settings_good_hours_legend": "Расстановка",
+  "settings_good_hours": "Предпочитать мои удачные часы",
+  "settings_good_hours_hint": "Когда занятие переносится в свободное время, сначала идёт время в час, где у вас занятия держатся, и последним — в час, где они срываются. Меняется только порядок внутри дня: время на учёбу, лимит дня и часы недели остаются прежними.",
+  "dash_good_title": "Ваши часы",
+  "dash_good_hint": "Где занятия выполняются: по прошедшим дням",
+  "dash_good_thin": "Учтено прошедших занятий: {count}. Час оценивается, когда учтено {all}, а в нём из них — {band}: пока данных мало.",
+  "dash_good_none": "Ни один час пока не выделяется: занятия держатся примерно одинаково в любое время.",
+  "dash_good_holds": "Обычно держится: {bands}",
+  "dash_good_slips": "Чаще срывается: {bands}",
+  "dash_good_band": "{name} ({done} из {planned})",
+  "dash_good_cell": "{weekday}, {part}",
+  "dash_good_part_morning": "по утрам",
+  "dash_good_part_day": "днём",
+  "dash_good_part_evening": "по вечерам",
+  "dash_good_part_late": "поздно ночью",
+  "dash_good_one_morning": "утро",
+  "dash_good_one_day": "день",
+  "dash_good_one_evening": "вечер",
+  "dash_good_one_late": "поздняя ночь",
+  "dash_good_switch": "Предпочитать мои удачные часы",
+  "dash_good_switch_hint": "При переносе в свободное время сначала пробуются эти часы, а слабые — в последнюю очередь. Больше в расстановке ничего не меняется.",
+  "dash_good_on": "При переносе в свободное время сначала пробуются ваши удачные часы.",
+  "dash_good_off": "Выключить",
+  "dash_good_offer": "{weak}: чаще срывается; {good}: держится. Изменить время на учёбу в настройках?",
+  "week_why_day_off": "выходной {days}",
+  "week_why_days_off": "выходные {days}",
+  "week_why_lowered": "вы снизили неделю",
+  "dash_over_week": "{hours} при вместимости {capacity}",
+  "dash_capacity": "Вмещает",
+  "review_hours_note": "из {planned} в плане · неделя вмещает {capacity}",
+  "forecast_chance": "шанс {percent}\u00a0%",
+  "forecast_median_tight": "в середине прогноза впритык",
+  "forecast_median_spare": "в середине прогноза запас {count}\u00a0дн.",
+  "forecast_by_plan": "по плану",
+  "dash_forecast_range_one": "50\u00a0% и 90\u00a0% — не позже {date}",
+  "settings_quiet_on": "Тихий режим включён",
+  "settings_quiet_off": "Тихий режим выключен",
+  "settings_streak_on": "Серия недель показана",
+  "settings_streak_off": "Серия недель скрыта",
+  "settings_good_hours_on": "Удачные часы учитываются",
+  "settings_good_hours_off": "Удачные часы не учитываются",
+  "settings_switch_now": "Переключатели действуют сразу.",
+  "settings_unsaved": "Есть несохранённые изменения",
+  "settings_leave_title": "Уйти, не сохранив настройки?",
+  "settings_leave_text": "Часть полей не сохранена: если уйти, они сбросятся.",
+  "tick_marked": "Отмечено выполненным: {title}",
+  "exam_recall_3": "В дни после него планируются три коротких повторения: за неделю, за три дня и за день до экзамена; они двигаются вместе с ним.",
+  "exam_recall_2": "В дни после него планируются два коротких повторения: за три дня и за день до экзамена; они двигаются вместе с ним.",
+  "exam_recall_1": "В дни после него планируется одно короткое повторение: за день до экзамена; оно двигается вместе с ним.",
+  "exam_recall_0": "Повторений не будет: до экзамена слишком мало дней.",
+  "exam_margin_cut": "Оставлено {margin}\u00a0д: больше дней до экзамена нет.",
+  "whatif_hours_now": "сейчас {hours}",
+  "aside_done": "«{name}» отложен: он в списке «Отложены» внизу страницы.",
+  "dash_days_even": "по дням вровень с планом",
+  "spent_will_log": "запишется {time}",
+  "dash_section_know": "Что я знаю",
+  "know_title": "Темы курсов",
+  "know_hint": "Каждая тема — по сделанным занятиям, повторам и ответам на вопросы в заметках, а не по галочке. Это не оценка знаний: «не повторяли» значит, что план не возвращался к теме, а не что вы её забыли.",
+  "know_empty": "Тем пока нет: они появятся вместе с занятиями курсов.",
+  "know_state_not_started": "не начата",
+  "know_state_in_progress": "в процессе",
+  "know_state_learned": "пройдена",
+  "know_state_reviewed": "повторена",
+  "know_state_shaky": "есть пробелы",
+  "know_state_fading": "не повторяли",
+  "know_parts": "занятий {done} из {parts}",
+  "know_touched": "последний раз {day}",
+  "know_again": "вопросов «Ещё раз»: {count}"
 }

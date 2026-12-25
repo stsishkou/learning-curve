@@ -2,8 +2,9 @@ import { fmtDay } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { deadlineChange, deadlineEvent, deadlineOf, parseLocal, type Plan } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
+import { dateTimeField, findDateTimeField, queryDateTimeField, typeDateTime } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fireEvent, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, within } from 'storybook/test'
 
 import { CountdownDialog } from './CountdownDialog'
 
@@ -48,9 +49,9 @@ export const ChooseACourseAndItsDay: Story = {
       ),
     ).toBeInTheDocument()
     await userEvent.selectOptions(target, 'hfllm')
-    const day = body.getByLabelText(m.countdown_deadline())
-    await expect(day).toHaveValue('')
-    await fireEvent.change(day, { target: { value: '2027-02-15' } })
+    const day = dateTimeField(document.body, m.countdown_deadline())
+    await expect(day).toHaveAttribute('data-value', '')
+    await typeDateTime(day, '2027-02-15')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(args.onApply).toHaveBeenCalledWith([
       { type: 'plan.countdown', calendar: 'hfllm' },
@@ -66,9 +67,9 @@ export const RemoveTheDeadline: Story = {
   play: async ({ args, canvasElement }) => {
     const body = bodyOf(canvasElement)
     await expect(await body.findByRole('combobox', { name: m.countdown_target() })).toHaveValue('certs')
-    await expect(body.getByLabelText(m.countdown_deadline())).toHaveValue(certsDay)
+    await expect(dateTimeField(document.body, m.countdown_deadline())).toHaveAttribute('data-value', certsDay)
     await userEvent.click(body.getByRole('button', { name: m.countdown_remove() }))
-    await expect(body.getByLabelText(m.countdown_deadline())).toHaveValue('')
+    await expect(dateTimeField(document.body, m.countdown_deadline())).toHaveAttribute('data-value', '')
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(args.onApply).toHaveBeenCalledWith([
       { type: 'event.remove', uid: deadlineEvent(fixturePlan, 'certs')?.uid },
@@ -82,7 +83,7 @@ export const BackToTheNearest: Story = {
   play: async ({ args, canvasElement }) => {
     const body = bodyOf(canvasElement)
     await userEvent.selectOptions(await body.findByRole('combobox', { name: m.countdown_target() }), '')
-    await expect(body.queryByLabelText(m.countdown_deadline())).toBeNull()
+    await expect(queryDateTimeField(document.body, m.countdown_deadline())).toBeNull()
     await userEvent.click(body.getByRole('button', { name: m.save() }))
     await expect(args.onApply).toHaveBeenCalledWith([{ type: 'plan.countdown', calendar: null }])
   },
@@ -102,10 +103,8 @@ export const EnterSaves: Story = {
   // Only the test runner can press a real Enter: `vitest/browser` does not exist in the Storybook UI.
   tags: ['!dev'],
   args: { plan: following('certs') },
-  play: async ({ args, canvasElement }) => {
-    const day = await bodyOf(canvasElement).findByLabelText(m.countdown_deadline())
-    await fireEvent.change(day, { target: { value: '2027-03-01' } })
-    day.focus()
+  play: async ({ args }) => {
+    await typeDateTime(await findDateTimeField(document.body, m.countdown_deadline()), '2027-03-01')
     await pressEnter()
     await expect(args.onApply).toHaveBeenCalledTimes(1)
     await expect(args.onApply).toHaveBeenCalledWith([deadlineChange(fixturePlan, 'certs', '2027-03-01')])

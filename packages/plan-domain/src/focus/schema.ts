@@ -1,5 +1,8 @@
 // JSON Schema (2020-12) of what a device reads and sends. `protocol.test.ts` holds it to the types and the parser.
 
+import { REMINDER_MAX } from '../core'
+import { POSTPONE_MINUTES } from './postpone'
+
 const count = { type: 'number', minimum: 0 } as const
 const moment = { type: ['number', 'null'], minimum: 0 } as const
 const revision = { type: 'integer', minimum: 0 } as const
@@ -69,6 +72,7 @@ const SESSIONS = {
       planned: count,
       state: { enum: ['open', 'done', 'skipped', 'event'] },
       allDay: { type: 'boolean' },
+      reminder: { oneOf: [{ const: 'off' }, { type: 'integer', minimum: 0, maximum: REMINDER_MAX }] },
     },
   },
 } as const
@@ -77,7 +81,7 @@ const day = { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' } as const
 
 const PROGRESS = {
   type: 'object',
-  required: ['today', 'week', 'dayLimit', 'pace', 'streak', 'planned', 'finish', 'days'],
+  required: ['today', 'week', 'dayLimit', 'pace', 'streak', 'weeks', 'planned', 'finish', 'weekShare', 'days'],
   additionalProperties: false,
   properties: {
     today: {
@@ -95,8 +99,10 @@ const PROGRESS = {
     dayLimit: { type: ['number', 'null'], minimum: 0 },
     pace: { type: ['number', 'null'], minimum: 0 },
     streak: { type: 'integer', minimum: 0 },
+    weeks: { type: 'integer', minimum: 0 },
     planned: { anyOf: [{ type: 'null' }, day] },
     finish: { anyOf: [{ type: 'null' }, day] },
+    weekShare: { type: ['number', 'null'], minimum: 0, maximum: 1 },
     days: {
       type: 'array',
       items: {
@@ -141,6 +147,20 @@ export const FOCUS_SNAPSHOT_SCHEMA = {
     },
     canCommand: { type: 'boolean' },
     progress: PROGRESS,
+    away: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['day', 'kind', 'blocks'],
+        additionalProperties: false,
+        properties: {
+          day: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+          kind: { enum: ['holiday', 'off', 'sick', 'vacation', 'note', 'busy'] },
+          name: { type: 'string' },
+          blocks: { type: 'boolean' },
+        },
+      },
+    },
   },
 } as const
 
@@ -161,6 +181,11 @@ export const FOCUS_COMMAND_SCHEMA = {
     command('reset'),
     command('break'),
     command('skip'),
+    command(
+      'postpone',
+      { uid: { type: 'string', minLength: 1 }, minutes: { enum: [...POSTPONE_MINUTES] }, push: { const: true } },
+      ['uid', 'minutes'],
+    ),
     command('finish', {
       as: {
         anyOf: [
@@ -175,6 +200,7 @@ export const FOCUS_COMMAND_SCHEMA = {
       },
     }),
     command('restore', { watch: WATCH }, ['watch']),
+    command('reopen', { uid: { type: 'string', minLength: 1 } }, ['uid']),
     command('rhythm', { rhythm: RHYTHM }, ['rhythm']),
   ],
 } as const

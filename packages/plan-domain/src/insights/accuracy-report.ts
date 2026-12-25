@@ -2,8 +2,9 @@ import { MIN_LOGGED, accuracyOf, type Accuracy, type RatioSummary } from '../cor
 import { ymd } from '../core/dates'
 import { courseProgress, isSession } from '../core/progress'
 import type { EventKind, Plan, PlanEvent } from '../core/types'
-import { finishRange, paceForecast, type FinishRange } from './forecast'
+import { finishRange, paceForecast, weekShare, type FinishRange, type PaceBasis } from './forecast'
 import { forecastGap, scheduleStatus, type Target } from './schedule'
+import { MIN_WEEKS, type WeekShare } from './weeks'
 
 /** How far the logged times of some sessions are from their plan. */
 export interface AccuracyNumbers {
@@ -51,6 +52,11 @@ export interface CourseAccuracy extends AccuracyNumbers {
   /** Days, YYYY-MM-DD: the last planned session, and when the rest runs out at the course's pace; null when none is left */
   plannedFinish: string | null
   forecastFinish: string | null
+  /**
+   * Which logged sessions the forecast's pace came from (`PaceBasis`): `plan` means ×1, too few logged in all; null
+   * when nothing is left to forecast
+   */
+  forecastBasis: PaceBasis | null
   /** Days by which half and nine in ten of the simulated futures are done; null while nothing is logged to draw from */
   range: { likely: string; late: string; scope: FinishRange['scope'] } | null
   status: CourseStatus
@@ -64,6 +70,10 @@ export interface AccuracyReport {
   minLogged: number
   /** Сделано к плану of the whole plan */
   youVsPlan: YouVsPlan
+  /** Worked weeks the forecasts need before a week ahead does the share of its work they did, not all of it */
+  minWeeks: number
+  /** The share of its work each week ahead does in every forecast below, rounded */
+  week: WeekShare
   courses: CourseAccuracy[]
   /** Each kind of session in every course: the reference class while a course has too few of that kind */
   kinds: KindAccuracy[]
@@ -97,10 +107,13 @@ const byKind = (sessions: readonly PlanEvent[]): KindAccuracy[] =>
  */
 export function accuracyReport(plan: Plan, now: number, calendar?: string): AccuracyReport {
   const sessions = plan.events.filter(isSession)
+  const week = weekShare(plan, now)
   return {
     today: ymd(now),
     minLogged: MIN_LOGGED,
     youVsPlan: youVsPlan(scheduleStatus(plan, now)),
+    minWeeks: MIN_WEEKS,
+    week: { ...week, share: round(week.share) },
     courses: courseProgress(plan)
       .filter((course) => !calendar || course.calendar.id === calendar)
       .map((course) => {
@@ -117,7 +130,9 @@ export function accuracyReport(plan: Plan, now: number, calendar?: string): Accu
           hoursLeft: round(forecast.remaining, 1),
           plannedFinish: forecast.planned === null ? null : ymd(forecast.planned),
           forecastFinish,
-          range: range && { likely: ymd(range.likely), late: ymd(range.late), scope: range.scope },
+          forecastBasis: forecast.basis,
+          range:
+            range && !range.beyond ? { likely: ymd(range.likely), late: ymd(range.late), scope: range.scope } : null,
           status: {
             target: status.target,
             youVsPlan: youVsPlan(status),

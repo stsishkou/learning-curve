@@ -1,5 +1,5 @@
 import { DAY, parseLocal } from '../core/dates'
-import type { RebalanceReport } from './types'
+import { soundSlot, type RebalanceReport } from './types'
 
 const EPSILON = 1e-6
 
@@ -26,10 +26,7 @@ export function gainOf(report: RebalanceReport): RebalanceGain {
   const peak = report.peakWeek - report.peakWeekBefore
   const fits = report.unplaced === 0
   const same =
-    days === 0 &&
-    peak > -EPSILON &&
-    report.late >= report.lateBefore &&
-    Object.values(report.causes).every((cause) => cause === 'pace')
+    days === 0 && peak > -EPSILON && report.late >= report.lateBefore && Object.values(report.causes).every(soundSlot)
   const kind = fits && report.moved === 0 ? 'nothing' : fits && same ? 'none' : 'change'
   return { kind, days, peak: Math.abs(peak) < EPSILON ? 0 : peak }
 }

@@ -1,11 +1,24 @@
 // How the plan looks in Google Calendar: the event a plan event becomes there, and what an event read from Google
 // says in the terms of `calendar-sync.ts`.
+import { parseSwitchText } from '../core/away'
 import { toLocalString, toMinsk } from '../core/dates'
 import { wholeDayRule } from '../core/recurrence'
 import type { RemoteEvent, Written } from './calendar-sync'
 
 /** What the app asks Google for: the calendars it makes and their events, nothing else in the account */
 export const GOOGLE_SCOPE = 'https://www.googleapis.com/auth/calendar.app.created'
+
+/** What the sign-in asks for: `GOOGLE_SCOPE`, and the account's address to name the connection by */
+export const GOOGLE_SIGN_IN_SCOPE = `openid email ${GOOGLE_SCOPE}`
+
+/** What reading the account's own calendars takes: their list, with names and colours, and their events */
+export const GOOGLE_READ_SCOPES = [
+  'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
+  'https://www.googleapis.com/auth/calendar.events.readonly',
+] as const
+
+/** What the sign-in that also reads asks for: everything the first asks, and the read scopes */
+export const GOOGLE_READ_SIGN_IN_SCOPE = `${GOOGLE_SIGN_IN_SCOPE} ${GOOGLE_READ_SCOPES.join(' ')}`
 
 const BASE32HEX = '0123456789abcdefghijklmnopqrstuv'
 
@@ -52,9 +65,9 @@ export function uidOfGoogleId(id: string): string | null {
 }
 
 export interface GoogleTime {
-  dateTime?: string
-  date?: string
-  timeZone?: string
+  dateTime?: string | null
+  date?: string | null
+  timeZone?: string | null
 }
 
 /** A Google Calendar event as the API returns it: the fields the sync reads. */
@@ -67,10 +80,14 @@ export interface GoogleEvent {
   start?: GoogleTime
   end?: GoogleTime
   recurrence?: string[]
+  /** `transparent` for an event that takes no time */
+  transparency?: string
   /** Set on one repeat of a series that was changed or cancelled on its own */
   recurringEventId?: string
   originalStartTime?: GoogleTime
   extendedProperties?: { private?: Record<string, string> }
+  /** Who an invitation went to; `self` marks the account's owner, whose answer is `responseStatus` */
+  attendees?: { self?: boolean; responseStatus?: string }[]
 }
 
 /** What the app writes to a Google event: the fields it owns. */
@@ -82,12 +99,17 @@ export interface GoogleBody {
   end: GoogleTime
   recurrence?: string[]
   transparency: 'opaque' | 'transparent'
-  extendedProperties: { private: { lcUid: string } }
+  /** Fields only the app reads: `lcUid`, the plan's uid; for time away `lcAway`, `lcDayOff` and `lcStudy` */
+  extendedProperties: { private: Record<string, string> }
 }
 
-/** A plan wall-clock string as a Google time on the plan's clock. */
+/**
+ * A plan wall-clock string as a Google time on the plan's clock. The form it does not use is sent as null: a patch
+ * merges into the event's time, so an event made whole-day in Google would otherwise keep its `date` beside the
+ * `dateTime` written back.
+ */
 export const googleTime = (wall: string, timeZone: string): GoogleTime =>
-  wall.length === 10 ? { date: wall } : { dateTime: `${wall}:00`, timeZone }
+  wall.length === 10 ? { date: wall, dateTime: null, timeZone: null } : { dateTime: `${wall}:00`, timeZone, date: null }
 
 /** The plan event `uid` as it is written to Google. */
 export function googleBody(uid: string, written: Written, timeZone: string): GoogleBody {
@@ -99,6 +121,14 @@ export function googleBody(uid: string, written: Written, timeZone: string): Goo
     end: googleTime(written.end, timeZone),
     transparency: written.free ? 'transparent' : 'opaque',
     extendedProperties: { private: { lcUid: uid } },
+  }
+  if (written.away) {
+    body.extendedProperties.private = {
+      lcUid: uid,
+      lcAway: written.away.kind,
+      lcDayOff: String(written.away.dayOff),
+      lcStudy: String(written.away.study),
+    }
   }
   if (written.repeat) {
     const at = written.start.slice(11, 16).replace(':', '')
@@ -139,5 +169,8 @@ export function remoteOfGoogle(item: GoogleEvent): RemoteEvent | null {
     start: wallOf(item.start),
     end: wallOf(item.end),
     day,
+    switches:
+      parseSwitchText(item.extendedProperties?.private?.lcDayOff, item.extendedProperties?.private?.lcStudy) ??
+      undefined,
   }
 }

@@ -40,6 +40,7 @@ write and change a rule.
 | Time and room | [concepts/time-and-room.md](concepts/time-and-room.md) | any rule about when study may happen: the grid, study windows, day limit, budget, blocked days, busy time |
 | Changes and history | [concepts/changes.md](concepts/changes.md) | a new kind of edit, the update protocol, undo, what MCP and chat send |
 | Event shapes | [concepts/event-shapes.md](concepts/event-shapes.md) | sessions, sittings, checkpoints, personal, all-day and overnight events, milestones, tasks |
+| Interaction approaches | [../calendar-interaction/SKILL.md](../calendar-interaction/SKILL.md) | designing a new gesture, key or touch behaviour on a grid: what others do, what was chosen, the invariants every gesture keeps |
 | Calendar views | [features/calendar-views.md](features/calendar-views.md) | the week, month, year and timeline grids: drag, resize, create, scroll, expand |
 | Creating events and courses | [features/event-creation.md](features/event-creation.md) | the event form, quick add, New course, continuing a session |
 | Repeats | [features/repeats.md](features/repeats.md) | series rules; this, following or all; repeats in sync |
@@ -47,6 +48,8 @@ write and change a rule.
 | Placers | [features/placement/README.md](features/placement/README.md) | any code that picks a day or time for a session, and which rules each one reads |
 | Re-balance | [features/placement/rebalance.md](features/placement/rebalance.md) | the LP pipeline, its options and report, the Reschedule dialog, the MCP tool |
 | Free slot | [features/placement/free-slot.md](features/placement/free-slot.md) | Move to the next free slot, and the offers in the event card |
+| Conflict healing | [features/placement/conflicts.md](features/placement/conflicts.md) | a meeting of another calendar on an open session: its place, the question, Keep and the push |
+| What-if | [features/placement/what-if.md](features/placement/what-if.md) | levers stacked on the plan, every course's finish now and then, Keep as one step or Leave |
 | Sync and export | [features/sync-export.md](features/sync-export.md) | the `.ics` feed, the Google and Outlook push, reading changes back |
 | Trajectory | [trajectory.md](trajectory.md) | what to do next, planning a stage, ranking open items, the harvest mark |
 | Verification | [lessons.md](lessons.md) | checking a scheduling change in tests, Storybook or the live app |

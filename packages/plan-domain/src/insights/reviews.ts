@@ -1,4 +1,5 @@
 import { blockedDays } from '../core/blocked-days'
+import { sessionBrief } from '../core/brief'
 import type { NewEvent } from '../core/changes'
 import { DAY, HOUR, parseLocal, startOfDay, toLocalString, ymd } from '../core/dates'
 import { occurrences } from '../core/occurrences'
@@ -20,8 +21,6 @@ const NO_CALENDARS: ReadonlySet<string> = new Set()
 
 // A title that names its course first, as in a calendar of two courses, keeps it first.
 const reviewPrefix = (module: string) => module.replace(/^([^—]+— )?/, '$1Повтор: ')
-/** `Course: https://…`, `Module: https://…`: the lines of a description that say where the material is */
-const LINK_LINE = /^(\S+: )?https?:\/\/\S+$/
 
 /** Reviews to plan for one module that is done. */
 export interface ReviewOffer {
@@ -53,7 +52,6 @@ function freeSlot(plan: Plan, day: number, preferred: number, taken: number[]): 
  */
 export function reviewOffers(plan: Plan, now: number): ReviewOffer[] {
   const today = startOfDay(now)
-  const blocked = blockedDays(plan)
   const modules = new Map<string, PlanEvent[]>()
   for (const e of plan.events) {
     if (!isSession(e) || e.kind === 'review') continue
@@ -72,8 +70,10 @@ export function reviewOffers(plan: Plan, now: number): ReviewOffer[] {
     if (reviewed.has(`${last.calendar}\n${reviewPrefix(module)}`)) continue
 
     const preferred = parseLocal(last.end) - startOfDay(parseLocal(last.end))
-    const links = last.description.split('\n').filter((line) => LINK_LINE.test(line.trim()))
+    const { courseUrl, moduleUrl } = sessionBrief(last)
+    const links = [...(courseUrl ? [`Course: ${courseUrl}`] : []), ...(moduleUrl ? [`Module: ${moduleUrl}`] : [])]
     const taken: number[] = []
+    const blocked = blockedDays(plan, last.calendar)
     const reviews = REVIEW_GAPS.map((gap, i): NewEvent => {
       let day = today + gap * DAY
       while (blocked.has(ymd(day))) day += DAY
