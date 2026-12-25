@@ -12,6 +12,7 @@ import {
   parseCalendarSync,
   planPush,
   readRemote,
+  repeatSlot,
   rowOf,
   triage,
   writtenHash,
@@ -182,8 +183,13 @@ test('a title edited in the app renames the session; a cleared one is written ba
     kind: 'proposal',
     proposals: [{ change: { type: 'event.patch', uid: repeat.uid, patch: { skip: [...(repeat.skip ?? []), day] } } }],
   })
-  const slot = `${day}T${repeat.start.slice(11, 16)}`
-  expect(readRemote({ ...cancelled, cancelled: false, start: slot }, fixturePlan, state)).toEqual({ kind: 'none' })
+  const slot = repeatSlot(repeat, day)
+  const back = { ...cancelled, cancelled: false, ...slot }
+  expect(readRemote(back, fixturePlan, state)).toEqual({ kind: 'none' })
+  const longer = `${day}T23:30`
+  expect(readRemote({ ...back, end: longer }, fixturePlan, state)).toMatchObject({
+    proposals: [{ change: { type: 'event.detach', day, start: slot.start, end: longer } }],
+  })
   expect(
     readRemote({ ...cancelled, cancelled: false, start: `${day}T06:00`, end: `${day}T07:00` }, fixturePlan, state),
   ).toMatchObject({ proposals: [{ change: { type: 'event.detach', uid: repeat.uid, day, start: `${day}T06:00` } }] })

@@ -253,7 +253,7 @@ export function readRemote(item: RemoteEvent, plan: Plan, state: SyncState): Rea
     const { start, end } = item
     if (!start || !end || reshapedIn(event, start)) return NONE
     const slot = repeatSlot(event, day)
-    if (start === slot.start && (!event.allDay || end === slot.end)) return NONE
+    if (start === slot.start && end === slot.end) return NONE
     return propose({ type: 'event.detach', uid, day, start: wallStart(start), end: wallStart(end) })
   }
   if (etag === row.etag) return { kind: 'seen', uid, etag }

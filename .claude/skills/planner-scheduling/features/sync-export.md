@@ -38,16 +38,15 @@ Reviewed: 2026-12-23 at a7a85a0c. Source of truth:
 
 ## Open
 
-1. **One repeat of a timed series made longer or shorter in the app, its start kept, is ignored:** `readRemote` compares only its start. Source: 25 Dec. Size S.
-2. **A moved repeat is exported as a separate event plus a skipped day,** instead of an override of that one repeat. Size M.
-3. **Stage F's privacy is not built.** Days off go out as all-day events of «Личное» (TA-entry-event, TA-export-busy), and a connection that should not get them unticks «Личное» (14 Dec, ruling 2). Stage F also asked that a sick leave go out with a neutral title and private, and that holidays not go out by default: today a sick leave goes out under its name, or its kind's title, with its category (TA-entry-event, TA-export-category), and the content's holidays go out with the other days set apart.
-4. **An event's own reminder goes into the `.ics` alarm but not into the Google or Outlook push.** See [Creating events](event-creation.md), Open item 4. Source: 6 Dec. Size M.
-5. **Nothing has been tried against a live Google calendar.** Section 6 of the research lists six requests to send to a throwaway calendar. The reset of D5 leans on one of them: that a patch with `date: null` clears the whole-day form, which only the fake Google confirms so far. Reading under From is likewise checked only against `FakeGoogle` and `FakeOutlook`: the calendar list's `accessRole` and `owner`, and Google's `insufficientPermissions` answer, are as the fakes say until a real account is signed in. Source: 15 Dec. Size S.
-6. **One repeat of a timed series made a whole day in the app is ignored:** the app shows it, the plan does not, and nothing tells the person. Source: 6 Dec. Size S.
+1. **A moved repeat is exported as a separate event plus a skipped day,** instead of an override of that one repeat. Size M.
+2. **Stage F's privacy is not built.** Days off go out as all-day events of «Личное» (TA-entry-event, TA-export-busy), and a connection that should not get them unticks «Личное» (14 Dec, ruling 2). Stage F also asked that a sick leave go out with a neutral title and private, and that holidays not go out by default: today a sick leave goes out under its name, or its kind's title, with its category (TA-entry-event, TA-export-category), and the content's holidays go out with the other days set apart.
+3. **An event's own reminder goes into the `.ics` alarm but not into the Google or Outlook push.** See [Creating events](event-creation.md), Open item 4. Source: 6 Dec. Size M.
+4. **Nothing has been tried against a live Google calendar.** Section 6 of the research lists six requests to send to a throwaway calendar. The reset of D5 leans on one of them: that a patch with `date: null` clears the whole-day form, which only the fake Google confirms so far. Reading under From is likewise checked only against `FakeGoogle` and `FakeOutlook`: the calendar list's `accessRole` and `owner`, and Google's `insufficientPermissions` answer, are as the fakes say until a real account is signed in. Source: 15 Dec. Size S.
+5. **One repeat of a timed series made a whole day in the app is ignored:** the app shows it, the plan does not, and nothing tells the person. Source: 6 Dec. Size S.
 
 ## Trajectory
 
-- **Next:** a try against a live Google calendar (Open 5), then overrides for single repeats and stage F.
+- **Next:** a try against a live Google calendar (Open 4), then overrides for single repeats and stage F.
 
 ## Lessons
 
