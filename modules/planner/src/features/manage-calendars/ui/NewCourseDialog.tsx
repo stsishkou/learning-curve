@@ -15,16 +15,16 @@ import {
   sameLabel,
   statedMinutes,
   ymd,
+  type BusyBlock,
   type CourseInput,
   type CourseModule,
-  type CoursePlan,
   type NewSession,
   type Plan,
   type PlanChange,
   type KindChoice,
   type SessionKind,
 } from '@lc/plan-domain'
-import { newCoursePace, type NewCoursePace } from '@lc/plan-domain/insights'
+import { courseRoom, newCoursePace, type CourseRoom, type NewCoursePace } from '@lc/plan-domain/insights'
 import { draftLinks, draftText, type CourseDraft, type IntakeAnswer } from '@lc/plan-domain/intake'
 import { previewUpdate, type UpdatePreview } from '@lc/plan-domain/protocol'
 import { defaultStudyHours } from '@lc/plan-domain/rebalance'
@@ -37,6 +37,7 @@ import { markLines, type MarkedLines } from '../model/mark-lines'
 import { PACE_MAX, PACE_MIN, PACE_STEP, paceOf, paceValue, roundPace } from '../model/pace'
 import { freeColor } from '../model/palette'
 import { CourseReadStatus, type ReadState } from './CourseRead'
+import { CourseRoomNote } from './CourseRoomNote'
 import { ModuleGoals, type ModuleAim } from './ModuleGoals'
 import { PasteSyllabus } from './PasteSyllabus'
 
@@ -108,9 +109,32 @@ function hostOf(address: string): string {
   }
 }
 
-interface Outcome extends CoursePlan {
+interface Outcome {
+  /** What Add stores: the course, and the sessions of others it goes before */
+  changes: PlanChange[]
   sessions: NewSession[]
-  preview: UpdatePreview
+  unplaced: number
+  /** Why it ends after its deadline as laid out behind the other courses; null when it does not */
+  room: CourseRoom | null
+  /** The end of the last session it lays down or moves, `YYYY-MM-DDTHH:MM` */
+  reaches: string
+}
+
+/** The course behind the others, or before them when the person asked for it and it can go there. */
+function layOut(plan: Plan, input: CourseInput, now: number, busy: BusyBlock[], goesFirst: boolean): Outcome {
+  const behind = planCourse(plan, input, now, busy)
+  const room = courseRoom(plan, input, behind, now, busy)
+  const first = goesFirst ? room?.first : null
+  const { change, unplaced } = first?.course ?? behind
+  const moves = first?.moves ?? []
+  const sessions = change.sessions.filter((s) => s.kind !== 'milestone')
+  return {
+    changes: moves.length ? [change, { type: 'events.move', moves }] : [change],
+    sessions,
+    unplaced,
+    room,
+    reaches: [...sessions, ...moves].reduce((end, s) => (s.end > end ? s.end : end), ''),
+  }
 }
 
 /** A whole course from its pasted module list: its sessions placed in free time, shown before anything is added. */
@@ -148,6 +172,7 @@ function CourseForm({
   const [start, setStart] = useState(() => firstStart(plan))
   const [perDay, setPerDay] = useState(1)
   const [deadline, setDeadline] = useState('')
+  const [goesFirst, setGoesFirst] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [read, setRead] = useState<ReadState>({ kind: 'idle' })
@@ -198,18 +223,19 @@ function CourseForm({
   const weeks = reach.opening === opening ? reach.weeks : READ_WEEKS
   const end = opening === null ? 0 : opening + weeks * 7 * DAY
   const placing = usePlaceBusy(around, opening ?? 0, end)
-  const outcome = useMemo<Outcome | null>(() => {
+  const outcome = useMemo<(Outcome & { preview: UpdatePreview }) | null>(() => {
     if (!shown.name.trim() || !shown.modules.length) return null
     if (!DAY_FORMAT.test(shown.firstDay) || !TIME_FORMAT.test(shown.start)) return null
-    const course = planCourse(plan, shown, now, placing.blocks)
-    return {
-      ...course,
-      sessions: course.change.sessions.filter((s) => s.kind !== 'milestone'),
-      preview: previewUpdate(plan, [course.change], now),
-    }
-  }, [plan, shown, now, placing.blocks])
-  const last = outcome?.sessions.at(-1)
-  const further = around !== undefined && last !== undefined && weeks < MAX_WEEKS && parseLocal(last.end) >= end - DAY
+    const laid = layOut(plan, shown, now, placing.blocks, goesFirst)
+    return { ...laid, preview: previewUpdate(plan, laid.changes, now) }
+  }, [plan, shown, now, placing.blocks, goesFirst])
+  const reaches = outcome?.reaches
+  const further =
+    around !== undefined &&
+    reaches !== undefined &&
+    reaches !== '' &&
+    weeks < MAX_WEEKS &&
+    parseLocal(reaches) >= end - DAY
   useEffect(() => {
     if (further) setReach({ opening, weeks: weeks + READ_WEEKS })
   }, [further, opening, weeks])
@@ -322,12 +348,12 @@ function CourseForm({
     e.preventDefault()
     if (taken || !weekdays.length) return
     if (!placed) return
-    const { change } = planCourse(plan, input, now, placing.blocks)
-    const first = change.sessions.find((s) => s.kind !== 'milestone')
+    const { changes, sessions } = layOut(plan, input, now, placing.blocks, goesFirst)
+    const [first] = sessions
     if (!first) return
     setBusy(true)
     try {
-      await onApply([change])
+      await onApply(changes)
       onAdded?.(first.start)
       onClose()
     } catch (err) {
@@ -655,7 +681,13 @@ function CourseForm({
           {outcome === null ? (
             <p className="text-[0.8125rem] text-muted">{m.course_empty()}</p>
           ) : (
-            <CoursePreview outcome={outcome} plan={plan} input={shown} />
+            <CoursePreview
+              outcome={outcome}
+              plan={plan}
+              input={shown}
+              goesFirst={goesFirst}
+              onGoesFirst={setGoesFirst}
+            />
           )}
         </section>
 
@@ -669,8 +701,15 @@ function CourseForm({
   )
 }
 
-function CoursePreview({ outcome, plan, input }: { outcome: Outcome; plan: Plan; input: CourseInput }) {
-  const { sessions, preview, unplaced } = outcome
+function CoursePreview(props: {
+  outcome: Outcome & { preview: UpdatePreview }
+  plan: Plan
+  input: CourseInput
+  goesFirst: boolean
+  onGoesFirst: (first: boolean) => void
+}) {
+  const { outcome, plan, input, goesFirst, onGoesFirst } = props
+  const { sessions, preview, unplaced, room } = outcome
   const first = sessions.at(0)
   const last = sessions.at(-1)
   const hours = sessions.reduce((sum, s) => sum + (parseLocal(s.end) - parseLocal(s.start)) / 3_600_000, 0)
@@ -703,6 +742,7 @@ function CoursePreview({ outcome, plan, input }: { outcome: Outcome; plan: Plan;
           {m.course_unplaced({ count: unplaced })}
         </p>
       )}
+      {room && <CourseRoomNote room={room} checked={goesFirst} onChange={onGoesFirst} />}
       {preview.problem && (
         <p className={WARN}>
           <TriangleAlert size={15} aria-hidden className="mt-0.5 flex-none" />

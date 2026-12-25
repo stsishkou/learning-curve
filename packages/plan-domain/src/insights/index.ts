@@ -98,6 +98,7 @@ export {
   type PlanOutlook,
   type WayBack,
 } from './replan'
+export { courseRoom, type CourseRoom } from './course-room'
 export { startCheck, type StartCheck } from './start-check'
 export { intoHours, outsideHours, type IntoHours } from './into-hours'
 export {

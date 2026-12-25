@@ -33,6 +33,36 @@ export const comingSessions = (plan: Plan, calendar: string, now: number): PlanE
 export const onMeeting = (place: { start: string; end: string }, busy: readonly BusyBlock[]): boolean =>
   busy.some((block) => !block.allDay && block.s < parseLocal(place.end) && block.e > parseLocal(place.start))
 
+/**
+ * The same places, handed out so that each course that gave up sessions keeps its order (WIF-order): what leaves a
+ * week lands past the sessions that follow it in the course, which then move up a place each.
+ */
+export function inCourseOrder(
+  plan: Plan,
+  moves: readonly SessionMove[],
+  now: number,
+  busy: readonly BusyBlock[],
+): SessionMove[] {
+  const to = new Map(moves.filter((move) => move.day === undefined).map((move) => [move.uid, move]))
+  const out = moves.filter((move) => move.day !== undefined)
+  const courses = new Set(plan.events.filter((e) => to.has(e.uid)).map((e) => e.calendar))
+  for (const calendar of courses) {
+    // A session left standing on a meeting keeps that place: it is not one to hand to another (WIF-busy).
+    const sessions = comingSessions(plan, calendar, now).filter((e) => to.has(e.uid) || !onMeeting(e, busy))
+    const places = sessions
+      .map((e) => to.get(e.uid) ?? { uid: e.uid, start: e.start, end: e.end })
+      .toSorted((a, b) => a.start.localeCompare(b.start))
+    for (const event of sessions) {
+      const at = places.findIndex((place) => lengthOf(place) === lengthOf(event))
+      const [place] = at === -1 ? [] : places.splice(at, 1)
+      if (place && place.start !== event.start) out.push({ uid: event.uid, start: place.start, end: place.end })
+      to.delete(event.uid)
+    }
+  }
+  // A review keeps the place it was given: it follows days, not parts.
+  return [...out, ...to.values()]
+}
+
 /** The courses with sessions still to start, in the order they would run: the nearest deadline, then the queue. */
 export function runningOrder(plan: Plan, now: number): { calendar: string; sessions: PlanEvent[] }[] {
   return queueOrder(plan)

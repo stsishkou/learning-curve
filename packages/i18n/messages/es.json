@@ -2993,6 +2993,61 @@
     }
   ],
   "course_empty": "Pon nombre al curso y pega sus módulos para ver las sesiones.",
+  "course_room_full": "Detrás de los otros cursos termina el {end}, porque hasta entonces ocupan las horas: {courses}. Sin ellos terminaría el {date}.",
+  "course_room_item": "{name} ({hours})",
+  "course_room_more": "{courses} y otros",
+  "course_room_days": "No es por los otros cursos: sin ellos también terminaría el {date}. Ayudarían más días a la semana o más sesiones al día.",
+  "course_room_none": "Ni sin los otros cursos hay sitio suficiente en estos días. Ayudarían más días a la semana o más sesiones al día.",
+  "course_first": "Poner este curso primero",
+  "course_first_end": "Termina el {date}.",
+  "course_first_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Termina el {date}, {count} día después de la fecha límite.",
+        "countPlural=*": "Termina el {date}, {count} días después de la fecha límite."
+      }
+    }
+  ],
+  "course_first_moves": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Se mueve {count} sesión de otros cursos.",
+        "countPlural=*": "Se mueven {count} sesiones de otros cursos."
+      }
+    }
+  ],
+  "course_first_same": "Los otros cursos terminan los mismos días.",
+  "course_first_ends": "{name} termina el {to} en lugar del {from}.",
+  "course_first_ends_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{name} termina el {to} en lugar del {from}, {count} día después de su fecha límite.",
+        "countPlural=*": "{name} termina el {to} en lugar del {from}, {count} días después de su fecha límite."
+      }
+    }
+  ],
+  "course_first_kept": "No puede ir antes que los otros: los cursos con una fecha límite anterior o igual no se mueven.",
   "course_add": "Añadir curso",
   "course_name_taken": "Ya existe un calendario con este nombre.",
   "course_after_deadline": [
@@ -3542,8 +3597,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "El plan termina entonces el {date} y «{name}» acaba {count} día después de su fecha límite.",
-        "countPlural=*": "El plan termina entonces el {date} y «{name}» acaba {count} días después de su fecha límite."
+        "countPlural=one": "El plan termina entonces el {date} y «{name}» acaba {count} día después de su fecha límite.",
+        "countPlural=*": "El plan termina entonces el {date} y «{name}» acaba {count} días después de su fecha límite."
       }
     }
   ],
@@ -3573,7 +3628,7 @@
   "into_hours_keep": "Dejarlas donde están",
   "into_hours_after_save": "Guarda primero las horas: después las sesiones pueden pasar a ellas.",
   "start_check_title": "Los cursos nuevos empiezan el {date}",
-  "start_check_body": "Las primeras semanas piden unas {asks} por semana. En las últimas {weeks} semanas hiciste {did} por semana.",
+  "start_check_body": "Las primeras semanas piden unas {asks} por semana. En las últimas {weeks} semanas hiciste {did} por semana.",
   "start_check_hours": "{hours} por semana",
   "start_check_hours_why": "Lo que consigues ahora. Los cursos terminan más tarde.",
   "start_check_queue": "Un curso cada vez",

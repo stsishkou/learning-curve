@@ -13,7 +13,7 @@ import { weekBudget, weeklyHours } from '../core/weekly-hours'
 import { fitWeeks } from './capacity'
 import { calendarLanes, type CalendarLane } from './lanes'
 import { finishOdds } from './odds'
-import { comingSessions, lengthOf, oneByOne, onMeeting } from './one-by-one'
+import { inCourseOrder, oneByOne } from './one-by-one'
 import { courseTarget, gapTo } from './schedule'
 
 /**
@@ -149,31 +149,6 @@ function settle(before: Plan, after: Plan, busy: BusyBlock[], now: number): Plan
   if (!weeks.length) return []
   const moves = inCourseOrder(after, fitWeeks(after, weeks, now, busy).sessionMoves, now, busy)
   return moves.length ? [{ type: 'events.move', moves }] : []
-}
-
-/**
- * The same places, handed out so that each course that gave up sessions keeps its order (WIF-order): what leaves a
- * week lands past the sessions that follow it in the course, which then move up a place each.
- */
-function inCourseOrder(plan: Plan, moves: readonly SessionMove[], now: number, busy: BusyBlock[]): SessionMove[] {
-  const to = new Map(moves.filter((move) => move.day === undefined).map((move) => [move.uid, move]))
-  const out = moves.filter((move) => move.day !== undefined)
-  const courses = new Set(plan.events.filter((e) => to.has(e.uid)).map((e) => e.calendar))
-  for (const calendar of courses) {
-    // A session left standing on a meeting keeps that place: it is not one to hand to another (WIF-busy).
-    const sessions = comingSessions(plan, calendar, now).filter((e) => to.has(e.uid) || !onMeeting(e, busy))
-    const places = sessions
-      .map((e) => to.get(e.uid) ?? { uid: e.uid, start: e.start, end: e.end })
-      .toSorted((a, b) => a.start.localeCompare(b.start))
-    for (const event of sessions) {
-      const at = places.findIndex((place) => lengthOf(place) === lengthOf(event))
-      const [place] = at === -1 ? [] : places.splice(at, 1)
-      if (place && place.start !== event.start) out.push({ uid: event.uid, start: place.start, end: place.end })
-      to.delete(event.uid)
-    }
-  }
-  // A review keeps the place it was given: it follows days, not parts.
-  return [...out, ...to.values()]
 }
 
 /**

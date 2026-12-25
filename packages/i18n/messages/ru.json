@@ -3033,6 +3033,67 @@
     }
   ],
   "course_empty": "Назовите курс и вставьте модули, чтобы увидеть занятия.",
+  "course_room_full": "После других курсов он закончится {end}: до этого дня часы заняты ими — {courses}. Без них закончился бы {date}.",
+  "course_room_item": "{name} ({hours})",
+  "course_room_more": "{courses} и другие",
+  "course_room_days": "Другие курсы тут ни при чём: и без них он закончился бы {date}. Помогут ещё дни в неделе или больше занятий в день.",
+  "course_room_none": "И без других курсов в этих днях не хватает места. Помогут ещё дни в неделе или больше занятий в день.",
+  "course_first": "Поставить этот курс первым",
+  "course_first_end": "Закончится {date}.",
+  "course_first_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Закончится {date}, на {count} день позже срока.",
+        "countPlural=few": "Закончится {date}, на {count} дня позже срока.",
+        "countPlural=many": "Закончится {date}, на {count} дней позже срока.",
+        "countPlural=*": "Закончится {date}, на {count} дня позже срока."
+      }
+    }
+  ],
+  "course_first_moves": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Подвинется {count} занятие других курсов.",
+        "countPlural=few": "Подвинутся {count} занятия других курсов.",
+        "countPlural=many": "Подвинутся {count} занятий других курсов.",
+        "countPlural=*": "Подвинутся {count} занятия других курсов."
+      }
+    }
+  ],
+  "course_first_same": "Даты окончания других курсов не изменятся.",
+  "course_first_ends": "{name}: конец {to} вместо {from}.",
+  "course_first_ends_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{name}: конец {to} вместо {from}, на {count} день позже срока.",
+        "countPlural=few": "{name}: конец {to} вместо {from}, на {count} дня позже срока.",
+        "countPlural=many": "{name}: конец {to} вместо {from}, на {count} дней позже срока.",
+        "countPlural=*": "{name}: конец {to} вместо {from}, на {count} дня позже срока."
+      }
+    }
+  ],
+  "course_first_kept": "Поставить его раньше других не получится: курсы с более ранним или тем же сроком остаются на своих местах.",
   "course_add": "Добавить курс",
   "course_name_taken": "Календарь с таким названием уже есть.",
   "course_after_deadline": [
@@ -3614,10 +3675,10 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "План тогда закончится {date}, «{name}» — на {count} день позже дедлайна.",
-        "countPlural=few": "План тогда закончится {date}, «{name}» — на {count} дня позже дедлайна.",
-        "countPlural=many": "План тогда закончится {date}, «{name}» — на {count} дней позже дедлайна.",
-        "countPlural=*": "План тогда закончится {date}, «{name}» — на {count} дня позже дедлайна."
+        "countPlural=one": "План тогда закончится {date}, «{name}» — на {count} день позже дедлайна.",
+        "countPlural=few": "План тогда закончится {date}, «{name}» — на {count} дня позже дедлайна.",
+        "countPlural=many": "План тогда закончится {date}, «{name}» — на {count} дней позже дедлайна.",
+        "countPlural=*": "План тогда закончится {date}, «{name}» — на {count} дня позже дедлайна."
       }
     }
   ],
@@ -3649,7 +3710,7 @@
   "into_hours_keep": "Оставить как есть",
   "into_hours_after_save": "Сначала сохраните часы, потом занятия можно будет перенести в них.",
   "start_check_title": "Новые курсы начинаются {date}",
-  "start_check_body": "Первые недели просят примерно {asks} в неделю. За последние {weeks} недели выходило {did} в неделю.",
+  "start_check_body": "Первые недели просят примерно {asks} в неделю. За последние {weeks} недели выходило {did} в неделю.",
   "start_check_hours": "По {hours} в неделю",
   "start_check_hours_why": "Столько, сколько у вас получается. Курсы закончатся позже.",
   "start_check_queue": "По одному курсу",

@@ -2923,6 +2923,61 @@
     }
   ],
   "course_empty": "Name the course and paste its modules to see the sessions.",
+  "course_room_full": "Behind the other courses it ends on {end}, since they take the hours until then: {courses}. Without them it would end on {date}.",
+  "course_room_item": "{name} ({hours})",
+  "course_room_more": "{courses} and others",
+  "course_room_days": "Other courses are not the reason: without them it would still end on {date}. More days a week or more sessions a day would help.",
+  "course_room_none": "Even without other courses these days do not have enough room. More days a week or more sessions a day would help.",
+  "course_first": "Put this course first",
+  "course_first_end": "It ends on {date}.",
+  "course_first_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "It ends on {date}, {count} day after the deadline.",
+        "countPlural=*": "It ends on {date}, {count} days after the deadline."
+      }
+    }
+  ],
+  "course_first_moves": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} session of other courses moves.",
+        "countPlural=*": "{count} sessions of other courses move."
+      }
+    }
+  ],
+  "course_first_same": "The other courses still end on the same days.",
+  "course_first_ends": "{name} ends on {to} instead of {from}.",
+  "course_first_ends_late": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{name} ends on {to} instead of {from}, {count} day after its deadline.",
+        "countPlural=*": "{name} ends on {to} instead of {from}, {count} days after its deadline."
+      }
+    }
+  ],
+  "course_first_kept": "It cannot go before the others: courses with an earlier or the same deadline keep their places.",
   "course_add": "Add course",
   "course_name_taken": "A calendar with this name already exists.",
   "course_after_deadline": [
@@ -3472,8 +3527,8 @@
         "countPlural"
       ],
       "match": {
-        "countPlural=one": "The plan then ends on {date}, and «{name}» ends {count} day after its deadline.",
-        "countPlural=*": "The plan then ends on {date}, and «{name}» ends {count} days after its deadline."
+        "countPlural=one": "The plan then ends on {date}, and «{name}» ends {count} day after its deadline.",
+        "countPlural=*": "The plan then ends on {date}, and «{name}» ends {count} days after its deadline."
       }
     }
   ],
@@ -3503,7 +3558,7 @@
   "into_hours_keep": "Leave them where they are",
   "into_hours_after_save": "Save the hours first: then they can move in.",
   "start_check_title": "New courses start on {date}",
-  "start_check_body": "The first weeks ask for about {asks} a week. Over the last {weeks} weeks you did {did} a week.",
+  "start_check_body": "The first weeks ask for about {asks} a week. Over the last {weeks} weeks you did {did} a week.",
   "start_check_hours": "{hours} a week",
   "start_check_hours_why": "What you manage now. The courses finish later.",
   "start_check_queue": "One course at a time",

@@ -68,6 +68,10 @@ New course offers lengths and the forecast pours them.
 Only re-balance spreads a day's sessions over its windows and splits a session into sittings, as a last resort
 (14 Dec); the others place whole sessions where they first fit.
 
+**Why a new course ends late** (25 Dec, PL-course-late, PL-course-first; `insights/course-room.ts`): `planCourse` runs
+again without the other courses to name the cause, and once more ahead of those due later; what gives way goes through
+`placeOnward` and `fitWeeks`, then `inCourseOrder`. It moves sessions, not the queue order, and asks no re-balance.
+
 What New course places is decided before placement (15 Dec, D11): short lessons of one module pack into one-hour
 sessions and stated lengths are multiplied by the length factor offered, the sessions then `paced` (`docs/specs/intake.md`,
 IN-pack-hour, IN-pace-lengths, IN-pace-once). Placement itself did not change.

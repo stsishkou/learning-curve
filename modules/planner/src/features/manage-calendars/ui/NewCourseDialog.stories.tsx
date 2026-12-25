@@ -5,7 +5,7 @@ import { fixtureNow, fixturePlan, intakeCourses, pastedSyllabi, recordedRead } f
 import { newCoursePace } from '@lc/plan-domain/insights'
 import type { IntakeAnswer } from '@lc/plan-domain/intake'
 import { defaultStudyHours } from '@lc/plan-domain/rebalance'
-import { asRead } from '@lc/ui/testing'
+import { asRead, dateTimeField, typeDateTime } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
@@ -92,6 +92,26 @@ export const ModuleGoalsGoIntoSessions: Story = {
         ['Recap', 'Recap (1 ч).'],
       ]),
     )
+  },
+}
+
+/** A course that would end after its deadline says what takes the hours; put first, it is stored with what gives way. */
+export const EndsLateAndGoesFirst: Story = {
+  play: async ({ args, canvasElement }) => {
+    const body = bodyOf(canvasElement)
+    await userEvent.type(await body.findByLabelText(m.course_name()), 'LangGraph')
+    await userEvent.type(body.getByLabelText(m.course_modules()), 'Graphs — 10h')
+    await typeDateTime(dateTimeField(canvasElement.ownerDocument.body, m.course_first_day()), '2027-01-11')
+    await typeDateTime(dateTimeField(canvasElement.ownerDocument.body, m.course_deadline()), '2027-01-29')
+    const first = await body.findByRole('checkbox', { name: new RegExp(m.course_first()) })
+    await expect(first).not.toBeChecked()
+    await userEvent.click(first)
+    await waitFor(() => expect(body.getByRole('button', { name: m.course_add() })).toBeEnabled())
+    await userEvent.click(body.getByRole('button', { name: m.course_add() }))
+    await expect(args.onApply).toHaveBeenCalledWith([
+      expect.objectContaining({ type: 'course.add', name: 'LangGraph' }),
+      expect.objectContaining({ type: 'events.move' }),
+    ])
   },
 }
 

@@ -42,6 +42,20 @@ ruled here). Re-balance and its room are in
   window closes, take the hours from the start time to 22:00: the person chose them. The form opens with the plan's
   study days picked and the start of its earliest window.
   Pin: `packages/plan-domain/src/core/course-plan.test.ts` "sessions keep to the study windows of their day, one past midnight included (PL-course-windows)"
+- **PL-course-late** (holds) A new course that would end after its deadline, or that finds no room for a session, says why
+  under its dates. It is laid out once more without the other courses' sessions to come: ending at least a week sooner,
+  it is they that hold it, and the note names up to three with the hours they take until then and the day it would end
+  without them; else the note says the picked days and sessions a day are too few. Without a deadline nothing is said.
+  Pin: `packages/plan-domain/src/insights/course-room.test.ts` "a course that ends after its deadline says what holds it back, and put first it moves only courses due later (PL-course-late, PL-course-first)"
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const EndsLateAndGoesFirst"
+  Why: `docs/next-features-research.md`, 2026-12-25: a course due 12 January ended 35 days late with no cause named.
+- **PL-course-first** (holds) Held by other courses, it can be put first, a choice off by default: it takes the hours of
+  the courses with no deadline or a later one, and their sessions move on within each week's capacity, each course in
+  its order (WIF-order). A course due sooner or the same day, a hidden one, reviews and repeats keep their places. The
+  choice says before Add when the course would end, how many sessions move and each other course whose end changes,
+  past its own deadline or not; it is not offered when it ends the course no sooner or a session finds no slot.
+  Pin: `packages/plan-domain/src/insights/course-room.test.ts` "a course that ends after its deadline says what holds it back, and put first it moves only courses due later (PL-course-late, PL-course-first)"
+  Pin: `modules/planner/src/features/manage-calendars/ui/NewCourseDialog.stories.tsx` "export const EndsLateAndGoesFirst"
 - **PL-later-only** (holds) A session that has not started is offered later times only, never its own or an earlier
   one; a take ahead is how a session comes earlier.
   Pin: `packages/plan-domain/src/core/free-slot.test.ts` "a session that has not started is offered a later time, never its own or an earlier one"
