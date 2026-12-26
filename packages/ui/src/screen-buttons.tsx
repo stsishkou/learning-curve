@@ -1,7 +1,8 @@
 import { Button } from './button'
 import { Maximize, Maximize2, Minimize, Minimize2 } from './icons'
 
-const PRESSED = 'aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg'
+// The word says what the press does and changes with the state, so the state is not announced a second time as pressed.
+const ON = 'data-on:border-ink data-on:bg-ink data-on:text-bg'
 
 /** What the two buttons say, in the page's language */
 export interface ScreenLabels {
@@ -43,8 +44,8 @@ export function ScreenButtons({
       {/* In full screen the view is always laid out across it: there is nothing to expand. */}
       {!fullscreen?.on && (
         <Button
-          className={`flex items-center gap-1.5 ${PRESSED} ${className}`}
-          aria-pressed={expanded}
+          className={`flex items-center gap-1.5 ${ON} ${className}`}
+          data-on={expanded || undefined}
           icon={expanded ? <Minimize2 size={15} aria-hidden /> : <Maximize2 size={15} aria-hidden />}
           {...named(expanded ? labels.collapse : labels.expand, labels.expandHint)}
           onClick={onToggleExpanded}
@@ -52,8 +53,8 @@ export function ScreenButtons({
       )}
       {fullscreen && (
         <Button
-          className={`flex items-center gap-1.5 ${PRESSED} ${className}`}
-          aria-pressed={fullscreen.on}
+          className={`flex items-center gap-1.5 ${ON} ${className}`}
+          data-on={fullscreen.on || undefined}
           icon={fullscreen.on ? <Minimize size={15} aria-hidden /> : <Maximize size={15} aria-hidden />}
           {...named(fullscreen.on ? labels.fullscreenExit : labels.fullscreen, labels.fullscreenHint)}
           onClick={fullscreen.toggle}

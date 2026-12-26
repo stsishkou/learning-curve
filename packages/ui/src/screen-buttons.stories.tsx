@@ -53,10 +53,10 @@ export const Default: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Expand' }))
     await expect(args.onToggleExpanded).toHaveBeenCalledOnce()
-    await expect(canvas.getByRole('button', { name: 'Collapse' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(canvas.getByRole('button', { name: 'Collapse' })).not.toHaveAttribute('aria-pressed')
     await userEvent.click(canvas.getByRole('button', { name: 'Full screen' }))
     await expect(canvas.queryByRole('button', { name: 'Collapse' })).toBeNull()
-    await expect(canvas.getByRole('button', { name: 'Exit full screen' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(canvas.getByRole('button', { name: 'Exit full screen' })).not.toHaveAttribute('aria-pressed')
     await userEvent.click(canvas.getByRole('button', { name: 'Exit full screen' }))
     await expect(canvas.getByRole('button', { name: 'Collapse' })).toBeVisible()
   },

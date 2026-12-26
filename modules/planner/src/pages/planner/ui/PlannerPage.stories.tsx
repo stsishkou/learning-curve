@@ -549,7 +549,7 @@ export const FullScreen: Story = {
     await waitFor(() => expect(page.queryByRole('heading', { level: 1 })).toBeNull())
     await expect(page.queryByRole('button', { name: m.expand() })).toBeNull()
     const leave = page.getByRole('button', { name: m.fullscreen_exit() })
-    await expect(leave).toHaveAttribute('aria-pressed', 'true')
+    await expect(leave).toBeVisible()
     await userEvent.click(leave)
     await expect(screen?.calls.exits).toBe(1)
     await waitFor(() => expect(page.getByRole('heading', { level: 1 })).toBeVisible())
