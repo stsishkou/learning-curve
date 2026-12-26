@@ -2,9 +2,9 @@ import { fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, weekFigures, weekOutcomes, type Plan, type WeekOutcome } from '@lc/plan-domain'
 import { Button } from '@lc/ui'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef } from 'react'
 
-import { niceTicks, useWidth } from '../../../shared/lib'
+import { CHART_FOCUS, niceTicks, useStops, useWidth } from '../../../shared/lib'
 import { Card, ChartTip, LegendKey, type Tip, DATA_TABLE, DISCLOSURE, BAND_FILL, CARD_ID } from '../../../shared/ui'
 
 const HEIGHT = 220
@@ -72,7 +72,8 @@ function Outcomes({
 }) {
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
-  const [hover, setHover] = useState<number | null>(null)
+  // The weeks end with the running one.
+  const { stop: hover, setStop: setHover, keys } = useStops(weeks.length, weeks.length - 1)
 
   const ticks = niceTicks(Math.max(1, ...weeks.map((w) => Math.max(w.planned, w.spent))))
   const peak = ticks.at(-1) ?? 1
@@ -117,7 +118,14 @@ function Outcomes({
     >
       <div ref={box} className="relative" style={{ height: HEIGHT }}>
         {width > 0 && (
-          <svg width={width} height={HEIGHT} role="img" aria-label={m.dash_outcomes()} className="block">
+          <svg
+            width={width}
+            height={HEIGHT}
+            role="img"
+            aria-label={m.dash_outcomes()}
+            className={`block ${CHART_FOCUS}`}
+            {...keys}
+          >
             {ticks.map((tick) => (
               <g key={tick}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} stroke="var(--line-soft)" />

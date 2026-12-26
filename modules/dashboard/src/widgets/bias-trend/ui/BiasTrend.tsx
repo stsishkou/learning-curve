@@ -10,9 +10,9 @@ import {
   type TypicalAt,
 } from '@lc/plan-domain'
 import { calendarColor, Dot, Hint } from '@lc/ui'
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useRef, type PointerEvent } from 'react'
 
-import { logDomain, logScale, ratioTicks, stepIndex, useWidth } from '../../../shared/lib'
+import { CHART_FOCUS, logDomain, logScale, ratioTicks, useStops, useWidth } from '../../../shared/lib'
 import { Card, ChartTip, LegendKey, type Tip, DATA_TABLE, DISCLOSURE } from '../../../shared/ui'
 import { countTicks } from '../model/trend'
 
@@ -60,8 +60,9 @@ interface PanelProps {
 function TrendPanel({ panel, lo, hi, last }: PanelProps) {
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
-  const [hover, setHover] = useState<TypicalAt | null>(null)
   const { calendar, logged, points } = panel
+  const { stop, setStop, keys } = useStops(points.length, points.length - 1)
+  const hover = stop === null ? null : (points[stop] ?? null)
   const plotW = Math.max(0, width - PAD.left - PAD.right)
   const x = (count: number) => PAD.left + ((count - MIN_LOGGED) / (last - MIN_LOGGED)) * plotW
   const y = logScale(lo, hi, HEIGHT - PAD.bottom, PAD.above)
@@ -74,18 +75,7 @@ function TrendPanel({ panel, lo, hi, last }: PanelProps) {
     if (!plotW || !points.length) return
     const px = e.clientX - e.currentTarget.getBoundingClientRect().x
     const count = Math.round(MIN_LOGGED + ((px - PAD.left) / plotW) * (last - MIN_LOGGED))
-    setHover(points[Math.max(0, Math.min(points.length - 1, count - MIN_LOGGED))] ?? null)
-  }
-
-  function keyDown(e: KeyboardEvent<SVGSVGElement>) {
-    if (e.key === 'Escape') {
-      setHover(null)
-      return
-    }
-    const next = stepIndex(e.key, hover ? points.indexOf(hover) : points.length - 1, points.length)
-    if (next === null) return
-    e.preventDefault()
-    setHover(points[next] ?? null)
+    setStop(Math.max(0, Math.min(points.length - 1, count - MIN_LOGGED)))
   }
 
   const tip: Tip | null = hover && {
@@ -119,14 +109,10 @@ function TrendPanel({ panel, lo, hi, last }: PanelProps) {
               height={HEIGHT}
               role="img"
               aria-label={`${calendar.name}: ${text}`}
-              // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a chart read with the arrows has to take focus
-              tabIndex={0}
-              className="block touch-pan-y rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className={`block touch-pan-y ${CHART_FOCUS}`}
               onPointerMove={pointerMove}
-              onPointerLeave={() => setHover(null)}
-              onFocus={() => setHover((shown) => shown ?? end)}
-              onBlur={() => setHover(null)}
-              onKeyDown={keyDown}
+              onPointerLeave={() => setStop(null)}
+              {...keys}
             >
               {ratioTicks(lo, hi).map((tick) => (
                 <g key={tick}>

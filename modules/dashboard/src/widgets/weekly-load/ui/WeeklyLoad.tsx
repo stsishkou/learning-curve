@@ -3,9 +3,9 @@ import { m } from '@lc/i18n/messages'
 import { DAY, weekBudget, weekFigures, type Plan, type PlanCalendar } from '@lc/plan-domain'
 import type { PlanStats } from '@lc/plan-domain/insights'
 import { calendarColor, Hint } from '@lc/ui'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 
-import { niceTicks, useQuiet, useWidth } from '../../../shared/lib'
+import { CHART_FOCUS, niceTicks, useQuiet, useStops, useWidth } from '../../../shared/lib'
 import { Card, ChartTip, HOVER_FILL, LegendKey, type Tip, BAND_FILL } from '../../../shared/ui'
 
 const HEIGHT = 240
@@ -64,8 +64,9 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
   const quiet = useQuiet()
   const box = useRef<HTMLDivElement>(null)
   const width = useWidth(box)
-  const [hover, setHover] = useState<number | null>(null)
   const { weeks } = stats
+  const running = weeks.findIndex((week) => now !== null && now >= week.monday && now < week.monday + 7 * DAY)
+  const { stop: hover, setStop: setHover, keys } = useStops(weeks.length, Math.max(0, running))
   const budget = plan.meta.weeklyBudgetHours
   // A calendar keeps its own color whatever the others are: the legend lists only the ones that have hours.
   const calendars = seriesOf(
@@ -133,7 +134,14 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
     >
       <div ref={box} className="relative" style={{ height: HEIGHT }}>
         {width > 0 && (
-          <svg width={width} height={HEIGHT} role="img" aria-label={m.dash_weekly()} className="block">
+          <svg
+            width={width}
+            height={HEIGHT}
+            role="img"
+            aria-label={m.dash_weekly()}
+            className={`block ${CHART_FOCUS}`}
+            {...keys}
+          >
             {ticks.map((tick) => (
               <g key={tick}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} stroke="var(--line-soft)" />

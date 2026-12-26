@@ -163,6 +163,8 @@ export function RatioStrip({ plan }: { plan: Plan }) {
 
   function keyDown(e: KeyboardEvent<SVGSVGElement>, row: string, count: number) {
     if (e.key === 'Escape') {
+      // The first Esc is the readout's; a dialog around the chart closes on the next.
+      if (hover?.row === row) e.preventDefault()
       hide(row)
       return
     }

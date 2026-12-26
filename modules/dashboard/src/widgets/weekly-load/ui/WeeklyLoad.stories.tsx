@@ -3,7 +3,7 @@ import { m } from '@lc/i18n/messages'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import { planStats } from '@lc/plan-domain/insights'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, waitFor } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { WeeklyLoad } from './WeeklyLoad'
 
@@ -28,5 +28,22 @@ export const Default: Story = {
         m.dash_budget({ hours: fmtHours(args.plan.meta.weeklyBudgetHours) }),
       ),
     )
+  },
+}
+
+/** The keys walk the weeks as the pointer does, from the running one on; Esc puts the readout away. */
+export const ReadWithTheArrows: Story = {
+  play: async ({ canvasElement }) => {
+    const chart = await within(canvasElement).findByRole('img', { name: m.dash_weekly() })
+    const tip = () => canvasElement.querySelector('[data-chart-tip]')?.textContent
+    chart.focus()
+    await waitFor(() => expect(tip()).toContain(m.dash_done()))
+    const running = tip()
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(tip()).not.toBe(running)
+    await userEvent.keyboard('{ArrowLeft}')
+    await expect(tip()).toBe(running)
+    await userEvent.keyboard('{Escape}')
+    await expect(tip()).toBeUndefined()
   },
 }

@@ -3,9 +3,9 @@ import { m } from '@lc/i18n/messages'
 import { DAY } from '@lc/plan-domain'
 import type { FinishRange, PaceBasis, PlanStats, WeekShare } from '@lc/plan-domain/insights'
 import { Hint } from '@lc/ui'
-import { useRef, useState, type PointerEvent } from 'react'
+import { useRef, type PointerEvent } from 'react'
 
-import { niceTicks, tickCount, useSize, weekShareText } from '../../../shared/lib'
+import { CHART_FOCUS, niceTicks, tickCount, useSize, useStops, weekShareText } from '../../../shared/lib'
 import { Card, ChartTip, LegendKey, type Tip, CARD_ID } from '../../../shared/ui'
 
 const PAD = { above: 20, right: 16, bottom: 26, left: 40 }
@@ -43,7 +43,6 @@ function forecastLabel(basis: PaceBasis, share: string | null): string {
 export function BurnUp({ stats, now, forecast = null, range = null, basis = 'course', week: forecastWeek }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const { width, height } = useSize(box)
-  const [hover, setHover] = useState<number | null>(null)
   const { weeks } = stats
 
   // Point i is the end of week i - 1; point 0 is the start of the plan.
@@ -61,6 +60,7 @@ export function BurnUp({ stats, now, forecast = null, range = null, basis = 'cou
   const elapsed = now === null ? 0 : Math.max(0, Math.min(weeks.length, (now - start) / WEEK))
   // The done line stops at now, inside the week that is running: the future has nothing to show yet.
   const doneUntil = Math.min(weeks.length, Math.ceil(elapsed))
+  const { stop: hover, setStop: setHover, keys } = useStops(weeks.length + 1, doneUntil)
 
   // The forecast may end after the plan: the time axis then runs on to it.
   const weekOf = (day: number) => (day + DAY - start) / WEEK
@@ -126,7 +126,8 @@ export function BurnUp({ stats, now, forecast = null, range = null, basis = 'cou
             height={height}
             role="img"
             aria-label={m.dash_burnup()}
-            className="absolute inset-0 touch-pan-y"
+            className={`absolute inset-0 touch-pan-y ${CHART_FOCUS}`}
+            {...keys}
             onPointerMove={pointerMove}
             onPointerLeave={() => setHover(null)}
           >
