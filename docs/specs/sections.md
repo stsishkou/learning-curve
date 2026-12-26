@@ -64,6 +64,13 @@ stopwatch in `docs/specs/session-loop.md`, the cards of Progress in `docs/specs/
 - **SEC-week-review** (holds) Every week in the card of the weeks opens its review, and the last whole week has a button.
   Pin: `modules/dashboard/src/widgets/week-outcomes/ui/WeekOutcomes.stories.tsx` "export const AWeekOpensItsReview: Story"
 
+## Dialogs
+
+- **SEC-dialog-page-still** (holds) While a modal dialog is open, on any page, the page under it does not scroll, by the
+  wheel, a finger or the keys, and keeps its width and its place; closed, it scrolls again.
+  Pin: `packages/ui/src/modal.stories.tsx` "export const ThePageStaysPut"
+  Why: the owner, 2026-12-26: with a panel open the main window's scroll must not work, everywhere.
+
 ## Settings
 
 - **SEC-settings-page** (holds) `/settings` stands behind the gear on every page and is not a section of the bar. It has

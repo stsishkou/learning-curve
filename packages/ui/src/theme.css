@@ -121,6 +121,12 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }
+  /* Under a modal dialog the page stays where it is, whatever is scrolled over it. Locked here and not by the dialog's
+     own `overscroll-behavior`, which Safari ignores on a dialog that has nothing to scroll; the gutter above keeps the
+     width while the scrollbar is gone. */
+  html:has(dialog:modal) {
+    overflow: hidden;
+  }
   html[data-text-size='large'] {
     font-size: 112.5%;
   }

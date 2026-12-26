@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState, type ReactNode } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { Button } from './button'
@@ -44,6 +44,34 @@ export const Wide: Story = { args: { size: 'wide' } }
 
 /** Fills the window up to 1120 px: a document to read. */
 export const Full: Story = { args: { size: 'full' } }
+
+function TallPage(props: ComponentProps<typeof Modal>) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div style={{ height: '300vh' }}>
+      <Button onClick={() => setOpen(true)}>Open</Button>
+      <Modal {...props} open={open} onClose={() => setOpen(false)} />
+    </div>
+  )
+}
+
+/** While a dialog is open the page under it does not scroll, and keeps its width; closed, it scrolls again. */
+export const ThePageStaysPut: Story = {
+  parameters: { dialog: false },
+  render: (args) => <TallPage {...args} />,
+  play: async ({ canvasElement }) => {
+    const page = document.documentElement
+    const width = canvasElement.getBoundingClientRect().width
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Open' }))
+    await waitFor(() => expect(getComputedStyle(page).overflowY).toBe('hidden'))
+    await expect(canvasElement.getBoundingClientRect().width).toBe(width)
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(getComputedStyle(page).overflowY).toBe('visible'))
+  },
+}
+
+/** The whole window, for a chart; edge to edge on a phone. */
+export const Window: Story = { args: { size: 'window' } }
 
 /** Anchored near the top, so the box does not jump while the results under a search field change height. */
 export const Top: Story = {
