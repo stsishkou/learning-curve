@@ -1,8 +1,8 @@
 # Progress rules
 
-Reviewed: 2026-12-24 at 3f0ddc35. Prefix: PRG. Why and how: the design
+Reviewed: 2026-12-26 at 28cdb517. Prefix: PRG. Why and how: the design
 `docs/superpowers/specs/2026-12-15-v2-final-ux-design.md` (§10). Intent and open items:
-`.claude/skills/planner-scheduling/trajectory.md`.
+`.claude/skills/progress-page/SKILL.md`.
 
 How the Progress page lays out its cards and what its tables keep at a phone's width. What the numbers mean is
 elsewhere: the gaps, the forecast and the pace in `docs/specs/schedule.md`, the streak in `docs/specs/rewards.md`,
@@ -96,6 +96,11 @@ where you study in `docs/specs/session-loop.md`, and what red means in `docs/spe
   was planned for, or where it stands. A session opens in the planner.
   Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const ANumberOpensItsSessions"
   Why: the owner, 2026-12-26, on `docs/progress-rivals-research.md` §1.6: from a heavy week to what made it so.
+- **PRG-course-alone** (planned) A row of **Курсы** opens that course in a dialog over the page: its hours spent, burn-up,
+  weeks, forecast and sessions. The page itself has no course filter and always speaks of the whole plan.
+  Open: `.claude/skills/progress-page/SKILL.md`, Open 1; about mid-January 2027, once a second course has done sessions
+  Why: the owner, 2026-12-26, in place of a filter for the whole page: the streak and the budget are the person's, not a
+  course's, and a filter left on makes one course's numbers read as the plan's.
 - **PRG-log-file** (holds) The card links to the log of every session, whatever the period and hidden courses included, as
   a CSV file (`/api/plan-log.csv`).
   Pin: `modules/dashboard/src/widgets/spent-hours/ui/SpentHours.stories.tsx` "export const Default: Story"

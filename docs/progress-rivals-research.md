@@ -9,7 +9,11 @@ marketing or store page, not a help page; blank in the table = not checked, not 
 commit above; line numbers are of that commit.
 
 **Built 26 Dec 2026:** rows 1 to 4 of the table, as one card, **Сколько часов ушло** (`docs/specs/progress.md`, PRG-spent to
-PRG-log-file). The period is that card's alone, not the page's. Row 6 followed the same day, from that card and the table of weeks (PRG-sessions-behind). Row 5 is open.
+PRG-log-file). The period is that card's alone, not the page's. Row 6 followed the same day, from
+that card and the table of weeks (PRG-sessions-behind).
+
+**Changed 26 Dec 2026:** row 5 is not a filter for the whole page any more. A course's row opens that course in a dialog
+(PRG-course-alone, planned for about mid-January 2027); the reasons are in `.claude/skills/progress-page/SKILL.md`, Open 1.
 
 ## 1. The answer in short
 

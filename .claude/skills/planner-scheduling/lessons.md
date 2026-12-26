@@ -1,6 +1,6 @@
 # Verification
 
-Reviewed: 2026-12-15 at ae6cafb8.
+Reviewed: 2026-12-26 at 28cdb517.
 
 How to check a scheduling change so the check finds what the owner would. Lessons about one area stay in that area's leaf.
 
@@ -23,6 +23,8 @@ How to check a scheduling change so the check finds what the owner would. Lesson
     in the full light run (RescheduleDialog › RhythmAgainstTheCurrentOne, 15 Dec): end a play that changes the
     request on `waitFor` of the settled state, such as Apply enabled. A slow mock shows the failure every time.
 - **Strip the colours before searching a tool's output.** Nx prints `error` and ` TS2322` in separate colour codes, so `grep "error TS"` found nothing while a typecheck failed; pipe through `sed 's/\x1b\[[0-9;]*m//g'` first, and let `pnpm run check` have the last word (14 Dec).
+- **What makes a story pass wrongly** (an unnamed viewport, a cut label, a scripted Esc) is in `docs/component-stand.md`, under that heading.
+- **A number in a message keeps its unit with `\u00a0`** (`4\u00a0нед`): `packages/i18n/src/format.test.ts` fails on a plain space (26 Dec).
 - **See every new test fail before the fix.** A free-slot test of busy time after midnight passed at once because the busy event also took the week over its budget; it only checked the rule once the event was a weekly repeat that the budget does not see (3 Dec).
 
 ## The live app
@@ -33,6 +35,8 @@ How to check a scheduling change so the check finds what the owner would. Lesson
 - **Before rebuilding, see what serves :3000** (`lsof -i :3000`). A Vite dev server reloads by itself; a production build (the `.output` folder of `apps/web`) must not be rebuilt in place.
 - **Check an API change on a server of its own, over a copy of the data.** Start the worktree's dev server with `PLAN_DATA_DIR` pointing at a copy of `packages/plan-data/data` and `--strictPort` on a port `lsof -nP -iTCP:<port> -sTCP:LISTEN` shows free. Port 3100 is the guide's server, which answers `/api/*` with pages of its own, so a check sent there proves nothing (6 Dec).
 - **A fresh worktree has no Paraglide output.** It is untracked: run `pnpm --filter @lc/i18n run i18n` before tests or a dev server, or a new message is "not a function" (6 Dec).
+- **Measure a page only once it is hydrated** (`--lc-sticky-top` above 0): before that a page read as scrolling by 53 px that it does not have (26 Dec).
+- **`pnpm run check` and `test` rewrite the compiled translations,** and the dev server on :3000 shows Vite's error overlay meanwhile. Take pictures after they end; an overlay that stays is a real error (26 Dec).
 - **Look at a changed dialog before calling it done.** A field added to the Calendars dialog passed its story, which only typed and saved, while it squeezed the name to nothing: the kit's `INPUT` is `w-full`, so a width goes on a wrapper, not on the input (3 Dec).
 - **Drags need the real app.** A story missed the click that ends a drag closing a dialog opened on the drop.
 - **The desktop window is WebKit; the stories run in Chromium.** Try a new pointer or key gesture with Playwright's

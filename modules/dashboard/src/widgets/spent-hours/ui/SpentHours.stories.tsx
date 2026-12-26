@@ -141,6 +141,7 @@ export const NothingDone: Story = {
 export const Phone: Story = {
   globals: { viewport: { value: 'phone375', isRotated: false } },
   play: async ({ canvasElement }) => {
+    await expect(window.innerWidth).toBeLessThan(400)
     const card = within(canvasElement)
     const periods = card.getByRole('group', { name: m.dash_spent_period() })
     const cut = [...periods.querySelectorAll('span')].filter((name) => name.scrollWidth > name.clientWidth)

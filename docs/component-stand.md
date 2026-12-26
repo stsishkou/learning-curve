@@ -167,9 +167,25 @@ Rules that keep `pnpm run check` green:
   means, when a callback is called, what leaving an optional prop out switches off.
 - A JSDoc comment above a story is shown under its name. Say what state the story shows or what to look at;
   what holds only in the stand (a pinned clock, an in-memory host) goes here and not into the component.
-- Story names and sample text are plain English. Do not call `m.…()` in a story: the text a component shows
-  is its own job.
+- Story names and sample text are plain English. `m.…()` belongs in `play`, to find what the component shows in the
+  language in use, not in the args: the text a component shows is its own job.
 - A new module needs `@storybook/react-vite` and `storybook` in its `devDependencies` (`catalog:`) and has to
   be added to `apps/stand/package.json`.
+
+### What makes a story pass wrongly, or fail for no fault
+
+- **A viewport nothing names is ignored in silence:** `value: 'phone'` runs at 1200 px, so a phone story passed
+  without a phone. The names are in `apps/stand/.storybook/preview.tsx` (`phone375`, `phone390`, `laptop1024`,
+  `laptop1440`) beside Storybook's own minimal set. A story may name one of its own in `parameters.viewport.options`.
+  Either way its `play` checks the width: `await expect(window.innerWidth).toBeLessThan(400)`.
+- **A label cut with `truncate` still has its whole text,** so `toBeVisible` and `getByRole` find it. Compare
+  `scrollWidth` with `clientWidth`.
+- **`userEvent.keyboard('{Escape}')` does not close a native dialog:** only a real key does. Press its close button in the
+  story, and check Esc once in the real app.
+- **`toHaveTextContent` turns a no-break space into a plain one in the page's text, not in what you expect.** Wrap a number
+  or a date with `asRead` from `@lc/ui/testing`.
+- **`expect.any(…)` is typed `any`,** which the lint refuses inside an argument: assert the call, or a value of its own.
+- **The modal stories `Normal` and `Wide` can time out in a loaded run.** They pass alone: run `vitest run modal`.
+- **See the new story fail without the change.** One measured the wrong element and passed either way.
 
 A written page is an `.mdx` file in `apps/stand/src/docs` that starts with `<Meta title="…" />`.
