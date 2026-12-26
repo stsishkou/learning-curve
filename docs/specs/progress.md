@@ -44,7 +44,8 @@ where you study in `docs/specs/session-loop.md`, and what red means in `docs/spe
 
 ## Sections
 
-- **PRG-sections** (holds) Under **Подробно** Progress shows its cards under four headings, in this order: **Сейчас** (the tiles),
+- **PRG-sections** (holds) Under **Подробно** Progress shows its cards under four headings, in this order: **Сейчас** (the tiles and
+  the hours really spent),
   **Темп и сроки** (the chance of each deadline, `docs/specs/forecast.md`, the forecast, the burn-up, the courses, the module overruns, each session against the plan and
   the typical session over time), **Что я знаю** (the topics by how solid they stand, `docs/specs/knowledge-map.md`) and
   **Привычки** (the streak, the weeks, the weekly load, where you study and the
@@ -67,6 +68,32 @@ where you study in `docs/specs/session-loop.md`, and what red means in `docs/spe
 - **PRG-burnup-now** (holds) The burn-up's done line ends at now, where the forecast's sets out, and the forecast's date
   stands over both lines.
   Pin: `modules/dashboard/src/widgets/burn-up/ui/BurnUp.stories.tsx` "export const LinesMeetAtNow"
+
+## Hours really spent
+
+- **PRG-spent** (holds) **Сколько часов ушло** totals the time logged on the done sessions of a period, in all and by
+  course, the course that took most first, beside what the same sessions were planned for. A done session without a
+  logged time counts at its planned length, and the card says how many those are, for how many hours, with the way to
+  fill them in. The tiles keep the plan's own hours: a share of the plan is counted in planned length.
+  Pin: `packages/plan-domain/src/insights/spent.test.ts` "the hours spent are the time logged, in all and by course, and a session without a time stands at its planned length and is counted (PRG-spent)"
+  Pin: `modules/dashboard/src/widgets/spent-hours/ui/SpentHours.stories.tsx` "export const Default: Story"
+  Why: the owner, 2026-12-26, on `docs/progress-rivals-research.md` §1.4: every total on Progress was the planned
+  length of done sessions, so nothing said what a course had really cost.
+- **PRG-spent-period** (holds) The period is the week, four weeks (this one and the three before it), the month, the year
+  or all of the plan, four weeks until chosen, remembered by the browser; the arrows step it back while something was
+  done earlier. It is this card's alone: the forecast and the charts stay on the whole plan.
+  Pin: `modules/dashboard/src/widgets/spent-hours/ui/SpentHours.stories.tsx` "export const StepsThroughThePeriods"
+  Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const KeepsThePeriod"
+- **PRG-spent-before** (holds) Under the total stands its difference from the period before, with that period's dates and
+  hours, in plain ink. A period still running stands against as many days of the one before. Nothing is said for the
+  whole plan, nor where the plan began after the period before did. In quiet mode the hours before stand alone, with no difference.
+  Pin: `packages/plan-domain/src/insights/spent.test.ts` "a running period stands against as many days of the one before, an ended one against the whole of it (PRG-spent-before)"
+  Pin: `modules/dashboard/src/widgets/spent-hours/ui/SpentHours.stories.tsx` "export const AgainstTheWeekBefore"
+  Pin: `modules/dashboard/src/widgets/spent-hours/ui/SpentHours.stories.tsx` "export const Quiet: Story"
+  Why: two days of December against all of November always read as a fall; a lighter week is not a failure.
+- **PRG-log-file** (holds) The card links to the log of every session, whatever the period and hidden courses included, as
+  a CSV file (`/api/plan-log.csv`).
+  Pin: `modules/dashboard/src/widgets/spent-hours/ui/SpentHours.stories.tsx` "export const Default: Story"
 
 ## A card opened large
 

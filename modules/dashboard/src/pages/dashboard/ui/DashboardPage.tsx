@@ -32,6 +32,7 @@ import { KnowledgeMap } from '../../../widgets/knowledge-map'
 import { ModuleOverruns } from '../../../widgets/module-overruns'
 import { PaceForecast } from '../../../widgets/pace-forecast'
 import { RatioStrip } from '../../../widgets/ratio-strip'
+import { SpentHours } from '../../../widgets/spent-hours'
 import { StatTiles } from '../../../widgets/stat-tiles'
 import { StudyHours } from '../../../widgets/study-hours'
 import { StudyStreak } from '../../../widgets/study-streak'
@@ -40,6 +41,7 @@ import { WeekTable, WeekTotals } from '../../../widgets/week-table'
 import { WeeklyLoad } from '../../../widgets/weekly-load'
 import { useByLabel } from '../model/use-by-label'
 import { useDetail } from '../model/use-detail'
+import { usePeriod } from '../model/use-period'
 import { CardDialog } from './CardDialog'
 
 interface Props {
@@ -56,6 +58,8 @@ interface Props {
   onCardChange?: ((card: CardName | null) => void) | undefined
   /** Present when the host can open the done sessions without a time, to fill them in */
   onFillTimes?: (() => void) | undefined
+  /** Where the host serves every session as a file, for a spreadsheet */
+  logUrl?: string | undefined
   /** Present when the host can open Catch up for the missed sessions */
   onCatchUp?: (() => void) | undefined
   /** Present when the host can open Reschedule from a day, `YYYY-MM-DD`, with the calendar to re-balance */
@@ -103,6 +107,7 @@ export function DashboardPage({
   card,
   onCardChange,
   onFillTimes,
+  logUrl,
   onCatchUp,
   onReschedule,
   onCourses,
@@ -124,6 +129,7 @@ export function DashboardPage({
   }, [plan, now])
   const [byLabel, setByLabel] = useByLabel()
   const [detail, setDetail] = useDetail()
+  const period = usePeriod()
   const labelled = plan.calendars.some((c) => c.labels?.length)
   const onPage = useMemo(() => ({ large: false, onOpen: onCardChange }), [onCardChange])
   const fullscreen = useFullscreen()
@@ -138,6 +144,7 @@ export function DashboardPage({
 
   // Each stands on the page and, opened, in the dialog over it.
   const cards: Record<CardName, ReactNode> = {
+    spent: <SpentHours plan={plan} now={now} {...period} onFillTimes={onFillTimes} logUrl={logUrl} />,
     odds: (
       <FinishOdds
         plan={plan}
@@ -285,6 +292,7 @@ export function DashboardPage({
             <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4">
               <Section title={m.dash_section_now()}>
                 <StatTiles plan={plan} stats={stats} now={now} onCatchUp={onCatchUp} />
+                {cards.spent}
               </Section>
 
               <Section title={m.dash_section_pace()}>

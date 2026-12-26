@@ -184,6 +184,10 @@ Features built after the guide's pinned commit that no chapter tells.
   (`CardViewProvider`) makes the same widget large in a dialog, the address names it, and `useStops` gives every chart
   the arrows. Visual: the stories `ACardOpensLarge` of `Dashboard/Page/DashboardPage` and `ReadWithTheArrows` of
   `Dashboard/Widgets/WeeklyLoad`.
+- **The hours really spent, by period** (area: Dashboard)
+  Source: `docs/progress-rivals-research.md` §1.1 to §1.4, `docs/specs/progress.md` (PRG-spent to PRG-log-file); 26 Dec
+  2026. Chapter `dashboard-module` totals planned lengths only; now `spentReport` totals the logged time of a period and
+  sets a running one against as many days of the one before. Visual: the stories of `Dashboard/Widgets/SpentHours`.
 - **A streak of weeks, a course's finish and the day's close** (area: Dashboard)
   Source: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`, `docs/specs/rewards.md`; commits `8af4b98`
   (`weekStreak` and `weeks` in the focus progress), `9b766f5` (`dayClose`, `courseFinishes`), `03cfa39` (the Progress

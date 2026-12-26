@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { CardViewProvider, type CardName } from '../../../shared/lib'
 
 const TITLES: Record<CardName, () => string> = {
+  spent: m.dash_spent,
   odds: m.dash_odds_title,
   courses: m.dash_courses,
   topics: m.know_title,

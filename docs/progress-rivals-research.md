@@ -8,6 +8,9 @@ Legend: **(d)** = read on the linked first-party page; **(s)** = only a search r
 marketing or store page, not a help page; blank in the table = not checked, not "no". Our side was read in the code at the
 commit above; line numbers are of that commit.
 
+**Built 26 Dec 2026:** rows 1 to 4 of the table, as one card, **Сколько часов ушло** (`docs/specs/progress.md`, PRG-spent to
+PRG-log-file). The period is that card's alone, not the page's. Rows 5 and 6 are open.
+
 ## 1. The answer in short
 
 Progress today answers "am I on track, and by when" very well (`Answer.tsx`, forecast, odds, burn-up, streak, week

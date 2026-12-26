@@ -58,6 +58,7 @@ function DashboardRoute() {
       card={card}
       onCardChange={onCardChange}
       onFillTimes={() => void navigate({ to: '/', search: { fill: true } })}
+      logUrl="/api/plan-log.csv"
       onCatchUp={() => void navigate({ to: '/', search: { open: 'catchUp' } })}
       onCourses={(whatIf) => void navigate({ to: '/timeline', search: whatIf === null ? {} : { whatIf } })}
       onStudyTime={() => void navigate({ to: '/settings' })}

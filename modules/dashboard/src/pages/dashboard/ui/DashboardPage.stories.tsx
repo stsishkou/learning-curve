@@ -163,7 +163,7 @@ export const DataTableMarksThisWeek: Story = {
 }
 
 /**
- * The cards stand under four headings, each a region of its own: **Сейчас**, the tiles; **Темп и сроки**, the
+ * The cards stand under four headings, each a region of its own: **Сейчас**, the tiles and the hours spent; **Темп и сроки**, the
  * forecast, the burn-up, the courses, the module overruns and the sessions against the plan; **Что я знаю**, the
  * topics by how solid they stand; **Привычки**, the streak, the weeks, the weekly load, where you study and the table
  * of weeks. Each card is a heading a level below.
@@ -178,6 +178,7 @@ export const SectionsUnderHeadings: Story = {
     const region = (name: string) => within(page.getByRole('region', { name }))
     await expect(region(m.dash_section_now()).getByText(m.dash_progress())).toBeVisible()
     const cards = {
+      [m.dash_section_now()]: [m.dash_spent()],
       [m.dash_section_pace()]: [
         m.dash_odds_title(),
         m.dash_forecast_title(),
@@ -274,6 +275,32 @@ export const EveryCardOpensLarge: Story = {
     const missing = titles.filter((title) => !title.closest('section')?.querySelector('[data-card]'))
     await expect(missing.map((title) => title.textContent)).toEqual([])
     await expect(titles.length).toBeGreaterThan(8)
+  },
+}
+
+const PERIOD_KEY = 'learning-curve:progress-period'
+
+/** The period of the hours spent is one choice for the page and the card opened large, and the browser keeps it (PRG-spent-period). */
+export const KeepsThePeriod: Story = {
+  beforeEach: () => {
+    const opened = detailIs(true)()
+    const was = localStorage.getItem(PERIOD_KEY)
+    localStorage.setItem(PERIOD_KEY, 'year')
+    return () => {
+      opened()
+      if (was === null) localStorage.removeItem(PERIOD_KEY)
+      else localStorage.setItem(PERIOD_KEY, was)
+    }
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const year = await page.findByRole('button', { name: m.dash_spent_year() })
+    await waitFor(() => expect(year).toHaveAttribute('aria-pressed', 'true'))
+    await userEvent.click(page.getByRole('button', { name: m.dash_card_expand({ title: m.dash_spent() }) }))
+    const dialog = within(await page.findByRole('dialog', { name: m.dash_spent() }))
+    await userEvent.click(dialog.getByRole('button', { name: m.dash_spent_month() }))
+    await expect(year).toHaveAttribute('aria-pressed', 'false')
+    await expect(localStorage.getItem(PERIOD_KEY)).toBe('month')
   },
 }
 

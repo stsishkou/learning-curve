@@ -118,6 +118,7 @@ export {
 export { courseTarget, forecastGap, gapTo, scheduleStatus, type ScheduleStatus, type Target } from './schedule'
 export { PROGRESS_DAYS, studyProgress } from './progress'
 export { sessionLog, sessionLogCsv, type SessionLogRow, type SessionStatus } from './session-log'
+export { SPENT_PERIODS, spentReport, type DaySpan, type SpentPeriod, type SpentReport, type SpentTotal } from './spent'
 export { planStats, type PlanStats, type WeekStats } from './stats'
 export {
   BEST_HOURS_AT,

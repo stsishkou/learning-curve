@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react'
 
 /** The cards that open large, as the address names them (`?card=hours`) */
 export const CARD_NAMES = [
+  'spent',
   'odds',
   'forecast',
   'hours',
