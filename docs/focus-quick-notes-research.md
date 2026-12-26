@@ -61,7 +61,7 @@ the server could compute the elapsed time for it without any client's help.
 
 | Surface | What is there | Source |
 |---|---|---|
-| Focus page (web, and so the desktop window) | `TimedNoteLine`: one field under the watch, shown only while this session is timed; Enter adds a line under Done; the field stays for the next line and says "added" for 2.5 s. `LastTimeNote` shows the previous part's Next. After Finish, `FinishNotePrompt` asks one line (Enter keeps, Esc skips) | `modules/planner/src/widgets/session-notes/ui/NoteLine.tsx`, `modules/planner/src/pages/focus/ui/FocusPage.tsx` lines 926 and 989; NOTE-focus-line, NOTE-after-finish |
+| Focus page (web, and so the desktop window) | `TimedNoteLine`: one field under the watch, shown only while this session is timed; Enter adds a line under Done; the field stays for the next line and says "added" for 2.5 s. `LastTimeNote` shows the previous part's Next. After Finish, `FinishNotePrompt` asks one line (Enter keeps, Esc skips) | `modules/planner/src/widgets/session-notes/ui/NoteLine.tsx`, `modules/planner/src/pages/focus/ui/FocusPage.tsx` lines 926 and 989; NOTE-focus-line, NOTE-debrief-one |
 | Session card (planner) | the full Markdown editor, autosave 800 ms after typing stops, History, the connected sessions' notes | `modules/planner/src/widgets/session-notes/ui/SessionNotes.tsx`, `NoteEditor.tsx`; NOTE-autosave |
 | Notes dialog | every note by course, Deleted notes, export and import | `NotesDialog.tsx` |
 | Mac menu-bar app | a note panel for one line: ⌃⌥N, or "Add to the note…" in a session row's menu | `apps/apple/Mac/Notes/NotePanelController.swift`, `apps/apple/Mac/Sessions/SessionMenu.swift` line 26; `docs/specs/desktop-app-notes.md` |

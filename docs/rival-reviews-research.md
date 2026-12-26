@@ -44,7 +44,7 @@ app this round.
 
 | # | Weakness users report | Evidence | learning-curve today | Move |
 |---|---|---|---|---|
-| 1 | Captured and never seen again | C pain 2, S pain 2, both dominant | From last time shows the previous part's Next line (NOTE-from-last-time); connected notes are folded in the card. A question written mid-session has no way back | R5, R6 |
+| 1 | Captured and never seen again | C pain 2, S pain 2, both dominant | From last time shows the previous part's Next line (LOOP-prep-last-note); connected notes are folded in the card. A question written mid-session has no way back | R5, R6 |
 | 2 | Too slow to the cursor; the app loads or comes forward first | C pain 1 (122 likes on one request), C pain 7 | ⌃⌥N opens a panel from any app, but it is off until switched on, it is a five-part form, and it brings the app forward | R1 |
 | 3 | Text lost: sync, a closed panel, a failed save | C pain 3, S pain 4, both dominant | Strong once stored: versions for 30 days, Deleted notes, both texts kept on a conflict, a broken file copied aside. What happens to an unsent line on Esc or offline was not checked | R3 |
 | 4 | A destination or structure must be chosen before typing | C pain 5 | The Mac panel has a section picker; the Focus line always writes under Done | R2 |
@@ -68,7 +68,7 @@ What the same reviews say must **not** be lost, set against the same specs:
 |---|---|---|
 | Seeing where the time went over weeks and years | T loved 1 | measured sittings on Progress (LOOP-hours-progress) |
 | A quiet timer that does one thing | T loved 2 | the floating timer; guard rail G1 |
-| Saying what the session is for, and looking back after | T loved 5 | the brief (LOOP-brief-focus) and the line after Finish (NOTE-after-finish) |
+| Saying what the session is for, and looking back after | T loved 5 | the brief (LOOP-brief-focus) and the line after Finish (NOTE-debrief-one) |
 | A blank field at once, one key in and out | C loved 1, 2 | R1 |
 | An inbox that lets the thought go | C loved 3, S loved 6 | missing for thoughts that are not about the session: R4 |
 | My notes come back to me | S loved 1 | R5, R6 |
@@ -138,7 +138,7 @@ Answers weakness 1. The study sweep found no first-hand complaint about parked q
 leans on the general "never seen again" finding and on the owner's own Questions section. Ruling: an optional cap of
 open questions per course; Tot's users praise a hard limit that forces emptying (C loved 7).
 
-**R6. The question you can now answer.** (M) After Finish, Focus already asks for one line (NOTE-after-finish). Offer
+**R6. The question you can now answer.** (M) After Finish, Focus already asks for one line (NOTE-debrief-one). Offer
 a second kind: "a question you can answer now". The next sitting of that module opens with it, before the brief: recall
 first, then read. At a module's end the questions are its self-test, and the review sessions the direction plans
 (Stage 3, "learning that stays") are filled with them. This turns one's own notes into review material without
