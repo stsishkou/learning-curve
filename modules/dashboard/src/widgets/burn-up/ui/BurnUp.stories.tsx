@@ -40,6 +40,21 @@ export const WithRange: Story = {
   },
 }
 
+/** The done line ends at now, where the forecast sets out, and the forecast's date stands clear over both lines. */
+export const LinesMeetAtNow: Story = {
+  args: { forecast: stats.weeks.at(-1)?.monday ?? null },
+  play: async ({ canvasElement }) => {
+    const svg = await within(canvasElement).findByRole('img', { name: m.dash_burnup() })
+    const forecast = svg.querySelector('line[stroke-dasharray]')
+    await expect(Number(svg.querySelector('circle')?.getAttribute('cx'))).toBeCloseTo(
+      Number(forecast?.getAttribute('x1')),
+      1,
+    )
+    const date = Number(svg.querySelector('text[data-forecast]')?.getAttribute('y'))
+    await expect(date).toBeLessThan(Number(forecast?.getAttribute('y2')))
+  },
+}
+
 /** A forecast with too little logged to measure is the plan's, and the legend says so (SC-forecast-pool-named). */
 export const ForecastAsPlanned: Story = {
   args: { forecast: parseLocal('2027-04-06T00:00'), basis: 'plan' },

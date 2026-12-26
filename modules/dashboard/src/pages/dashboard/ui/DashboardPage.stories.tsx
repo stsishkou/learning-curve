@@ -224,6 +224,11 @@ export const CardsPairUpOnAWideWindow: Story = {
         await expect(right.top, second).toBeGreaterThanOrEqual(left.bottom)
       }
     }
+    if (window.innerWidth >= 1500) {
+      const drawing = await within(page).findByRole('img', { name: m.dash_burnup() })
+      const below = card(m.dash_burnup()).bottom - drawing.getBoundingClientRect().bottom
+      await expect(below, 'the burn-up fills its card').toBeLessThan(40)
+    }
     const tiles = within(page).getAllByText(m.dash_progress()).at(0)?.closest('.grid')
     const padding =
       Number.parseFloat(getComputedStyle(page).paddingLeft) + Number.parseFloat(getComputedStyle(page).paddingRight)

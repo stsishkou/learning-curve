@@ -5,11 +5,10 @@ import type { FinishRange, PaceBasis, PlanStats, WeekShare } from '@lc/plan-doma
 import { Hint } from '@lc/ui'
 import { useRef, useState, type PointerEvent } from 'react'
 
-import { niceTicks, useWidth, weekShareText } from '../../../shared/lib'
+import { niceTicks, tickCount, useSize, weekShareText } from '../../../shared/lib'
 import { Card, ChartTip, LegendKey, type Tip, CARD_ID } from '../../../shared/ui'
 
-const HEIGHT = 260
-const PAD = { above: 16, right: 16, bottom: 26, left: 40 }
+const PAD = { above: 20, right: 16, bottom: 26, left: 40 }
 const WEEK = 7 * DAY
 const BAND = 'color-mix(in oklab, var(--focus) 18%, transparent)'
 
@@ -43,7 +42,7 @@ function forecastLabel(basis: PaceBasis, share: string | null): string {
 /** Hours over time, added up: the plan as a line to the total, and what is done so far climbing toward it. */
 export function BurnUp({ stats, now, forecast = null, range = null, basis = 'course', week: forecastWeek }: Props) {
   const box = useRef<HTMLDivElement>(null)
-  const width = useWidth(box)
+  const { width, height } = useSize(box)
   const [hover, setHover] = useState<number | null>(null)
   const { weeks } = stats
 
@@ -60,7 +59,7 @@ export function BurnUp({ stats, now, forecast = null, range = null, basis = 'cou
   }
   const start = weeks[0]?.monday ?? 0
   const elapsed = now === null ? 0 : Math.max(0, Math.min(weeks.length, (now - start) / WEEK))
-  // The done line stops at the week that is running: the future has nothing to show yet.
+  // The done line stops at now, inside the week that is running: the future has nothing to show yet.
   const doneUntil = Math.min(weeks.length, Math.ceil(elapsed))
 
   // The forecast may end after the plan: the time axis then runs on to it.
@@ -68,14 +67,14 @@ export function BurnUp({ stats, now, forecast = null, range = null, basis = 'cou
   const forecastAt = forecast === null || !weeks.length ? null : weekOf(forecast)
   const band = range === null || !weeks.length ? null : { likely: weekOf(range.likely), late: weekOf(range.late) }
   const span = Math.max(weeks.length, Math.ceil(Math.max(forecastAt ?? 0, band?.late ?? 0)))
-  const ticks = niceTicks(stats.planned)
-  const peak = ticks.at(-1) ?? 1
   const plotW = Math.max(0, width - PAD.left - PAD.right)
-  const plotH = HEIGHT - PAD.above - PAD.bottom
+  const plotH = Math.max(0, height - PAD.above - PAD.bottom)
+  const ticks = niceTicks(stats.planned, tickCount(plotH))
+  const peak = ticks.at(-1) ?? 1
   const x = (i: number) => PAD.left + (span ? (i / span) * plotW : 0)
   const y = (hours: number) => PAD.above + plotH - (hours / peak) * plotH
-  const path = (values: number[]) =>
-    values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('')
+  const path = (values: number[], until = Infinity) =>
+    values.map((v, i) => `${i ? 'L' : 'M'}${x(Math.min(i, until)).toFixed(1)},${y(v).toFixed(1)}`).join('')
   const every = Math.max(1, Math.ceil(span / Math.max(1, Math.floor(plotW / 64))))
 
   function pointerMove(e: PointerEvent<SVGSVGElement>) {
@@ -104,6 +103,7 @@ export function BurnUp({ stats, now, forecast = null, range = null, basis = 'cou
   return (
     <Card
       id={CARD_ID.hours}
+      className="flex flex-col"
       title={m.dash_burnup()}
       hint={m.dash_burnup_hint()}
       help={<Hint title={m.help_burnup_title()} text={m.help_burnup()} />}
@@ -118,14 +118,15 @@ export function BurnUp({ stats, now, forecast = null, range = null, basis = 'cou
         </span>
       }
     >
-      <div ref={box} className="relative" style={{ height: HEIGHT }}>
+      {/* Beside a taller card the drawing takes the row's height; it is out of the flow, so it never holds the row open. */}
+      <div ref={box} className="relative max-h-[560px] min-h-[260px] flex-1">
         {width > 0 && (
           <svg
             width={width}
-            height={HEIGHT}
+            height={height}
             role="img"
             aria-label={m.dash_burnup()}
-            className="block touch-pan-y"
+            className="absolute inset-0 touch-pan-y"
             onPointerMove={pointerMove}
             onPointerLeave={() => setHover(null)}
           >
@@ -147,7 +148,7 @@ export function BurnUp({ stats, now, forecast = null, range = null, basis = 'cou
                 <text
                   key={week.monday}
                   x={x(i)}
-                  y={HEIGHT - 6}
+                  y={height - 6}
                   textAnchor="middle"
                   className="fill-muted text-[0.75rem]"
                 >
@@ -167,19 +168,19 @@ export function BurnUp({ stats, now, forecast = null, range = null, basis = 'cou
             {doneUntil > 0 && doneNow !== undefined && (
               <>
                 <path
-                  d={`${path(done.slice(0, doneUntil + 1))}L${x(doneUntil).toFixed(1)},${y(0)}L${x(0)},${y(0)}Z`}
+                  d={`${path(done.slice(0, doneUntil + 1), elapsed)}L${x(elapsed).toFixed(1)},${y(0)}L${x(0)},${y(0)}Z`}
                   fill="var(--done)"
                   opacity={0.12}
                 />
                 <path
-                  d={path(done.slice(0, doneUntil + 1))}
+                  d={path(done.slice(0, doneUntil + 1), elapsed)}
                   fill="none"
                   stroke="var(--done)"
                   strokeWidth={2}
                   strokeLinejoin="round"
                 />
                 <circle
-                  cx={x(doneUntil)}
+                  cx={x(elapsed)}
                   cy={y(doneNow)}
                   r={4}
                   fill="var(--done)"
@@ -205,9 +206,11 @@ export function BurnUp({ stats, now, forecast = null, range = null, basis = 'cou
                   strokeWidth={2}
                   strokeDasharray="5 4"
                 />
+                {/* Over the plan's total, where no line ever runs. */}
                 <text
-                  x={x(forecastAt) - 6}
-                  y={y(stats.planned) + 16}
+                  data-forecast
+                  x={x(forecastAt)}
+                  y={y(stats.planned) - 8}
                   textAnchor="end"
                   className="fill-muted text-[0.75rem]"
                 >
