@@ -13,7 +13,7 @@ import {
 } from '@lc/plan-domain/insights'
 import { Hint } from '@lc/ui'
 
-import { Card, DATA_TABLE, DISCLOSURE, LegendKey } from '../../../shared/ui'
+import { Card, DATA_TABLE, LegendKey, TableUnder } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -163,14 +163,13 @@ export function StudyHours({ plan, now, onStudyTime }: Props) {
               ))}
             </div>
           </div>
-          <details className="mt-2 text-[0.8125rem]">
-            <summary className={DISCLOSURE}>{m.dash_hours_list({ count: sittings.length })}</summary>
-            <ol className="mt-2 grid gap-1 text-muted tabular-nums">
+          <TableUnder title={m.dash_hours_list({ count: sittings.length })}>
+            <ol className="grid gap-1 text-muted tabular-nums">
               {sittings.map((s) => (
                 <li key={s.uid}>{sittingText(s, titles.get(s.uid) ?? '')}</li>
               ))}
             </ol>
-          </details>
+          </TableUnder>
 
           <div className="mt-5 flex items-center gap-1.5">
             <h4 className="text-[0.84375rem] font-semibold">{m.dash_best_title()}</h4>

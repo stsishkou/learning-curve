@@ -1264,6 +1264,7 @@
   "dash_today": "hoy",
   "dash_weekly": "Carga por semana",
   "dash_weekly_hint": "Horas planificadas por calendario; la línea es lo que admite la semana: el presupuesto de {hours}, menos en semanas con días libres.",
+  "dash_weekly_table": "Semanas por curso en tabla",
   "dash_budget": "capacidad, normalmente {hours}",
   "dash_budget_label": "Admite",
   "dash_courses": "Cursos",

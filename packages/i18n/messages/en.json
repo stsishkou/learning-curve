@@ -1194,6 +1194,7 @@
   "dash_today": "today",
   "dash_weekly": "Load by week",
   "dash_weekly_hint": "Planned hours by calendar; the line is what the week holds: the {hours} budget, less in weeks with days off.",
+  "dash_weekly_table": "Weeks by course as a table",
   "dash_budget": "capacity, usually {hours}",
   "dash_budget_label": "Holds",
   "dash_courses": "Courses",

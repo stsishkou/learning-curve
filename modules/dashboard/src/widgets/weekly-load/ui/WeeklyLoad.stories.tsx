@@ -2,6 +2,7 @@ import { fmtHours } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
 import { planStats } from '@lc/plan-domain/insights'
+import { asRead } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
@@ -45,5 +46,18 @@ export const ReadWithTheArrows: Story = {
     await expect(tip()).toBe(running)
     await userEvent.keyboard('{Escape}')
     await expect(tip()).toBeUndefined()
+  },
+}
+
+/** The split of every week by course is in a table under the chart, in the chart's own numbers. */
+export const SplitAsATable: Story = {
+  play: async ({ args, canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByText(m.dash_weekly_table()))
+    const table = within(canvasElement).getByRole('table')
+    const [week] = args.stats.weeks
+    const [course, hours] = Object.entries(week?.byCalendar ?? {}).at(0) ?? []
+    const name = args.plan.calendars.find((c) => c.id === course)?.name ?? ''
+    await expect(within(table).getByRole('columnheader', { name })).toBeVisible()
+    await expect(within(table).getAllByRole('row').at(1)).toHaveTextContent(asRead(fmtHours(hours ?? 0)))
   },
 }

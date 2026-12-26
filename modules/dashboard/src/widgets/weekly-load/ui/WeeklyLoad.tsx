@@ -2,11 +2,11 @@ import { fmtCapacity, fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, weekBudget, weekFigures, type Plan, type PlanCalendar } from '@lc/plan-domain'
 import type { PlanStats } from '@lc/plan-domain/insights'
-import { calendarColor, Hint } from '@lc/ui'
+import { calendarColor, Dot, Hint } from '@lc/ui'
 import { useRef } from 'react'
 
 import { CHART_FOCUS, niceTicks, useQuiet, useStops, useWidth } from '../../../shared/lib'
-import { Card, ChartTip, HOVER_FILL, LegendKey, type Tip, BAND_FILL } from '../../../shared/ui'
+import { Card, ChartTip, DATA_TABLE, HOVER_FILL, LegendKey, TableUnder, type Tip, BAND_FILL } from '../../../shared/ui'
 
 const HEIGHT = 240
 const PAD = { above: 16, right: 16, bottom: 26, left: 40 }
@@ -240,6 +240,72 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
           {over.length > NAMED && <span className="text-muted">{m.and_more({ count: over.length - NAMED })}</span>}
         </div>
       )}
+      <TableUnder title={m.dash_weekly_table()}>
+        <div className="overflow-x-auto">
+          {/* A column per course: the table is as wide as they need, and scrolls where that is more than the card. */}
+          <table className={DATA_TABLE}>
+            <thead>
+              <tr className="border-b border-line text-left align-bottom text-muted">
+                <th scope="col" className="py-1.5 pr-3 font-medium">
+                  {m.dash_week()}
+                </th>
+                {calendars.map((c) => (
+                  <th
+                    key={c.key}
+                    scope="col"
+                    className="min-w-[104px] py-1.5 pl-3 text-right font-medium"
+                    style={calendarColor(c.color)}
+                  >
+                    <Dot className="mr-1.5 inline-block size-2" />
+                    {c.name}
+                  </th>
+                ))}
+                {[m.dash_planned(), m.dash_capacity(), m.dash_done()].map((label) => (
+                  <th key={label} scope="col" className="py-1.5 pl-3 text-right font-medium">
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {weeks.map((week, i) => {
+                const room = rooms[i] ?? budget
+                return (
+                  <tr
+                    key={week.monday}
+                    aria-current={i === running ? 'date' : undefined}
+                    className="border-b border-line-soft last:border-b-0 aria-[current]:bg-surface-2 aria-[current]:font-semibold"
+                  >
+                    <th scope="row" className="py-1.5 pr-3 text-left font-[inherit] whitespace-nowrap">
+                      {span(week.monday)}
+                    </th>
+                    {calendars.map((c) => {
+                      const hours = hoursOf(week.byCalendar, c.ids)
+                      return (
+                        <td key={c.key} className="py-1.5 pl-3 text-right">
+                          {hours ? fmtHours(hours) : <span className="text-muted">—</span>}
+                        </td>
+                      )
+                    })}
+                    <td className={`py-1.5 pl-3 text-right ${!quiet && week.planned > room ? 'text-today-ink' : ''}`}>
+                      {fmtHours(week.planned)}
+                    </td>
+                    <td className="py-1.5 pl-3 text-right">{fmtHours(room)}</td>
+                    <td className="py-1.5 pl-3 text-right">
+                      {/* A week that has not come has nothing done yet, which is not a zero to read. */}
+                      {now !== null && now < week.monday && !week.done ? (
+                        <span className="text-muted">—</span>
+                      ) : (
+                        fmtHours(week.done)
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </TableUnder>
     </Card>
   )
 }

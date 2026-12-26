@@ -61,6 +61,9 @@ where you study in `docs/specs/session-loop.md`, and what red means in `docs/spe
 - **PRG-chart-keys** (holds) Every chart with a readout under the pointer takes the focus and gives the same readout to
   the arrows, Home and End, from the running week on where it is a chart of weeks; Esc puts the readout away.
   Pin: `modules/dashboard/src/widgets/weekly-load/ui/WeeklyLoad.stories.tsx` "export const ReadWithTheArrows"
+- **PRG-load-table** (holds) Under the weekly load a table gives every week's hours of each course or label the bars are
+  split by, with its planned, capacity and done hours.
+  Pin: `modules/dashboard/src/widgets/weekly-load/ui/WeeklyLoad.stories.tsx` "export const SplitAsATable"
 - **PRG-burnup-now** (holds) The burn-up's done line ends at now, where the forecast's sets out, and the forecast's date
   stands over both lines.
   Pin: `modules/dashboard/src/widgets/burn-up/ui/BurnUp.stories.tsx` "export const LinesMeetAtNow"

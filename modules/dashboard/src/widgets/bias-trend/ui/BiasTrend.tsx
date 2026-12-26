@@ -13,7 +13,7 @@ import { calendarColor, Dot, Hint } from '@lc/ui'
 import { useRef, type PointerEvent } from 'react'
 
 import { CHART_FOCUS, logDomain, logScale, ratioTicks, useStops, useWidth } from '../../../shared/lib'
-import { Card, ChartTip, LegendKey, type Tip, DATA_TABLE, DISCLOSURE } from '../../../shared/ui'
+import { Card, ChartTip, LegendKey, type Tip, DATA_TABLE, TableUnder } from '../../../shared/ui'
 import { countTicks } from '../model/trend'
 
 const HEIGHT = 150
@@ -242,9 +242,8 @@ export function BiasTrend({ plan }: { plan: Plan }) {
           </div>
           <p className="mt-2 text-[0.75rem] text-muted">{m.dash_trend_axis()}</p>
           {typicals.length > 0 && (
-            <details className="mt-3">
-              <summary className={`${DISCLOSURE} text-[0.8125rem]`}>{m.dash_trend_table()}</summary>
-              <div className="mt-2 overflow-x-auto">
+            <TableUnder title={m.dash_trend_table()}>
+              <div className="overflow-x-auto">
                 <table className={`${DATA_TABLE} min-w-[420px]`}>
                   <thead>
                     <tr className="border-b border-line text-left text-muted">
@@ -273,7 +272,7 @@ export function BiasTrend({ plan }: { plan: Plan }) {
                   ))}
                 </table>
               </div>
-            </details>
+            </TableUnder>
           )}
         </>
       )}

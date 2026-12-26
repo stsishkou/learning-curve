@@ -5,7 +5,7 @@ import { Button } from '@lc/ui'
 import { useMemo, useRef } from 'react'
 
 import { CHART_FOCUS, niceTicks, useStops, useWidth } from '../../../shared/lib'
-import { Card, ChartTip, LegendKey, type Tip, DATA_TABLE, DISCLOSURE, BAND_FILL, CARD_ID } from '../../../shared/ui'
+import { Card, ChartTip, LegendKey, type Tip, DATA_TABLE, TableUnder, BAND_FILL, CARD_ID } from '../../../shared/ui'
 
 const HEIGHT = 220
 const PAD = { above: 16, right: 16, bottom: 26, left: 40 }
@@ -215,9 +215,8 @@ function Outcomes({
         </>
       )}
 
-      <details className="mt-3">
-        <summary className={`${DISCLOSURE} text-[0.8125rem]`}>{m.dash_outcomes_table()}</summary>
-        <div className="mt-2 overflow-x-auto">
+      <TableUnder title={m.dash_outcomes_table()}>
+        <div className="overflow-x-auto">
           <table className={`${DATA_TABLE} min-w-[640px]`}>
             <thead>
               <tr className="border-b border-line text-left text-muted">
@@ -259,7 +258,7 @@ function Outcomes({
             </tbody>
           </table>
         </div>
-      </details>
+      </TableUnder>
     </Card>
   )
 }

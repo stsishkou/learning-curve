@@ -16,7 +16,7 @@ import { calendarColor, Dot, Hint } from '@lc/ui'
 import { Fragment, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { logDomain, logScale, ratioTicks, stepIndex, useWidth } from '../../../shared/lib'
-import { Card, ChartTip, type Tip, DATA_TABLE, DISCLOSURE } from '../../../shared/ui'
+import { Card, ChartTip, type Tip, DATA_TABLE, TableUnder } from '../../../shared/ui'
 import { stackSlots } from '../model/strip'
 
 const MINUTE = 60_000
@@ -352,9 +352,8 @@ export function RatioStrip({ plan }: { plan: Plan }) {
               )}
             </div>
           </div>
-          <details className="mt-3">
-            <summary className={`${DISCLOSURE} text-[0.8125rem]`}>{m.dash_strip_table()}</summary>
-            <div className="mt-2 overflow-x-auto">
+          <TableUnder title={m.dash_strip_table()}>
+            <div className="overflow-x-auto">
               <table className={`${DATA_TABLE} min-w-[560px]`}>
                 <thead>
                   <tr className="border-b border-line text-left text-muted">
@@ -395,7 +394,7 @@ export function RatioStrip({ plan }: { plan: Plan }) {
                 ))}
               </table>
             </div>
-          </details>
+          </TableUnder>
         </>
       )}
     </Card>
