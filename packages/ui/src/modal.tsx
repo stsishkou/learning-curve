@@ -46,8 +46,11 @@ interface Props {
   open: boolean
   /** Called when the person closes the dialog with Esc or a click on the backdrop: set `open` to false here */
   onClose: () => void
-  /** `wide` for dialogs that hold a list or a comparison, `full` for a document that fills the window */
-  size?: 'normal' | 'wide' | 'full'
+  /**
+   * `wide` for dialogs that hold a list or a comparison, `full` for a document at a reading width, as tall as the
+   * window, `window` for a chart: the whole window, edge to edge on a phone
+   */
+  size?: 'normal' | 'wide' | 'full' | 'window'
   /** Sticks to the top of the window instead of the middle, for a search box whose results change height */
   top?: boolean
   /**
@@ -103,6 +106,8 @@ const SIZE = {
   normal: 'w-[min(560px,calc(100vw-32px))]',
   wide: 'w-[min(760px,calc(100vw-32px))]',
   full: 'h-[calc(100dvh-32px)] w-[min(1120px,calc(100vw-32px))]',
+  window:
+    'h-dvh max-h-none w-screen max-w-none max-md:rounded-none max-md:border-0 max-md:pt-[env(safe-area-inset-top,0px)] max-md:pb-[env(safe-area-inset-bottom,0px)] md:h-[calc(100dvh-32px)] md:w-[calc(100vw-32px-env(safe-area-inset-left,0px)-env(safe-area-inset-right,0px))]',
 }
 
 /**
@@ -204,7 +209,7 @@ export function Modal({
       aria-labelledby={titleId}
       // m-auto / mx-auto: Tailwind's reset zeroes the margin that centers a modal dialog
       // max-h: the browser's own is shorter than the body's, and the button row would hang below the frame
-      className={`lc-layer ${SIZE[size]} ${place} ${backdrop} max-h-[calc(100dvh-32px)] overflow-visible rounded-2xl border border-line bg-surface text-ink shadow-[0_24px_60px_rgb(10_16_30/0.25)]`}
+      className={`lc-layer ${SIZE[size]} ${place} ${backdrop} ${size === 'window' ? '' : 'max-h-[calc(100dvh-32px)]'} overflow-visible rounded-2xl border border-line bg-surface text-ink shadow-[0_24px_60px_rgb(10_16_30/0.25)]`}
       onClose={onClose}
       onClick={backdropClick}
     >
@@ -216,7 +221,7 @@ export function Modal({
       <div
         ref={scroller}
         data-modal-scroll
-        className={`max-h-[calc(100dvh-34px)] overflow-y-auto rounded-[inherit] ${size === 'full' ? 'h-full' : ''}`}
+        className={`overflow-y-auto rounded-[inherit] ${size === 'window' ? 'h-full' : 'max-h-[calc(100dvh-34px)]'} ${size === 'full' ? 'h-full' : ''}`}
       >
         <div ref={content} className={`px-[22px] py-5 ${size === 'full' ? 'flex h-full flex-col' : ''}`}>
           <div data-modal-head className={HEAD}>

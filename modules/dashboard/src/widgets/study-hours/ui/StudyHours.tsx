@@ -88,6 +88,7 @@ export function StudyHours({ plan, now, onStudyTime }: Props) {
 
   return (
     <Card
+      name="studied"
       title={m.dash_hours_title()}
       hint={m.dash_hours_hint()}
       aside={

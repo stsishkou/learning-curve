@@ -167,7 +167,7 @@ export function KnowledgeMap({ plan, wholePlan, now, topics, onOpen, onApply }: 
   const shown = topics.filter((t) => plan.calendars.some((c) => c.id === t.calendar))
   const counts = new Map(STATES.map((state) => [state, shown.filter((t) => t.state === state).length]))
   return (
-    <Card title={m.know_title()} hint={m.know_hint()} className="grid gap-4">
+    <Card name="topics" title={m.know_title()} hint={m.know_hint()} className="grid gap-4">
       {shown.length === 0 ? (
         <p className="text-[0.8125rem] text-muted">{m.know_empty()}</p>
       ) : (

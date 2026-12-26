@@ -1,1 +1,1 @@
-export { DashboardPage, parseDashboardSearch, type DashboardSearch } from './pages/dashboard'
+export { DashboardPage, parseDashboardSearch, type CardName, type DashboardSearch } from './pages/dashboard'

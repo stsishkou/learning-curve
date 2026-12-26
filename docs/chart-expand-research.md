@@ -1,7 +1,7 @@
 # Expanding one chart or table on Progress
 
 Researched 2026-12-26 at `d5ebdd8d`. The owner's ask: on Progress, "be able to expand some particular chart/table etc."
-Nothing was built. The page was read in the code and measured in a headless browser on the running app (reads only,
+Built the same day; what differs is in §8. The page was read in the code and measured in a headless browser on the running app (reads only,
 Подробно open) at 1440 × 900, 1920 × 1080 and 390 × 844; the products and the platform were read on the vendors' own
 pages the same day.
 
@@ -205,6 +205,22 @@ Each has a default that will be taken unless changed.
   that applies to a readout that follows the pointer was not settled here.
 - No prototype was made: that a taller drawing reads better is inferred from the measurements, and §4.3's widths are
   computed.
+
+## 8. As built, 2026-12-26
+
+The rules are PRG-card-large, PRG-card-address, PRG-card-every, PRG-chart-keys, PRG-load-table and PRG-burnup-now in
+[`specs/progress.md`](specs/progress.md). Against §4 and §6:
+
+- F1 to F6 went first, then every card under Подробно, not only the first two tiers of §4.4: the owner asked for the
+  button on the others too. The streak's cells and the courses' bars grow; the chances and the good hours open at a
+  reading width in larger letters.
+- The table stands under the drawing at every width, not beside it from 1100 px: one layout, and at 900 px of height its
+  first rows are in sight anyway.
+- Closing a card that was opened by its button goes back over its entry in the history, instead of replacing it:
+  replaced, each card opened and closed would leave a Back that does nothing. Opened from a link, it is replaced.
+- The focus goes to × on opening, not to the chart, whose readout would cover the drawing. In the chart the first Esc
+  puts the readout away and the next closes the card.
+- Not done: turning a course off from the legend, and the phone's wide tables, which still scroll sideways.
 
 [grafana-panel]: https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/panel-overview/
 [grafana-dash]: https://grafana.com/docs/grafana/latest/dashboards/use-dashboards/

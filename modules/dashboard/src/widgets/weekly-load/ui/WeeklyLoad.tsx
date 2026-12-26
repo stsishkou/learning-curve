@@ -1,16 +1,25 @@
-import { fmtCapacity, fmtHours, fmtShort } from '@lc/i18n/format'
+import { fmtCapacity, fmtHours, fmtNumber, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, weekBudget, weekFigures, type Plan, type PlanCalendar } from '@lc/plan-domain'
 import type { PlanStats } from '@lc/plan-domain/insights'
 import { calendarColor, Dot, Hint } from '@lc/ui'
 import { useRef } from 'react'
 
-import { CHART_FOCUS, niceTicks, useQuiet, useStops, useWidth } from '../../../shared/lib'
-import { Card, ChartTip, DATA_TABLE, HOVER_FILL, LegendKey, TableUnder, type Tip, BAND_FILL } from '../../../shared/ui'
+import { CHART_FOCUS, niceTicks, useQuiet, tickCount, useCardView, useSize, useStops } from '../../../shared/lib'
+import {
+  Card,
+  ChartTip,
+  DATA_TABLE,
+  HOVER_FILL,
+  LegendKey,
+  TableUnder,
+  type Tip,
+  BAND_FILL,
+  PLOT_LARGE,
+} from '../../../shared/ui'
 
-const HEIGHT = 240
 const PAD = { above: 16, right: 16, bottom: 26, left: 40 }
-const MAX_BAR = 24
+const MAX_BAR = { page: 24, large: 44 }
 /** Surface-colored gap between the segments of one bar, px */
 const GAP = 2
 
@@ -26,7 +35,7 @@ interface Props {
   onReschedule?: ((monday: number) => void) | undefined
 }
 
-/** How many weeks over the budget are named under the chart; the rest are counted */
+/** How many weeks over the budget are named under the chart on the page; the rest are counted */
 const NAMED = 6
 
 const span = (monday: number) => `${fmtShort(monday)} – ${fmtShort(monday + 6 * DAY)}`
@@ -63,7 +72,8 @@ const hoursOf = (byCalendar: Record<string, number>, ids: string[]) =>
 export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: Props) {
   const quiet = useQuiet()
   const box = useRef<HTMLDivElement>(null)
-  const width = useWidth(box)
+  const { width, height } = useSize(box)
+  const { large } = useCardView()
   const { weeks } = stats
   const running = weeks.findIndex((week) => now !== null && now >= week.monday && now < week.monday + 7 * DAY)
   const { stop: hover, setStop: setHover, keys } = useStops(weeks.length, Math.max(0, running))
@@ -74,12 +84,12 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
     byLabel,
   )
 
-  const ticks = niceTicks(Math.max(budget, ...weeks.map((w) => w.planned)))
-  const peak = ticks.at(-1) ?? 1
   const plotW = Math.max(0, width - PAD.left - PAD.right)
-  const plotH = HEIGHT - PAD.above - PAD.bottom
+  const plotH = Math.max(0, height - PAD.above - PAD.bottom)
+  const ticks = niceTicks(Math.max(budget, ...weeks.map((w) => w.planned)), tickCount(plotH))
+  const peak = ticks.at(-1) ?? 1
   const band = weeks.length ? plotW / weeks.length : 0
-  const bar = Math.min(MAX_BAR, Math.max(2, band - 6))
+  const bar = Math.min(large ? MAX_BAR.large : MAX_BAR.page, Math.max(2, band - 6))
   const y = (hours: number) => PAD.above + plotH - (hours / peak) * plotH
   const center = (i: number) => PAD.left + band * (i + 0.5)
   const every = Math.max(1, Math.ceil(weeks.length / Math.max(1, Math.floor(plotW / 64))))
@@ -93,6 +103,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
     (week) => week.planned > weekBudget(plan, week.monday) && (now === null || week.monday + 7 * DAY > now),
   )
 
+  const named = large ? over.length : NAMED
   const overText = (week: { monday: number; planned: number }) => {
     const { capacity, reasons } = weekFigures(plan, week.monday)
     return `${span(week.monday)} · ${m.dash_over_week({ hours: fmtHours(week.planned), capacity: fmtCapacity(capacity, reasons) })}`
@@ -121,6 +132,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
 
   return (
     <Card
+      name="load"
       title={m.dash_weekly()}
       hint={`${m.dash_weekly_hint({ hours: fmtHours(budget) })}${byLabel ? ` ${m.dash_first_label()}` : ''}`}
       help={<Hint title={m.help_weekly_title()} text={m.help_weekly()} />}
@@ -132,11 +144,11 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
         </span>
       }
     >
-      <div ref={box} className="relative" style={{ height: HEIGHT }}>
+      <div ref={box} className={`relative ${large ? PLOT_LARGE : 'h-[240px]'}`}>
         {width > 0 && (
           <svg
             width={width}
-            height={HEIGHT}
+            height={height}
             role="img"
             aria-label={m.dash_weekly()}
             className={`block ${CHART_FOCUS}`}
@@ -151,7 +163,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
                   textAnchor="end"
                   className="fill-muted text-[0.75rem] tabular-nums"
                 >
-                  {tick}
+                  {fmtNumber(tick, 2)}
                 </text>
               </g>
             ))}
@@ -171,23 +183,23 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
                     const bottom = y(from)
                     from += hours
                     const last = index === segments.length - 1
-                    const height = Math.max(1, bottom - y(from) - (last ? 0 : GAP))
+                    const rise = Math.max(1, bottom - y(from) - (last ? 0 : GAP))
                     const left = center(i) - bar / 2
-                    const r = last ? Math.min(4, height, bar / 2) : 0
+                    const r = last ? Math.min(4, rise, bar / 2) : 0
                     return (
                       <path
                         key={c.key}
                         className="fill-cal"
                         style={calendarColor(c.color)}
                         // Rounded at the data end only; the baseline side stays square.
-                        d={`M${left},${bottom}V${bottom - height + r}q0,${-r} ${r},${-r}h${bar - 2 * r}q${r},0 ${r},${r}V${bottom}Z`}
+                        d={`M${left},${bottom}V${bottom - rise + r}q0,${-r} ${r},${-r}h${bar - 2 * r}q${r},0 ${r},${r}V${bottom}Z`}
                       />
                     )
                   })}
                   {i % every === 0 && (
                     <text
                       x={center(i)}
-                      y={HEIGHT - 6}
+                      y={height - 6}
                       textAnchor="middle"
                       className={`text-[0.75rem] ${current ? 'fill-ink font-semibold' : 'fill-muted'}`}
                     >
@@ -219,7 +231,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
       {over.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[0.8125rem]">
           <span className={quiet ? 'text-muted' : 'text-today-ink'}>{m.dash_over_weeks()}</span>
-          {over.slice(0, NAMED).map((week) =>
+          {over.slice(0, named).map((week) =>
             onReschedule ? (
               <button
                 key={week.monday}
@@ -237,7 +249,7 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
               </span>
             ),
           )}
-          {over.length > NAMED && <span className="text-muted">{m.and_more({ count: over.length - NAMED })}</span>}
+          {over.length > named && <span className="text-muted">{m.and_more({ count: over.length - named })}</span>}
         </div>
       )}
       <TableUnder title={m.dash_weekly_table()}>
@@ -276,7 +288,10 @@ export function WeeklyLoad({ plan, stats, now, byLabel = false, onReschedule }: 
                     aria-current={i === running ? 'date' : undefined}
                     className="border-b border-line-soft last:border-b-0 aria-[current]:bg-surface-2 aria-[current]:font-semibold"
                   >
-                    <th scope="row" className="py-1.5 pr-3 text-left font-[inherit] whitespace-nowrap">
+                    <th
+                      scope="row"
+                      className={`py-1.5 pr-3 text-left whitespace-nowrap ${i === running ? 'font-semibold' : 'font-normal'}`}
+                    >
                       {span(week.monday)}
                     </th>
                     {calendars.map((c) => {

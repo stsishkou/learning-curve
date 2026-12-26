@@ -12,11 +12,10 @@ import {
 import { calendarColor, Dot, Hint } from '@lc/ui'
 import { useRef, type PointerEvent } from 'react'
 
-import { CHART_FOCUS, logDomain, logScale, ratioTicks, useStops, useWidth } from '../../../shared/lib'
-import { Card, ChartTip, LegendKey, type Tip, DATA_TABLE, TableUnder } from '../../../shared/ui'
+import { CHART_FOCUS, logDomain, logScale, ratioTicks, useCardView, useSize, useStops } from '../../../shared/lib'
+import { Card, ChartTip, LegendKey, type Tip, DATA_TABLE, PLOT_LARGE, TableUnder } from '../../../shared/ui'
 import { countTicks } from '../model/trend'
 
-const HEIGHT = 150
 // The right padding holds the label at the end of the line.
 const PAD = { above: 10, right: 46, bottom: 22, left: 40 }
 const BAND = 'color-mix(in oklab, var(--ink) 14%, transparent)'
@@ -55,17 +54,19 @@ interface PanelProps {
   hi: number
   /** The last session number on every panel's axis */
   last: number
+  /** The class that gives the drawing its height */
+  plot: string
 }
 
-function TrendPanel({ panel, lo, hi, last }: PanelProps) {
+function TrendPanel({ panel, lo, hi, last, plot }: PanelProps) {
   const box = useRef<HTMLDivElement>(null)
-  const width = useWidth(box)
+  const { width, height } = useSize(box)
   const { calendar, logged, points } = panel
   const { stop, setStop, keys } = useStops(points.length, points.length - 1)
   const hover = stop === null ? null : (points[stop] ?? null)
   const plotW = Math.max(0, width - PAD.left - PAD.right)
   const x = (count: number) => PAD.left + ((count - MIN_LOGGED) / (last - MIN_LOGGED)) * plotW
-  const y = logScale(lo, hi, HEIGHT - PAD.bottom, PAD.above)
+  const y = logScale(lo, hi, height - PAD.bottom, PAD.above)
   const line = (pick: (point: TypicalAt) => number, list = points) =>
     list.map((point, i) => `${i ? 'L' : 'M'}${x(point.count).toFixed(1)},${y(pick(point)).toFixed(1)}`).join('')
   const end = points.at(-1)
@@ -96,7 +97,7 @@ function TrendPanel({ panel, lo, hi, last }: PanelProps) {
         </span>
         <span className="block text-[0.75rem] text-muted tabular-nums">{text}</span>
       </div>
-      <div ref={box} className="relative mt-1.5" style={{ height: HEIGHT }}>
+      <div ref={box} className={`relative mt-1.5 ${plot}`}>
         {!end ? (
           <p className="grid h-full place-items-center rounded-xl border border-dashed border-line px-4 text-center text-[0.78125rem] text-muted">
             {m.dash_trend_wait({ min: MIN_LOGGED, left: MIN_LOGGED - logged })}
@@ -106,7 +107,7 @@ function TrendPanel({ panel, lo, hi, last }: PanelProps) {
             // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the keys walk the readout along the line, as the pointer does
             <svg
               width={width}
-              height={HEIGHT}
+              height={height}
               role="img"
               aria-label={`${calendar.name}: ${text}`}
               className={`block touch-pan-y ${CHART_FOCUS}`}
@@ -138,7 +139,7 @@ function TrendPanel({ panel, lo, hi, last }: PanelProps) {
                 <text
                   key={count}
                   x={x(count)}
-                  y={HEIGHT - 6}
+                  y={height - 6}
                   textAnchor="middle"
                   className="fill-muted text-[0.75rem] tabular-nums"
                 >
@@ -172,7 +173,7 @@ function TrendPanel({ panel, lo, hi, last }: PanelProps) {
                   x1={x(hover.count)}
                   x2={x(hover.count)}
                   y1={PAD.above}
-                  y2={HEIGHT - PAD.bottom}
+                  y2={height - PAD.bottom}
                   stroke="var(--line)"
                 />
               )}
@@ -210,13 +211,17 @@ function TrendPanel({ panel, lo, hi, last }: PanelProps) {
  * one small panel per course, all on the same axes, so a band that narrows and a line that drifts from ×1 compare.
  */
 export function BiasTrend({ plan }: { plan: Plan }) {
+  const { large } = useCardView()
   const panels = panelsOf(plan)
+  const tall = panels.length > 1 ? 'h-[max(200px,32dvh)]' : PLOT_LARGE
+  const plot = large ? tall : 'h-[150px]'
   const typicals = panels.flatMap((panel) => panel.points.map((point) => point.typical))
   const { lo, hi } = logDomain(typicals.flatMap((typical) => [typical.low, typical.high]))
   const last = Math.max(MIN_LOGGED + 1, ...panels.map((panel) => panel.points.at(-1)?.count ?? 0))
 
   return (
     <Card
+      name="trend"
       title={m.dash_trend_title()}
       hint={m.dash_trend_hint()}
       help={<Hint title={m.help_trend_title()} text={m.help_trend()} />}
@@ -237,7 +242,7 @@ export function BiasTrend({ plan }: { plan: Plan }) {
           {/* One course has the card to itself: half of it would stand empty. */}
           <div className={`grid gap-x-6 gap-y-4 ${panels.length > 1 ? 'md:grid-cols-2' : ''}`}>
             {panels.map((panel) => (
-              <TrendPanel key={panel.calendar.id} panel={panel} lo={lo} hi={hi} last={last} />
+              <TrendPanel key={panel.calendar.id} panel={panel} lo={lo} hi={hi} last={last} plot={plot} />
             ))}
           </div>
           <p className="mt-2 text-[0.75rem] text-muted">{m.dash_trend_axis()}</p>

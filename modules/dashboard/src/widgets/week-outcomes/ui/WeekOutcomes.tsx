@@ -1,17 +1,25 @@
-import { fmtHours, fmtShort } from '@lc/i18n/format'
+import { fmtHours, fmtNumber, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY, weekFigures, weekOutcomes, type Plan, type WeekOutcome } from '@lc/plan-domain'
 import { Button } from '@lc/ui'
 import { useMemo, useRef } from 'react'
 
-import { CHART_FOCUS, niceTicks, useStops, useWidth } from '../../../shared/lib'
-import { Card, ChartTip, LegendKey, type Tip, DATA_TABLE, TableUnder, BAND_FILL, CARD_ID } from '../../../shared/ui'
+import { CHART_FOCUS, niceTicks, tickCount, useCardView, useSize, useStops } from '../../../shared/lib'
+import {
+  Card,
+  ChartTip,
+  LegendKey,
+  type Tip,
+  DATA_TABLE,
+  TableUnder,
+  BAND_FILL,
+  CARD_ID,
+  PLOT_LARGE,
+} from '../../../shared/ui'
 
-const HEIGHT = 220
 const PAD = { above: 16, right: 16, bottom: 26, left: 40 }
-const MAX_BAR = 12
-/** The widest a week's band gets, px */
-const MAX_BAND = 96
+/** The widest a bar and a week's band get, px */
+const WIDEST = { page: { bar: 12, band: 96 }, large: { bar: 32, band: 200 } }
 /** Surface-colored gap between the bars of one week, px */
 const GAP = 2
 
@@ -71,17 +79,19 @@ function Outcomes({
   onReview: Props['onReview']
 }) {
   const box = useRef<HTMLDivElement>(null)
-  const width = useWidth(box)
+  const { width, height } = useSize(box)
+  const { large } = useCardView()
   // The weeks end with the running one.
   const { stop: hover, setStop: setHover, keys } = useStops(weeks.length, weeks.length - 1)
 
-  const ticks = niceTicks(Math.max(1, ...weeks.map((w) => Math.max(w.planned, w.spent))))
-  const peak = ticks.at(-1) ?? 1
+  const widest = large ? WIDEST.large : WIDEST.page
   const plotW = Math.max(0, width - PAD.left - PAD.right)
-  const plotH = HEIGHT - PAD.above - PAD.bottom
+  const plotH = Math.max(0, height - PAD.above - PAD.bottom)
+  const ticks = niceTicks(Math.max(1, ...weeks.map((w) => Math.max(w.planned, w.spent))), tickCount(plotH))
+  const peak = ticks.at(-1) ?? 1
   // A plan of a few weeks keeps its bars together at the start of the axis instead of spreading them over it.
-  const band = Math.min(plotW / weeks.length, MAX_BAND)
-  const bar = Math.max(2, Math.min(MAX_BAR, (band - 8 - 2 * GAP) / 3))
+  const band = Math.min(plotW / weeks.length, widest.band)
+  const bar = Math.max(2, Math.min(widest.bar, (band - 8 - 2 * GAP) / 3))
   const group = 3 * bar + 2 * GAP
   const y = (hours: number) => PAD.above + plotH - (hours / peak) * plotH
   const center = (i: number) => PAD.left + band * (i + 0.5)
@@ -106,6 +116,7 @@ function Outcomes({
   return (
     <Card
       id={CARD_ID.weeks}
+      name="weeks"
       title={m.dash_outcomes()}
       hint={m.dash_outcomes_hint()}
       aside={
@@ -116,11 +127,11 @@ function Outcomes({
         </span>
       }
     >
-      <div ref={box} className="relative" style={{ height: HEIGHT }}>
+      <div ref={box} className={`relative ${large ? PLOT_LARGE : 'h-[220px]'}`}>
         {width > 0 && (
           <svg
             width={width}
-            height={HEIGHT}
+            height={height}
             role="img"
             aria-label={m.dash_outcomes()}
             className={`block ${CHART_FOCUS}`}
@@ -135,7 +146,7 @@ function Outcomes({
                   textAnchor="end"
                   className="fill-muted text-[0.75rem] tabular-nums"
                 >
-                  {tick}
+                  {fmtNumber(tick, 2)}
                 </text>
               </g>
             ))}
@@ -150,22 +161,22 @@ function Outcomes({
                     const hours = week[s.key]
                     if (!hours) return null
                     const bottom = y(0)
-                    const height = Math.max(1, bottom - y(hours))
+                    const rise = Math.max(1, bottom - y(hours))
                     const left = center(i) - group / 2 + k * (bar + GAP)
-                    const r = Math.min(4, height, bar / 2)
+                    const r = Math.min(4, rise, bar / 2)
                     return (
                       <path
                         key={s.key}
                         style={{ fill: s.color }}
                         // Rounded at the data end only; the baseline side stays square.
-                        d={`M${left},${bottom}V${bottom - height + r}q0,${-r} ${r},${-r}h${bar - 2 * r}q${r},0 ${r},${r}V${bottom}Z`}
+                        d={`M${left},${bottom}V${bottom - rise + r}q0,${-r} ${r},${-r}h${bar - 2 * r}q${r},0 ${r},${r}V${bottom}Z`}
                       />
                     )
                   })}
                   {i % every === 0 && (
                     <text
                       x={center(i)}
-                      y={HEIGHT - 6}
+                      y={height - 6}
                       textAnchor="middle"
                       className={`text-[0.75rem] ${current ? 'fill-ink font-semibold' : 'fill-muted'}`}
                     >

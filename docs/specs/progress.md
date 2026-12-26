@@ -68,6 +68,23 @@ where you study in `docs/specs/session-loop.md`, and what red means in `docs/spe
   stands over both lines.
   Pin: `modules/dashboard/src/widgets/burn-up/ui/BurnUp.stories.tsx` "export const LinesMeetAtNow"
 
+## A card opened large
+
+- **PRG-card-large** (holds) A card opens from the button in its corner in a dialog across the
+  window: the same card, its drawing over half the window tall where its height is free, and its table open under it.
+  Closing it puts the focus back on that button. On the page the button is named after its card, since **Развернуть**
+  alone is the page's own.
+  Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const ACardOpensLarge"
+  Why: the owner, 2026-12-26: to expand one particular chart or table. `docs/chart-expand-research.md`: a chart on the
+  page has the width and lacks the height.
+- **PRG-card-address** (holds) The open card is in the address (`?card=load`), so a link opens it and Back closes it; a
+  name that is no card, or of a card that is not on the page, opens nothing.
+  Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const ACardOpensFromTheAddress"
+- **PRG-card-every** (holds) Every card under **Подробно** opens large; the tiles do not, as each leads to its card. The
+  chances and the good hours, which are a few sentences, open at a reading width in larger letters.
+  Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const EveryCardOpensLarge"
+  Why: the owner, 2026-12-26: "better to have an expandable icon on more panels".
+
 ## On a phone
 
 - **PRG-forecast-phone** (holds) Where the forecast table has less than 560 px, it shows Курс, По плану and Прогноз

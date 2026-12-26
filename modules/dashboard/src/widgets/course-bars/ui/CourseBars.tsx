@@ -11,7 +11,7 @@ import {
 } from '@lc/plan-domain'
 import { calendarColor, Dot, Tag } from '@lc/ui'
 
-import { useQuiet } from '../../../shared/lib'
+import { useCardView, useQuiet } from '../../../shared/lib'
 import { Card, CARD_ID, HOVER_FILL } from '../../../shared/ui'
 
 interface Props {
@@ -33,6 +33,7 @@ export function CourseBars({ plan, now, byLabel = false }: Props) {
   return (
     <Card
       id={CARD_ID.courses}
+      name="courses"
       title={m.dash_courses()}
       hint={grouped && countsTwice(groups) ? m.dash_counts_twice() : undefined}
     >
@@ -79,10 +80,11 @@ function CourseRow({
   missed: { missed: number; skipped: number } | undefined
 }) {
   const quiet = useQuiet()
+  const { large } = useCardView()
   const share = c.hours ? c.doneHours / c.hours : 0
   return (
     <li
-      className={`group -mx-2 rounded-lg px-2 py-1.5 transition-colors duration-100 ${HOVER_FILL}`}
+      className={`group -mx-2 rounded-lg px-2 ${large ? 'py-3' : 'py-1.5'} transition-colors duration-100 ${HOVER_FILL}`}
       style={calendarColor(c.calendar.color)}
     >
       <div className="flex items-baseline gap-2 text-[0.84375rem]">
@@ -93,7 +95,7 @@ function CourseRow({
         </span>
       </div>
       <div
-        className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2 transition-colors duration-100 group-hover:bg-line"
+        className={`mt-1.5 overflow-hidden rounded-full bg-surface-2 transition-colors duration-100 group-hover:bg-line ${large ? 'h-5' : 'h-2'}`}
         role="progressbar"
         aria-label={c.calendar.name}
         aria-valuemin={0}

@@ -270,6 +270,7 @@ export function PaceForecast({ plan, now, onFillTimes, onReschedule }: Props) {
   return (
     <Card
       id={CARD_ID.forecast}
+      name="forecast"
       title={m.dash_forecast_title()}
       hint={m.dash_forecast_hint()}
       help={

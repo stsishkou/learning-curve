@@ -5,6 +5,7 @@ import { studyStreak, weekStreak, type StreakWeek, type StudyDay, type WeekStrea
 import { Flame, Hint } from '@lc/ui'
 import { useState } from 'react'
 
+import { useCardView } from '../../../shared/lib'
 import { Card, LegendKey, CARD_ID } from '../../../shared/ui'
 
 interface Props {
@@ -95,6 +96,7 @@ function Spare({ spare }: { spare: WeekStreak['spare'] }) {
  * it. A run that ended reads as 0 beside the best, in ink: nothing points at the break.
  */
 export function StudyStreak({ plan, now, onPauseWeek }: Props) {
+  const { large } = useCardView()
   const [error, setError] = useState<string | null>(null)
   async function pause(paused: boolean) {
     if (!onPauseWeek || now === null) return
@@ -114,6 +116,7 @@ export function StudyStreak({ plan, now, onPauseWeek }: Props) {
   return (
     <Card
       id={CARD_ID.streak}
+      name="streak"
       title={m.dash_streak()}
       hint={m.dash_streak_hint()}
       help={<Hint title={m.help_streak_title()} text={m.help_streak()} />}
@@ -174,7 +177,10 @@ export function StudyStreak({ plan, now, onPauseWeek }: Props) {
           {weeks.map((week, i) => {
             const mark = byMonday.get(week.monday)
             return (
-              <div key={week.monday} className="grid max-w-[26px] min-w-5 flex-1 gap-[3px]">
+              <div
+                key={week.monday}
+                className={`grid min-w-5 flex-1 gap-[3px] ${large ? 'max-w-[min(72px,7.5dvh)]' : 'max-w-[26px]'}`}
+              >
                 {/* The month is named over the week it starts in. */}
                 <span className="h-[15px] text-[0.75rem]/[15px] whitespace-nowrap text-muted" aria-hidden>
                   {i === 0 || new Date(week.monday).getUTCMonth() !== new Date(week.monday - 7 * DAY).getUTCMonth()

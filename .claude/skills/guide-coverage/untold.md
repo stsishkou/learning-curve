@@ -178,6 +178,12 @@ Features built after the guide's pinned commit that no chapter tells.
   adds modifier clicks and a `Shift` box that live beside drag-to-create, a group drag clamped to the drawn hours,
   a bar that lays over the calendars line without changing its height, and an always-present live region. Visual:
   the stories of `Planner/Page/SelectionBar` and the group stories of `Planner/Widgets/WeekGrid`.
+- **One chart across the window** (area: Dashboard)
+  Source: `docs/chart-expand-research.md`, `docs/specs/progress.md` (PRG-card-large to PRG-card-every); 26 Dec 2026.
+  Chapter `dashboard-module` tells `useWidth` and charts of a fixed height; now `useSize` measures both, one context
+  (`CardViewProvider`) makes the same widget large in a dialog, the address names it, and `useStops` gives every chart
+  the arrows. Visual: the stories `ACardOpensLarge` of `Dashboard/Page/DashboardPage` and `ReadWithTheArrows` of
+  `Dashboard/Widgets/WeeklyLoad`.
 - **A streak of weeks, a course's finish and the day's close** (area: Dashboard)
   Source: `docs/superpowers/specs/2026-12-14-v2-rewards-design.md`, `docs/specs/rewards.md`; commits `8af4b98`
   (`weekStreak` and `weeks` in the focus progress), `9b766f5` (`dayClose`, `courseFinishes`), `03cfa39` (the Progress

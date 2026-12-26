@@ -1,12 +1,12 @@
-import { fmtHours, fmtShort } from '@lc/i18n/format'
+import { fmtHours, fmtNumber, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
 import { DAY } from '@lc/plan-domain'
 import type { FinishRange, PaceBasis, PlanStats, WeekShare } from '@lc/plan-domain/insights'
 import { Hint } from '@lc/ui'
-import { useRef, type PointerEvent } from 'react'
+import { useRef, type PointerEvent, type ReactNode } from 'react'
 
-import { CHART_FOCUS, niceTicks, tickCount, useSize, useStops, weekShareText } from '../../../shared/lib'
-import { Card, ChartTip, LegendKey, type Tip, CARD_ID } from '../../../shared/ui'
+import { CHART_FOCUS, niceTicks, tickCount, useCardView, useSize, useStops, weekShareText } from '../../../shared/lib'
+import { Card, ChartTip, LegendKey, TableUnder, type Tip, CARD_ID, PLOT_LARGE } from '../../../shared/ui'
 
 const PAD = { above: 20, right: 16, bottom: 26, left: 40 }
 const WEEK = 7 * DAY
@@ -25,6 +25,8 @@ interface Props {
   basis?: PaceBasis | undefined
   /** The share of its plan a week ahead gets done on the dashed line (`paceForecast`): its legend names it once it is the worked weeks' */
   week?: WeekShare | undefined
+  /** The same totals as a table, shown under the chart where the card is large: on the page they are a card of their own */
+  table?: ReactNode
 }
 
 const FORECAST_LABEL: Record<PaceBasis, () => string> = {
@@ -40,7 +42,16 @@ function forecastLabel(basis: PaceBasis, share: string | null): string {
 }
 
 /** Hours over time, added up: the plan as a line to the total, and what is done so far climbing toward it. */
-export function BurnUp({ stats, now, forecast = null, range = null, basis = 'course', week: forecastWeek }: Props) {
+export function BurnUp({
+  stats,
+  now,
+  forecast = null,
+  range = null,
+  basis = 'course',
+  week: forecastWeek,
+  table,
+}: Props) {
+  const { large } = useCardView()
   const box = useRef<HTMLDivElement>(null)
   const { width, height } = useSize(box)
   const { weeks } = stats
@@ -103,6 +114,7 @@ export function BurnUp({ stats, now, forecast = null, range = null, basis = 'cou
   return (
     <Card
       id={CARD_ID.hours}
+      name="hours"
       className="flex flex-col"
       title={m.dash_burnup()}
       hint={m.dash_burnup_hint()}
@@ -119,7 +131,7 @@ export function BurnUp({ stats, now, forecast = null, range = null, basis = 'cou
       }
     >
       {/* Beside a taller card the drawing takes the row's height; it is out of the flow, so it never holds the row open. */}
-      <div ref={box} className="relative max-h-[560px] min-h-[260px] flex-1">
+      <div ref={box} className={`relative ${large ? PLOT_LARGE : 'max-h-[560px] min-h-[260px] flex-1'}`}>
         {width > 0 && (
           <svg
             width={width}
@@ -140,7 +152,7 @@ export function BurnUp({ stats, now, forecast = null, range = null, basis = 'cou
                   textAnchor="end"
                   className="fill-muted text-[0.75rem] tabular-nums"
                 >
-                  {tick}
+                  {fmtNumber(tick, 2)}
                 </text>
               </g>
             ))}
@@ -226,6 +238,7 @@ export function BurnUp({ stats, now, forecast = null, range = null, basis = 'cou
         )}
         <ChartTip tip={tip} width={width} />
       </div>
+      {large && table && <TableUnder title={m.dash_table()}>{table}</TableUnder>}
     </Card>
   )
 }

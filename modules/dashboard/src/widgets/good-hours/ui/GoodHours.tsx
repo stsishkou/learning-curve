@@ -68,7 +68,7 @@ export function GoodHours({ plan, now, onApply, onStudyTime }: Props) {
   const on = plan.meta.goodHours === true
   const { offer } = hours
   return (
-    <Card title={m.dash_good_title()} hint={m.dash_good_hint()}>
+    <Card name="good" title={m.dash_good_title()} hint={m.dash_good_hint()}>
       <div className="grid gap-1.5 text-[0.84375rem]" data-good-hours>
         {!enough && (
           <p className="text-muted" data-good-thin>

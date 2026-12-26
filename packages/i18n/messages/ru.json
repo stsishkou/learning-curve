@@ -1230,6 +1230,7 @@
   "dashboard": "Прогресс",
   "dash_until": "план до {date}",
   "dash_expand_hint": "Графики на всё окно: без верхней панели",
+  "dash_card_expand": "Развернуть: {title}",
   "dash_progress": "Выполнено",
   "dash_hours": "Часы",
   "dash_of": "из {total}",

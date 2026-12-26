@@ -56,7 +56,7 @@ export function FinishOdds({ plan, now, onReschedule, onCourses }: Props) {
   if (!first) return null
   const thin = odds.every((o) => o.percent === null)
   return (
-    <Card title={m.dash_odds_title()} hint={m.dash_odds_hint()}>
+    <Card name="odds" title={m.dash_odds_title()} hint={m.dash_odds_hint()}>
       <div data-odds>
         {thin && (
           <p className="text-[0.8125rem] text-muted" data-odds-thin>

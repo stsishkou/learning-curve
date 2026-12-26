@@ -13,9 +13,10 @@ import { planSummary } from '../../../shared/lib'
 import { CARD_ID } from '../../../shared/ui'
 import { DashboardPage } from './DashboardPage'
 
-/** Keeps `expanded` the way the app keeps it in the URL. */
+/** Keeps `expanded` and the open card the way the app keeps them in the URL. */
 function Host(props: ComponentProps<typeof DashboardPage>) {
   const [expanded, setExpanded] = useState(props.expanded ?? false)
+  const [card, setCard] = useState(props.card)
   return (
     <DashboardPage
       {...props}
@@ -24,6 +25,8 @@ function Host(props: ComponentProps<typeof DashboardPage>) {
         props.onExpandedChange?.(next)
         setExpanded(next)
       }}
+      card={card}
+      onCardChange={(next) => setCard(next ?? undefined)}
     />
   )
 }
@@ -233,6 +236,54 @@ export const CardsPairUpOnAWideWindow: Story = {
     const padding =
       Number.parseFloat(getComputedStyle(page).paddingLeft) + Number.parseFloat(getComputedStyle(page).paddingRight)
     await expect(tiles?.getBoundingClientRect().width).toBeCloseTo(page.getBoundingClientRect().width - padding, 0)
+  },
+}
+
+const heightOf = (svg: HTMLElement) => svg.getBoundingClientRect().height
+
+/**
+ * A chart opens across the window from the button in its corner, drawn taller than on the page, with its table open
+ * under it; Esc closes it and the focus is back on the button (PRG-card-large).
+ */
+export const ACardOpensLarge: Story = {
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement)
+    const small = heightOf(await page.findByRole('img', { name: m.dash_weekly() }))
+    const open = page.getByRole('button', { name: m.dash_card_expand({ title: m.dash_weekly() }) })
+    await userEvent.click(open)
+    const dialog = within(await page.findByRole('dialog', { name: m.dash_weekly() }))
+    const large = await dialog.findByRole('img', { name: m.dash_weekly() })
+    await waitFor(() => expect(heightOf(large)).toBeGreaterThan(small))
+    // It fades in.
+    await waitFor(() => expect(dialog.getByRole('table')).toBeVisible())
+    // The first Esc puts the readout of the chart away, the next one closes the card.
+    large.focus()
+    await userEvent.keyboard('{Escape}')
+    await expect(dialog.getByRole('table')).toBeVisible()
+    await userEvent.click(dialog.getByRole('button', { name: m.close() }))
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(open).toHaveFocus())
+  },
+}
+
+/** Every card under Подробно has the button; the tiles lead to the cards instead (PRG-card-every). */
+export const EveryCardOpensLarge: Story = {
+  args: { knowledge: knowledgeMap(fixturePlan, [], fixtureNow) },
+  play: async ({ canvasElement }) => {
+    const titles = await within(canvasElement).findAllByRole('heading', { level: 3 })
+    const missing = titles.filter((title) => !title.closest('section')?.querySelector('[data-card]'))
+    await expect(missing.map((title) => title.textContent)).toEqual([])
+    await expect(titles.length).toBeGreaterThan(8)
+  },
+}
+
+/** The address can name the card, and a table that is folded on the page is open in it (PRG-card-address). */
+export const ACardOpensFromTheAddress: Story = {
+  args: { card: 'table' },
+  beforeEach: detailIs(false),
+  play: async ({ canvasElement }) => {
+    const dialog = await within(canvasElement).findByRole('dialog', { name: m.dash_table() })
+    await waitFor(() => expect(within(dialog).getByRole('table')).toBeVisible())
   },
 }
 

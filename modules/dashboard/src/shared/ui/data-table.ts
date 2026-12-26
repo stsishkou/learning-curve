@@ -23,3 +23,6 @@ export const CARD_ID = {
   forecast: 'dash-forecast',
   courses: 'dash-courses',
 } as const
+
+/** The height of a drawing in a card opened large: over half the window, so its table shows under it */
+export const PLOT_LARGE = 'h-[max(240px,55dvh)]'

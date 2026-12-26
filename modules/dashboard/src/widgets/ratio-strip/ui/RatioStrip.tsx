@@ -176,6 +176,7 @@ export function RatioStrip({ plan }: { plan: Plan }) {
 
   return (
     <Card
+      name="sessions"
       title={m.dash_strip_title()}
       hint={m.dash_strip_hint()}
       help={<Hint title={m.help_strip_title()} text={m.help_strip()} />}
