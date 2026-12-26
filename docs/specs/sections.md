@@ -45,12 +45,19 @@ stopwatch in `docs/specs/session-loop.md`, the cards of Progress in `docs/specs/
 - **SEC-day-late-shown** (holds) The new hours are shown before they are stored, as one step of history. Undo stands only
   while that step is the last, and goes back through the history, so a repeat returns to its series.
   Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const ALateStartMovesTheRest: Story"
+- **SEC-list-scrolls** (holds) From 1024 px the list beside the stopwatch ends at the bottom of the window, or of the
+  stopwatch's card where that is lower, and scrolls in its own card: a long day never makes the page scroll.
+  Pin: `modules/planner/src/pages/focus/ui/FocusPage.stories.tsx` "export const ALongDayScrollsInItsCard"
+  Why: the owner, 2026-12-26: the main scroll of Today and Courses is redundant.
 
 ## Courses
 
 - **SEC-courses-here** (holds) Under the timeline stand the cushion and the course queue, and above it New course and
   Courses and labels, whose dialogs open on this page. While a draft stands over the plan the two buttons wait.
   Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const TheCoursesAreSetUpHere: Story"
+- **SEC-courses-end** (holds) The Courses page ends at its last card; room under it is kept only while the bar of a
+  draft, or of what was just applied, floats over the page. The logbook stands under the cushion, beside the queue.
+  Pin: `modules/planner/src/pages/timeline/ui/TimelinePage.stories.tsx` "export const EndsAtItsLastCard"
 - **SEC-cushion-counts** (holds) The cushion of a course with a deadline ahead is how many more sessions of its usual
   length fit before the deadline day: in the study time, off the days set apart, clear of the plan and the person's
   calendars, within the day limit and the week's budget.

@@ -492,6 +492,25 @@ export const ExpandFillsTheWindow: Story = {
   },
 }
 
+/** A list of sessions longer than the window scrolls in its own card; the page beside it stays (SEC-list-scrolls). */
+export const ALongDayScrollsInItsCard: Story = {
+  globals: { viewport: { value: 'laptop1024', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const later = await within(canvasElement).findByRole('heading', { name: m.focus_later() })
+    const list = later.closest('aside')
+    if (!list) throw new Error('No list')
+    const text = later.nextElementSibling
+    if (!text) throw new Error('Nothing later')
+    // As a day of many sessions would.
+    for (let copy = 0; copy < 5; copy += 1) list.append(text.cloneNode(true))
+    const root = canvasElement.ownerDocument.documentElement
+    await waitFor(() => expect(list.scrollHeight).toBeGreaterThan(list.clientHeight))
+    const watch = stopwatchOf(canvasElement).getBoundingClientRect().bottom
+    await expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(Math.max(watch, window.innerHeight))
+    await expect(root.scrollHeight).toBeLessThanOrEqual(Math.max(watch + 17, window.innerHeight))
+  },
+}
+
 /** Full screen lays the page out as Expand does, across the whole screen; leaving it brings the page back. */
 export const FullScreen: Story = {
   beforeEach: withScreen,

@@ -84,7 +84,7 @@ export function CourseLife({ plan, onChange, onOpenNotes }: Props) {
         {logbook.length === 0 ? (
           <p className="text-[0.8125rem] text-muted">{m.logbook_empty()}</p>
         ) : (
-          <ul className="grid gap-2 lg:grid-cols-2">
+          <ul className="grid gap-2">
             {logbook.map((entry) => (
               <LogbookRow key={entry.calendar} plan={plan} entry={entry} onOpenNotes={onOpenNotes} />
             ))}

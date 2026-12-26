@@ -298,7 +298,7 @@ export function TimelinePage(props: Props) {
 
   return (
     <div
-      className={`grid grid-cols-[minmax(0,1fr)] gap-4 px-3 md:px-5 ${wide ? 'pt-3 pb-4' : `${PAGE_WIDTH} pt-3.5 pb-32 md:pt-5`}`}
+      className={`grid grid-cols-[minmax(0,1fr)] gap-4 px-3 md:px-5 ${wide ? 'pt-3 pb-4' : `${PAGE_WIDTH} pt-3.5 md:pt-5 ${dirty || applied !== null ? 'pb-32' : 'pb-10 lg:pb-4'}`}`}
     >
       {/* The app's bar names the page on screen. */}
       <h1 className="sr-only">{m.nav_courses()}</h1>
@@ -433,23 +433,26 @@ export function TimelinePage(props: Props) {
         </p>
       )}
 
-      {!wide && now !== null && (
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
-          <CushionCard
-            plan={plan}
-            now={now}
-            busy={around.blocks}
-            onReschedule={editable && rebalance && !dirty ? setMore : undefined}
-          />
-          {canEdit && (
-            <div className="min-w-0 rounded-2xl border border-line bg-surface p-4 *:mt-0! empty:hidden md:p-5">
+      {!wide && (
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
+          {now !== null && (
+            <CushionCard
+              plan={plan}
+              now={now}
+              busy={around.blocks}
+              onReschedule={editable && rebalance && !dirty ? setMore : undefined}
+            />
+          )}
+          {canEdit && now !== null && (
+            <div className="min-w-0 rounded-2xl border border-line bg-surface p-4 *:mt-0! empty:hidden md:p-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">
               <CourseQueue plan={plan} onChange={store} />
             </div>
           )}
+          <div className="min-w-0 lg:col-start-1">
+            <CourseLife plan={plan} onChange={canEdit ? store : undefined} onOpenNotes={props.onOpenNotes} />
+          </div>
         </div>
       )}
-
-      {!wide && <CourseLife plan={plan} onChange={canEdit ? store : undefined} onOpenNotes={props.onOpenNotes} />}
 
       {dirty ? (
         <DraftBar

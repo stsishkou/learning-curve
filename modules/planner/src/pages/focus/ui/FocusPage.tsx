@@ -388,7 +388,7 @@ export function FocusPage(props: Props) {
   const wide = expanded || fullscreen.on
   const toggleExpanded = onExpandedChange && (() => onExpandedChange(!expanded))
   const columns = useRef<HTMLDivElement>(null)
-  const fill = useFillHeight(columns, wide, { minWidth: 701, bottomGap: 16 })
+  const fill = useFillHeight(columns, true, { minWidth: wide ? 701 : 1024, bottomGap: 16 })
 
   useShortcuts({
     ...(toggleExpanded && { e: toggleExpanded }),
@@ -904,7 +904,7 @@ export function FocusPage(props: Props) {
 
   return (
     <div
-      className={`grid grid-cols-[minmax(0,1fr)] gap-4 px-3 md:px-5 ${wide ? 'pt-3 pb-4' : `${PAGE_WIDTH} pt-3.5 pb-10 md:pt-5 md:pb-12`}`}
+      className={`grid grid-cols-[minmax(0,1fr)] gap-4 px-3 md:px-5 ${wide ? 'pt-3 pb-4' : `${PAGE_WIDTH} pt-3.5 pb-10 md:pt-5 lg:pb-4`}`}
     >
       {/* The app's bar names the page on screen. */}
       <h1 className="sr-only">{m.nav_today()}</h1>
@@ -924,7 +924,11 @@ export function FocusPage(props: Props) {
         again?.stretch && behindCard('')
       )}
 
-      <div ref={columns} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_21.25rem]">
+      <div
+        ref={columns}
+        className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_21.25rem]"
+        style={fill === undefined ? undefined : { minHeight: fill }}
+      >
         <section
           className={`@container relative flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface px-5 ${wide ? 'pb-6' : 'pb-10 md:pb-14'} ${screenRow ? 'pt-3' : 'pt-14'}`}
           // The card is the screen's height, so the watch can take what is left of it; it grows if it must.
@@ -1267,48 +1271,51 @@ export function FocusPage(props: Props) {
           </div>
         </section>
 
-        <aside
-          className="min-w-0 overflow-y-auto rounded-2xl border border-line bg-surface p-4"
-          style={fill === undefined ? undefined : { maxHeight: fill }}
-        >
-          {now !== null && (
-            <DayCard
-              plan={plan}
-              now={now}
-              picked={session?.uid}
-              timed={watch.timed}
-              running={watch.running}
-              busy={busy}
-              onPick={pick}
-              onChange={canEdit ? press : undefined}
-              onTick={canEdit ? (uid) => setTicking([uid]) : undefined}
-              onLighten={canEdit ? lighten : undefined}
-              onEase={canEdit ? ease : undefined}
-              late={late}
-              lastStep={history?.steps[history.cursor - 1]?.at}
-              onMoveBack={onTravel && moveBack}
-            />
-          )}
-          {unmarked.length > 0 && (
-            <div data-unmarked>
-              <h2 className={LIST_TITLE}>{m.focus_unmarked()}</h2>
-              <ul className="mt-2 grid gap-1">{unmarked.map(row)}</ul>
-              {again && !again.stretch && behindCard('mt-2')}
-            </div>
-          )}
-          {listed.length > 0 && <h2 className={LIST_TITLE}>{m.focus_later()}</h2>}
-          <ul className="mt-2 grid gap-1">{listed.map(row)}</ul>
-          {!queue.length && <p className="mt-2 text-[0.84375rem] text-muted">{m.focus_empty()}</p>}
-          {canEdit && (
-            <UnfinishedList
-              plan={plan}
-              groups={waiting}
-              // Its stopwatch starts on the new sitting, which would drop the time held for another session.
-              disabled={busy || watch.timed !== null}
-              onContinue={continueNow}
-            />
-          )}
-        </aside>
+        {/* Out of the flow, so a long day scrolls in its card and never makes the page taller than the window. */}
+        <div className="min-w-0 lg:relative lg:self-stretch">
+          <aside
+            className="min-w-0 overflow-y-auto rounded-2xl border border-line bg-surface p-4 lg:absolute lg:inset-x-0 lg:top-0 lg:max-h-full"
+            style={wide && fill !== undefined ? { maxHeight: fill } : undefined}
+          >
+            {now !== null && (
+              <DayCard
+                plan={plan}
+                now={now}
+                picked={session?.uid}
+                timed={watch.timed}
+                running={watch.running}
+                busy={busy}
+                onPick={pick}
+                onChange={canEdit ? press : undefined}
+                onTick={canEdit ? (uid) => setTicking([uid]) : undefined}
+                onLighten={canEdit ? lighten : undefined}
+                onEase={canEdit ? ease : undefined}
+                late={late}
+                lastStep={history?.steps[history.cursor - 1]?.at}
+                onMoveBack={onTravel && moveBack}
+              />
+            )}
+            {unmarked.length > 0 && (
+              <div data-unmarked>
+                <h2 className={LIST_TITLE}>{m.focus_unmarked()}</h2>
+                <ul className="mt-2 grid gap-1">{unmarked.map(row)}</ul>
+                {again && !again.stretch && behindCard('mt-2')}
+              </div>
+            )}
+            {listed.length > 0 && <h2 className={LIST_TITLE}>{m.focus_later()}</h2>}
+            <ul className="mt-2 grid gap-1">{listed.map(row)}</ul>
+            {!queue.length && <p className="mt-2 text-[0.84375rem] text-muted">{m.focus_empty()}</p>}
+            {canEdit && (
+              <UnfinishedList
+                plan={plan}
+                groups={waiting}
+                // Its stopwatch starts on the new sitting, which would drop the time held for another session.
+                disabled={busy || watch.timed !== null}
+                onContinue={continueNow}
+              />
+            )}
+          </aside>
+        </div>
       </div>
       <LogDoneDialog
         plan={plan}

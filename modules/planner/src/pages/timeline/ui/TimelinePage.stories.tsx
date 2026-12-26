@@ -1038,6 +1038,23 @@ export const RedOnlyForNowLateAndMissed: Story = {
   },
 }
 
+/** The page ends at its last card: room for the bar over it is kept only while a draft has one (SEC-courses-end). */
+export const EndsAtItsLastCard: Story = {
+  globals: { viewport: { value: 'laptop1440', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const queue = await within(canvasElement).findByRole('region', { name: m.queue_title() })
+    const life = canvasElement.querySelector('[data-course-life]')
+    const page = within(canvasElement).getByRole('heading', { level: 1 }).parentElement
+    if (!life || !page) throw new Error('No cards')
+    const last = Math.max(life.getBoundingClientRect().bottom, queue.parentElement?.getBoundingClientRect().bottom ?? 0)
+    await expect(page.getBoundingClientRect().bottom - last).toBeLessThanOrEqual(20)
+    await select(canvasElement, LLM)
+    await laterWeek(canvasElement)
+    await findDraftBar(canvasElement)
+    await expect(getComputedStyle(page).paddingBottom).toBe('128px')
+  },
+}
+
 /**
  * Under the timeline: how many sessions each course with a deadline can still lose, and which course goes first. The
  * courses are added and set up from here too, until a draft stands over the plan.
