@@ -1,12 +1,12 @@
 import { fmtHours, fmtMonth, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { DAY, type Plan } from '@lc/plan-domain'
+import { DAY, type Plan, type PlanCalendar } from '@lc/plan-domain'
 import { SPENT_PERIODS, spentReport, type DaySpan, type SpentPeriod, type SpentReport } from '@lc/plan-domain/insights'
 import { calendarColor, ChevronLeft, ChevronRight, Dot, Download, Segmented } from '@lc/ui'
 import { useMemo } from 'react'
 
-import { useCardView, useQuiet } from '../../../shared/lib'
-import { Card, HOVER_FILL } from '../../../shared/ui'
+import { useCardView, useQuiet, type SessionSpan } from '../../../shared/lib'
+import { Card, HOVER_FILL, SessionsLink } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -19,6 +19,8 @@ interface Props {
   onBack: (back: number) => void
   /** Present when the host can open the done sessions without a time, to fill them in */
   onFillTimes?: (() => void) | undefined
+  /** Shows the sessions the hours were counted from */
+  onSessions?: ((span: SessionSpan) => void) | undefined
   /** Where the host serves every session as a file */
   logUrl?: string | undefined
 }
@@ -70,11 +72,28 @@ const STEP =
   'hit grid size-7 flex-none place-items-center rounded-lg text-muted transition-colors duration-100 hover:bg-surface-2 hover:text-ink disabled:pointer-events-none disabled:opacity-35'
 
 /** What the study of a period really took, against the period before, and which courses it went to. */
-export function SpentHours({ plan, now, period, back, onPeriod, onBack, onFillTimes, logUrl }: Props) {
+export function SpentHours({ plan, now, period, back, onPeriod, onBack, onFillTimes, onSessions, logUrl }: Props) {
   const quiet = useQuiet()
   const { large } = useCardView()
   const report = useMemo(() => (now === null ? null : spentReport(plan, now, period, back)), [plan, now, period, back])
   const before = report && now !== null ? beforeText(report, now, quiet) : null
+  const title = report && now !== null ? periodText(period, report, now) : ''
+  /** The count of the sessions of a course, or of all, that opens them */
+  const sessions = (count: number, calendar?: PlanCalendar) => {
+    const text = m.dash_spent_sessions({ count })
+    return (
+      <SessionsLink
+        label={[text, calendar?.name, title].filter(Boolean).join(', ')}
+        onOpen={
+          onSessions && report
+            ? () => onSessions({ title, from: report.from, to: report.to, calendar: calendar?.id, doneOnly: true })
+            : undefined
+        }
+      >
+        {text}
+      </SessionsLink>
+    )
+  }
   const most = report?.courses[0]?.spent ?? 0
   return (
     <Card
@@ -108,7 +127,7 @@ export function SpentHours({ plan, now, period, back, onPeriod, onBack, onFillTi
                 </button>
               )}
               <span className={period === 'all' ? 'ml-1.5' : ''} aria-live="polite">
-                {periodText(period, report, now)}
+                {title}
               </span>
               {period !== 'all' && (
                 <button
@@ -127,7 +146,7 @@ export function SpentHours({ plan, now, period, back, onPeriod, onBack, onFillTi
             </p>
             {report.sessions > 0 ? (
               <p className="mt-1 text-[0.8125rem] text-muted">
-                {m.dash_spent_sessions({ count: report.sessions })}
+                {sessions(report.sessions)}
                 {' · '}
                 {m.dash_spent_planned({ hours: fmtHours(report.planned) })}
               </p>
@@ -164,7 +183,7 @@ export function SpentHours({ plan, now, period, back, onPeriod, onBack, onFillTi
                     />
                   </div>
                   <div className="mt-1 text-[0.75rem] text-muted tabular-nums">
-                    {m.dash_spent_sessions({ count: course.sessions })}
+                    {sessions(course.sessions, course.calendar)}
                     {' · '}
                     {m.dash_spent_planned({ hours: fmtHours(course.planned) })}
                   </div>

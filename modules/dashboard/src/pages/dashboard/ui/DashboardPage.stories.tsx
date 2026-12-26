@@ -1,8 +1,8 @@
-import { fmtDay } from '@lc/i18n/format'
+import { fmtDay, fmtHours, fmtShort } from '@lc/i18n/format'
 import { m } from '@lc/i18n/messages'
-import { HOUR, parseLocal, shownPlan, toLocalString, type Plan, type PlanEvent } from '@lc/plan-domain'
+import { DAY, HOUR, mondayOf, parseLocal, shownPlan, toLocalString, type Plan, type PlanEvent } from '@lc/plan-domain'
 import { fixtureNow, fixturePlan } from '@lc/plan-domain/fixtures'
-import { studyHoursOffer } from '@lc/plan-domain/insights'
+import { spentReport, studyHoursOffer } from '@lc/plan-domain/insights'
 import { knowledgeMap } from '@lc/plan-domain/notes'
 import { asRead, changedInThisTheme, clearIconsOnly, fakeFullscreen, paintingStored } from '@lc/ui/testing'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -301,6 +301,41 @@ export const KeepsThePeriod: Story = {
     await userEvent.click(dialog.getByRole('button', { name: m.dash_spent_month() }))
     await expect(year).toHaveAttribute('aria-pressed', 'false')
     await expect(localStorage.getItem(PERIOD_KEY)).toBe('month')
+  },
+}
+
+/**
+ * The count beside the hours spent opens the sessions they were counted from, and a week of the table opens all of its
+ * own, over the card where that is opened large; a session leads to the planner (PRG-sessions-behind).
+ */
+export const ANumberOpensItsSessions: Story = {
+  args: { onOpenSession: fn() },
+  play: async ({ args, canvasElement }) => {
+    const page = within(canvasElement)
+    await userEvent.click(await page.findByRole('button', { name: m.dash_spent_all() }))
+    const all = spentReport(fixturePlan, fixtureNow, 'all')
+    const [count] = page.getAllByRole('button', {
+      name: new RegExp(`^${m.dash_spent_sessions({ count: all.sessions })}`),
+    })
+    if (!count) throw new Error('The total does not open its sessions')
+    await userEvent.click(count)
+    const list = await page.findByRole('dialog')
+    await expect(within(list).getAllByRole('listitem')).toHaveLength(all.sessions)
+    await expect(list).toHaveTextContent(asRead(fmtHours(all.spent)))
+    await userEvent.click(within(list).getByRole('button', { name: m.close() }))
+    await waitFor(() => expect(count).toHaveFocus())
+
+    await userEvent.click(page.getByRole('button', { name: m.dash_card_expand({ title: m.dash_table() }) }))
+    const card = within(await page.findByRole('dialog', { name: m.dash_table() }))
+    const week = `${fmtShort(mondayOf(fixtureNow))} – ${fmtShort(mondayOf(fixtureNow) + 6 * DAY)}`
+    const title = m.dash_list_title({ dates: week })
+    await userEvent.click(card.getByRole('button', { name: title }))
+    const sessions = within(await page.findByRole('dialog', { name: title }))
+    await expect(sessions.getAllByText(m.dash_list_ahead()).length).toBeGreaterThan(0)
+    const [first] = within(sessions.getByRole('list')).getAllByRole('button')
+    if (!first) throw new Error('The week lists no session')
+    await userEvent.click(first)
+    await expect(args.onOpenSession).toHaveBeenCalledOnce()
   },
 }
 

@@ -3,8 +3,8 @@ import { m } from '@lc/i18n/messages'
 import { DAY, weekBudget, type Plan } from '@lc/plan-domain'
 import type { PlanStats, WeekStats } from '@lc/plan-domain/insights'
 
-import { useQuiet } from '../../../shared/lib'
-import { DATA_TABLE, FoldedCard } from '../../../shared/ui'
+import { useQuiet, type SessionSpan } from '../../../shared/lib'
+import { DATA_TABLE, FoldedCard, SessionsLink } from '../../../shared/ui'
 
 interface Props {
   plan: Plan
@@ -12,6 +12,8 @@ interface Props {
   stats: PlanStats
   /** Wall-clock ms; null before the clock is known */
   now: number | null
+  /** Shows the sessions of a week */
+  onSessions?: ((span: SessionSpan) => void) | undefined
 }
 
 /** Each week with its hours and the running totals up to it. */
@@ -26,7 +28,7 @@ function tableRows(weeks: WeekStats[]) {
 }
 
 /** Every week's hours with the totals up to it: the burn-up in numbers. */
-export function WeekTotals({ plan, stats, now }: Props) {
+export function WeekTotals({ plan, stats, now, onSessions }: Props) {
   const quiet = useQuiet()
   const rows = tableRows(stats.weeks)
   return (
@@ -49,6 +51,7 @@ export function WeekTotals({ plan, stats, now }: Props) {
         <tbody>
           {rows.map(({ week, totals: [planned = 0, done = 0, ...running] }) => {
             const current = now !== null && now >= week.monday && now < week.monday + 7 * DAY
+            const title = `${fmtShort(week.monday)} – ${fmtShort(week.monday + 6 * DAY)}`
             const ahead = now !== null && now < week.monday
             return (
               <tr
@@ -60,7 +63,16 @@ export function WeekTotals({ plan, stats, now }: Props) {
                   scope="row"
                   className={`py-1.5 pr-3 text-left whitespace-nowrap ${current ? 'font-semibold' : 'font-normal'}`}
                 >
-                  {fmtShort(week.monday)} – {fmtShort(week.monday + 6 * DAY)}
+                  <SessionsLink
+                    label={m.dash_list_title({ dates: title })}
+                    onOpen={
+                      onSessions && week.planned > 0
+                        ? () => onSessions({ title, from: week.monday, to: week.monday + 7 * DAY })
+                        : undefined
+                    }
+                  >
+                    {title}
+                  </SessionsLink>
                   {current && (
                     <span className="ml-2 rounded-full border border-ink px-1.5 py-px text-[0.75rem] font-medium text-ink">
                       {m.dash_today()}

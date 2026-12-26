@@ -9,7 +9,7 @@ marketing or store page, not a help page; blank in the table = not checked, not 
 commit above; line numbers are of that commit.
 
 **Built 26 Dec 2026:** rows 1 to 4 of the table, as one card, **Сколько часов ушло** (`docs/specs/progress.md`, PRG-spent to
-PRG-log-file). The period is that card's alone, not the page's. Rows 5 and 6 are open.
+PRG-log-file). The period is that card's alone, not the page's. Row 6 followed the same day, from that card and the table of weeks (PRG-sessions-behind). Row 5 is open.
 
 ## 1. The answer in short
 

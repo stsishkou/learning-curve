@@ -18,9 +18,16 @@ import {
   useFullscreen,
   useShortcuts,
 } from '@lc/ui'
-import { useId, useMemo, type ReactNode } from 'react'
+import { useId, useMemo, useState, type ReactNode } from 'react'
 
-import { CardViewProvider, planSummary, QuietProvider, useNow, type CardName } from '../../../shared/lib'
+import {
+  CardViewProvider,
+  planSummary,
+  QuietProvider,
+  useNow,
+  type CardName,
+  type SessionSpan,
+} from '../../../shared/lib'
 import { DISCLOSURE } from '../../../shared/ui'
 import { Answer } from '../../../widgets/answer'
 import { BiasTrend } from '../../../widgets/bias-trend'
@@ -32,6 +39,7 @@ import { KnowledgeMap } from '../../../widgets/knowledge-map'
 import { ModuleOverruns } from '../../../widgets/module-overruns'
 import { PaceForecast } from '../../../widgets/pace-forecast'
 import { RatioStrip } from '../../../widgets/ratio-strip'
+import { SessionList } from '../../../widgets/session-list'
 import { SpentHours } from '../../../widgets/spent-hours'
 import { StatTiles } from '../../../widgets/stat-tiles'
 import { StudyHours } from '../../../widgets/study-hours'
@@ -130,6 +138,7 @@ export function DashboardPage({
   const [byLabel, setByLabel] = useByLabel()
   const [detail, setDetail] = useDetail()
   const period = usePeriod()
+  const [listed, setListed] = useState<SessionSpan | null>(null)
   const labelled = plan.calendars.some((c) => c.labels?.length)
   const onPage = useMemo(() => ({ large: false, onOpen: onCardChange }), [onCardChange])
   const fullscreen = useFullscreen()
@@ -144,7 +153,9 @@ export function DashboardPage({
 
   // Each stands on the page and, opened, in the dialog over it.
   const cards: Record<CardName, ReactNode> = {
-    spent: <SpentHours plan={plan} now={now} {...period} onFillTimes={onFillTimes} logUrl={logUrl} />,
+    spent: (
+      <SpentHours plan={plan} now={now} {...period} onFillTimes={onFillTimes} onSessions={setListed} logUrl={logUrl} />
+    ),
     odds: (
       <FinishOdds
         plan={plan}
@@ -192,7 +203,7 @@ export function DashboardPage({
         range={range}
         basis={forecast?.basis ?? undefined}
         week={forecast?.week}
-        table={<WeekTotals plan={plan} stats={stats} now={now} />}
+        table={<WeekTotals plan={plan} stats={stats} now={now} onSessions={setListed} />}
       />
     ),
     modules: <ModuleOverruns plan={plan} />,
@@ -214,7 +225,7 @@ export function DashboardPage({
     ),
     // The study windows hold every course, hidden or not: the card counts what Settings offers from.
     studied: <StudyHours plan={wholePlan} now={now} onStudyTime={onStudyTime} />,
-    table: <WeekTable plan={plan} stats={stats} now={now} />,
+    table: <WeekTable plan={plan} stats={stats} now={now} onSessions={setListed} />,
   }
 
   const heading = (
@@ -332,6 +343,14 @@ export function DashboardPage({
           </details>
         </CardViewProvider>
         <CardDialog card={card ?? null} cards={cards} onClose={() => onCardChange?.(null)} />
+        {/* After the card's dialog: a number in a large card opens its sessions over it. */}
+        <SessionList
+          plan={plan}
+          now={now}
+          span={listed}
+          onClose={() => setListed(null)}
+          onOpenSession={onOpenSession}
+        />
       </QuietProvider>
     </div>
   )

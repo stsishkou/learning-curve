@@ -7,6 +7,9 @@ export type SessionStatus = 'done' | 'skipped' | 'missed' | 'planned'
 
 /** One session as the log lists it. */
 export interface SessionLogRow {
+  /** The session and its course by id, for a screen; the file names them instead */
+  uid: string
+  calendar: string
   day: string
   start: string
   course: string
@@ -32,6 +35,8 @@ export function sessionLog(plan: Plan, now: number): SessionLogRow[] {
     .filter(isSession)
     .toSorted((a, b) => a.start.localeCompare(b.start))
     .map((e) => ({
+      uid: e.uid,
+      calendar: e.calendar,
       day: e.start.slice(0, 10),
       start: e.start.slice(11),
       course: names.get(e.calendar) ?? e.calendar,

@@ -74,7 +74,7 @@ where you study in `docs/specs/session-loop.md`, and what red means in `docs/spe
 - **PRG-spent** (holds) **Сколько часов ушло** totals the time logged on the done sessions of a period, in all and by
   course, the course that took most first, beside what the same sessions were planned for. A done session without a
   logged time counts at its planned length, and the card says how many those are, for how many hours, with the way to
-  fill them in. The tiles keep the plan's own hours: a share of the plan is counted in planned length.
+  fill them in. The tile **Часы плана** keeps the plan's own hours: a share of the plan is counted in planned length.
   Pin: `packages/plan-domain/src/insights/spent.test.ts` "the hours spent are the time logged, in all and by course, and a session without a time stands at its planned length and is counted (PRG-spent)"
   Pin: `modules/dashboard/src/widgets/spent-hours/ui/SpentHours.stories.tsx` "export const Default: Story"
   Why: the owner, 2026-12-26, on `docs/progress-rivals-research.md` §1.4: every total on Progress was the planned
@@ -91,6 +91,11 @@ where you study in `docs/specs/session-loop.md`, and what red means in `docs/spe
   Pin: `modules/dashboard/src/widgets/spent-hours/ui/SpentHours.stories.tsx` "export const AgainstTheWeekBefore"
   Pin: `modules/dashboard/src/widgets/spent-hours/ui/SpentHours.stories.tsx` "export const Quiet: Story"
   Why: two days of December against all of November always read as a fall; a lighter week is not a failure.
+- **PRG-sessions-behind** (holds) The count beside the hours spent, in all and of a course, opens the done sessions they
+  were counted from, and a week in the table of weeks opens all of its sessions, each with the time it took and what it
+  was planned for, or where it stands. A session opens in the planner.
+  Pin: `modules/dashboard/src/pages/dashboard/ui/DashboardPage.stories.tsx` "export const ANumberOpensItsSessions"
+  Why: the owner, 2026-12-26, on `docs/progress-rivals-research.md` §1.6: from a heavy week to what made it so.
 - **PRG-log-file** (holds) The card links to the log of every session, whatever the period and hidden courses included, as
   a CSV file (`/api/plan-log.csv`).
   Pin: `modules/dashboard/src/widgets/spent-hours/ui/SpentHours.stories.tsx` "export const Default: Story"
